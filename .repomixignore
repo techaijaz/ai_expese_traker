@@ -1,0 +1,30 @@
+# Dependencies
+**/node_modules/**
+
+# Logs
+**/logs/**
+**/*.log
+
+# Environment and Secrets
+**/.env
+**/.env.*
+
+# Git
+**/.git/**
+
+# Build and Output
+**/dist/**
+**/build/**
+**/repomix-output.xml
+**/.repomixignore
+
+# Documentation
+**/docs/**
+
+# Agents and Scratch
+**/.agents/**
+**/scratch/**
+
+# Lock files
+**/package-lock.json
+**/yarn.lock

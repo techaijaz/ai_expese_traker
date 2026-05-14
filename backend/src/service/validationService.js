@@ -1,0 +1,378 @@
+import Joi from 'joi'
+
+export const validationIdParam = Joi.object({
+    id: Joi.string().uuid().required()
+})
+
+export const validationRegisterBody = Joi.object({
+    firstName: Joi.string().required().min(2).max(50).trim(),
+    lastName: Joi.string().required().min(2).max(50).trim(),
+    email: Joi.string().email().required(),
+    phone: Joi.string().min(4).max(20).optional().allow(null, ''),
+    password: Joi.string()
+        .min(8)
+        .max(72)
+        .required()
+        .trim()
+        .pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$/)
+        .messages({
+            'string.pattern.base': 'Password must contain at least one uppercase letter, one lowercase letter, one number and one special character'
+        }),
+    consent: Joi.number().valid(1).required()
+}).unknown(false)
+
+export const validationLoginBody = Joi.object({
+    email: Joi.string().email().required(),
+    password: Joi.string().min(8).max(72).required().trim()
+}).unknown(false)
+
+export const validationGoogleLoginBody = Joi.object({
+    credential: Joi.string().required()
+}).unknown(false)
+
+export const validationResendVerificationBody = Joi.object({
+    email: Joi.string().email().required()
+}).unknown(false)
+
+export const validationUpdateAvatarBody = Joi.object({
+    avatar: Joi.string().uri().required()
+}).unknown(false)
+
+export const validationHardResetBody = Joi.object({
+    password: Joi.string().required()
+}).unknown(false)
+
+export const validationForgotPasswordBody = Joi.object({
+    email: Joi.string().email().required()
+}).unknown(false)
+
+export const validationResetPasswordBody = Joi.object({
+    newPassword: Joi.string()
+        .min(8)
+        .max(72)
+        .required()
+        .trim()
+        .pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$/)
+        .messages({
+            'string.pattern.base': 'Password must contain at least one uppercase letter, one lowercase letter, one number and one special character'
+        })
+}).unknown(false)
+
+export const validationChangePasswordBody = Joi.object({
+    oldPassword: Joi.string().min(8).max(72).optional().allow(null, '').trim(),
+    newPassword: Joi.string()
+        .min(8)
+        .max(72)
+        .required()
+        .trim()
+        .pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$/)
+        .messages({
+            'string.pattern.base': 'Password must contain at least one uppercase letter, one lowercase letter, one number and one special character'
+        })
+}).unknown(false)
+
+export const validationAccountBody = Joi.object({
+    name: Joi.string().required().min(3).max(72).trim(),
+    type: Joi.string().valid('BANK', 'CASH', 'CREDIT_CARD', 'INVESTMENT', 'BUSINESS', 'WALLET').required(),
+    accountNumber: Joi.string().allow(null, '').optional(),
+    balance: Joi.number().default(0),
+    creditLimit: Joi.number().optional().default(0),
+    currency: Joi.string().default('INR'),
+    isActive: Joi.number().valid(0, 1).default(1),
+    isDefault: Joi.number().valid(0, 1).default(0),
+    billGenerationDate: Joi.date().optional().allow(null, ''),
+    dueDate: Joi.date().optional().allow(null, ''),
+    statementDay: Joi.number().min(1).max(31).optional().allow(null),
+    dueDay: Joi.number().min(1).max(31).optional().allow(null),
+    investedAmount: Joi.number().optional().default(0),
+    currentAmount: Joi.number().optional().default(0)
+})
+    .unknown(false)
+    .custom((value, helpers) => {
+        if (value.type !== 'CASH' && value.name.trim().toLowerCase() === 'cash') {
+            return helpers.error('any.invalid', { message: 'Account name can not be cash' })
+        }
+        return value
+    })
+
+export const validationUpdateAccountBody = Joi.object({
+    name: Joi.string().min(3).max(72).trim().optional(),
+    type: Joi.string().valid('BANK', 'CASH', 'CREDIT_CARD', 'INVESTMENT', 'WALLET').optional(),
+    isActive: Joi.number().valid(0, 1).optional(),
+    isDefault: Joi.number().valid(0, 1).optional(),
+    accountNumber: Joi.string().allow(null, '').optional(),
+    balance: Joi.number().optional(),
+    creditLimit: Joi.number().optional(),
+    investedAmount: Joi.number().optional(),
+    currentAmount: Joi.number().optional(),
+    statementDay: Joi.number().min(1).max(31).optional().allow(null),
+    dueDay: Joi.number().min(1).max(31).optional().allow(null)
+}).unknown(false)
+
+export const validationCategoryBody = Joi.object({
+    name: Joi.string().required().min(2).max(72).trim(),
+    type: Joi.string().valid('INCOME', 'EXPENSE', 'TRANSFER').required(),
+    parentId: Joi.string().uuid().allow(null, '').optional(),
+    icon: Joi.string().allow(null, '').optional()
+}).unknown(false)
+
+export const validationUpdateCategoryBody = Joi.object({
+    name: Joi.string().min(2).max(72).trim().optional(),
+    type: Joi.string().valid('INCOME', 'EXPENSE', 'TRANSFER').optional(),
+    parentId: Joi.string().uuid().allow(null, '').optional(),
+    icon: Joi.string().allow(null, '').optional()
+}).unknown(false)
+
+export const validationPartyBody = Joi.object({
+    name: Joi.string().required().min(3).max(72).trim(),
+    relation: Joi.string().valid('FRIEND', 'FAMILY', 'VENDOR', 'CLIENT').required(),
+    netDebt: Joi.number().optional().default(0)
+}).unknown(false)
+
+export const validationUpdatePartyBody = Joi.object({
+    name: Joi.string().min(3).max(72).trim().optional(),
+    relation: Joi.string().valid('FRIEND', 'FAMILY', 'VENDOR', 'CLIENT').optional(),
+    netDebt: Joi.number().optional()
+}).unknown(false)
+
+export const validationTransactionBody = Joi.object({
+    date: Joi.date().required(),
+    accountId: Joi.string().uuid().required(),
+    type: Joi.string().valid('expense', 'income', 'transfer', 'debt', 'repayment').required(),
+    amount: Joi.number().required().min(0),
+    title: Joi.string().min(2).max(100).trim().required(),
+    description: Joi.string().max(500).trim().allow(null, '').optional(),
+    categoryId: Joi.string().uuid().optional().allow(null, ''),
+    partyId: Joi.string().uuid().optional().allow(null, ''),
+    targetAccountId: Joi.string()
+        .uuid()
+        .when('type', {
+            is: 'transfer',
+            then: Joi.required(),
+            otherwise: Joi.optional().allow(null, '')
+        }),
+    notes: Joi.string().max(500).trim().allow(null, '').optional(),
+    tags: Joi.array().items(Joi.string().trim()).optional(),
+    billUrl: Joi.string().uri().allow(null, '').optional(),
+    loanId: Joi.string().uuid().optional().allow(null, ''),
+    recurringId: Joi.string().uuid().optional().allow(null, ''),
+    debtType: Joi.string().optional().allow(null, ''),
+    dueDate: Joi.date().optional().allow(null, ''),
+    interestRate: Joi.number().optional().default(0),
+    pendingStatus: Joi.number().valid(0, 1).default(0)
+}).unknown(false)
+
+export const validationUpdateTransactionBody = Joi.object({
+    date: Joi.date().optional(),
+    amount: Joi.number().min(0).optional(),
+    title: Joi.string().min(2).max(100).trim().optional(),
+    description: Joi.string().max(500).trim().allow(null, '').optional(),
+    categoryId: Joi.string().uuid().allow(null, '').optional(),
+    partyId: Joi.string().uuid().allow(null, '').optional(),
+    accountId: Joi.string().uuid().optional(),
+    type: Joi.string().valid('expense', 'income', 'transfer', 'debt', 'repayment').optional(),
+    targetAccountId: Joi.string().uuid().optional().allow(null, ''),
+    debtType: Joi.string().optional().allow(null, ''),
+    dueDate: Joi.date().optional().allow(null, ''),
+    interestRate: Joi.number().optional(),
+    notes: Joi.string().max(500).trim().allow(null, '').optional(),
+    tags: Joi.array().items(Joi.string().trim()).optional(),
+    billUrl: Joi.string().uri().allow(null, '').optional(),
+    pendingStatus: Joi.number().valid(0, 1).optional()
+}).unknown(false)
+
+export const validationLoanBody = Joi.object({
+    partyId: Joi.string().uuid().required(),
+    accountId: Joi.string().uuid().required(),
+    amount: Joi.number().required().min(1),
+    type: Joi.string().valid('BORROWED', 'LENT').required(),
+    date: Joi.date().required(),
+    interestRate: Joi.number().optional().default(0),
+    dueDate: Joi.date().optional().allow(null, '')
+}).unknown(false)
+
+export const validationUpdateLoanBody = Joi.object({
+    amount: Joi.number().min(1).optional(),
+    date: Joi.date().optional(),
+    interestRate: Joi.number().optional(),
+    dueDate: Joi.date().optional().allow(null, ''),
+    accountId: Joi.string().uuid().optional(),
+    partyId: Joi.string().uuid().optional(),
+    type: Joi.string().valid('BORROWED', 'LENT').optional()
+}).unknown(false)
+
+export const validationSettingsBody = Joi.object({
+    language: Joi.string().valid('en', 'hi').optional(),
+    currency: Joi.string().valid('INR', 'USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CAD', 'SGD', 'AED', 'CNY').optional(),
+    dateFormat: Joi.string().valid('DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD', 'YYYY/MM/DD', 'DD-MM-YYYY').optional(),
+    decimalPlaces: Joi.number().min(0).max(4).optional(),
+    theme: Joi.string().valid('dark', 'light', 'system').optional(),
+    accentColor: Joi.string().valid('lightblue', 'tomato', 'orange', 'mint', 'brown', 'purple', 'green', 'pink').optional(),
+    fiscalYear: Joi.string().valid('APR-MAR', 'JAN-DEC').optional(),
+    timezone: Joi.string().optional(),
+    country: Joi.string().optional()
+}).unknown(false)
+
+export const validationOnboardingCompleteBody = Joi.object({
+    preferences: Joi.object({
+        language: Joi.string().valid('en', 'hi').required(),
+        currency: Joi.string().valid('INR', 'USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CAD', 'SGD', 'AED', 'CNY').required(),
+        dateFormat: Joi.string().valid('DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD', 'YYYY/MM/DD', 'DD-MM-YYYY').required(),
+        decimalPlaces: Joi.number().min(0).max(4).required(),
+        theme: Joi.string().valid('dark', 'light', 'system').required(),
+        accentColor: Joi.string().valid('lightblue', 'tomato', 'orange', 'mint', 'brown', 'purple', 'green', 'pink').required(),
+        fiscalYear: Joi.string().valid('APR-MAR', 'JAN-DEC').required()
+    }).required(),
+    account: Joi.object({
+        name: Joi.string().required().min(3).max(72).trim(),
+        type: Joi.string().valid('BANK', 'CREDIT_CARD', 'INVESTMENT', 'WALLET').required(),
+        accountNumber: Joi.string().allow(null, '').optional(),
+        balance: Joi.number().required().min(0)
+    })
+        .allow(null)
+        .optional(),
+    activateTrial: Joi.number().valid(0, 1).default(0)
+}).unknown(false)
+
+export const validationOnboardingSkipBody = Joi.object({}).unknown(false)
+
+export const validationFormalLoanBody = Joi.object({
+    bankName: Joi.string().required().min(2).max(100).trim(),
+    loanType: Joi.string().valid('HOME', 'CAR', 'PERSONAL', 'EDUCATION', 'BUSINESS', 'OTHER').required(),
+    principal: Joi.number().required().min(1),
+    interestRate: Joi.number().required().min(0),
+    tenureMonths: Joi.number().required().min(1),
+    startDate: Joi.date().required(),
+    associatedAccountId: Joi.string().uuid().optional().allow(null, '')
+}).unknown(false)
+
+export const validationUpdateFormalLoanBody = Joi.object({
+    bankName: Joi.string().min(2).max(100).trim().optional(),
+    interestRate: Joi.number().min(0).optional(),
+    tenureMonths: Joi.number().min(1).optional()
+}).unknown(false)
+
+export const validationBudgetBody = Joi.object({
+    categoryId: Joi.string().uuid().required(),
+    amount: Joi.number().required().min(1).max(100000000),
+    period: Joi.string().valid('Weekly', 'Monthly', 'Quarterly', 'Yearly').default('Monthly'),
+    alertThreshold: Joi.number().min(1).max(100).default(80).optional(),
+    rollover: Joi.number().valid(0, 1).default(0),
+    notes: Joi.string().max(250).allow(null, '').optional()
+}).unknown(false)
+
+export const validationUpdateBudgetBody = Joi.object({
+    amount: Joi.number().min(1).max(100000000).optional(),
+    period: Joi.string().valid('Weekly', 'Monthly', 'Quarterly', 'Yearly').optional(),
+    alertThreshold: Joi.number().min(1).max(100).optional(),
+    rollover: Joi.number().valid(0, 1).optional(),
+    notes: Joi.string().max(250).allow(null, '').optional()
+}).unknown(false)
+
+export const validationRecurringBody = Joi.object({
+    title: Joi.string().required().min(3).max(100).trim(),
+    amount: Joi.number().required().min(1),
+    type: Joi.string().valid('INCOME', 'EXPENSE', 'TRANSFER').required(),
+    frequency: Joi.string().valid('DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY').required(),
+    startDate: Joi.date().required(),
+    categoryId: Joi.string().uuid().optional().allow(null, ''),
+    accountId: Joi.string().uuid().required(),
+    toAccountId: Joi.string().uuid().optional().allow(null, ''),
+    status: Joi.number().valid(0, 1).default(1),
+    entryType: Joi.string().valid('auto', 'manual').default('auto'),
+    notes: Joi.string().max(250).allow(null, '').optional()
+}).unknown(false)
+
+export const validationUpdateRecurringBody = Joi.object({
+    title: Joi.string().min(3).max(100).trim().optional(),
+    amount: Joi.number().min(1).optional(),
+    frequency: Joi.string().valid('DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY').optional(),
+    status: Joi.number().valid(0, 1).optional(),
+    notes: Joi.string().max(250).allow(null, '').optional()
+}).unknown(false)
+
+export const validationAssetBody = Joi.object({
+    name: Joi.string().required().min(2).max(100).trim(),
+    type: Joi.string().valid('CASH', 'BANK', 'INVESTMENT', 'REAL_ESTATE', 'VEHICLE', 'GOLD', 'OTHER').required(),
+    currentValue: Joi.number().required().min(0),
+    initialValue: Joi.number().optional().min(0),
+    acquiredAt: Joi.date().optional(),
+    description: Joi.string().max(500).allow(null, '').optional()
+}).unknown(false)
+
+export const validationUpdateAssetBody = Joi.object({
+    name: Joi.string().min(2).max(100).trim().optional(),
+    currentValue: Joi.number().min(0).optional(),
+    initialValue: Joi.number().min(0).optional(),
+    acquiredAt: Joi.date().optional(),
+    description: Joi.string().max(500).allow(null, '').optional()
+}).unknown(false)
+
+export const validationSubscriptionBody = Joi.object({
+    plan: Joi.string().valid('basic', 'pro').required(),
+    period: Joi.string().valid('monthly', 'yearly').allow(null).optional()
+}).unknown(false)
+
+export const validationFormalLoanEMIPayBody = Joi.object({
+    scheduleId: Joi.string().uuid().required(),
+    accountId: Joi.string().uuid().required()
+}).unknown(false)
+
+export const validationFormalLoanPrepayBody = Joi.object({
+    loanId: Joi.string().uuid().required(),
+    amount: Joi.number().required().min(1),
+    accountId: Joi.string().uuid().required(),
+    date: Joi.date().required()
+}).unknown(false)
+
+export const validationFormalLoanSimulateBody = Joi.object({
+    loanId: Joi.string().uuid().required(),
+    extraAmount: Joi.number().required().min(1)
+}).unknown(false)
+
+export const validationConfirmationParam = Joi.object({
+    token: Joi.string().uuid().required()
+})
+
+export const validationConfirmationQuery = Joi.object({
+    code: Joi.string().length(6).required()
+})
+
+export const validationTransactionQuery = Joi.object({
+    search: Joi.string().allow('').optional(),
+    dateFrom: Joi.date().optional(),
+    dateTo: Joi.date().optional(),
+    categoryId: Joi.string().uuid().allow('').optional(),
+    accountId: Joi.string().uuid().allow('').optional(),
+    type: Joi.string().valid('expense', 'income', 'transfer', 'debt', 'repayment').optional(),
+    partyId: Joi.string().uuid().allow('').optional(),
+    limit: Joi.number().integer().min(1).max(100).optional(),
+    page: Joi.number().integer().min(1).optional(),
+    month: Joi.number().integer().min(0).max(11).optional(),
+    year: Joi.number().integer().optional()
+}).unknown(true)
+
+export const validationReportQuery = Joi.object({
+    period: Joi.string().valid('monthly', 'quarterly', 'yearly', 'fy', 'last6months', 'all', 'custom').default('monthly'),
+    startDate: Joi.date().optional(),
+    endDate: Joi.date().optional(),
+    type: Joi.string().valid('income', 'expense', 'savings', 'cash flow').optional(),
+    groupBy: Joi.string().valid('day', 'month', 'week').optional(),
+    month: Joi.number().integer().min(0).max(11).optional(),
+    year: Joi.number().integer().optional()
+}).unknown(true)
+
+export const validationExportBody = Joi.object({
+    type: Joi.string().valid('csv', 'pdf').required(),
+    period: Joi.string().valid('monthly', 'quarterly', 'yearly', 'fy', 'custom').required(),
+    startDate: Joi.date().optional(),
+    endDate: Joi.date().optional()
+}).unknown(false)
+
+export const validateJoiSchema = (schema, value) => {
+    const result = schema.validate(value)
+    return {
+        value: result.value,
+        error: result.error?.message
+    }
+}

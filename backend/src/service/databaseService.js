@@ -1,0 +1,1081 @@
+import pool from '../config/database.js'
+import config from '../config/config.js'
+import userModel from '../model/userModel.js'
+import accountModel from '../model/accountModel.js'
+import categoryModel from '../model/categoryModel.js'
+import transactionModel from '../model/transactionModel.js'
+import partyModel from '../model/partyModel.js'
+import loanModel from '../model/loanModel.js'
+import budgetModel from '../model/budgetModel.js'
+import budgetService from './budgetService.js'
+import recurringModel from '../model/recurringModel.js'
+import assetModel from '../model/assetModel.js'
+import settingsModel from '../model/settingsModel.js'
+import formalLoanModel from '../model/formalLoanModel.js'
+import loanScheduleModel from '../model/loanScheduleModel.js'
+import loanUtils from '../util/loanUtils.js'
+
+const runInTransaction = async (callback) => {
+    const connection = await pool.getConnection()
+    await connection.beginTransaction()
+    try {
+        const result = await callback(connection)
+        await connection.commit()
+        return result
+    } catch (error) {
+        await connection.rollback()
+        throw error
+    } finally {
+        connection.release()
+    }
+}
+
+const databaseService = {
+    connect: async () => {
+        try {
+            const connection = await pool.getConnection()
+            connection.release()
+            return {
+                options: {
+                    database: config.DB.NAME
+                }
+            }
+        } catch (error) {
+            throw error
+        }
+    },
+    // User Methods
+    findUserByEmail: (email) => {
+        return userModel.findByEmail(email)
+    },
+    findUserById: (id) => {
+        return userModel.findById(id)
+    },
+    registerUser: (userData) => {
+        return userModel.create(userData)
+    },
+    findUserByConfirmationTokenAndCode: (token, code) => {
+        return userModel.findByConfirmationTokenAndCode(token, code)
+    },
+    findUserByPasswordResetToken: (token) => {
+        return userModel.findByPasswordResetToken(token)
+    },
+    deleteRefreshToken: (token) => {
+        return userModel.clearRefreshToken(token)
+    },
+    getRefreshToken: (token) => {
+        return userModel.findByRefreshToken(token)
+    },
+    updateUser: (id, updateData) => {
+        return userModel.update(id, updateData)
+    },
+    findUserSettings: (userId) => {
+        return settingsModel.findByUserId(userId)
+    },
+
+    // Account Methods
+    createAccount: (accountData) => {
+        return accountModel.create(accountData)
+    },
+    getAccountsByUserId: (userId) => {
+        return accountModel.findByUserId(userId)
+    },
+    findAccountById: (id, userId) => {
+        return accountModel.findById(id, userId)
+    },
+    updateAccount: (publicId, userId, updateData) => {
+        return accountModel.update(publicId, userId, updateData)
+    },
+    updateAccountInternal: (id, userId, updateData) => {
+        return accountModel.updateInternal(id, userId, updateData)
+    },
+    deleteAccount: (id, userId) => {
+        return accountModel.delete(id, userId)
+    },
+    countAccountsByType: (userId, type, excludeId) => {
+        return accountModel.countByType(userId, type, excludeId)
+    },
+    countOtherAccounts: (userId) => {
+        return accountModel.countOtherThanCash(userId)
+    },
+    findAccountByNumber: (userId, accountNumber) => {
+        return accountModel.findByAccountNumber(userId, accountNumber)
+    },
+    unsetDefaultAccounts: (userId) => {
+        return accountModel.unsetDefaultAccounts(userId)
+    },
+    initializeUserCategories: async (userId, connection = pool) => {
+        const countResult = await categoryModel.countByUserId(userId, connection)
+        const existing = Number(countResult)
+
+        if (existing === 0) {
+            const categoryData = [
+                { userId, name: 'Expense', type: 'EXPENSE' },
+                { userId, name: 'Income', type: 'INCOME' },
+                { userId, name: 'Transfer', type: 'TRANSFER' }
+            ]
+            const result = await categoryModel.insertMany(categoryData, connection)
+            return result
+        }
+        return []
+    },
+    getOrCreateOpeningBalanceCategory: async (userId, connection = pool) => {
+        let category = await categoryModel.findByName(userId, 'Opening Balance', connection)
+        if (!category) {
+            category = await categoryModel.create(
+                {
+                    userId,
+                    name: 'Opening Balance',
+                    type: 'INCOME',
+                    icon: '🏁'
+                },
+                connection
+            )
+        }
+        return category
+    },
+    createAccountWithTransaction: async (userId, accountData, existingConnection = null) => {
+        const callback = async (connection) => {
+            let initialBalance = accountData.type === 'INVESTMENT' ? Number(accountData.investedAmount || 0) : Number(accountData.balance || 0)
+
+            // Handle Balance for Credit Card (store as negative debt)
+            if (accountData.type === 'CREDIT_CARD' && initialBalance !== 0) {
+                initialBalance = -Math.abs(initialBalance)
+            }
+
+            const account = await accountModel.create({ ...accountData, userId, balance: 0 }, connection)
+
+            // Get or Create Opening Balance Category
+            const category = await databaseService.getOrCreateOpeningBalanceCategory(userId, connection)
+
+            // Create Opening Balance Transaction
+            await transactionModel.create(
+                {
+                    userId,
+                    accountId: account.id,
+                    type: accountData.type === 'CREDIT_CARD' ? 'expense' : 'income',
+                    amount: Math.abs(initialBalance),
+                    title: 'Opening Balance',
+                    date: new Date(),
+                    categoryId: category.id,
+                    notes: 'Initial balance at account creation',
+                    balanceSnapshot: initialBalance
+                },
+                connection
+            )
+
+            // Update account balance
+            // For investments, we want the account balance to reflect currentAmount,
+            // but the transaction ledger to reflect investedAmount.
+            const finalBalance = accountData.type === 'INVESTMENT' ? Number(accountData.balance || 0) : initialBalance
+            await accountModel.updateBalanceInternal(account.id, userId, finalBalance, connection)
+            account.balance = finalBalance
+
+            return account
+        }
+
+        if (existingConnection) {
+            return await callback(existingConnection)
+        } else {
+            return await runInTransaction(callback)
+        }
+    },
+
+    setDefaultData: async (userId, existingConnection = null) => {
+        const callback = async (connection) => {
+            // 1. Initialize Categories
+            await databaseService.initializeUserCategories(userId, connection)
+
+            // 2. Prevent duplicate CASH account creation
+            const cashCount = await accountModel.countByType(userId, 'CASH', null, connection)
+            if (cashCount > 0) {
+                return { message: 'Default data already exists' }
+            }
+
+            // 3. Create Default CASH Account
+            const accountData = {
+                userId,
+                name: 'CASH',
+                type: 'CASH',
+                balance: 0.0,
+                isActive: 1,
+                isDefault: 1,
+                isCash: 1
+            }
+
+            const account = await databaseService.createAccountWithTransaction(userId, accountData, connection)
+
+            // 4. Update user status
+            const updatedUser = await userModel.update(userId, { setBasicDetails: 1 }, connection)
+
+            return { account, user: updatedUser }
+        }
+
+        if (existingConnection) {
+            return await callback(existingConnection)
+        } else {
+            return await runInTransaction(callback)
+        }
+    },
+
+    setupOnboardingData: async (userId, data) => {
+        const { preferences, account, activateTrial } = data
+
+        return await runInTransaction(async (connection) => {
+            // 1. Initialize Categories and CASH Account (Standard Setup)
+            // This ensures CASH account and basic categories always exist.
+            await databaseService.setDefaultData(userId, connection)
+
+            // 2. Create Secondary Account if provided
+            if (account) {
+                // Check if user already has a non-cash account to prevent duplicates on retries
+                const otherCount = await accountModel.countOtherThanCash(userId, connection)
+                if (otherCount === 0) {
+                    if (account.name.trim().toLowerCase() === 'cash') {
+                        throw new Error('A CASH account is already active. Please name your bank account differently.')
+                    }
+
+                    // Create the user's account as non-default
+                    await databaseService.createAccountWithTransaction(
+                        userId,
+                        {
+                            ...account,
+                            userId,
+                            isDefault: 0
+                        },
+                        connection
+                    )
+                }
+            }
+
+            // 3. Update Settings if preferences are provided
+            if (preferences) {
+                await settingsModel.update(userId, preferences, connection)
+            }
+
+            // 4. Finalize User Flags
+            const userUpdates = {
+                onboardingDone: 1,
+                setBasicDetails: 1
+            }
+
+            if (activateTrial) {
+                userUpdates.plan = 'pro' // Placeholder
+            }
+
+            await userModel.update(userId, userUpdates, connection)
+
+            return { success: true }
+        })
+    },
+
+    // Category Methods
+    findCategoryByName: (userId, name) => {
+        return categoryModel.findByName(userId, name)
+    },
+    getCategoriesByUserId: (userId) => {
+        return categoryModel.findByUserId(userId)
+    },
+    createCategory: (categoryData) => {
+        return categoryModel.create(categoryData)
+    },
+    updateCategory: (id, userId, updateData) => {
+        return categoryModel.update(id, userId, updateData)
+    },
+    deleteCategory: (id, userId) => {
+        return categoryModel.delete(id, userId)
+    },
+    deleteSubCategories: (parentId, userId) => {
+        return categoryModel.deleteSubCategories(parentId, userId)
+    },
+    countCategories: (userId) => {
+        return categoryModel.countByUserId(userId)
+    },
+
+    // Transaction Methods
+    createTransaction: async (payload, existingConnection = null) => {
+        const callback = async (connection) => {
+            const { userId, type, amount, debtType } = payload
+
+            // 1. Resolve IDs (Handle both internal integers and public UUIDs)
+            const resolveAccount = async (id) => {
+                if (!id) return null
+                return typeof id === 'number'
+                    ? await accountModel.findByIdInternal(id, userId, connection)
+                    : await accountModel.findByPublicIdInternal(id, userId, connection)
+            }
+
+            const resolveCategory = async (id) => {
+                if (!id) return null
+                return typeof id === 'number'
+                    ? await categoryModel.findByIdInternal(id, userId, connection)
+                    : await categoryModel.findByPublicIdInternal(id, userId, connection)
+            }
+
+            const resolveParty = async (id) => {
+                if (!id) return null
+                return typeof id === 'number'
+                    ? await partyModel.findByIdInternal(id, userId, connection)
+                    : await partyModel.findByPublicIdInternal(id, userId, connection)
+            }
+
+            const account = await resolveAccount(payload.accountId)
+            if (!account) throw new Error('Account not found')
+
+            let targetAccount = null
+            if (type === 'transfer' && payload.targetAccountId) {
+                targetAccount = await resolveAccount(payload.targetAccountId)
+                if (!targetAccount) throw new Error('Target account not found')
+            }
+
+            let category = await resolveCategory(payload.categoryId)
+            let party = await resolveParty(payload.partyId)
+
+            const internalPayload = {
+                ...payload,
+                accountId: account.id,
+                targetAccountId: targetAccount ? targetAccount.id : null,
+                categoryId: category ? category.id : null,
+                partyId: party ? party.id : null
+            }
+
+            // 2. Update Balances
+            const updatedAccounts = []
+            let balanceSnapshot = account.balance
+            let targetBalanceSnapshot = null
+
+            if (type === 'expense') {
+                if (account.balance < amount) throw new Error('Insufficient balance')
+                balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -amount, connection)
+                updatedAccounts.push({ publicId: account.publicId, balance: balanceSnapshot })
+            } else if (type === 'income') {
+                balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, amount, connection)
+                updatedAccounts.push({ publicId: account.publicId, balance: balanceSnapshot })
+            } else if (type === 'transfer') {
+                if (!internalPayload.targetAccountId) throw new Error('Target account required for transfer')
+                if (account.balance < amount) throw new Error('Insufficient balance')
+
+                balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -amount, connection)
+                targetBalanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.targetAccountId, userId, amount, connection)
+
+                updatedAccounts.push(
+                    { publicId: account.publicId, balance: balanceSnapshot },
+                    { publicId: targetAccount.publicId, balance: targetBalanceSnapshot }
+                )
+            } else if (type === 'debt') {
+                const isLending = debtType === 'LENT'
+                if (isLending && account.balance < amount) throw new Error('Insufficient balance')
+
+                const balanceChange = isLending ? -amount : amount
+                balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, balanceChange, connection)
+                updatedAccounts.push({ publicId: account.publicId, balance: balanceSnapshot })
+
+                if (internalPayload.partyId) {
+                    const debtChange = isLending ? amount : -amount
+                    await partyModel.updateNetDebtInternal(internalPayload.partyId, userId, debtChange, connection)
+                }
+            } else if (type === 'repayment') {
+                const isRepayOut = debtType === 'REPAY_OUT' || debtType === 'REPAYMENT_OUT'
+                if (isRepayOut && account.balance < amount) throw new Error('Insufficient balance')
+
+                const balanceChange = isRepayOut ? -amount : amount
+                balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, balanceChange, connection)
+                updatedAccounts.push({ publicId: account.publicId, balance: balanceSnapshot })
+
+                if (internalPayload.partyId) {
+                    const isRepayIn = debtType === 'REPAY_IN' || debtType === 'REPAYMENT_IN'
+                    const debtChange = isRepayIn ? -amount : amount
+                    await partyModel.updateNetDebtInternal(internalPayload.partyId, userId, debtChange, connection)
+                }
+            }
+
+            // 3. Create Transaction
+            const transactionPayload = {
+                ...internalPayload,
+                balanceSnapshot,
+                targetBalanceSnapshot
+            }
+
+            const transaction = await transactionModel.create(transactionPayload, connection)
+
+            // 4. Create Loan Record if applicable
+            if (type === 'debt' && party && (debtType === 'LENT' || debtType === 'BORROWED')) {
+                await loanModel.create(
+                    {
+                        userId,
+                        partyId: party.id,
+                        accountId: account.id,
+                        transactionId: transaction.id,
+                        amount,
+                        type: debtType,
+                        date: payload.date || new Date(),
+                        interestRate: payload.interestRate || 0,
+                        dueDate: payload.dueDate || null,
+                        status: 'PENDING'
+                    },
+                    connection
+                )
+            }
+
+            // 5. Update Budget Progress if category is present
+            if (transaction.categoryId) {
+                await budgetService.updateBudgetProgress(userId, transaction.categoryId, transaction.date, connection)
+            }
+
+            return { transaction, updatedAccounts }
+        }
+
+        if (existingConnection) {
+            return await callback(existingConnection)
+        } else {
+            return await runInTransaction(callback)
+        }
+    },
+    findTransactionByTitle: (userId, accountId, title) => {
+        return transactionModel.findByTitle(userId, accountId, title)
+    },
+    getTransactionsByUserId: (userId, filters) => {
+        return transactionModel.findAll(userId, filters)
+    },
+    countTransactions: (userId, filters) => {
+        return transactionModel.countAll(userId, filters)
+    },
+    updateTransaction: async (id, userId, payload) => {
+        return await runInTransaction(async (connection) => {
+            // 1. Fetch Old Transaction (Internal)
+            const resolveTx = async (txId) => {
+                if (typeof txId === 'number') return await transactionModel.findByIdInternal(txId, userId, connection)
+                const tx = await transactionModel.findByPublicIdInternal(txId, userId, connection)
+                return tx ? await transactionModel.findByIdInternal(tx.id, userId, connection) : null
+            }
+
+            const oldTransaction = await resolveTx(id)
+            if (!oldTransaction) throw new Error('Transaction not found')
+
+            // 2. Resolve public IDs to internal IDs for the payload
+            // 2. Resolve IDs (Handle both internal integers and public UUIDs)
+            // Fall back to oldTransaction values for missing payload fields
+            const resolveAccount = async (val, oldId) => {
+                if (val === undefined) return await accountModel.findByIdInternal(oldId, userId, connection)
+                if (!val) return null
+                return typeof val === 'number'
+                    ? await accountModel.findByIdInternal(val, userId, connection)
+                    : await accountModel.findByPublicIdInternal(val, userId, connection)
+            }
+
+            const resolveCategory = async (val, oldId) => {
+                if (val === undefined) return oldId ? await categoryModel.findByIdInternal(oldId, userId, connection) : null
+                if (!val) return null
+                return typeof val === 'number'
+                    ? await categoryModel.findByIdInternal(val, userId, connection)
+                    : await categoryModel.findByPublicIdInternal(val, userId, connection)
+            }
+
+            const resolveParty = async (val, oldId) => {
+                if (val === undefined) return oldId ? await partyModel.findByIdInternal(oldId, userId, connection) : null
+                if (!val) return null
+                return typeof val === 'number'
+                    ? await partyModel.findByIdInternal(val, userId, connection)
+                    : await partyModel.findByPublicIdInternal(val, userId, connection)
+            }
+
+            const account = await resolveAccount(payload.accountId, oldTransaction.accountId)
+            if (!account) throw new Error('Account not found')
+
+            const targetAccount = await resolveAccount(payload.targetAccountId, oldTransaction.targetAccountId)
+            const category = await resolveCategory(payload.categoryId, oldTransaction.categoryId)
+            const party = await resolveParty(payload.partyId, oldTransaction.partyId)
+
+            const internalPayload = {
+                ...payload,
+                accountId: account.id,
+                targetAccountId: targetAccount ? targetAccount.id : null,
+                categoryId: category ? category.id : null,
+                partyId: party ? party.id : null,
+                amount: payload.amount !== undefined ? payload.amount : oldTransaction.amount,
+                type: payload.type !== undefined ? payload.type : oldTransaction.type,
+                debtType: payload.debtType !== undefined ? payload.debtType : oldTransaction.debtType
+            }
+
+            const updatedAccounts = []
+
+            // 3. Reverse Old Balances
+            if (oldTransaction.type === 'expense') {
+                await accountModel.updateBalanceInternal(oldTransaction.accountId, userId, oldTransaction.amount, connection)
+            } else if (oldTransaction.type === 'income') {
+                await accountModel.updateBalanceInternal(oldTransaction.accountId, userId, -oldTransaction.amount, connection)
+            } else if (oldTransaction.type === 'transfer') {
+                await accountModel.updateBalanceInternal(oldTransaction.accountId, userId, oldTransaction.amount, connection)
+                await accountModel.updateBalanceInternal(oldTransaction.targetAccountId, userId, -oldTransaction.amount, connection)
+            } else if (oldTransaction.type === 'debt') {
+                const balanceChange = oldTransaction.debtType === 'LENT' ? oldTransaction.amount : -oldTransaction.amount
+                await accountModel.updateBalanceInternal(oldTransaction.accountId, userId, balanceChange, connection)
+                if (oldTransaction.partyId) {
+                    const debtChange = oldTransaction.debtType === 'LENT' ? -oldTransaction.amount : oldTransaction.amount
+                    await partyModel.updateNetDebtInternal(oldTransaction.partyId, userId, debtChange, connection)
+                }
+            } else if (oldTransaction.type === 'repayment') {
+                const isRepayOut = oldTransaction.debtType === 'REPAY_OUT' || oldTransaction.debtType === 'REPAYMENT_OUT'
+                const balanceChange = isRepayOut ? oldTransaction.amount : -oldTransaction.amount
+                await accountModel.updateBalanceInternal(oldTransaction.accountId, userId, balanceChange, connection)
+                if (oldTransaction.partyId) {
+                    const isRepayIn = oldTransaction.debtType === 'REPAY_IN' || oldTransaction.debtType === 'REPAYMENT_IN'
+                    const debtChange = isRepayIn ? oldTransaction.amount : -oldTransaction.amount
+                    await partyModel.updateNetDebtInternal(oldTransaction.partyId, userId, debtChange, connection)
+                }
+            }
+
+            // 4. Apply New Balances
+            // Refetch account to get latest balance after reversal
+            const currentAccount = await accountModel.findByIdInternal(internalPayload.accountId, userId, connection)
+            let balanceSnapshot = currentAccount.balance
+            let targetBalanceSnapshot = null
+
+            if (internalPayload.type === 'expense') {
+                if (currentAccount.balance < internalPayload.amount) throw new Error('Insufficient balance')
+                balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -internalPayload.amount, connection)
+                updatedAccounts.push({ publicId: account.publicId, balance: balanceSnapshot })
+            } else if (internalPayload.type === 'income') {
+                balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, internalPayload.amount, connection)
+                updatedAccounts.push({ publicId: account.publicId, balance: balanceSnapshot })
+            } else if (internalPayload.type === 'transfer') {
+                if (!internalPayload.targetAccountId) throw new Error('Target account required for transfer')
+                balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -internalPayload.amount, connection)
+                targetBalanceSnapshot = await accountModel.updateBalanceInternal(
+                    internalPayload.targetAccountId,
+                    userId,
+                    internalPayload.amount,
+                    connection
+                )
+                updatedAccounts.push(
+                    { publicId: account.publicId, balance: balanceSnapshot },
+                    { publicId: targetAccount.publicId, balance: targetBalanceSnapshot }
+                )
+            } else if (internalPayload.type === 'debt') {
+                const isLending = internalPayload.debtType === 'LENT'
+                const balanceChange = isLending ? -internalPayload.amount : internalPayload.amount
+                balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, balanceChange, connection)
+                updatedAccounts.push({ publicId: account.publicId, balance: balanceSnapshot })
+                if (internalPayload.partyId) {
+                    const debtChange = isLending ? internalPayload.amount : -internalPayload.amount
+                    await partyModel.updateNetDebtInternal(internalPayload.partyId, userId, debtChange, connection)
+                }
+            } else if (internalPayload.type === 'repayment') {
+                const isRepayOut = internalPayload.debtType === 'REPAY_OUT' || internalPayload.debtType === 'REPAYMENT_OUT'
+                const balanceChange = isRepayOut ? -internalPayload.amount : internalPayload.amount
+                balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, balanceChange, connection)
+                updatedAccounts.push({ publicId: account.publicId, balance: balanceSnapshot })
+                if (internalPayload.partyId) {
+                    const isRepayIn = internalPayload.debtType === 'REPAY_IN' || internalPayload.debtType === 'REPAYMENT_IN'
+                    const debtChange = isRepayIn ? -internalPayload.amount : internalPayload.amount
+                    await partyModel.updateNetDebtInternal(internalPayload.partyId, userId, debtChange, connection)
+                }
+            }
+
+            // Capture balance of old accounts if they differ from new ones
+            if (oldTransaction.accountId !== internalPayload.accountId) {
+                const oldAcc = await accountModel.findByIdInternal(oldTransaction.accountId, userId, connection)
+                if (oldAcc) {
+                    updatedAccounts.push({ publicId: oldAcc.publicId, balance: oldAcc.balance })
+                }
+            }
+            if (oldTransaction.targetAccountId && oldTransaction.targetAccountId !== internalPayload.targetAccountId) {
+                const oldTargetAcc = await accountModel.findByIdInternal(oldTransaction.targetAccountId, userId, connection)
+                if (oldTargetAcc) {
+                    updatedAccounts.push({ publicId: oldTargetAcc.publicId, balance: oldTargetAcc.balance })
+                }
+            }
+
+            // 5. Update Transaction
+            await transactionModel.update(
+                oldTransaction.publicId,
+                userId,
+                {
+                    ...internalPayload,
+                    balanceSnapshot,
+                    targetBalanceSnapshot
+                },
+                connection
+            )
+
+            // 6. Update/Create/Delete Loan Record
+            if (
+                internalPayload.type === 'debt' &&
+                internalPayload.partyId &&
+                (internalPayload.debtType === 'LENT' || internalPayload.debtType === 'BORROWED')
+            ) {
+                const existingLoan = await loanModel.findByTransactionIdInternal(oldTransaction.id, userId, connection)
+                if (existingLoan) {
+                    await loanModel.updateInternal(
+                        existingLoan.id,
+                        userId,
+                        {
+                            partyId: internalPayload.partyId,
+                            accountId: internalPayload.accountId,
+                            amount: internalPayload.amount,
+                            type: internalPayload.debtType,
+                            date: internalPayload.date || existingLoan.date,
+                            interestRate: internalPayload.interestRate || existingLoan.interestRate,
+                            dueDate: internalPayload.dueDate || existingLoan.dueDate
+                        },
+                        connection
+                    )
+                } else {
+                    await loanModel.create(
+                        {
+                            userId,
+                            partyId: internalPayload.partyId,
+                            accountId: internalPayload.accountId,
+                            transactionId: oldTransaction.id,
+                            amount: internalPayload.amount,
+                            type: internalPayload.debtType,
+                            date: internalPayload.date || new Date(),
+                            interestRate: internalPayload.interestRate || 0,
+                            dueDate: internalPayload.dueDate || null,
+                            status: 'PENDING'
+                        },
+                        connection
+                    )
+                }
+            } else if (oldTransaction.type === 'debt') {
+                // If it was a debt but no longer is, delete the loan record
+                await loanModel.deleteByTransactionIdInternal(oldTransaction.id, userId, connection)
+            }
+
+            // 7. Update Budget Progress if category is present or was present
+            if (internalPayload.categoryId) {
+                await budgetService.updateBudgetProgress(userId, internalPayload.categoryId, internalPayload.date, connection)
+            }
+            if (oldTransaction.categoryId && oldTransaction.categoryId !== internalPayload.categoryId) {
+                await budgetService.updateBudgetProgress(userId, oldTransaction.categoryId, oldTransaction.date, connection)
+            }
+
+            const updatedTx = await transactionModel.findById(oldTransaction.publicId, userId, connection)
+            return { transaction: updatedTx, updatedAccounts }
+        })
+    },
+    deleteTransaction: async (id, userId) => {
+        return await runInTransaction(async (connection) => {
+            const resolveTx = async (txId) => {
+                if (typeof txId === 'number') return await transactionModel.findByIdInternal(txId, userId, connection)
+                const tx = await transactionModel.findByPublicIdInternal(txId, userId, connection)
+                return tx ? await transactionModel.findByIdInternal(tx.id, userId, connection) : null
+            }
+
+            const transaction = await resolveTx(id)
+            if (!transaction) throw new Error('Transaction not found')
+
+            // Reverse Balances
+            if (transaction.type === 'expense') {
+                await accountModel.updateBalanceInternal(transaction.accountId, userId, transaction.amount, connection)
+            } else if (transaction.type === 'income') {
+                await accountModel.updateBalanceInternal(transaction.accountId, userId, -transaction.amount, connection)
+            } else if (transaction.type === 'transfer') {
+                await accountModel.updateBalanceInternal(transaction.accountId, userId, transaction.amount, connection)
+                await accountModel.updateBalanceInternal(transaction.targetAccountId, userId, -transaction.amount, connection)
+            } else if (transaction.type === 'debt') {
+                const balanceChange = transaction.debtType === 'LENT' ? transaction.amount : -transaction.amount
+                await accountModel.updateBalanceInternal(transaction.accountId, userId, balanceChange, connection)
+                if (transaction.partyId) {
+                    const debtChange = transaction.debtType === 'LENT' ? -transaction.amount : transaction.amount
+                    await partyModel.updateNetDebtInternal(transaction.partyId, userId, debtChange, connection)
+                }
+            } else if (transaction.type === 'repayment') {
+                const isRepayOut = transaction.debtType === 'REPAY_OUT' || transaction.debtType === 'REPAYMENT_OUT'
+                const balanceChange = isRepayOut ? transaction.amount : -transaction.amount
+                await accountModel.updateBalanceInternal(transaction.accountId, userId, balanceChange, connection)
+                if (transaction.partyId) {
+                    const isRepayIn = transaction.debtType === 'REPAY_IN' || transaction.debtType === 'REPAYMENT_IN'
+                    const debtChange = isRepayIn ? transaction.amount : -transaction.amount
+                    await partyModel.updateNetDebtInternal(transaction.partyId, userId, debtChange, connection)
+                }
+            }
+
+            // Soft Delete Transaction
+            await transactionModel.deleteInternal(transaction.id, userId, connection)
+
+            // Soft Delete Linked Loan
+            await loanModel.deleteByTransactionIdInternal(transaction.id, userId, connection)
+
+            // 6. Update Budget Progress
+            if (transaction.categoryId) {
+                await budgetService.updateBudgetProgress(userId, transaction.categoryId, transaction.date, connection)
+            }
+
+            return { success: true }
+        })
+    },
+
+    // Budget Methods
+    createBudget: (budgetData) => {
+        return budgetModel.create(budgetData)
+    },
+    findBudget: (filter) => {
+        return budgetModel.findOne(filter)
+    },
+    updateBudget: (id, userId, updateData) => {
+        return budgetModel.update(id, userId, updateData)
+    },
+    countBudgets: (filter) => {
+        return budgetModel.count(filter)
+    },
+    getAllBudgets: (userId) => {
+        return budgetModel.findAll(userId)
+    },
+
+    // Recurring Methods
+    createRecurring: (data) => {
+        return recurringModel.create(data)
+    },
+    findRecurringById: (id, userId) => {
+        return recurringModel.findById(id, userId)
+    },
+    getRecurringsByUserId: (userId) => {
+        return recurringModel.findAll(userId)
+    },
+    updateRecurring: (id, userId, data) => {
+        return recurringModel.update(id, userId, data)
+    },
+    deleteRecurring: (id, userId) => {
+        return recurringModel.delete(id, userId)
+    },
+    countRecurrings: (userId) => {
+        return recurringModel.countByUserId(userId)
+    },
+    findDueRecurring: (date) => {
+        return recurringModel.findDue(date)
+    },
+    getTransactionsByRecurringId: (recurringId, userId) => {
+        return transactionModel.findByRecurringId(recurringId, userId)
+    },
+
+    // Party Methods
+    createParty: (partyData) => {
+        return partyModel.create(partyData)
+    },
+    getPartiesByUserId: (userId) => {
+        return partyModel.findByUserId(userId)
+    },
+    findPartyById: (id, userId) => {
+        return partyModel.findById(id, userId)
+    },
+    updateParty: (id, userId, updateData) => {
+        return partyModel.update(id, userId, updateData)
+    },
+    deleteParty: (id, userId) => {
+        return partyModel.delete(id, userId)
+    },
+    countParties: (userId) => {
+        return partyModel.countByUserId(userId)
+    },
+    updatePartyNetDebt: (id, userId, amount) => {
+        return partyModel.updateNetDebt(id, userId, amount)
+    },
+
+    // Asset Methods
+    createAsset: (data) => {
+        return assetModel.create(data)
+    },
+    findAssetById: (id, userId) => {
+        return assetModel.findById(id, userId)
+    },
+    getAssetsByUserId: (userId) => {
+        return assetModel.findAll(userId)
+    },
+    updateAsset: (id, userId, data) => {
+        return assetModel.update(id, userId, data)
+    },
+    deleteAsset: (id, userId) => {
+        return assetModel.delete(id, userId)
+    },
+    countAssets: (userId) => {
+        return assetModel.countByUserId(userId)
+    },
+
+    // Loan Methods
+    getLoansByUserId: (userId) => {
+        return loanModel.findAll(userId)
+    },
+    findLoanById: (id, userId) => {
+        return loanModel.findById(id, userId)
+    },
+    countLoans: (userId) => {
+        return loanModel.countAll(userId)
+    },
+    settleLoan: async (id, userId) => {
+        return await runInTransaction(async (connection) => {
+            const loan = await loanModel.findByIdInternal(id, userId, connection)
+            if (!loan) throw new Error('Loan not found')
+            if (loan.status === 'PAID') throw new Error('Loan is already settled')
+
+            // Create Repayment Transaction
+            // If BORROWED originally (money in), settlement is an EXPENSE (money out) -> REPAYMENT_OUT
+            // If LENT originally (money out), settlement is an INCOME (money in) -> REPAYMENT_IN
+            const debtType = loan.type === 'BORROWED' ? 'REPAYMENT_OUT' : 'REPAYMENT_IN'
+
+            const transactionPayload = {
+                userId,
+                amount: loan.amount,
+                accountId: loan.accountId,
+                partyId: loan.partyId,
+                title: `Settled: ${loan.type === 'LENT' ? 'Repayment Received' : 'Repayment Paid'}`,
+                type: 'repayment',
+                debtType,
+                date: new Date(),
+                loanId: loan.id
+            }
+
+            const result = await databaseService.createTransaction(transactionPayload, connection)
+
+            // Mark Loan as PAID
+            await loanModel.updateInternal(id, userId, { status: 'PAID' }, connection)
+
+            return {
+                loan: await loanModel.findById(id, userId, connection),
+                transaction: result.transaction,
+                updatedAccounts: result.updatedAccounts
+            }
+        })
+    },
+
+    // Transaction Summary Methods
+    getTotalBalance: (userId) => {
+        return transactionModel.getTotalBalance(userId)
+    },
+    getTotalIncome: (userId) => {
+        return transactionModel.getTotalIncome(userId)
+    },
+    getTotalExpense: (userId) => {
+        return transactionModel.getTotalExpense(userId)
+    },
+    getPopulatedTransaction: async (id, userId) => {
+        const filters = { pagination: { limit: 1, page: 1 } }
+        const transactions = await transactionModel.findAll(userId, { ...filters, id })
+        return transactions[0] || null
+    },
+
+    // Settings Methods
+    getSettingsByUserId: (userId) => {
+        return settingsModel.findByUserId(userId)
+    },
+    createSettings: (userId) => {
+        return settingsModel.create(userId)
+    },
+    updateSettings: (userId, updateData) => {
+        return settingsModel.update(userId, updateData)
+    },
+
+    // Formal Loan Methods
+    createFormalLoan: async (userId, loanData) => {
+        return await runInTransaction(async (connection) => {
+            const { principal, interestRate, tenureMonths, startDate } = loanData
+
+            const emiAmount = loanUtils.calculateEMI(principal, interestRate, tenureMonths)
+            const schedule = loanUtils.generateAmortizationSchedule(principal, interestRate, tenureMonths, new Date(startDate))
+
+            const totalRepayment = emiAmount * tenureMonths
+            const totalInterest = totalRepayment - principal
+
+            const savedLoan = await formalLoanModel.create(
+                {
+                    ...loanData,
+                    userId,
+                    emiAmount,
+                    totalRepayment,
+                    totalInterest,
+                    outstandingBalance: principal
+                },
+                connection
+            )
+
+            await loanScheduleModel.bulkCreate(savedLoan.id, userId, schedule, connection)
+            return savedLoan
+        })
+    },
+
+    getFormalLoans: (userId) => {
+        return formalLoanModel.findAll(userId)
+    },
+
+    getFormalLoanDetails: async (id, userId) => {
+        const loan = await formalLoanModel.findById(id, userId)
+        if (!loan) return null
+        const schedule = await loanScheduleModel.findByLoanId(id, userId)
+        return { loan, schedule }
+    },
+
+    payFormalLoanEMI: async (userId, scheduleId, accountId) => {
+        return await runInTransaction(async (connection) => {
+            const [rows] = await connection.query('SELECT * FROM loan_schedules WHERE id = ? AND userId = ?', [scheduleId, userId])
+            const installment = rows[0]
+            if (!installment) throw new Error('Installment not found')
+            if (installment.status === 'PAID') throw new Error('EMI already paid')
+
+            const loan = await formalLoanModel.findById(installment.loanId, userId, connection)
+            if (!loan) throw new Error('Loan not found')
+
+            // Create Transaction Entry
+            const result = await databaseService.createTransaction(
+                {
+                    userId,
+                    accountId: accountId || loan.associatedAccountId,
+                    type: 'repayment',
+                    amount: installment.emiAmount,
+                    title: `EMI Payment - ${loan.bankName} (Inst#${installment.installmentNo})`,
+                    date: new Date(),
+                    debtType: 'REPAY_OUT',
+                    loanId: loan.id,
+                    notes: `EMI Repayment for ${loan.bankName}`
+                },
+                connection
+            )
+
+            // Update Installment
+            await loanScheduleModel.markAsPaid(scheduleId, userId, result.transaction.id, new Date(), connection)
+
+            // Update Loan Outstanding Balance
+            await formalLoanModel.updateBalance(loan.id, userId, installment.principalComponent, connection)
+
+            return {
+                loan: await formalLoanModel.findById(loan.id, userId, connection),
+                installment: (await connection.query('SELECT * FROM loan_schedules WHERE id = ?', [scheduleId]))[0][0],
+                updatedAccounts: result.updatedAccounts
+            }
+        })
+    },
+
+    prepayFormalLoan: async (userId, payload) => {
+        return await runInTransaction(async (connection) => {
+            const { loanId, amount, accountId, date = new Date() } = payload
+            const loan = await formalLoanModel.findById(loanId, userId, connection)
+            if (!loan) throw new Error('Loan not found')
+            if (amount > loan.outstandingBalance) throw new Error('Prepayment amount exceeds outstanding balance')
+
+            // 1. Create Ledger Transaction
+            const result = await databaseService.createTransaction(
+                {
+                    userId,
+                    accountId,
+                    type: 'repayment',
+                    amount,
+                    title: `Prepayment - ${loan.bankName}`,
+                    date,
+                    debtType: 'REPAY_OUT',
+                    loanId: loan.id,
+                    notes: `Bulk Principal Prepayment for ${loan.bankName}`
+                },
+                connection
+            )
+
+            // 2. Update Loan Balance
+            await formalLoanModel.updateBalance(loan.id, userId, amount, connection)
+
+            const updatedLoan = await formalLoanModel.findById(loan.id, userId, connection)
+
+            // 3. Recalculate Schedule if loan still active
+            if (updatedLoan.status === 'ACTIVE') {
+                // Remove all pending installments
+                await loanScheduleModel.deleteFutureSchedules(loan.id, userId, 1, connection) // Simplified logic: delete all PENDING
+
+                // Generate new schedule
+                const schedules = await loanScheduleModel.findByLoanId(loan.id, userId)
+                const lastPaid = schedules.filter((s) => s.status === 'PAID').sort((a, b) => b.installmentNo - a.installmentNo)[0]
+
+                const nextInstNo = (lastPaid?.installmentNo || 0) + 1
+                const nextDueDate = new Date(lastPaid?.dueDate || loan.startDate)
+                nextDueDate.setMonth(nextDueDate.getMonth() + 1)
+
+                const newSchedule = loanUtils.recalculateScheduleAfterPrepayment(
+                    updatedLoan.outstandingBalance,
+                    updatedLoan.interestRate,
+                    updatedLoan.emiAmount,
+                    nextDueDate,
+                    nextInstNo
+                )
+
+                await loanScheduleModel.bulkCreate(loan.id, userId, newSchedule, connection)
+            } else {
+                // If closed, just remove all pending
+                await loanScheduleModel.deleteFutureSchedules(loan.id, userId, 1, connection)
+            }
+
+            return {
+                loan: updatedLoan,
+                updatedAccounts: result.updatedAccounts
+            }
+        })
+    },
+
+    simulateFormalLoanPrepayment: async (userId, loanId, extraAmount) => {
+        const loan = await formalLoanModel.findById(loanId, userId)
+        if (!loan) throw new Error('Loan not found')
+
+        const currentOutstanding = loan.outstandingBalance
+        const newOutstanding = Math.max(0, currentOutstanding - extraAmount)
+
+        const schedules = await loanScheduleModel.findByLoanId(loanId, userId)
+        const currentPendingRecords = schedules.filter((s) => s.status === 'PENDING')
+        const currentPendingCount = currentPendingRecords.length
+
+        const lastPaid = schedules.filter((s) => s.status === 'PAID').sort((a, b) => b.installmentNo - a.installmentNo)[0]
+        const nextInstNo = (lastPaid?.installmentNo || 0) + 1
+        const nextDueDate = new Date(lastPaid?.dueDate || loan.startDate)
+        nextDueDate.setMonth(nextDueDate.getMonth() + 1)
+
+        const simulatedSchedule = loanUtils.recalculateScheduleAfterPrepayment(
+            newOutstanding,
+            loan.interestRate,
+            loan.emiAmount,
+            nextDueDate,
+            nextInstNo
+        )
+
+        const newPendingCount = simulatedSchedule.length
+        const emisSaved = Math.max(0, currentPendingCount - newPendingCount)
+
+        const currentInterestTotal = currentPendingRecords.reduce((s, r) => s + parseFloat(r.interestComponent), 0)
+        const newInterestTotal = simulatedSchedule.reduce((s, r) => s + r.interestComponent, 0)
+        const interestSaved = Math.max(0, currentInterestTotal - newInterestTotal)
+
+        return {
+            currentOutstanding,
+            newOutstanding,
+            emisSaved,
+            interestSaved,
+            newTenureMonths: newPendingCount
+        }
+    },
+
+    // Reporting Methods
+    getReportSummary: (userId, startDate, endDate) => {
+        return transactionModel.getReportSummary(userId, startDate, endDate)
+    },
+    getReportByCategory: (userId, startDate, endDate, type) => {
+        return transactionModel.getReportByCategory(userId, startDate, endDate, type)
+    },
+    getReportTrend: (userId, startDate, endDate, groupBy) => {
+        return transactionModel.getReportTrend(userId, startDate, endDate, groupBy)
+    },
+    getUpcomingTransactions: (userId) => {
+        return recurringModel.findUpcoming(userId)
+    },
+    hardResetUser: async (userId) => {
+        return await runInTransaction(async (connection) => {
+            await connection.query('DELETE FROM loan_schedules WHERE userId = ?', [userId])
+            await connection.query('DELETE FROM formal_loans WHERE userId = ?', [userId])
+            await connection.query('DELETE FROM recurring_transactions WHERE userId = ?', [userId])
+            await connection.query('DELETE FROM assets WHERE userId = ?', [userId])
+            await connection.query('DELETE FROM budget_periods WHERE userId = ?', [userId])
+            await connection.query('DELETE FROM budgets WHERE userId = ?', [userId])
+            await connection.query('DELETE FROM loans WHERE userId = ?', [userId])
+            await connection.query('DELETE FROM transactions WHERE userId = ?', [userId])
+            await connection.query('DELETE FROM parties WHERE userId = ?', [userId])
+            await connection.query('DELETE FROM accounts WHERE userId = ?', [userId])
+            await connection.query('DELETE FROM categories WHERE userId = ?', [userId])
+            await connection.query('UPDATE users SET onboardingDone = 0, setBasicDetails = 0 WHERE id = ?', [userId])
+            return true
+        })
+    }
+}
+
+export default databaseService

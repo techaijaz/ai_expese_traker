@@ -1,0 +1,46 @@
+import express from 'express'
+import path from 'path'
+import { fileURLToPath } from 'url'
+import config from './config/config.js'
+import router from './router/apiRouter.js'
+import globalErrorHandler, { notFoundError } from './middleware/globalErrorHandler.js'
+import helmet from 'helmet'
+import cors from 'cors'
+import cookieParser from 'cookie-parser'
+import swaggerUi from 'swagger-ui-express'
+import swaggerSpec from './config/swagger.js'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+
+const app = express()
+
+// Middlewares
+app.use(helmet())
+app.use(cookieParser())
+app.use(
+    cors({
+        methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH', 'HEAD'],
+        origin: [config.FRONTEND_URL],
+        credentials: true
+    })
+)
+app.use(express.json({ limit: '10kb' }))
+app.use(express.static(path.join(__dirname, '../', 'public')))
+
+// Routes
+app.use('/api/v1', router)
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec))
+
+// Serve Frontend index.html for all non-API routes (SPA support)
+app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, '../', 'public', 'index.html'))
+})
+
+// 404 Error handler
+app.use(notFoundError)
+
+// Global Error handler
+app.use(globalErrorHandler)
+
+export default app

@@ -1,0 +1,472 @@
+import httpResponse from '../util/httpResponse.js'
+import httpError from '../util/httpError.js'
+import databaseService from '../service/databaseService.js'
+import { validateJoiSchema, validationAccountBody, validationUpdateAccountBody, validationIdParam } from '../service/validationService.js'
+import logger from '../util/logger.js'
+
+const accountController = {
+    /**
+     * @openapi
+     * /accounts:
+     *   post:
+     *     tags: [Accounts]
+     *     summary: Create a new account
+     *     security:
+     *       - cookieAuth: []
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             $ref: '#/components/schemas/Account'
+     *     responses:
+     *       201:
+     *         description: Account created successfully
+     *       422:
+     *         description: Validation error
+     */
+    createAccount: async (req, res, next) => {
+        try {
+            const { error, value } = validateJoiSchema(validationAccountBody, req.body)
+            if (error) return httpError(next, new Error(error), req, 422)
+
+            const userId = req.authenticatedUser.id
+            const user = req.authenticatedUser
+            const plan = user.role === 'admin' || user.plan === 'pro' ? 'pro' : 'basic'
+
+            // Enforce Plan Limits
+            if (value.type === 'CASH') {
+                const cashCount = await databaseService.countAccountsByType(userId, 'CASH')
+                if (cashCount >= 1) {
+                    return httpError(next, new Error('Only one Cash account is allowed.'), req, 403)
+                }
+                value.isCash = 1
+            } else {
+                value.isCash = 0
+                const otherCount = await databaseService.countOtherAccounts(userId)
+                if (plan === 'basic') {
+                    if (otherCount >= 1) {
+                        return httpError(next, new Error('Basic plan is limited to one non-cash account. Upgrade to PRO for more.'), req, 403)
+                    }
+                } else {
+                    if (otherCount >= 100) {
+                        return httpError(next, new Error('PRO plan account limit reached (100).'), req, 403)
+                    }
+                }
+            }
+
+            // Unique accountNumber check
+            if (value.accountNumber) {
+                const existing = await databaseService.findAccountByNumber(userId, value.accountNumber)
+                if (existing) {
+                    return httpError(next, new Error('An account with this account number already exists.'), req, 409)
+                }
+            }
+
+            // Unset default accounts if needed
+            if (Number(value.isDefault) === 1) {
+                await databaseService.unsetDefaultAccounts(userId)
+            }
+
+            // Handle Balance for Credit Card (store as negative debt)
+            let initialBalance = Number(value.balance || 0)
+            if (value.type === 'CREDIT_CARD' && initialBalance !== 0) {
+                initialBalance = -Math.abs(initialBalance)
+            } else if (value.type === 'INVESTMENT') {
+                initialBalance = Number(value.investedAmount || 0)
+            }
+
+            // Create account with opening transaction
+            const account = await databaseService.createAccountWithTransaction(userId, {
+                ...value,
+                balance: initialBalance,
+                userId
+            })
+
+            // For Investment, if currentAmount is different from investedAmount, we need to update the balance
+            if (value.type === 'INVESTMENT' && value.currentAmount !== undefined && Number(value.currentAmount) !== initialBalance) {
+                await databaseService.updateAccount(account.publicId, userId, { balance: Number(value.currentAmount) })
+            }
+
+            // Fetch the account again to get the updated balance from database if needed,
+            // though createAccountWithTransaction returns account with updated balance.
+            const updatedAccount = await databaseService.findAccountById(account.publicId, userId)
+
+            logger.audit('ACCOUNT_CREATED', {
+                userId: req.authenticatedUser.publicId,
+                accountId: account.publicId,
+                type: value.type,
+                name: value.name
+            })
+
+            const responseData = updatedAccount
+            httpResponse(req, res, 201, 'Account created successfully', responseData)
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    /**
+     * @openapi
+     * /accounts:
+     *   get:
+     *     tags: [Accounts]
+     *     summary: Get all accounts for the authenticated user
+     *     security:
+     *       - cookieAuth: []
+     *     responses:
+     *       200:
+     *         description: List of accounts
+     */
+    getAllAccounts: async (req, res, next) => {
+        try {
+            const accounts = await databaseService.getAccountsByUserId(req.authenticatedUser.id)
+            const mappedAccounts = accounts
+            httpResponse(req, res, 200, 'Accounts retrieved successfully', mappedAccounts)
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    /**
+     * @openapi
+     * /accounts/{id}:
+     *   patch:
+     *     tags: [Accounts]
+     *     summary: Update an account
+     *     security:
+     *       - cookieAuth: []
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         schema: { type: string }
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             $ref: '#/components/schemas/AccountUpdate'
+     *     responses:
+     *       200:
+     *         description: Account updated successfully
+     *       404:
+     *         description: Account not found
+     */
+    updateAccount: async (req, res, next) => {
+        try {
+            // Validate ID
+            const { error: idError } = validateJoiSchema(validationIdParam, req.params)
+            if (idError) return httpError(next, new Error(idError), req, 400)
+
+            // Validate Body
+            const { error, value } = validateJoiSchema(validationUpdateAccountBody, req.body)
+            if (error) return httpError(next, new Error(error), req, 422)
+
+            const userId = req.authenticatedUser.id
+            const accountId = req.params.id
+            const { isActive, isDefault, accountNumber, name, balance, creditLimit, statementDay, dueDay, investedAmount, currentAmount } = value
+
+            const current = await databaseService.findAccountById(accountId, userId)
+            if (!current) return httpError(next, new Error('Account not found'), req, 404)
+
+            if (current.type === 'CASH' && Number(isActive) === 0) {
+                return httpError(next, new Error('Cash account cannot be set to inactive.'), req, 400)
+            }
+
+            if (accountNumber && accountNumber !== current.accountNumber) {
+                const existing = await databaseService.findAccountByNumber(userId, accountNumber)
+                if (existing) {
+                    return httpError(next, new Error('An account with this account number already exists.'), req, 409)
+                }
+            }
+
+            const updateFields = {}
+            if (isActive !== undefined) updateFields.isActive = Number(isActive)
+            if (isDefault !== undefined) updateFields.isDefault = Number(isDefault)
+            if (accountNumber !== undefined) updateFields.accountNumber = accountNumber
+            if (name !== undefined) updateFields.name = name
+            if (creditLimit !== undefined) updateFields.creditLimit = creditLimit
+            if (statementDay !== undefined) updateFields.statementDay = statementDay
+            if (dueDay !== undefined) updateFields.dueDay = dueDay
+            if (investedAmount !== undefined) updateFields.investedAmount = investedAmount
+            if (currentAmount !== undefined) {
+                updateFields.currentAmount = currentAmount
+            }
+
+            if (balance !== undefined) {
+                let initialTransaction = await databaseService.findTransactionByTitle(userId, accountId, 'Opening Balance')
+                if (!initialTransaction) {
+                    initialTransaction = await databaseService.findTransactionByTitle(userId, accountId, 'Initial Balance')
+                }
+                let targetBalance = Number(balance)
+                if (current.type === 'CREDIT_CARD' && targetBalance !== 0) {
+                    targetBalance = -Math.abs(targetBalance)
+                }
+
+                if (initialTransaction) {
+                    const oldAmount = current.type === 'CREDIT_CARD' ? -initialTransaction.amount : initialTransaction.amount
+                    const diff = targetBalance - oldAmount
+
+                    await databaseService.updateTransaction(initialTransaction.publicId, userId, {
+                        amount: Math.abs(targetBalance),
+                        type: current.type === 'CREDIT_CARD' ? 'expense' : 'income',
+                        title: 'Opening Balance', // Standardize title on update
+                        balanceSnapshot: targetBalance
+                    })
+
+                    updateFields.balance = Number(current.balance) + diff
+                } else {
+                    const category = await databaseService.getOrCreateOpeningBalanceCategory(userId)
+
+                    await databaseService.createTransaction({
+                        userId,
+                        accountId,
+                        type: current.type === 'CREDIT_CARD' ? 'expense' : 'income',
+                        amount: Math.abs(targetBalance),
+                        title: 'Opening Balance',
+                        date: new Date(),
+                        categoryId: category.id,
+                        notes: 'Initial balance at account creation',
+                        balanceSnapshot: targetBalance
+                    })
+                    updateFields.balance = Number(current.balance) + targetBalance
+                }
+            }
+
+            if (Number(isDefault) === 1) {
+                await databaseService.unsetDefaultAccounts(userId)
+            }
+
+            // Final balance override for investments: currentAmount is the source of truth for current liquidity
+            if (current.type === 'INVESTMENT' && currentAmount !== undefined) {
+                updateFields.balance = currentAmount
+            }
+
+            const updatedAccount = await databaseService.updateAccount(accountId, userId, updateFields)
+
+            logger.audit('ACCOUNT_UPDATED', { userId: req.authenticatedUser.publicId, accountId, updatedFields: Object.keys(updateFields) })
+
+            const responseData = updatedAccount
+            httpResponse(req, res, 200, 'Account updated successfully', responseData)
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    /**
+     * @openapi
+     * /accounts/{id}:
+     *   delete:
+     *     tags: [Accounts]
+     *     summary: Delete an account
+     *     security:
+     *       - cookieAuth: []
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         schema: { type: string }
+     *     responses:
+     *       200:
+     *         description: Account deleted successfully
+     *       400:
+     *         description: Cannot delete cash account
+     *       404:
+     *         description: Account not found
+     */
+    deleteAccount: async (req, res, next) => {
+        try {
+            // Validate ID
+            const { error: idError } = validateJoiSchema(validationIdParam, req.params)
+            if (idError) return httpError(next, new Error(idError), req, 400)
+
+            const userId = req.authenticatedUser.id
+            const accountId = req.params.id
+
+            const account = await databaseService.findAccountById(accountId, userId)
+            if (!account) return httpError(next, new Error('Account not found'), req, 404)
+
+            if (account.type === 'CASH') {
+                return httpError(next, new Error('Cash account cannot be deleted.'), req, 400)
+            }
+
+            await databaseService.deleteAccount(accountId, userId)
+
+            logger.audit('ACCOUNT_DELETED', { userId: req.authenticatedUser.publicId, accountId, name: account.name })
+
+            const responseData = account
+            httpResponse(req, res, 200, 'Account deleted successfully', responseData)
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    /**
+     * @openapi
+     * /accounts/{id}/opening-balance:
+     *   get:
+     *     tags: [Accounts]
+     *     summary: Get the opening balance of an account
+     *     security:
+     *       - cookieAuth: []
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         schema: { type: string }
+     *     responses:
+     *       200:
+     *         description: Opening balance retrieved
+     */
+    getOpeningBalance: async (req, res, next) => {
+        try {
+            // Validate ID
+            const { error: idError } = validateJoiSchema(validationIdParam, req.params)
+            if (idError) return httpError(next, new Error(idError), req, 400)
+
+            let transaction = await databaseService.findTransactionByTitle(req.authenticatedUser.id, req.params.id, 'Opening Balance')
+            if (!transaction) {
+                transaction = await databaseService.findTransactionByTitle(req.authenticatedUser.id, req.params.id, 'Initial Balance')
+            }
+
+            if (!transaction) return httpResponse(req, res, 200, 'No opening balance found', { amount: 0 })
+            httpResponse(req, res, 200, 'Opening balance retrieved', { amount: transaction.amount })
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    /**
+     * @openapi
+     * /accounts/transfer-funds:
+     *   post:
+     *     tags: [Accounts]
+     *     summary: Transfer funds between accounts
+     *     security:
+     *       - cookieAuth: []
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             properties:
+     *               accountId: { type: string }
+     *               targetAccountId: { type: string }
+     *               amount: { type: number }
+     *               title: { type: string }
+     *               date: { type: string, format: date-time }
+     *     responses:
+     *       200:
+     *         description: Funds transferred successfully
+     */
+    transferFunds: async (req, res, next) => {
+        try {
+            const { accountId, targetAccountId, amount, title, date } = req.body
+            const userId = req.authenticatedUser.id
+
+            if (!accountId || !targetAccountId || !amount) {
+                return httpError(next, new Error('Missing required fields: accountId, targetAccountId, amount'), req, 400)
+            }
+
+            // Check if accounts exist and belong to user
+            const sourceAccount = await databaseService.findAccountById(accountId, userId)
+            const destAccount = await databaseService.findAccountById(targetAccountId, userId)
+
+            if (!sourceAccount || !destAccount) {
+                return httpError(next, new Error('One or both accounts not found'), req, 404)
+            }
+
+            // Create transfer transaction
+            await databaseService.createTransaction({
+                userId,
+                accountId,
+                targetAccountId,
+                type: 'transfer',
+                amount: Number(amount),
+                title: title || 'Funds Transfer',
+                date: date || new Date(),
+                categoryId: null, // Transfer usually has a default or null category
+                notes: `Transfer from ${sourceAccount.name} to ${destAccount.name}`
+            })
+
+            // Fetch updated accounts to return
+            const updatedSource = await databaseService.findAccountById(accountId, userId)
+            const updatedDest = await databaseService.findAccountById(targetAccountId, userId)
+
+            logger.audit('FUNDS_TRANSFERRED', {
+                userId: req.authenticatedUser.publicId,
+                fromAccountId: accountId,
+                toAccountId: targetAccountId,
+                amount
+            })
+
+            httpResponse(req, res, 200, 'Funds transferred successfully', [updatedSource, updatedDest])
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    /**
+     * @openapi
+     * /accounts/add-amount/{id}:
+     *   put:
+     *     tags: [Accounts]
+     *     summary: Add funds to an account
+     *     security:
+     *       - cookieAuth: []
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         schema: { type: string }
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             properties:
+     *               amount: { type: number }
+     *     responses:
+     *       200:
+     *         description: Funds added successfully
+     */
+    addAmount: async (req, res, next) => {
+        try {
+            const { id: accountId } = req.params
+            const { amount } = req.body
+            const userId = req.authenticatedUser.id
+
+            if (!amount || Number(amount) <= 0) {
+                return httpError(next, new Error('Valid amount is required'), req, 400)
+            }
+
+            const account = await databaseService.findAccountById(accountId, userId)
+            if (!account) return httpError(next, new Error('Account not found'), req, 404)
+
+            // Create income transaction for audit trail
+            await databaseService.createTransaction({
+                userId,
+                accountId,
+                type: 'income',
+                amount: Number(amount),
+                title: 'Funds Added',
+                date: new Date(),
+                categoryId: null, // Income from adding funds
+                notes: 'Manual funds addition via AddMoneyPopup'
+            })
+
+            const updatedAccount = await databaseService.findAccountById(accountId, userId)
+
+            logger.audit('FUNDS_ADDED', { userId: req.authenticatedUser.publicId, accountId, amount })
+
+            httpResponse(req, res, 200, 'Funds added successfully', updatedAccount)
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    }
+}
+
+export default accountController

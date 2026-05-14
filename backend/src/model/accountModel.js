@@ -1,0 +1,156 @@
+import pool from '../config/database.js'
+import { v4 as uuidv4 } from 'uuid'
+
+const accountModel = {
+    create: async (accountData, connection = pool) => {
+        const publicId = uuidv4()
+        const now = new Date()
+        const data = { publicId, ...accountData, createdAt: now, updatedAt: now }
+
+        const columns = Object.keys(data)
+        const values = Object.values(data)
+        const placeholders = columns.map(() => '?').join(', ')
+
+        const [result] = await connection.query(`INSERT INTO accounts (${columns.join(', ')}) VALUES (${placeholders})`, values)
+        return { id: result.insertId, ...data }
+    },
+
+    findById: async (publicId, userId, connection = pool) => {
+        const [rows] = await connection.query(
+            'SELECT publicId, name, type, isCash, accountNumber, balance, creditLimit, investedAmount, currentAmount, statementDay, dueDay, currency, isActive, isDefault, icon, lastSyncAt, createdAt, updatedAt FROM accounts WHERE publicId = ? AND userId = ? AND isDeleted = 0',
+            [publicId, userId]
+        )
+        const account = rows[0]
+        if (!account) return null
+        return account
+    },
+
+    findByIdInternal: async (id, userId, connection = pool) => {
+        const [rows] = await connection.query(
+            'SELECT id, publicId, name, type, isCash, accountNumber, balance, creditLimit, investedAmount, currentAmount, statementDay, dueDay, currency, isActive, isDefault, icon, lastSyncAt, createdAt, updatedAt FROM accounts WHERE id = ? AND userId = ? AND isDeleted = 0',
+            [id, userId]
+        )
+        return rows[0] || null
+    },
+
+    findByPublicIdInternal: async (publicId, userId, connection = pool) => {
+        const [rows] = await connection.query(
+            'SELECT id, publicId, name, type, isCash, accountNumber, balance, creditLimit, investedAmount, currentAmount, statementDay, dueDay, currency, isActive, isDefault, icon, lastSyncAt, createdAt, updatedAt FROM accounts WHERE publicId = ? AND userId = ? AND isDeleted = 0',
+            [publicId, userId]
+        )
+        return rows[0] || null
+    },
+
+    findByUserId: async (userId, connection = pool) => {
+        const [rows] = await connection.query(
+            'SELECT publicId, name, type, isCash, accountNumber, balance, creditLimit, investedAmount, currentAmount, statementDay, dueDay, currency, isActive, isDefault, icon, lastSyncAt, createdAt, updatedAt FROM accounts WHERE userId = ? AND isDeleted = 0 ORDER BY isDefault DESC, createdAt DESC',
+            [userId]
+        )
+        return rows
+    },
+
+    update: async (publicId, userId, updateData, connection = pool) => {
+        const now = new Date()
+        const data = { ...updateData, updatedAt: now }
+
+        const setClause = Object.keys(data)
+            .map((key) => `${key} = ?`)
+            .join(', ')
+        const values = [...Object.values(data), publicId, userId]
+
+        const [result] = await connection.query(`UPDATE accounts SET ${setClause} WHERE publicId = ? AND userId = ? AND isDeleted = 0`, values)
+        if (result.affectedRows === 0) return null
+
+        // Return the updated account
+        return accountModel.findById(publicId, userId, connection)
+    },
+
+    updateInternal: async (id, userId, updateData, connection = pool) => {
+        const now = new Date()
+        const data = { ...updateData, updatedAt: now }
+
+        const setClause = Object.keys(data)
+            .map((key) => `${key} = ?`)
+            .join(', ')
+        const values = [...Object.values(data), id, userId]
+
+        await connection.query(`UPDATE accounts SET ${setClause} WHERE id = ? AND userId = ? AND isDeleted = 0`, values)
+        return true
+    },
+
+    delete: async (publicId, userId, connection = pool) => {
+        const now = new Date()
+        const [result] = await connection.query('UPDATE accounts SET isDeleted = 1, isDefault = 0, updatedAt = ? WHERE publicId = ? AND userId = ?', [
+            now,
+            publicId,
+            userId
+        ])
+        return result.affectedRows > 0
+    },
+
+    deleteInternal: async (id, userId, connection = pool) => {
+        const now = new Date()
+        await connection.query('UPDATE accounts SET isDeleted = 1, isDefault = 0, updatedAt = ? WHERE id = ? AND userId = ?', [now, id, userId])
+        return true
+    },
+
+    countByType: async (userId, type, excludeId = null, connection = pool) => {
+        let query = 'SELECT COUNT(*) as count FROM accounts WHERE userId = ? AND type = ? AND isDeleted = 0'
+        const params = [userId, type]
+        if (excludeId) {
+            query += ' AND id != ?'
+            params.push(excludeId)
+        }
+        const [rows] = await connection.query(query, params)
+        return rows[0].count
+    },
+
+    countOtherThanCash: async (userId, connection = pool) => {
+        const [rows] = await connection.query("SELECT COUNT(*) as count FROM accounts WHERE userId = ? AND type != 'CASH' AND isDeleted = 0", [
+            userId
+        ])
+        return rows[0].count
+    },
+
+    findByAccountNumber: async (userId, accountNumber, connection = pool) => {
+        const [rows] = await connection.query(
+            'SELECT publicId, name, type, isCash, balance, investedAmount, currentAmount, currency, isActive, isDefault, icon, lastSyncAt, createdAt, updatedAt FROM accounts WHERE userId = ? AND accountNumber = ? AND isDeleted = 0',
+            [userId, accountNumber]
+        )
+        const account = rows[0]
+        if (!account) return null
+        return account
+    },
+
+    unsetDefaultAccounts: async (userId, connection = pool) => {
+        await connection.query('UPDATE accounts SET isDefault = 0 WHERE userId = ? AND isDeleted = 0', [userId])
+    },
+
+    updateBalanceInternal: async (id, userId, amount, connection = pool) => {
+        const now = new Date()
+        const [result] = await connection.query(
+            'UPDATE accounts SET balance = balance + ?, updatedAt = ? WHERE id = ? AND userId = ? AND isDeleted = 0',
+            [amount, now, id, userId]
+        )
+        if (result.affectedRows === 0) throw new Error('Account not found or unauthorized')
+
+        // Return updated balance
+        const [rows] = await connection.query('SELECT balance FROM accounts WHERE id = ?', [id])
+        return rows[0].balance
+    },
+
+    updateBalance: async (publicId, userId, amount, connection = pool) => {
+        const now = new Date()
+        const [result] = await connection.query(
+            'UPDATE accounts SET balance = balance + ?, updatedAt = ? WHERE publicId = ? AND userId = ? AND isDeleted = 0',
+            [amount, now, publicId, userId]
+        )
+        if (result.affectedRows === 0) throw new Error('Account not found or unauthorized')
+
+        // Return updated balance
+        const [rows] = await connection.query('SELECT balance FROM accounts WHERE publicId = ?', [publicId])
+        return rows[0].balance
+    }
+}
+
+export default accountModel

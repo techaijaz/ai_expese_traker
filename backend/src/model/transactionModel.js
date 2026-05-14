@@ -1,0 +1,470 @@
+import pool from '../config/database.js'
+import { v4 as uuidv4 } from 'uuid'
+
+const transactionModel = {
+    create: async (transactionData, connection = pool) => {
+        const publicId = uuidv4()
+        const now = new Date()
+        const data = { publicId, ...transactionData, createdAt: now, updatedAt: now }
+
+        // Filter out undefined values and handle JSON fields
+        const cleanedData = {}
+        for (const [key, value] of Object.entries(data)) {
+            if (value !== undefined) {
+                if (key === 'tags' && value !== null) {
+                    cleanedData[key] = typeof value === 'string' ? value : JSON.stringify(value)
+                } else {
+                    cleanedData[key] = value
+                }
+            }
+        }
+
+        const columns = Object.keys(cleanedData)
+        const values = Object.values(cleanedData)
+        const placeholders = columns.map(() => '?').join(', ')
+
+        const [result] = await connection.query(`INSERT INTO transactions (${columns.join(', ')}) VALUES (${placeholders})`, values)
+        const id = result.insertId
+        return { ...cleanedData, id }
+    },
+
+    findByTitle: async (userId, accountPublicId, title, connection = pool) => {
+        const [rows] = await connection.query(
+            `SELECT 
+                t.publicId, t.title, t.amount, t.type, t.debtType, t.date, t.notes, t.tags,
+                t.balanceSnapshot, t.targetBalanceSnapshot, t.createdAt, t.updatedAt
+            FROM transactions t
+            JOIN accounts a ON t.accountId = a.id
+            WHERE t.userId = ? AND a.publicId = ? AND t.title = ? AND t.isDeleted = 0`,
+            [userId, accountPublicId, title]
+        )
+        return rows[0] || null
+    },
+
+    findByTitleInternal: async (userId, accountId, title, connection = pool) => {
+        const [rows] = await connection.query(
+            `SELECT 
+                id, publicId, title, amount, type, debtType, date, notes, tags, 
+                categoryId, accountId, targetAccountId, partyId, recurringId,
+                createdAt, updatedAt
+            FROM transactions 
+            WHERE userId = ? AND accountId = ? AND title = ? AND isDeleted = 0`,
+            [userId, accountId, title]
+        )
+        return rows[0] || null
+    },
+
+    findByPublicIdInternal: async (publicId, userId, connection = pool) => {
+        const [rows] = await connection.query('SELECT id FROM transactions WHERE publicId = ? AND userId = ? AND isDeleted = 0', [publicId, userId])
+        return rows[0] || null
+    },
+
+    findByIdInternal: async (id, userId, connection = pool) => {
+        const [rows] = await connection.query(
+            `SELECT 
+                id, publicId, title, amount, type, debtType, date, notes, tags,
+                categoryId, accountId, targetAccountId, partyId, recurringId,
+                balanceSnapshot, targetBalanceSnapshot, createdAt, updatedAt
+            FROM transactions 
+            WHERE id = ? AND userId = ? AND isDeleted = 0`,
+            [id, userId]
+        )
+        return rows[0] || null
+    },
+
+    findById: async (publicId, userId, connection = pool) => {
+        const [rows] = await connection.query(
+            `SELECT 
+                t.publicId, t.title, t.amount, t.type, t.debtType, t.date, t.notes, t.tags,
+                t.balanceSnapshot, t.targetBalanceSnapshot, t.createdAt, t.updatedAt,
+                c.publicId as cat_publicId, c.name as cat_name, c.icon as cat_icon,
+                a.publicId as acc_publicId, a.name as acc_name, a.type as acc_type,
+                ta.publicId as target_acc_publicId, ta.name as target_acc_name,
+                p.publicId as party_publicId, p.name as party_name
+            FROM transactions t
+            LEFT JOIN categories c ON t.categoryId = c.id
+            LEFT JOIN accounts a ON t.accountId = a.id
+            LEFT JOIN accounts ta ON t.targetAccountId = ta.id
+            LEFT JOIN parties p ON t.partyId = p.id
+            WHERE t.publicId = ? AND t.userId = ? AND t.isDeleted = 0`,
+            [publicId, userId]
+        )
+        const row = rows[0]
+        if (!row) return null
+
+        return {
+            publicId: row.publicId,
+            title: row.title,
+            amount: row.amount,
+            type: row.type,
+            debtType: row.debtType,
+            date: row.date,
+            notes: row.notes,
+            tags: row.tags,
+            balanceSnapshot: row.balanceSnapshot,
+            targetBalanceSnapshot: row.targetBalanceSnapshot,
+            createdAt: row.createdAt,
+            updatedAt: row.updatedAt,
+            categoryId: row.cat_publicId
+                ? {
+                      publicId: row.cat_publicId,
+                      name: row.cat_name,
+                      icon: row.cat_icon
+                  }
+                : null,
+            accountId: row.acc_publicId
+                ? {
+                      publicId: row.acc_publicId,
+                      name: row.acc_name,
+                      type: row.acc_type
+                  }
+                : null,
+            targetAccountId: row.target_acc_publicId
+                ? {
+                      publicId: row.target_acc_publicId,
+                      name: row.target_acc_name
+                  }
+                : null,
+            partyId: row.party_publicId
+                ? {
+                      publicId: row.party_publicId,
+                      name: row.party_name
+                  }
+                : null
+        }
+    },
+
+    findAll: async (userId, filters = {}, connection = pool) => {
+        const { search, dateFrom, dateTo, categoryId, accountId, type, partyId, limit, page } = filters
+        let query = `
+            SELECT 
+                t.publicId, t.title, t.amount, t.type, t.debtType, t.date, t.notes, t.tags,
+                t.balanceSnapshot, t.targetBalanceSnapshot, t.createdAt, t.updatedAt,
+                c.publicId as cat_publicId, c.name as cat_name, c.icon as cat_icon,
+                a.publicId as acc_publicId, a.name as acc_name, a.type as acc_type,
+                ta.publicId as target_acc_publicId, ta.name as target_acc_name,
+                p.publicId as party_publicId, p.name as party_name
+            FROM transactions t
+            LEFT JOIN categories c ON t.categoryId = c.id
+            LEFT JOIN accounts a ON t.accountId = a.id
+            LEFT JOIN accounts ta ON t.targetAccountId = ta.id
+            LEFT JOIN parties p ON t.partyId = p.id
+            WHERE t.userId = ? AND t.isDeleted = 0 AND t.amount > 0
+        `
+        const params = [userId]
+
+        if (search) {
+            query += ' AND (t.title LIKE ? OR t.description LIKE ?)'
+            params.push(`%${search}%`, `%${search}%`)
+        }
+        if (dateFrom) {
+            query += ' AND t.date >= ?'
+            params.push(dateFrom)
+        }
+        if (dateTo) {
+            query += ' AND t.date <= ?'
+            params.push(dateTo)
+        }
+        if (categoryId && categoryId !== 'all') {
+            query += ' AND c.publicId = ?'
+            params.push(categoryId)
+        }
+        if (accountId && accountId !== 'all') {
+            query += ' AND (a.publicId = ? OR ta.publicId = ?)'
+            params.push(accountId, accountId)
+        }
+        if (type && type !== 'all') {
+            query += ' AND t.type = ?'
+            params.push(type)
+        }
+        if (partyId && partyId !== 'all') {
+            query += ' AND p.publicId = ?'
+            params.push(partyId)
+        }
+
+        query += ' ORDER BY t.date DESC, t.createdAt DESC'
+
+        if (limit) {
+            const pageNum = page || 1
+            const offset = (pageNum - 1) * limit
+            query += ' LIMIT ? OFFSET ?'
+            params.push(Number(limit), Number(offset))
+        }
+
+        const [rows] = await connection.query(query, params)
+
+        // Map flat rows to nested objects
+        return rows.map((row) => ({
+            publicId: row.publicId,
+            title: row.title,
+            amount: row.amount,
+            type: row.type,
+            debtType: row.debtType,
+            date: row.date,
+            notes: row.notes,
+            tags: row.tags,
+            balanceSnapshot: row.balanceSnapshot,
+            targetBalanceSnapshot: row.targetBalanceSnapshot,
+            createdAt: row.createdAt,
+            updatedAt: row.updatedAt,
+            categoryId: row.cat_publicId
+                ? {
+                      publicId: row.cat_publicId,
+                      name: row.cat_name,
+                      icon: row.cat_icon
+                  }
+                : null,
+            accountId: row.acc_publicId
+                ? {
+                      publicId: row.acc_publicId,
+                      name: row.acc_name,
+                      type: row.acc_type
+                  }
+                : null,
+            targetAccountId: row.target_acc_publicId
+                ? {
+                      publicId: row.target_acc_publicId,
+                      name: row.target_acc_name
+                  }
+                : null,
+            partyId: row.party_publicId
+                ? {
+                      publicId: row.party_publicId,
+                      name: row.party_name
+                  }
+                : null
+        }))
+    },
+
+    update: async (publicId, userId, updateData, connection = pool) => {
+        const now = new Date()
+        const data = { ...updateData, updatedAt: now }
+
+        const cleanedData = {}
+        for (const [key, value] of Object.entries(data)) {
+            if (value !== undefined) {
+                if (key === 'tags' && value !== null) {
+                    cleanedData[key] = typeof value === 'string' ? value : JSON.stringify(value)
+                } else {
+                    cleanedData[key] = value
+                }
+            }
+        }
+
+        const setClause = Object.keys(cleanedData)
+            .map((key) => `${key} = ?`)
+            .join(', ')
+        const values = [...Object.values(cleanedData), publicId, userId]
+
+        const [result] = await connection.query(`UPDATE transactions SET ${setClause} WHERE publicId = ? AND userId = ? AND isDeleted = 0`, values)
+
+        if (result.affectedRows === 0) return null
+        return true
+    },
+
+    updateInternal: async (id, userId, updateData, connection = pool) => {
+        const now = new Date()
+        const data = { ...updateData, updatedAt: now }
+
+        const cleanedData = {}
+        for (const [key, value] of Object.entries(data)) {
+            if (value !== undefined) {
+                if (key === 'tags' && value !== null) {
+                    cleanedData[key] = typeof value === 'string' ? value : JSON.stringify(value)
+                } else {
+                    cleanedData[key] = value
+                }
+            }
+        }
+
+        const setClause = Object.keys(cleanedData)
+            .map((key) => `${key} = ?`)
+            .join(', ')
+        const values = [...Object.values(cleanedData), id, userId]
+
+        await connection.query(`UPDATE transactions SET ${setClause} WHERE id = ? AND userId = ? AND isDeleted = 0`, values)
+        return true
+    },
+
+    delete: async (publicId, userId, connection = pool) => {
+        const now = new Date()
+        await connection.query('UPDATE transactions SET isDeleted = 1, updatedAt = ? WHERE publicId = ? AND userId = ?', [now, publicId, userId])
+        return true
+    },
+
+    deleteInternal: async (id, userId, connection = pool) => {
+        const now = new Date()
+        await connection.query('UPDATE transactions SET isDeleted = 1, updatedAt = ? WHERE id = ? AND userId = ?', [now, id, userId])
+        return true
+    },
+
+    countAll: async (userId, filters, connection = pool) => {
+        let query = 'SELECT COUNT(*) as count FROM transactions t WHERE t.userId = ? AND t.isDeleted = 0 AND t.amount > 0'
+        const params = [userId]
+
+        if (filters.accountId && filters.accountId !== 'all') {
+            query +=
+                ' AND (t.accountId = (SELECT id FROM accounts WHERE publicId = ?) OR t.targetAccountId = (SELECT id FROM accounts WHERE publicId = ?))'
+            params.push(filters.accountId, filters.accountId)
+        }
+
+        if (filters.categoryId && filters.categoryId !== 'all') {
+            query += ' AND t.categoryId = (SELECT id FROM categories WHERE publicId = ?)'
+            params.push(filters.categoryId)
+        }
+
+        if (filters.partyId && filters.partyId !== 'all') {
+            query += ' AND t.partyId = (SELECT id FROM parties WHERE publicId = ?)'
+            params.push(filters.partyId)
+        }
+
+        if (filters.type && filters.type !== 'all') {
+            query += ' AND t.type = ?'
+            params.push(filters.type.toLowerCase())
+        }
+
+        if (filters.search) {
+            query += ' AND (t.title LIKE ? OR t.notes LIKE ?)'
+            params.push(`%${filters.search}%`, `%${filters.search}%`)
+        }
+
+        if (filters.dateRange?.from) {
+            query += ' AND t.date >= ?'
+            params.push(filters.dateRange.from)
+        }
+
+        if (filters.dateRange?.to) {
+            query += ' AND t.date <= ?'
+            params.push(filters.dateRange.to)
+        }
+
+        const [rows] = await connection.query(query, params)
+        return rows[0].count
+    },
+
+    getTotalBalance: async (userId, connection = pool) => {
+        const [rows] = await connection.query('SELECT SUM(balance) as totalBalance FROM accounts WHERE userId = ? AND isDeleted = 0', [userId])
+        return Number(rows[0].totalBalance || 0)
+    },
+
+    getTotalIncome: async (userId, connection = pool) => {
+        const [rows] = await connection.query(
+            "SELECT SUM(amount) as totalIncome FROM transactions WHERE userId = ? AND type = 'income' AND isDeleted = 0",
+            [userId]
+        )
+        return Number(rows[0].totalIncome || 0)
+    },
+
+    getTotalExpense: async (userId, connection = pool) => {
+        const [rows] = await connection.query(
+            "SELECT SUM(amount) as totalExpense FROM transactions WHERE userId = ? AND type = 'expense' AND isDeleted = 0",
+            [userId]
+        )
+        return Number(rows[0].totalExpense || 0)
+    },
+
+    getMonthlySpentByCategory: async (userId, categoryId, startOfMonth, endOfMonth, connection = pool) => {
+        const [rows] = await connection.query(
+            `SELECT SUM(amount) as total 
+             FROM transactions 
+             WHERE userId = ? AND categoryId = ? AND type = 'expense' 
+             AND date >= ? AND date <= ? AND isDeleted = 0`,
+            [userId, categoryId, startOfMonth, endOfMonth]
+        )
+        return Number(rows[0].total || 0)
+    },
+
+    findByRecurringId: async (recurringId, userId, connection = pool) => {
+        const [rows] = await connection.query(
+            `SELECT 
+                t.publicId, t.title, t.amount, t.type, t.date, t.notes,
+                c.publicId as cat_publicId, c.name as cat_name, c.icon as cat_icon,
+                a.publicId as acc_publicId, a.name as acc_name
+            FROM transactions t
+            LEFT JOIN categories c ON t.categoryId = c.id
+            LEFT JOIN accounts a ON t.accountId = a.id
+            WHERE t.recurringId = ? AND t.userId = ? AND t.isDeleted = 0 AND t.amount > 0
+            ORDER BY t.date DESC`,
+            [recurringId, userId]
+        )
+        return rows.map((row) => ({
+            publicId: row.publicId,
+            title: row.title,
+            amount: row.amount,
+            type: row.type,
+            date: row.date,
+            notes: row.notes,
+            categoryId: row.cat_publicId
+                ? {
+                      publicId: row.cat_publicId,
+                      name: row.cat_name,
+                      icon: row.cat_icon
+                  }
+                : null,
+            accountId: row.acc_publicId
+                ? {
+                      publicId: row.acc_publicId,
+                      name: row.acc_name
+                  }
+                : null
+        }))
+    },
+
+    getReportSummary: async (userId, startDate, endDate, connection = pool) => {
+        const [rows] = await connection.query(
+            `SELECT 
+                SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END) as income,
+                SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END) as expense
+             FROM transactions 
+             WHERE userId = ? AND date >= ? AND date <= ? AND isDeleted = 0 AND amount > 0`,
+            [userId, startDate, endDate]
+        )
+        const income = Number(rows[0].income || 0)
+        const expense = Number(rows[0].expense || 0)
+        return { income, expense, savings: income - expense }
+    },
+
+    getReportByCategory: async (userId, startDate, endDate, type, connection = pool) => {
+        const [rows] = await connection.query(
+            `SELECT 
+                c.publicId as categoryId,
+                c.name as categoryName,
+                SUM(t.amount) as totalAmount
+             FROM transactions t
+             JOIN categories c ON t.categoryId = c.id
+             WHERE t.userId = ? AND t.date >= ? AND t.date <= ? AND t.type = ? AND t.isDeleted = 0 AND t.amount > 0
+             GROUP BY c.id, c.name, c.publicId
+             ORDER BY totalAmount DESC`,
+            [userId, startDate, endDate, type]
+        )
+
+        const total = rows.reduce((acc, curr) => acc + Number(curr.totalAmount), 0)
+        return rows.map((row) => ({
+            ...row,
+            percentageOfTotal: total > 0 ? ((row.totalAmount / total) * 100).toFixed(1) : 0
+        }))
+    },
+
+    getReportTrend: async (userId, startDate, endDate, groupBy = 'day', connection = pool) => {
+        let dateFormat = '%Y-%m-%d'
+
+        if (groupBy === 'month') {
+            dateFormat = '%Y-%m'
+        }
+
+        const [rows] = await connection.query(
+            `SELECT 
+                DATE_FORMAT(date, ?) as label,
+                SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END) as income,
+                SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END) as expense
+             FROM transactions 
+             WHERE userId = ? AND date >= ? AND date <= ? AND isDeleted = 0 AND amount > 0
+             GROUP BY label
+             ORDER BY label ASC`,
+            [dateFormat, userId, startDate, endDate]
+        )
+        return rows
+    }
+}
+
+export default transactionModel

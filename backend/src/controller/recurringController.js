@@ -1,0 +1,279 @@
+import databaseService from '../service/databaseService.js'
+import { validateJoiSchema, validationRecurringBody, validationUpdateRecurringBody, validationIdParam } from '../service/validationService.js'
+import httpError from '../util/httpError.js'
+import httpResponse from '../util/httpResponse.js'
+import logger from '../util/logger.js'
+
+export default {
+    /**
+     * @openapi
+     * /recurring-transactions:
+     *   get:
+     *     tags:
+     *       - Recurring Transactions
+     *     summary: Get all recurring transactions
+     *     security:
+     *       - cookieAuth: []
+     *     responses:
+     *       200:
+     *         description: Recurring tasks retrieved successfully
+     */
+    getRecurringTasks: async (req, res, next) => {
+        try {
+            const userId = req.authenticatedUser.id
+            const tasks = await databaseService.getRecurringsByUserId(userId)
+            httpResponse(req, res, 200, 'Recurring tasks retrieved successfully', tasks)
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    /**
+     * @openapi
+     * /recurring-transactions:
+     *   post:
+     *     tags:
+     *       - Recurring Transactions
+     *     summary: Create a new recurring transaction
+     *     security:
+     *       - cookieAuth: []
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             $ref: '#/components/schemas/Recurring'
+     *     responses:
+     *       201:
+     *         description: Recurring task created successfully
+     *       403:
+     *         description: Plan limit reached
+     *       422:
+     *         description: Validation error
+     */
+    createRecurringTask: async (req, res, next) => {
+        try {
+            const userId = req.authenticatedUser.id
+            const { body } = req
+
+            const { error, value } = validateJoiSchema(validationRecurringBody, body)
+            if (error) {
+                return httpError(next, new Error(error), req, 422)
+            }
+
+            const user = req.authenticatedUser
+            const plan = user.plan || 'basic'
+            const count = await databaseService.countRecurrings(userId)
+            const limit = plan === 'pro' ? 100 : 1
+
+            if (count >= limit) {
+                return httpError(next, new Error(`${plan.toUpperCase()} plan limit reached for recurring tasks (${limit}).`), req, 403)
+            }
+
+            const payload = {
+                ...value,
+                userId,
+                nextDueDate: value.startDate, // Initialize nextDueDate as startDate
+                categoryId: value.categoryId === '' ? null : value.categoryId,
+                toAccountId: value.toAccountId === '' ? null : value.toAccountId
+            }
+
+            const task = await databaseService.createRecurring(payload)
+
+            logger.audit('RECURRING_TASK_CREATED', { userId: req.authenticatedUser.publicId, taskId: task.publicId, title: task.title })
+
+            httpResponse(req, res, 201, 'Recurring task created successfully', task)
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    /**
+     * @openapi
+     * /recurring-transactions/{id}:
+     *   put:
+     *     tags:
+     *       - Recurring Transactions
+     *     summary: Update a recurring transaction
+     *     security:
+     *       - cookieAuth: []
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         schema:
+     *           type: string
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             $ref: '#/components/schemas/RecurringUpdate'
+     *     responses:
+     *       200:
+     *         description: Recurring task updated successfully
+     *       404:
+     *         description: Task not found
+     *       422:
+     *         description: Validation error
+     */
+    updateRecurringTask: async (req, res, next) => {
+        try {
+            const { error: paramError } = validateJoiSchema(validationIdParam, req.params)
+            if (paramError) return httpError(next, new Error(paramError), req, 422)
+
+            const userId = req.authenticatedUser.id
+            const taskId = req.params.id
+            const { body } = req
+
+            const { error, value } = validateJoiSchema(validationUpdateRecurringBody, body)
+            if (error) {
+                return httpError(next, new Error(error), req, 422)
+            }
+
+            const sanitizedValue = {
+                ...value
+            }
+            if (value.categoryId !== undefined) sanitizedValue.categoryId = value.categoryId === '' ? null : value.categoryId
+            if (value.toAccountId !== undefined) sanitizedValue.toAccountId = value.toAccountId === '' ? null : value.toAccountId
+
+            const success = await databaseService.updateRecurring(taskId, userId, sanitizedValue)
+            if (!success) {
+                return httpError(next, new Error('Task not found'), req, 404)
+            }
+
+            const task = await databaseService.findRecurringById(taskId, userId)
+            logger.audit('RECURRING_TASK_UPDATED', { userId: req.authenticatedUser.publicId, taskId, updatedFields: Object.keys(value) })
+            httpResponse(req, res, 200, 'Recurring task updated successfully', task)
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    /**
+     * @openapi
+     * /recurring-transactions/{id}:
+     *   delete:
+     *     tags:
+     *       - Recurring Transactions
+     *     summary: Delete a recurring transaction
+     *     security:
+     *       - cookieAuth: []
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         schema:
+     *           type: string
+     *     responses:
+     *       200:
+     *         description: Recurring task deleted successfully
+     *       404:
+     *         description: Task not found
+     *       422:
+     *         description: Validation error
+     */
+    deleteRecurringTask: async (req, res, next) => {
+        try {
+            const { error: paramError } = validateJoiSchema(validationIdParam, req.params)
+            if (paramError) return httpError(next, new Error(paramError), req, 422)
+
+            const userId = req.authenticatedUser.id
+            const taskId = req.params.id
+
+            const success = await databaseService.deleteRecurring(taskId, userId)
+            if (!success) {
+                return httpError(next, new Error('Task not found'), req, 404)
+            }
+
+            logger.audit('RECURRING_TASK_DELETED', { userId: req.authenticatedUser.publicId, taskId })
+
+            httpResponse(req, res, 200, 'Recurring task deleted successfully')
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    /**
+     * @openapi
+     * /recurring-transactions/{id}/toggle:
+     *   patch:
+     *     tags:
+     *       - Recurring Transactions
+     *     summary: Toggle recurring transaction status (Active/Paused)
+     *     security:
+     *       - cookieAuth: []
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         schema:
+     *           type: string
+     *     responses:
+     *       200:
+     *         description: Task status updated
+     *       404:
+     *         description: Task not found
+     *       422:
+     *         description: Validation error
+     */
+    toggleTaskStatus: async (req, res, next) => {
+        try {
+            const { error: paramError } = validateJoiSchema(validationIdParam, req.params)
+            if (paramError) return httpError(next, new Error(paramError), req, 422)
+
+            const userId = req.authenticatedUser.id
+            const taskId = req.params.id
+
+            const task = await databaseService.findRecurringById(taskId, userId)
+            if (!task) {
+                return httpError(next, new Error('Task not found'), req, 404)
+            }
+
+            const newStatus = Number(task.status) === 1 ? 0 : 1
+            await databaseService.updateRecurring(taskId, userId, { status: newStatus })
+
+            logger.audit('RECURRING_TASK_TOGGLED', { userId: req.authenticatedUser.publicId, taskId, status: newStatus === 1 ? 'ACTIVE' : 'PAUSED' })
+
+            httpResponse(req, res, 200, `Task status updated to ${newStatus === 1 ? 'ACTIVE' : 'PAUSED'}`, { ...task, status: newStatus })
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    /**
+     * @openapi
+     * /recurring-transactions/{id}/history:
+     *   get:
+     *     tags:
+     *       - Recurring Transactions
+     *     summary: Get transaction history for a recurring task
+     *     security:
+     *       - cookieAuth: []
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         schema:
+     *           type: string
+     *     responses:
+     *       200:
+     *         description: Recurring history retrieved successfully
+     *       422:
+     *         description: Validation error
+     */
+    getRecurringHistory: async (req, res, next) => {
+        try {
+            const { error: paramError } = validateJoiSchema(validationIdParam, req.params)
+            if (paramError) return httpError(next, new Error(paramError), req, 422)
+
+            const userId = req.authenticatedUser.id
+            const taskId = req.params.id
+
+            const transactions = await databaseService.getTransactionsByRecurringId(taskId, userId)
+            httpResponse(req, res, 200, 'Recurring history retrieved successfully', transactions)
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    }
+}

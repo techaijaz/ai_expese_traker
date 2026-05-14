@@ -1,0 +1,9 @@
+.agents/
+repomix-output.xml
+scratch/
+.DS_Store
+Thumbs.db
+*.log
+ai_context.md
+.cursorrules
+.env*

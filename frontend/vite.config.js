@@ -1,0 +1,72 @@
+import { defineConfig } from 'vitest/config'
+import react from '@vitejs/plugin-react'
+import { VitePWA } from 'vite-plugin-pwa'
+import { fileURLToPath } from 'url'
+import path from 'path'
+
+// Get the current directory equivalent to __dirname
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+
+// Vite Configuration
+export default defineConfig({
+    plugins: [
+        react(),
+        VitePWA({
+            registerType: 'autoUpdate',
+            includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'mask-icon.svg'],
+            manifest: {
+                name: 'AIEXPENSER',
+                short_name: 'AIEXPENSER',
+                description: 'Premium Expense Tracker & Financial Planner',
+                theme_color: '#0f172a',
+                background_color: '#0f172a',
+                display: 'standalone',
+                orientation: 'portrait',
+                icons: [
+                    {
+                        src: 'icon-192x192.png',
+                        sizes: '192x192',
+                        type: 'image/png'
+                    },
+                    {
+                        src: 'icon-512x512.png',
+                        sizes: '512x512',
+                        type: 'image/png'
+                    },
+                    {
+                        src: 'icon-512x512.png',
+                        sizes: '512x512',
+                        type: 'image/png',
+                        purpose: 'any maskable'
+                    }
+                ]
+            }
+        })
+    ],
+    server: {
+        port: 5173,
+        strictPort: true,
+        open: false,
+        proxy: {
+            '/api/v1': {
+                target: 'http://localhost:8080',
+                changeOrigin: true
+            }
+        }
+    },
+    test: {
+        globals: true,
+        environment: 'jsdom',
+        setupFiles: './vitest.setup.jsx'
+    },
+    resolve: {
+        alias: {
+            '@': path.resolve(__dirname, './src')
+        }
+    },
+    build: {
+        outDir: '../backend/public',
+        emptyOutDir: true
+    }
+})
+
