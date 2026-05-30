@@ -1,7 +1,8 @@
 import axios from 'axios';
+import { persistor } from '@/redux/store';
 
 const instance = axios.create({
-  baseURL: '/api/v1',
+  baseURL: import.meta.env.VITE_API_URL || '/api/v1',
   timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
@@ -145,8 +146,12 @@ instance.interceptors.response.use(
         processQueue(refreshError, null);
 
         // Clear session and redirect to login if refresh fails
-        localStorage.clear();
-        window.location.href = '/';
+        persistor.pause();
+        persistor.purge().then(() => {
+          localStorage.clear();
+          setInMemoryToken(null);
+          window.location.href = '/';
+        });
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

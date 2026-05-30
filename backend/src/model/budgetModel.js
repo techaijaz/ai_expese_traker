@@ -43,7 +43,7 @@ const budgetModel = {
 
     findById: async (publicId, userId) => {
         const [rows] = await pool.query(
-            `SELECT b.publicId, b.amount, b.period, b.alertThreshold, b.rollover, b.notes, b.isActive, b.createdAt, b.updatedAt,
+            `SELECT b.id, b.publicId, b.amount, b.period, b.alertThreshold, b.rollover, b.notes, b.isActive, b.createdAt, b.updatedAt,
                     c.publicId as cat_publicId, c.name as cat_name, c.icon as cat_icon
              FROM budgets b
              JOIN categories c ON b.categoryId = c.id
@@ -73,7 +73,7 @@ const budgetModel = {
     findByIdInternal: async (id, userId) => {
         const [rows] = await pool.query(
             `SELECT b.id, b.publicId, b.amount, b.period, b.alertThreshold, b.rollover, b.notes, b.isActive, b.createdAt, b.updatedAt,
-                    c.publicId as categoryId
+                    b.categoryId as internalCategoryId, c.publicId as categoryId
              FROM budgets b
              JOIN categories c ON b.categoryId = c.id
              WHERE b.id = ? AND b.userId = ? AND b.isActive = 1`,
@@ -84,7 +84,7 @@ const budgetModel = {
 
     findOne: async (filter) => {
         let query = `
-            SELECT b.publicId, b.amount, b.period, b.alertThreshold, b.rollover, b.notes, b.isActive, b.createdAt, b.updatedAt,
+            SELECT b.id, b.publicId, b.amount, b.period, b.alertThreshold, b.rollover, b.notes, b.isActive, b.createdAt, b.updatedAt,
                    c.publicId as cat_publicId, c.name as cat_name, c.icon as cat_icon
             FROM budgets b
             JOIN categories c ON b.categoryId = c.id
@@ -180,7 +180,7 @@ const budgetModel = {
     findAll: async (userId) => {
         const query = `
             SELECT 
-                b.publicId, b.amount, b.period, b.alertThreshold, b.rollover, b.notes, b.isActive, b.createdAt, b.updatedAt,
+                b.id, b.publicId, b.amount, b.period, b.alertThreshold, b.rollover, b.notes, b.isActive, b.createdAt, b.updatedAt,
                 c.publicId as cat_publicId, c.name as cat_name, c.icon as cat_icon
             FROM budgets b
             JOIN categories c ON b.categoryId = c.id

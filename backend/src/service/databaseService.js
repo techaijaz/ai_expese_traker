@@ -345,7 +345,11 @@ const databaseService = {
             let targetBalanceSnapshot = null
 
             if (type === 'expense') {
-                if (account.balance < amount) throw new Error('Insufficient balance')
+                if (account.type === 'CREDIT_CARD') {
+                    if (Number(account.creditLimit) > 0 && (Number(account.balance) - Number(amount) < -Number(account.creditLimit))) throw new Error('Insufficient credit limit')
+                } else if (Number(account.balance) < Number(amount)) {
+                    throw new Error('Insufficient balance')
+                }
                 balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -amount, connection)
                 updatedAccounts.push({ publicId: account.publicId, balance: balanceSnapshot })
             } else if (type === 'income') {
@@ -353,7 +357,11 @@ const databaseService = {
                 updatedAccounts.push({ publicId: account.publicId, balance: balanceSnapshot })
             } else if (type === 'transfer') {
                 if (!internalPayload.targetAccountId) throw new Error('Target account required for transfer')
-                if (account.balance < amount) throw new Error('Insufficient balance')
+                if (account.type === 'CREDIT_CARD') {
+                    if (Number(account.creditLimit) > 0 && (Number(account.balance) - Number(amount) < -Number(account.creditLimit))) throw new Error('Insufficient credit limit')
+                } else if (Number(account.balance) < Number(amount)) {
+                    throw new Error('Insufficient balance')
+                }
 
                 balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -amount, connection)
                 targetBalanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.targetAccountId, userId, amount, connection)
@@ -364,7 +372,13 @@ const databaseService = {
                 )
             } else if (type === 'debt') {
                 const isLending = debtType === 'LENT'
-                if (isLending && account.balance < amount) throw new Error('Insufficient balance')
+                if (isLending) {
+                    if (account.type === 'CREDIT_CARD') {
+                        if (Number(account.creditLimit) > 0 && (Number(account.balance) - Number(amount) < -Number(account.creditLimit))) throw new Error('Insufficient credit limit')
+                    } else if (Number(account.balance) < Number(amount)) {
+                        throw new Error('Insufficient balance')
+                    }
+                }
 
                 const balanceChange = isLending ? -amount : amount
                 balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, balanceChange, connection)
@@ -376,7 +390,13 @@ const databaseService = {
                 }
             } else if (type === 'repayment') {
                 const isRepayOut = debtType === 'REPAY_OUT' || debtType === 'REPAYMENT_OUT'
-                if (isRepayOut && account.balance < amount) throw new Error('Insufficient balance')
+                if (isRepayOut) {
+                    if (account.type === 'CREDIT_CARD') {
+                        if (Number(account.creditLimit) > 0 && (Number(account.balance) - Number(amount) < -Number(account.creditLimit))) throw new Error('Insufficient credit limit')
+                    } else if (Number(account.balance) < Number(amount)) {
+                        throw new Error('Insufficient balance')
+                    }
+                }
 
                 const balanceChange = isRepayOut ? -amount : amount
                 balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, balanceChange, connection)
@@ -532,7 +552,11 @@ const databaseService = {
             let targetBalanceSnapshot = null
 
             if (internalPayload.type === 'expense') {
-                if (currentAccount.balance < internalPayload.amount) throw new Error('Insufficient balance')
+                if (currentAccount.type === 'CREDIT_CARD') {
+                    if (Number(currentAccount.creditLimit) > 0 && (Number(currentAccount.balance) - Number(internalPayload.amount) < -Number(currentAccount.creditLimit))) throw new Error('Insufficient credit limit')
+                } else if (Number(currentAccount.balance) < Number(internalPayload.amount)) {
+                    throw new Error('Insufficient balance')
+                }
                 balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -internalPayload.amount, connection)
                 updatedAccounts.push({ publicId: account.publicId, balance: balanceSnapshot })
             } else if (internalPayload.type === 'income') {
@@ -697,6 +721,9 @@ const databaseService = {
             // Soft Delete Linked Loan
             await loanModel.deleteByTransactionIdInternal(transaction.id, userId, connection)
 
+            // Soft Delete Linked Asset
+            await assetModel.deleteByTransactionId(transaction.id, userId, connection)
+
             // 6. Update Budget Progress
             if (transaction.categoryId) {
                 await budgetService.updateBudgetProgress(userId, transaction.categoryId, transaction.date, connection)
@@ -724,8 +751,31 @@ const databaseService = {
     },
 
     // Recurring Methods
-    createRecurring: (data) => {
-        return recurringModel.create(data)
+    createRecurring: async (data) => {
+        const payload = { ...data }
+        
+        if (payload.accountId) {
+            const acc = typeof payload.accountId === 'number' 
+                ? await accountModel.findByIdInternal(payload.accountId, payload.userId) 
+                : await accountModel.findByPublicIdInternal(payload.accountId, payload.userId)
+            if (acc) payload.accountId = acc.id
+        }
+        
+        if (payload.categoryId) {
+            const cat = typeof payload.categoryId === 'number'
+                ? await categoryModel.findByIdInternal(payload.categoryId, payload.userId)
+                : await categoryModel.findByPublicIdInternal(payload.categoryId, payload.userId)
+            if (cat) payload.categoryId = cat.id
+        }
+        
+        if (payload.toAccountId) {
+            const toAcc = typeof payload.toAccountId === 'number'
+                ? await accountModel.findByIdInternal(payload.toAccountId, payload.userId)
+                : await accountModel.findByPublicIdInternal(payload.toAccountId, payload.userId)
+            if (toAcc) payload.toAccountId = toAcc.id
+        }
+
+        return recurringModel.create(payload)
     },
     findRecurringById: (id, userId) => {
         return recurringModel.findById(id, userId)
@@ -733,8 +783,31 @@ const databaseService = {
     getRecurringsByUserId: (userId) => {
         return recurringModel.findAll(userId)
     },
-    updateRecurring: (id, userId, data) => {
-        return recurringModel.update(id, userId, data)
+    updateRecurring: async (id, userId, data) => {
+        const payload = { ...data }
+        
+        if (payload.accountId !== undefined && payload.accountId !== null) {
+            const acc = typeof payload.accountId === 'number'
+                ? await accountModel.findByIdInternal(payload.accountId, userId)
+                : await accountModel.findByPublicIdInternal(payload.accountId, userId)
+            if (acc) payload.accountId = acc.id
+        }
+
+        if (payload.categoryId !== undefined && payload.categoryId !== null) {
+            const cat = typeof payload.categoryId === 'number'
+                ? await categoryModel.findByIdInternal(payload.categoryId, userId)
+                : await categoryModel.findByPublicIdInternal(payload.categoryId, userId)
+            if (cat) payload.categoryId = cat.id
+        }
+        
+        if (payload.toAccountId !== undefined && payload.toAccountId !== null) {
+            const toAcc = typeof payload.toAccountId === 'number'
+                ? await accountModel.findByIdInternal(payload.toAccountId, userId)
+                : await accountModel.findByPublicIdInternal(payload.toAccountId, userId)
+            if (toAcc) payload.toAccountId = toAcc.id
+        }
+
+        return recurringModel.update(id, userId, payload)
     },
     deleteRecurring: (id, userId) => {
         return recurringModel.delete(id, userId)
@@ -773,8 +846,35 @@ const databaseService = {
     },
 
     // Asset Methods
-    createAsset: (data) => {
-        return assetModel.create(data)
+    createAsset: async (data) => {
+        return await runInTransaction(async (connection) => {
+            let transactionId = null;
+            if (data.associatedAccountId) {
+                const acc = typeof data.associatedAccountId === 'number'
+                    ? await accountModel.findByIdInternal(data.associatedAccountId, data.userId, connection)
+                    : await accountModel.findByPublicIdInternal(data.associatedAccountId, data.userId, connection)
+                
+                if (acc) {
+                    const result = await databaseService.createTransaction({
+                        userId: data.userId,
+                        accountId: acc.id,
+                        type: 'expense',
+                        amount: data.initialValue,
+                        title: 'Asset Purchase: ' + data.name,
+                        date: data.acquiredAt || new Date(),
+                        notes: 'Automatically generated transaction for physical asset purchase'
+                    }, connection)
+                    transactionId = result.transaction.id
+                } else {
+                    throw new Error('Associated account not found')
+                }
+            }
+
+            const assetData = { ...data, transactionId };
+            delete assetData.associatedAccountId; // Not a column in assets
+            
+            return assetModel.create(assetData, connection)
+        })
     },
     findAssetById: (id, userId) => {
         return assetModel.findById(id, userId)
@@ -785,8 +885,19 @@ const databaseService = {
     updateAsset: (id, userId, data) => {
         return assetModel.update(id, userId, data)
     },
-    deleteAsset: (id, userId) => {
-        return assetModel.delete(id, userId)
+    deleteAsset: async (id, userId) => {
+        return await runInTransaction(async (connection) => {
+            const assetObj = await assetModel.findByPublicIdInternal(id, userId, connection)
+            if (!assetObj) return false
+            const asset = await assetModel.findByIdInternal(assetObj.id, userId, connection)
+            if (!asset) return false
+            
+            if (asset.transactionId) {
+                await transactionModel.deleteInternal(asset.transactionId, userId, connection)
+            }
+            
+            return assetModel.delete(id, userId, connection)
+        })
     },
     countAssets: (userId) => {
         return assetModel.countByUserId(userId)
@@ -868,7 +979,19 @@ const databaseService = {
     // Formal Loan Methods
     createFormalLoan: async (userId, loanData) => {
         return await runInTransaction(async (connection) => {
-            const { principal, interestRate, tenureMonths, startDate } = loanData
+            const { principal, interestRate, tenureMonths, startDate, associatedAccountId } = loanData
+
+            let internalAccountId = null;
+            if (associatedAccountId) {
+                const acc = typeof associatedAccountId === 'number'
+                    ? await accountModel.findByIdInternal(associatedAccountId, userId, connection)
+                    : await accountModel.findByPublicIdInternal(associatedAccountId, userId, connection)
+                if (acc) {
+                    internalAccountId = acc.id
+                } else {
+                    throw new Error('Associated account not found')
+                }
+            }
 
             const emiAmount = loanUtils.calculateEMI(principal, interestRate, tenureMonths)
             const schedule = loanUtils.generateAmortizationSchedule(principal, interestRate, tenureMonths, new Date(startDate))
@@ -879,6 +1002,7 @@ const databaseService = {
             const savedLoan = await formalLoanModel.create(
                 {
                     ...loanData,
+                    associatedAccountId: internalAccountId,
                     userId,
                     emiAmount,
                     totalRepayment,
@@ -897,21 +1021,103 @@ const databaseService = {
         return formalLoanModel.findAll(userId)
     },
 
+    updateFormalLoan: async (id, userId, updateData) => {
+        return await runInTransaction(async (connection) => {
+            const loan = await formalLoanModel.findByPublicIdInternal(id, userId, connection)
+            if (!loan) throw new Error('Loan not found')
+
+            if (updateData.associatedAccountId) {
+                const acc = typeof updateData.associatedAccountId === 'number'
+                    ? await accountModel.findByIdInternal(updateData.associatedAccountId, userId, connection)
+                    : await accountModel.findByPublicIdInternal(updateData.associatedAccountId, userId, connection)
+                if (acc) {
+                    updateData.associatedAccountId = acc.id
+                } else {
+                    throw new Error('Associated account not found')
+                }
+            } else if (updateData.associatedAccountId === null) {
+                updateData.associatedAccountId = null;
+            }
+
+            // If key terms are updated, we might need to regenerate schedules
+            // For simplicity, if principal, interestRate, tenureMonths or startDate changed,
+            // we will regenerate the schedule if no EMI is paid, or just recalculate future
+            let needsScheduleUpdate = false;
+            if (updateData.principal && updateData.principal !== loan.principal) needsScheduleUpdate = true;
+            if (updateData.interestRate && updateData.interestRate !== loan.interestRate) needsScheduleUpdate = true;
+            if (updateData.tenureMonths && updateData.tenureMonths !== loan.tenureMonths) needsScheduleUpdate = true;
+            if (updateData.startDate && updateData.startDate !== loan.startDate) needsScheduleUpdate = true;
+
+            let emiAmount = loan.emiAmount;
+            let totalRepayment = loan.totalRepayment;
+            let totalInterest = loan.totalInterest;
+            let outstandingBalance = loan.outstandingBalance;
+
+            if (needsScheduleUpdate) {
+                const schedules = await loanScheduleModel.findByLoanIdInternal(loan.id, userId)
+                const paidCount = schedules.filter(s => s.status === 'PAID').length
+                
+                if (paidCount > 0) {
+                    throw new Error('Cannot modify core loan terms after payments have been made. Use Prepayment instead.')
+                }
+
+                // Recalculate
+                const p = updateData.principal || loan.principal;
+                const r = updateData.interestRate !== undefined ? updateData.interestRate : loan.interestRate;
+                const t = updateData.tenureMonths || loan.tenureMonths;
+                const sDate = updateData.startDate || loan.startDate;
+
+                emiAmount = loanUtils.calculateEMI(p, r, t);
+                const schedule = loanUtils.generateAmortizationSchedule(p, r, t, new Date(sDate));
+                totalRepayment = emiAmount * t;
+                totalInterest = totalRepayment - p;
+                outstandingBalance = p;
+
+                updateData.emiAmount = emiAmount;
+                updateData.totalRepayment = totalRepayment;
+                updateData.totalInterest = totalInterest;
+                updateData.outstandingBalance = outstandingBalance;
+
+                // Delete old schedules and create new
+                await connection.query('DELETE FROM loan_schedules WHERE loanId = ? AND userId = ?', [loan.id, userId])
+                await loanScheduleModel.bulkCreate(loan.id, userId, schedule, connection)
+            }
+
+            await formalLoanModel.updateInternal(loan.id, userId, updateData, connection)
+            return await formalLoanModel.findById(loan.publicId, userId, connection)
+        })
+    },
+
+    deleteFormalLoan: async (id, userId) => {
+        return await runInTransaction(async (connection) => {
+            const loan = await formalLoanModel.findByPublicIdInternal(id, userId, connection)
+            if (!loan) throw new Error('Loan not found')
+
+            await formalLoanModel.deleteInternal(loan.id, userId, connection)
+            // Soft delete schedules or just leave them since loan is soft-deleted
+            return true
+        })
+    },
+
+
     getFormalLoanDetails: async (id, userId) => {
         const loan = await formalLoanModel.findById(id, userId)
         if (!loan) return null
-        const schedule = await loanScheduleModel.findByLoanId(id, userId)
+        const schedule = await loanScheduleModel.findByLoanIdInternal(loan.id, userId)
         return { loan, schedule }
     },
 
-    payFormalLoanEMI: async (userId, scheduleId, accountId) => {
+    payFormalLoanEMI: async (userId, schedulePublicId, accountId) => {
         return await runInTransaction(async (connection) => {
-            const [rows] = await connection.query('SELECT * FROM loan_schedules WHERE id = ? AND userId = ?', [scheduleId, userId])
+            const [rows] = await connection.query('SELECT * FROM loan_schedules WHERE publicId = ? AND userId = ?', [schedulePublicId, userId])
             const installment = rows[0]
             if (!installment) throw new Error('Installment not found')
             if (installment.status === 'PAID') throw new Error('EMI already paid')
 
-            const loan = await formalLoanModel.findById(installment.loanId, userId, connection)
+            const [loanRows] = await connection.query('SELECT publicId FROM formal_loans WHERE id = ?', [installment.loanId])
+            if (!loanRows[0]) throw new Error('Loan not found')
+            
+            const loan = await formalLoanModel.findById(loanRows[0].publicId, userId, connection)
             if (!loan) throw new Error('Loan not found')
 
             // Create Transaction Entry
@@ -924,21 +1130,20 @@ const databaseService = {
                     title: `EMI Payment - ${loan.bankName} (Inst#${installment.installmentNo})`,
                     date: new Date(),
                     debtType: 'REPAY_OUT',
-                    loanId: loan.id,
                     notes: `EMI Repayment for ${loan.bankName}`
                 },
                 connection
             )
 
             // Update Installment
-            await loanScheduleModel.markAsPaid(scheduleId, userId, result.transaction.id, new Date(), connection)
+            await loanScheduleModel.markAsPaidInternal(installment.id, userId, result.transaction.id, new Date(), connection)
 
             // Update Loan Outstanding Balance
-            await formalLoanModel.updateBalance(loan.id, userId, installment.principalComponent, connection)
+            await formalLoanModel.updateBalanceInternal(loan.id, userId, installment.principalComponent, connection)
 
             return {
-                loan: await formalLoanModel.findById(loan.id, userId, connection),
-                installment: (await connection.query('SELECT * FROM loan_schedules WHERE id = ?', [scheduleId]))[0][0],
+                loan: await formalLoanModel.findById(loan.publicId, userId, connection),
+                installment: (await connection.query('SELECT * FROM loan_schedules WHERE id = ?', [installment.id]))[0][0],
                 updatedAccounts: result.updatedAccounts
             }
         })
@@ -961,24 +1166,23 @@ const databaseService = {
                     title: `Prepayment - ${loan.bankName}`,
                     date,
                     debtType: 'REPAY_OUT',
-                    loanId: loan.id,
                     notes: `Bulk Principal Prepayment for ${loan.bankName}`
                 },
                 connection
             )
 
             // 2. Update Loan Balance
-            await formalLoanModel.updateBalance(loan.id, userId, amount, connection)
+            await formalLoanModel.updateBalanceInternal(loan.id, userId, amount, connection)
 
-            const updatedLoan = await formalLoanModel.findById(loan.id, userId, connection)
+            const updatedLoan = await formalLoanModel.findById(loan.publicId, userId, connection)
 
             // 3. Recalculate Schedule if loan still active
             if (updatedLoan.status === 'ACTIVE') {
                 // Remove all pending installments
-                await loanScheduleModel.deleteFutureSchedules(loan.id, userId, 1, connection) // Simplified logic: delete all PENDING
+                await loanScheduleModel.deleteFutureSchedulesInternal(loan.id, userId, 1, connection) // Simplified logic: delete all PENDING
 
                 // Generate new schedule
-                const schedules = await loanScheduleModel.findByLoanId(loan.id, userId)
+                const schedules = await loanScheduleModel.findByLoanIdInternal(loan.id, userId)
                 const lastPaid = schedules.filter((s) => s.status === 'PAID').sort((a, b) => b.installmentNo - a.installmentNo)[0]
 
                 const nextInstNo = (lastPaid?.installmentNo || 0) + 1
@@ -996,7 +1200,7 @@ const databaseService = {
                 await loanScheduleModel.bulkCreate(loan.id, userId, newSchedule, connection)
             } else {
                 // If closed, just remove all pending
-                await loanScheduleModel.deleteFutureSchedules(loan.id, userId, 1, connection)
+                await loanScheduleModel.deleteFutureSchedulesInternal(loan.id, userId, 1, connection)
             }
 
             return {
@@ -1013,7 +1217,7 @@ const databaseService = {
         const currentOutstanding = loan.outstandingBalance
         const newOutstanding = Math.max(0, currentOutstanding - extraAmount)
 
-        const schedules = await loanScheduleModel.findByLoanId(loanId, userId)
+        const schedules = await loanScheduleModel.findByLoanIdInternal(loan.id, userId)
         const currentPendingRecords = schedules.filter((s) => s.status === 'PENDING')
         const currentPendingCount = currentPendingRecords.length
 
@@ -1047,6 +1251,72 @@ const databaseService = {
     },
 
     // Reporting Methods
+    getNetWorthOverview: async (userId) => {
+        const assets = await assetModel.findAll(userId)
+        let totalAssets = 0
+        assets.forEach((a) => {
+            totalAssets += Number(a.currentValue)
+        })
+
+        const accounts = await accountModel.findByUserId(userId)
+        let creditCardDebt = 0
+        
+        accounts.forEach((acc) => {
+            const bal = Number(acc.balance)
+            if (acc.type === 'CREDIT_CARD') {
+                if (bal < 0) {
+                    creditCardDebt += Math.abs(bal)
+                } else {
+                    totalAssets += bal
+                }
+            } else {
+                if (bal > 0) {
+                    totalAssets += bal
+                }
+            }
+        })
+
+        const formalLoans = await formalLoanModel.findAll(userId)
+        let formalLoansDebt = 0
+        formalLoans.forEach((l) => {
+            formalLoansDebt += Number(l.outstandingBalance)
+        })
+
+        const parties = await partyModel.findByUserId(userId)
+        let informalDebt = 0
+        parties.forEach((p) => {
+            const nd = Number(p.netDebt)
+            if (nd < 0) {
+                informalDebt += Math.abs(nd)
+            } else if (nd > 0) {
+                totalAssets += nd
+            }
+        })
+
+        const totalLiabilities = formalLoansDebt + creditCardDebt + informalDebt
+        const netWorth = totalAssets - totalLiabilities
+
+        return {
+            totalAssets,
+            totalLiabilities,
+            netWorth,
+            breakdown: {
+                formalLoans: formalLoansDebt,
+                creditCardDebt,
+                informalDebt
+            }
+        }
+    },
+    getNetWorthHistory: async (userId) => {
+        const overview = await databaseService.getNetWorthOverview(userId)
+        const now = new Date()
+        return [
+            {
+                date: now.toISOString(),
+                netWorth: overview.netWorth
+            }
+        ]
+    },
     getReportSummary: (userId, startDate, endDate) => {
         return transactionModel.getReportSummary(userId, startDate, endDate)
     },
@@ -1073,6 +1343,47 @@ const databaseService = {
             await connection.query('DELETE FROM accounts WHERE userId = ?', [userId])
             await connection.query('DELETE FROM categories WHERE userId = ?', [userId])
             await connection.query('UPDATE users SET onboardingDone = 0, setBasicDetails = 0 WHERE id = ?', [userId])
+            return true
+        })
+    },
+    exportUserData: async (userId) => {
+        return await executeQuery(async (connection) => {
+            const [users] = await connection.query('SELECT * FROM users WHERE id = ?', [userId])
+            const [categories] = await connection.query('SELECT * FROM categories WHERE userId = ?', [userId])
+            const [accounts] = await connection.query('SELECT * FROM accounts WHERE userId = ?', [userId])
+            const [parties] = await connection.query('SELECT * FROM parties WHERE userId = ?', [userId])
+            const [transactions] = await connection.query('SELECT * FROM transactions WHERE userId = ?', [userId])
+            const [loans] = await connection.query('SELECT * FROM loans WHERE userId = ?', [userId])
+            const [budgets] = await connection.query('SELECT * FROM budgets WHERE userId = ?', [userId])
+            const [budget_periods] = await connection.query('SELECT * FROM budget_periods WHERE userId = ?', [userId])
+            const [assets] = await connection.query('SELECT * FROM assets WHERE userId = ?', [userId])
+            const [recurring_transactions] = await connection.query('SELECT * FROM recurring_transactions WHERE userId = ?', [userId])
+            const [formal_loans] = await connection.query('SELECT * FROM formal_loans WHERE userId = ?', [userId])
+            const [loan_schedules] = await connection.query('SELECT * FROM loan_schedules WHERE userId = ?', [userId])
+            
+            if(users.length > 0) {
+                delete users[0].password
+            }
+
+            return {
+                users,
+                categories,
+                accounts,
+                parties,
+                transactions,
+                loans,
+                budgets,
+                budget_periods,
+                assets,
+                recurring_transactions,
+                formal_loans,
+                loan_schedules
+            }
+        })
+    },
+    logExport: async (userId, source, format) => {
+        return await executeQuery(async (connection) => {
+            await connection.query('INSERT INTO data_exports (userId, source, format) VALUES (?, ?, ?)', [userId, source, format])
             return true
         })
     }

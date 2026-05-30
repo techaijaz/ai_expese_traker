@@ -59,7 +59,7 @@ export default function Taxonomy() {
     if (!deleteCatModal) return;
     setDeletingCat(true);
     try {
-      await api.delete(`/catagory/${deleteCatModal.id}`);
+      await api.delete(`/categories/${deleteCatModal.id}`);
       dispatch(
         removeCategory({ id: deleteCatModal.id, type: deleteCatModal.type }),
       );

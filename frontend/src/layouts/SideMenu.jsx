@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '@/features/auth/state/authSlice';
+import { persistor } from '@/redux/store';
 import SubscriptionPopup from '@/features/settings/components/SubscriptionPopup';
 import { toast } from 'sonner';
 import api from '@/utils/httpMethods';
@@ -48,10 +49,13 @@ export default function SideMenu({ isOpen, setIsOpen }) {
     try {
       const response = await api.put('/users/logout', {});
       if (response?.success) {
-        dispatch(logout());
-        localStorage.clear();
-        toast.success(response.message || 'Logged out successfully');
-        navigate('/');
+        persistor.pause();
+        persistor.purge().then(() => {
+          localStorage.clear();
+          dispatch(logout());
+          toast.success(response.message || 'Logged out successfully');
+          navigate('/');
+        });
       } else {
         toast.error(response?.message || 'Failed to log out');
       }

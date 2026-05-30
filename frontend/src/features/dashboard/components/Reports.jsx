@@ -82,7 +82,7 @@ const Reports = () => {
 
       setData({
         overview: overviewRes.data,
-        categories: categoriesRes.data || [],
+        categories: categoriesRes.data?.categories || [],
         trend: trendRes.data || [],
       });
     } catch (error) {
@@ -109,7 +109,11 @@ const Reports = () => {
       }
     } catch (error) {
       console.error('Export error:', error);
-      toast.error('An error occurred during export');
+      if (error.response && error.response.data && error.response.data.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error('An error occurred during export');
+      }
     } finally {
       setExporting(false);
     }
@@ -178,7 +182,7 @@ const Reports = () => {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
-                className="w-full py-[11px] bg-[var(--accent)] border-none rounded-[var(--r)] text-white font-semibold flex items-center justify-center gap-2 min-w-[120px] mt-1 transition-all hover:bg-[var(--accent2)] hover:-translate-y-[1px]"
+                className="px-4 py-1.5 bg-[var(--accent)] border-none rounded-[var(--r2)] text-white font-semibold flex items-center justify-center gap-2 min-w-[120px] transition-all hover:bg-[var(--accent2)] hover:-translate-y-[1px]"
                 disabled={exporting}
               >
                 {exporting ? (
@@ -409,6 +413,16 @@ const Reports = () => {
                   data={data.trend}
                   margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
                 >
+                  <defs>
+                    <linearGradient id="barColorAccent" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="var(--accent)" stopOpacity={0.8} />
+                      <stop offset="95%" stopColor="var(--accent)" stopOpacity={0.4} />
+                    </linearGradient>
+                    <linearGradient id="barColorRed" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="var(--red)" stopOpacity={0.8} />
+                      <stop offset="95%" stopColor="var(--red)" stopOpacity={0.4} />
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid
                     strokeDasharray="3 3"
                     vertical={false}
@@ -440,7 +454,7 @@ const Reports = () => {
                     <Bar
                       dataKey="income"
                       name="Income"
-                      fill="url(#colorAccent)"
+                      fill="url(#barColorAccent)"
                       radius={[6, 6, 0, 0]}
                       barSize={period === 'monthly' ? 14 : 32}
                     />
@@ -451,7 +465,7 @@ const Reports = () => {
                     <Bar
                       dataKey="expense"
                       name="Expense"
-                      fill="url(#colorRed)"
+                      fill="url(#barColorRed)"
                       fillOpacity={0.8}
                       radius={[6, 6, 0, 0]}
                       barSize={period === 'monthly' ? 14 : 32}

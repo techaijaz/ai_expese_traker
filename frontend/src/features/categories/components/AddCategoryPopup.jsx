@@ -140,12 +140,12 @@ const AddCategoryPopup = ({
     };
     if (editCategory) {
       makeRequest({
-        url: `/catagory/${editCategory.id}`,
+        url: `/categories/${editCategory.id}`,
         method: 'patch',
         data: payload,
       });
     } else {
-      makeRequest({ url: '/catagory/add', method: 'post', data: payload });
+      makeRequest({ url: '/categories', method: 'post', data: payload });
     }
   };
 
@@ -162,7 +162,7 @@ const AddCategoryPopup = ({
         dispatch(addCatagory(data));
       }
       toast.success(editCategory ? 'Category updated.' : 'Category added.');
-      if (onSave) onSave(data.id);
+      if (onSave) onSave(data.publicId || data.id);
       onClose();
     }
   }, [data, editCategory, dispatch, onSave, onClose]);

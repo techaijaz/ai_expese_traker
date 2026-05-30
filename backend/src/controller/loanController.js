@@ -146,7 +146,7 @@ export default {
                 interestRate: value.interestRate !== undefined ? value.interestRate : loan.interestRate
             }
 
-            const result = await databaseService.updateTransaction(loan.transactionId, userId, txPayload)
+            const result = await databaseService.updateTransaction(loan.transaction?.publicId, userId, txPayload)
 
             logger.audit('LOAN_UPDATED', { userId: req.authenticatedUser.publicId, loanId: req.params.id, updatedFields: Object.keys(value) })
 
@@ -190,7 +190,7 @@ export default {
             const loan = await databaseService.findLoanById(req.params.id, userId)
             if (!loan) return httpError(next, new Error('Loan not found'), req, 404)
 
-            await databaseService.deleteTransaction(loan.transactionId, userId)
+            await databaseService.deleteTransaction(loan.transaction?.publicId, userId)
 
             logger.audit('LOAN_DELETED', { userId: req.authenticatedUser.publicId, loanId: req.params.id })
 

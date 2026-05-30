@@ -1,4 +1,9 @@
 import dayjs from 'dayjs'
+import { PassThrough } from 'stream'
+import { ZipArchive } from 'archiver'
+import PDFDocument from 'pdfkit'
+import { Parser } from 'json2csv'
+import emailService from '../service/emailService.js'
 import databaseService from '../service/databaseService.js'
 import { validateJoiSchema, validationReportQuery } from '../service/validationService.js'
 import httpError from '../util/httpError.js'
@@ -240,6 +245,229 @@ const reportController = {
             })
 
             httpResponse(req, res, 200, responseMessage.SUCCESS, transactions)
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    exportReport: async (req, res, next) => {
+        try {
+            const { body } = req
+            const userId = req.authenticatedUser.id
+            const userEmail = req.authenticatedUser.email || req.authenticatedUser.googleId ? req.authenticatedUser.email : null
+
+            const { period, startDate: customStart, endDate: customEnd, month, year, type } = body
+
+            const settings = await databaseService.getSettingsByUserId(userId)
+            const fiscalYear = settings?.fiscalYear || 'APR-MAR'
+
+            const { current } = getDatesForPeriod(period, customStart, customEnd, fiscalYear, month, year)
+
+            const transactions = await databaseService.getTransactionsByUserId(userId, {
+                dateFrom: current.start,
+                dateTo: current.end,
+                limit: 10000 // A large number to get all for the report
+            })
+
+            // Determine a friendly date suffix for the file names
+            let dateSuffix = `${current.start}_to_${current.end}`
+            if (period === 'monthly' || period === 'this_month' || period === 'last_month') {
+                dateSuffix = dayjs(current.start).format('MMM_YYYY')
+            } else if (period === 'yearly' || period === 'this_year' || period === 'last_year') {
+                dateSuffix = dayjs(current.start).format('YYYY')
+            }
+
+            let fileBuffer
+            let fileName
+
+            if (type === 'csv') {
+                const fields = ['date', 'title', 'amount', 'type', 'categoryName', 'accountName', 'notes']
+                const opts = { fields }
+                const parser = new Parser(opts)
+                const csvData = transactions.map(t => ({
+                    date: dayjs(t.date).format('YYYY-MM-DD'),
+                    title: t.title,
+                    amount: t.amount,
+                    type: t.type,
+                    categoryName: t.categoryId?.name || '',
+                    accountName: t.accountId?.name || '',
+                    notes: t.notes || ''
+                }))
+                fileBuffer = Buffer.from(parser.parse(csvData))
+                fileName = `report_${dateSuffix}.csv`
+            } else if (type === 'pdf') {
+                fileBuffer = await new Promise((resolve) => {
+                    const doc = new PDFDocument({ margin: 50, size: 'A4', bufferPages: true })
+                    const chunks = []
+                    doc.on('data', chunk => chunks.push(chunk))
+                    doc.on('end', () => resolve(Buffer.concat(chunks)))
+
+                    // Calculate totals
+                    let totalIncome = 0
+                    let totalExpense = 0
+                    transactions.forEach(t => {
+                        if (t.type === 'income') totalIncome += Number(t.amount)
+                        if (t.type === 'expense') totalExpense += Number(t.amount)
+                    })
+
+                    // Header
+                    doc.rect(0, 0, doc.page.width, 100).fill('#2c3e50')
+                    doc.fillColor('#ffffff').fontSize(24).font('Helvetica-Bold').text('AI Expense Tracker', 50, 30)
+                    doc.fontSize(12).font('Helvetica').text('Comprehensive Financial Report', 50, 60)
+                    
+                    doc.fontSize(12).text(`Period: ${current.start} to ${current.end}`, 50, 45, { align: 'right', width: doc.page.width - 100 })
+                    doc.fontSize(10).text(`Generated: ${dayjs().format('YYYY-MM-DD')}`, 50, 65, { align: 'right', width: doc.page.width - 100 })
+                    doc.moveDown(4)
+
+                    // Summary Section
+                    doc.fillColor('#2c3e50').fontSize(16).font('Helvetica-Bold').text('Summary', 50, 120)
+                    doc.rect(50, 140, 495, 60).fillAndStroke('#f8f9fa', '#e9ecef')
+                    
+                    doc.fillColor('#27ae60').fontSize(12).text('Total Income', 70, 155)
+                    doc.fontSize(16).text(`+${totalIncome.toFixed(2)}`, 70, 175)
+                    
+                    doc.fillColor('#e74c3c').fontSize(12).text('Total Expense', 230, 155)
+                    doc.fontSize(16).text(`-${totalExpense.toFixed(2)}`, 230, 175)
+                    
+                    const net = totalIncome - totalExpense
+                    const netColor = net >= 0 ? '#27ae60' : '#e74c3c'
+                    doc.fillColor(netColor).fontSize(12).text('Net Savings', 390, 155)
+                    doc.fontSize(16).text(`${net >= 0 ? '+' : ''}${net.toFixed(2)}`, 390, 175)
+                    
+                    doc.moveDown(4)
+
+                    // Transactions Table Header
+                    let y = 230
+                    doc.fillColor('#2c3e50').fontSize(16).font('Helvetica-Bold').text('Transactions', 50, y)
+                    y += 25
+                    
+                    doc.rect(50, y, 495, 20).fill('#34495e')
+                    doc.fillColor('#ffffff').fontSize(10).font('Helvetica-Bold')
+                    doc.text('Date', 60, y + 5)
+                    doc.text('Title', 130, y + 5)
+                    doc.text('Category', 280, y + 5)
+                    doc.text('Account', 380, y + 5)
+                    doc.text('Amount', 470, y + 5, { width: 65, align: 'right' })
+                    y += 20
+                    
+                    if (transactions.length === 0) {
+                        doc.fillColor('#7f8c8d').fontSize(10).font('Helvetica-Oblique').text('No transactions found for this period.', 50, y + 20, { align: 'center', width: 495 })
+                    } else {
+                        let i = 0
+                        transactions.forEach(t => {
+                            // Check for page break
+                            if (y > 750) {
+                                doc.addPage()
+                                y = 50
+                                
+                                // Redraw table header on new page
+                                doc.rect(50, y, 495, 20).fill('#34495e')
+                                doc.fillColor('#ffffff').fontSize(10).font('Helvetica-Bold')
+                                doc.text('Date', 60, y + 5)
+                                doc.text('Title', 130, y + 5)
+                                doc.text('Category', 280, y + 5)
+                                doc.text('Account', 380, y + 5)
+                                doc.text('Amount', 470, y + 5, { width: 65, align: 'right' })
+                                y += 20
+                            }
+
+                            // Alternating row background
+                            if (i % 2 === 0) {
+                                doc.rect(50, y, 495, 20).fill('#f9f9f9')
+                            }
+                            
+                            const dateStr = dayjs(t.date).format('MMM DD, YYYY')
+                            const catName = t.categoryId?.name || 'Uncategorized'
+                            const accName = t.accountId?.name || 'Uncategorized'
+                            
+                            // Truncate strings to fit
+                            const title = t.title.length > 25 ? t.title.substring(0, 22) + '...' : t.title
+                            const cat = catName.length > 15 ? catName.substring(0, 12) + '...' : catName
+                            const acc = accName.length > 15 ? accName.substring(0, 12) + '...' : accName
+                            
+                            const sign = t.type === 'expense' ? '-' : '+'
+                            const amountColor = t.type === 'expense' ? '#e74c3c' : '#27ae60'
+                            
+                            doc.fillColor('#2c3e50').font('Helvetica').fontSize(9)
+                            doc.text(dateStr, 60, y + 5)
+                            doc.text(title, 130, y + 5)
+                            doc.text(cat, 280, y + 5)
+                            doc.text(acc, 380, y + 5)
+                            
+                            doc.fillColor(amountColor).font('Helvetica-Bold')
+                            doc.text(`${sign}${Number(t.amount).toFixed(2)}`, 470, y + 5, { width: 65, align: 'right' })
+                            
+                            y += 20
+                            i++
+                        })
+                        
+                        // Draw table border
+                        doc.rect(50, doc.y - (i * 20) - 20, 495, (i * 20) + 20).stroke('#bdc3c7')
+                    }
+                    
+                    // Footer
+                    const totalPages = doc.bufferedPageRange ? doc.bufferedPageRange().count : 1;
+                    const pages = doc.bufferedPageRange();
+                    for (let i = 0; i < pages.count; i++) {
+                        doc.switchToPage(i);
+                        doc.fillColor('#95a5a6').fontSize(8).font('Helvetica').text(
+                            `Generated by AI Expense Tracker on ${dayjs().format('YYYY-MM-DD HH:mm')} | Page ${i + 1} of ${pages.count}`,
+                            50,
+                            800,
+                            { align: 'center', width: 495 }
+                        );
+                    }
+
+                    doc.end()
+                })
+                fileName = `report_${dateSuffix}.pdf`
+            }
+
+            // Create ZIP archive
+            const zipBuffer = await new Promise((resolve, reject) => {
+                const chunks = []
+                const pass = new PassThrough()
+                pass.on('data', chunk => chunks.push(chunk))
+                pass.on('end', () => resolve(Buffer.concat(chunks)))
+                pass.on('error', reject)
+                // Create a zip file containing the report
+                const archive = new ZipArchive({
+                    zlib: { level: 9 } // Sets the compression level
+                })
+                archive.pipe(pass)
+                archive.append(fileBuffer, { name: fileName })
+                archive.finalize()
+            })
+
+            // Send email
+            const emailHtml = `
+                <h2>Your Financial Report</h2>
+                <p>Attached is your exported financial report for the period <b>${current.start} to ${current.end}</b>.</p>
+                <p>Format: ${type.toUpperCase()}</p>
+                <p>Thank you for using AI Expense Tracker.</p>
+            `
+            
+            // Note: email might be in user model if not in authenticatedUser
+            let targetEmail = userEmail
+            if (!targetEmail) {
+                // Fetch from DB if not available in req.authenticatedUser
+                const dbUser = await databaseService.getUserById(userId)
+                targetEmail = dbUser.email
+            }
+
+            if (targetEmail) {
+                await emailService.sendEmail(
+                    targetEmail,
+                    'Your Exported Financial Report',
+                    emailHtml,
+                    null,
+                    [{ filename: `financial_report_${dateSuffix}.zip`, content: zipBuffer }]
+                )
+            }
+            
+            await databaseService.logExport(userId, 'report_page', type)
+
+            httpResponse(req, res, 200, responseMessage.SUCCESS, { message: 'Report zipped and emailed successfully' })
         } catch (error) {
             httpError(next, error, req, 500)
         }

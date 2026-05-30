@@ -889,8 +889,8 @@ body {
   color: var(--purple);
 }
 .acc-type-badge.ewallet {
-  background: var(--amber-bg);
-  color: var(--amber);
+  background: var(--teal-bg);
+  color: var(--teal);
 }
 
 .acc-name {

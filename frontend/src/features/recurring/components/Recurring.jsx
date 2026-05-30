@@ -8,7 +8,13 @@ import useFormat from '@/hooks/useFormat';
 import { cn, formatDate as utilsFormatDate } from '@/utils/utils';
 import AddRecurringPopup from './AddRecurringPopup';
 import RecurringHistoryPopup from './RecurringHistoryPopup';
-import { ConfirmModal } from '@/components/common/SharedComponents';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -23,11 +29,12 @@ const Recurring = () => {
   const { formatDate } = useFormat();
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const isMobile = useMediaQuery('(max-width: 640px)');
-  
+
   const [tasks, setTasks] = useState([]);
   const [isPopupOpen, setIsPopupOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [selectedTask, setSelectedTask] = useState(null);
   const [search, setSearch] = useState('');
 
@@ -74,6 +81,7 @@ const Recurring = () => {
 
   const handleDelete = async () => {
     if (!selectedTask) return;
+    setIsDeleting(true);
     try {
       await api.delete(`/recurring/${selectedTask.id}`);
       toast.success('Standing order terminated');
@@ -81,6 +89,8 @@ const Recurring = () => {
       setIsDeleteOpen(false);
     } catch (error) {
       toast.error('Termination failed');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -173,7 +183,8 @@ const Recurring = () => {
               onClick={handleAddNew}
               className="h-12 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-accent to-accent2 px-6 text-[11px] font-black uppercase tracking-widest text-white shadow-xl shadow-accent/20 transition-all hover:scale-[1.02] active:scale-[0.98] border-none"
             >
-              <span className="text-sm">{limitReached ? '🔒' : '+'}</span> Establish Rule
+              <span className="text-sm">{limitReached ? '🔒' : '+'}</span>{' '}
+              Establish Rule
             </Button>
           )}
         </div>
@@ -246,7 +257,7 @@ const Recurring = () => {
         <div className="flex flex-wrap gap-6">
           {filteredTasks.map((task) => (
             <RecurringCard
-              key={task.id} 
+              key={task.id}
               task={task}
               currency={currency}
               onEdit={() => {
@@ -286,17 +297,21 @@ const Recurring = () => {
       )}
 
       {/* Mobile FAB */}
-      {isMobile && !limitReached && !isPopupOpen && !isHistoryOpen && !isDeleteOpen && (
-        <div className="fixed right-6 bottom-24 z-[99999] isolate">
-          <Button
-            size="icon"
-            onClick={handleAddNew}
-            className="h-16 w-16 flex items-center justify-center rounded-2xl bg-gradient-to-br from-accent to-accent2 text-white shadow-[0_20px_50px_rgba(0,0,0,0.3),0_0_20px_var(--accent-glow)] active:scale-95 transition-all animate-in fade-in zoom-in duration-300 backdrop-blur-md border border-white/20 hover:opacity-90"
-          >
-            <span className="text-3xl font-light">+</span>
-          </Button>
-        </div>
-      )}
+      {isMobile &&
+        !limitReached &&
+        !isPopupOpen &&
+        !isHistoryOpen &&
+        !isDeleteOpen && (
+          <div className="fixed right-6 bottom-24 z-[99999] isolate">
+            <Button
+              size="icon"
+              onClick={handleAddNew}
+              className="h-16 w-16 flex items-center justify-center rounded-2xl bg-gradient-to-br from-accent to-accent2 text-white shadow-[0_20px_50px_rgba(0,0,0,0.3),0_0_20px_var(--accent-glow)] active:scale-95 transition-all animate-in fade-in zoom-in duration-300 backdrop-blur-md border border-white/20 hover:opacity-90"
+            >
+              <span className="text-3xl font-light">+</span>
+            </Button>
+          </div>
+        )}
 
       {/* Popups */}
       <AddRecurringPopup
@@ -313,18 +328,36 @@ const Recurring = () => {
       />
 
       {isDeleteOpen && (
-        <ConfirmModal
-          title="Terminate Rule?"
-          description={`This will permanently delete the automation rule for "${selectedTask?.title}". Existing transactions will not be affected.`}
-          confirmLabel="Terminate"
-          onConfirm={handleDelete}
-          onCancel={() => setIsDeleteOpen(false)}
-        />
+        <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+          <DialogContent className="max-w-[400px] p-6 bg-bg2 border-border rounded-3xl shadow-2xl z-[1002]">
+            <DialogHeader className="mb-4">
+              <DialogTitle className="text-xl font-bold text-text">Confirm Delete</DialogTitle>
+              <DialogDescription className="text-sm text-text3 mt-2">
+                Are you sure you want to terminate this standing order? This action cannot be undone.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex gap-3 justify-end mt-4">
+              <Button
+                variant="outline"
+                onClick={() => setIsDeleteOpen(false)}
+                className="rounded-xl bg-bg3 border-border text-text hover:bg-bg4 hover:text-text"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleDelete}
+                disabled={isDeleting}
+                className="rounded-xl bg-red-500 hover:bg-red-600 text-white"
+              >
+                {isDeleting ? 'Terminating...' : 'Terminate'}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );
 };
-
 
 const RecurringCard = ({
   task,
@@ -340,37 +373,36 @@ const RecurringCard = ({
   return (
     <div
       className={cn(
-        'group relative rounded-[36px] border bg-bg2 p-7 transition-all duration-300 hover:shadow-2xl hover:translate-y-[-4px]',
+        'group relative rounded-[32px] bg-bg2 p-6 transition-all duration-300 hover:shadow-xl hover:-translate-y-1',
         'w-full sm:w-[calc(50%-12px)] xl:w-[calc(33.33%-16px)]',
         isActive
-          ? 'border-border/60 shadow-lg shadow-black/10'
-          : 'border-border/40 opacity-60 grayscale-[0.5]',
+          ? 'shadow-md shadow-black/5'
+          : 'opacity-70 grayscale-[0.3]',
       )}
     >
       {/* Header Info */}
-      <div className="mb-6 flex items-start justify-between">
-        <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-bg3/50 text-3xl border border-border/40 group-hover:scale-110 group-hover:rotate-3 transition-all duration-500">
+      <div className="mb-6 flex items-start justify-between gap-4">
+        <div className="flex items-center gap-4 flex-1 overflow-hidden">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[20px] bg-gradient-to-br from-bg3 to-bg2 text-3xl group-hover:scale-110 group-hover:rotate-3 transition-transform duration-500 shadow-sm shadow-black/5">
             {task.categoryId?.icon || (task.type === 'TRANSFER' ? '⇄' : '📝')}
           </div>
-          <div>
-            <h3 className="text-base font-black text-text tracking-tight mb-1">
+          <div className="flex-1 min-w-0">
+            <h3 className="text-base font-bold text-text truncate mb-1.5 group-hover:text-accent transition-colors">
               {task.title}
             </h3>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-[10px] font-black text-text3 uppercase tracking-widest">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold">
+              <span className="text-text3 px-2 py-0.5 rounded-md bg-bg3/50 truncate max-w-[100px]">
                 {task.accountId?.name}
               </span>
               {task.toAccountId && (
                 <>
-                  <span className="text-text3/30">→</span>
-                  <span className="text-[10px] font-black text-accent uppercase tracking-widest">
+                  <span className="text-text3/40">→</span>
+                  <span className="text-accent px-2 py-0.5 rounded-md bg-accent/10 truncate max-w-[100px]">
                     {task.toAccountId?.name}
                   </span>
                 </>
               )}
-              <div className="h-1 w-1 rounded-full bg-border/60 mx-1" />
-              <span className="text-[10px] font-black text-accent uppercase tracking-widest">
+              <span className="text-text3 bg-bg3/50 px-2 py-0.5 rounded-md ml-auto">
                 {task.frequency}
               </span>
             </div>
@@ -381,13 +413,13 @@ const RecurringCard = ({
         <button
           onClick={onToggle}
           className={cn(
-            'relative h-7 w-12 rounded-full p-1.5 transition-all duration-500 ease-in-out border border-black/5',
-            isActive ? 'bg-green' : 'bg-bg4',
+            'relative h-7 w-12 shrink-0 rounded-full p-1 transition-colors duration-300 ease-in-out shadow-inner',
+            isActive ? 'bg-accent' : 'bg-bg4',
           )}
         >
           <div
             className={cn(
-              'h-4 w-4 rounded-full bg-white shadow-lg transition-transform duration-500 ease-in-out',
+              'h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-300 ease-in-out',
               isActive ? 'translate-x-5' : 'translate-x-0',
             )}
           />
@@ -395,14 +427,14 @@ const RecurringCard = ({
       </div>
 
       {/* Financials Section */}
-      <div className="mb-6 bg-bg3/30 rounded-3xl p-5 flex items-center justify-between border border-border/20 backdrop-blur-sm">
+      <div className="mb-6 rounded-2xl bg-bg3/40 p-5 flex items-center justify-between">
         <div>
-          <p className="text-[9px] font-black uppercase tracking-widest text-text3 mb-1.5">
-            Protocol Amount
+          <p className="text-[10px] font-bold uppercase tracking-wider text-text3 mb-1">
+            Amount
           </p>
           <p
             className={cn(
-              'font-mono text-2xl font-black tracking-tighter',
+              'text-2xl font-black tracking-tight',
               task.type === 'INCOME' ? 'text-green' : 'text-text',
             )}
           >
@@ -410,66 +442,63 @@ const RecurringCard = ({
             {formatAmount(task.amount, currency)}
           </p>
         </div>
-        <div className="text-right">
-          <p className="text-[9px] font-black uppercase tracking-widest text-text3 mb-1.5">
-            Next Settlement
+        <div className="text-right flex flex-col items-end">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-text3 mb-1">
+            Next Due
           </p>
-          <p className="text-xs font-black text-text tracking-tight">
+          <div className="px-3 py-1.5 rounded-lg bg-bg2 shadow-sm text-sm font-bold text-text">
             {formatDate(task.nextDueDate)}
-          </p>
+          </div>
         </div>
       </div>
 
       {/* Footer Actions */}
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3 pt-2 border-t border-border/20">
         <div className="flex items-center gap-2">
           <div
             className={cn(
-              'px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-colors',
+              'px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider',
               task.entryType === 'auto'
                 ? 'bg-accent/10 text-accent'
                 : 'bg-warning/10 text-warning',
             )}
           >
-            {task.entryType === 'auto' ? 'Autonomous' : 'Assisted'}
+            {task.entryType === 'auto' ? 'Auto' : 'Manual'}
           </div>
           <Button
             variant="ghost"
             onClick={onHistory}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-bg3 text-[9px] font-black uppercase tracking-widest text-text3 hover:bg-bg4 hover:text-text transition-all h-auto"
+            className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-transparent hover:bg-bg3 text-[10px] font-bold uppercase tracking-wider text-text3 hover:text-text transition-colors h-auto"
           >
             <span>📜</span> Logs
           </Button>
         </div>
 
-        <div className="flex gap-2.5">
+        <div className="flex gap-1.5">
           <Button
             variant="ghost"
             size="icon"
             onClick={onEdit}
-            className="h-10 w-10 flex items-center justify-center rounded-2xl bg-bg3 text-text3 hover:text-accent hover:bg-accent/10 transition-all border border-border/40 hover:border-accent/40"
-            title="Configure Rule"
+            className="h-9 w-9 rounded-xl bg-transparent hover:bg-accent/10 text-text3 hover:text-accent transition-colors"
+            title="Configure"
           >
             <span className="material-symbols-outlined !text-[18px]">
-              settings
+              edit
             </span>
           </Button>
           <Button
             variant="ghost"
             size="icon"
             onClick={onDelete}
-            className="h-10 w-10 flex items-center justify-center rounded-2xl bg-bg3 text-text3 hover:text-red hover:bg-red/10 transition-all border border-border/40 hover:border-red/40"
-            title="Terminate Protocol"
+            className="h-9 w-9 rounded-xl bg-transparent hover:bg-red/10 text-text3 hover:text-red transition-colors"
+            title="Terminate"
           >
             <span className="material-symbols-outlined !text-[18px]">
-              close
+              delete
             </span>
           </Button>
         </div>
       </div>
-
-      {/* Hover Gradient Overlay */}
-      <div className="absolute inset-0 rounded-[36px] bg-gradient-to-br from-accent/5 to-transparent opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity duration-500" />
     </div>
   );
 };

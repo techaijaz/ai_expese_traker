@@ -15,6 +15,7 @@ import settingsRouter from './settingsRouter.js'
 import formalLoanRouter from './formalLoanRouter.js'
 import reportRouter from './reportRouter.js'
 import onboardingRouter from './onboardingRouter.js'
+import netWorthRouter from './netWorthRouter.js'
 
 const router = Router()
 
@@ -66,6 +67,9 @@ router.use('/reports', reportRouter)
 
 // Onboarding Routes
 router.use('/onboarding', onboardingRouter)
+
+// Net Worth Routes
+router.use('/net-worth', netWorthRouter)
 
 // Budget Alias (Frontend compatibility)
 router.use('/budget', budgetRouter)

@@ -93,6 +93,7 @@ const transactionModel = {
         if (!row) return null
 
         return {
+            id: row.publicId,
             publicId: row.publicId,
             title: row.title,
             amount: row.amount,
@@ -100,7 +101,7 @@ const transactionModel = {
             debtType: row.debtType,
             date: row.date,
             notes: row.notes,
-            tags: row.tags,
+            tags: (typeof row.tags === 'string' && row.tags.startsWith('[')) ? JSON.parse(row.tags) : [],
             balanceSnapshot: row.balanceSnapshot,
             targetBalanceSnapshot: row.targetBalanceSnapshot,
             createdAt: row.createdAt,
@@ -135,7 +136,7 @@ const transactionModel = {
     },
 
     findAll: async (userId, filters = {}, connection = pool) => {
-        const { search, dateFrom, dateTo, categoryId, accountId, type, partyId, limit, page } = filters
+        const { search, dateFrom, dateTo, categoryId, accountId, type, partyId, limit, page, id } = filters
         let query = `
             SELECT 
                 t.publicId, t.title, t.amount, t.type, t.debtType, t.date, t.notes, t.tags,
@@ -153,8 +154,12 @@ const transactionModel = {
         `
         const params = [userId]
 
+        if (id) {
+            query += ' AND t.publicId = ?'
+            params.push(id)
+        }
         if (search) {
-            query += ' AND (t.title LIKE ? OR t.description LIKE ?)'
+            query += ' AND (t.title LIKE ? OR t.notes LIKE ?)'
             params.push(`%${search}%`, `%${search}%`)
         }
         if (dateFrom) {
@@ -195,6 +200,7 @@ const transactionModel = {
 
         // Map flat rows to nested objects
         return rows.map((row) => ({
+            id: row.publicId,
             publicId: row.publicId,
             title: row.title,
             amount: row.amount,
@@ -202,7 +208,7 @@ const transactionModel = {
             debtType: row.debtType,
             date: row.date,
             notes: row.notes,
-            tags: row.tags,
+            tags: (typeof row.tags === 'string' && row.tags.startsWith('[')) ? JSON.parse(row.tags) : [],
             balanceSnapshot: row.balanceSnapshot,
             targetBalanceSnapshot: row.targetBalanceSnapshot,
             createdAt: row.createdAt,
@@ -388,6 +394,7 @@ const transactionModel = {
             [recurringId, userId]
         )
         return rows.map((row) => ({
+            id: row.publicId,
             publicId: row.publicId,
             title: row.title,
             amount: row.amount,

@@ -6,6 +6,7 @@ import { updateAvatar, updateHasPassword } from '@/features/auth/state/authSlice
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
 import { User, Lock, Camera, Loader2, ShieldCheck, Activity } from 'lucide-react';
 import { cn } from '@/utils/utils';
@@ -156,13 +157,14 @@ export default function UserIdentity() {
         <div className="p-5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-800 shadow-sm">
           <div className="flex items-center gap-6">
             <div className="relative group">
-              <div className="h-20 w-20 rounded-full border-4 border-slate-50 dark:border-slate-700 shadow-lg bg-primary/10 flex items-center justify-center overflow-hidden transition-transform group-hover:scale-105">
-                {avatarSrc ? (
-                  <img src={avatarSrc} alt="avatar" className="h-full w-full object-cover" />
-                ) : (
-                  <span className="text-2xl font-black text-primary">{getUserInitials()}</span>
+              <Avatar className="h-20 w-20 rounded-full border-4 border-slate-50 dark:border-slate-700 shadow-lg transition-transform group-hover:scale-105">
+                {avatarSrc && (
+                  <AvatarImage src={avatarSrc} alt="avatar" referrerPolicy="no-referrer" className="object-cover" />
                 )}
-              </div>
+                <AvatarFallback className="bg-primary/10 text-2xl font-black text-primary">
+                  {getUserInitials()}
+                </AvatarFallback>
+              </Avatar>
               <button
                 onClick={() => avatarInputRef.current?.click()}
                 className="absolute -bottom-1 -right-1 h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center shadow-md hover:bg-primary/90 transition-all border-2 border-white dark:border-slate-800"

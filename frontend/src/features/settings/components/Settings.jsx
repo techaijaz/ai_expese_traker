@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import UserIdentity from '@/features/settings/components/UserIdentity';
@@ -22,6 +22,7 @@ import { PasswordConfirmModal, SetPasswordModal } from '@/components/common/Shar
 import api from '@/utils/httpMethods';
 import { useSelector, useDispatch } from 'react-redux';
 import { updateHasPassword } from '@/features/auth/state/authSlice';
+import { setCategories } from '@/features/categories/state/categorySlice';
 
 export default function Settings() {
   const navigate = useNavigate();
@@ -29,6 +30,18 @@ export default function Settings() {
   const currentUser = useSelector((s) => s.auth.user);
   const [showResetModal, setShowResetModal] = useState(false);
   const [showSetPwdModal, setShowSetPwdModal] = useState(false);
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const res = await api.get('/categories');
+        dispatch(setCategories(res?.data?.grouped || res?.data || {}));
+      } catch (e) {
+        console.error('Failed to fetch categories:', e);
+      }
+    };
+    fetchCategories();
+  }, [dispatch]);
 
   const handleHardReset = () => {
     if (!currentUser?.hasPassword) {

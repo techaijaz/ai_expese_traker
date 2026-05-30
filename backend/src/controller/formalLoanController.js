@@ -46,7 +46,7 @@ export default {
 
             const userId = req.authenticatedUser.id
             const result = await databaseService.createFormalLoan(userId, value)
-            logger.audit('FORMAL_LOAN_CREATED', { userId: req.authenticatedUser.publicId, loanId: result.loan.publicId, amount: value.amount })
+            logger.audit('FORMAL_LOAN_CREATED', { userId: req.authenticatedUser.publicId, loanId: result.publicId, amount: value.principal })
             httpResponse(req, res, 201, 'Formal loan created and schedule generated', result)
         } catch (error) {
             httpError(next, error, req, 500)
@@ -201,6 +201,85 @@ export default {
             const result = await databaseService.simulateFormalLoanPrepayment(userId, loanId, extraAmount)
 
             httpResponse(req, res, 200, 'Simulation completed', result)
+        } catch (error) {
+            httpError(next, error, req, error.message === 'Loan not found' ? 404 : 500)
+        }
+    },
+
+    /**
+     * @openapi
+     * /formal-loans/{id}:
+     *   patch:
+     *     tags: [FormalLoans]
+     *     summary: Update a formal loan
+     *     security:
+     *       - cookieAuth: []
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         schema: { type: string }
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             $ref: '#/components/schemas/FormalLoan'
+     *     responses:
+     *       200:
+     *         description: Formal loan updated
+     *       404:
+     *         description: Loan not found
+     */
+    updateLoan: async (req, res, next) => {
+        try {
+            const { error: idError } = validateJoiSchema(validationIdParam, req.params)
+            if (idError) return httpError(next, new Error(idError), req, 400)
+
+            const { error, value } = validateJoiSchema(validationFormalLoanBody, req.body)
+            if (error) return httpError(next, new Error(error), req, 422)
+
+            const { id } = req.params
+            const userId = req.authenticatedUser.id
+
+            const result = await databaseService.updateFormalLoan(id, userId, value)
+            logger.audit('FORMAL_LOAN_UPDATED', { userId: req.authenticatedUser.publicId, loanId: id })
+            httpResponse(req, res, 200, 'Formal loan updated', result)
+        } catch (error) {
+            httpError(next, error, req, error.message === 'Loan not found' ? 404 : 500)
+        }
+    },
+
+    /**
+     * @openapi
+     * /formal-loans/{id}:
+     *   delete:
+     *     tags: [FormalLoans]
+     *     summary: Delete a formal loan
+     *     security:
+     *       - cookieAuth: []
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         schema: { type: string }
+     *     responses:
+     *       200:
+     *         description: Formal loan deleted
+     *       404:
+     *         description: Loan not found
+     */
+    deleteLoan: async (req, res, next) => {
+        try {
+            const { error: idError } = validateJoiSchema(validationIdParam, req.params)
+            if (idError) return httpError(next, new Error(idError), req, 400)
+
+            const { id } = req.params
+            const userId = req.authenticatedUser.id
+
+            await databaseService.deleteFormalLoan(id, userId)
+            logger.audit('FORMAL_LOAN_DELETED', { userId: req.authenticatedUser.publicId, loanId: id })
+            httpResponse(req, res, 200, 'Formal loan deleted', null)
         } catch (error) {
             httpError(next, error, req, error.message === 'Loan not found' ? 404 : 500)
         }

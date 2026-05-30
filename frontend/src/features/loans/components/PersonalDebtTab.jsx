@@ -43,7 +43,8 @@ export default function PersonalDebtTab({
   onEdit,
   onDelete,
   onAction,
-  formatAmount
+  formatAmount,
+  accounts
 }) {
   const { formatDate } = useFormat();
   return (
@@ -106,11 +107,14 @@ export default function PersonalDebtTab({
                 </div>
                 <SelectContent className="bg-popover border-border rounded-xl shadow-2xl">
                   <SelectItem value="ALL">All Counterparties</SelectItem>
-                  {parties.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
+                  {parties.map((p) => {
+                    const pId = p.publicId || p.id;
+                    return (
+                    <SelectItem key={pId} value={pId}>
                       {p.name}
                     </SelectItem>
-                  ))}
+                    );
+                  })}
                 </SelectContent>
               </Select>
             </div>
@@ -174,6 +178,7 @@ export default function PersonalDebtTab({
                 onDelete={onDelete}
                 onAction={onAction}
                 formatAmount={formatAmount}
+                accounts={accounts}
               />
             ))}
           </div>

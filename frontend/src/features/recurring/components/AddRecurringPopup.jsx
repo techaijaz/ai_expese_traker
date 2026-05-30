@@ -146,7 +146,7 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
           frequency: 'MONTHLY',
           startDate: new Date(),
           categoryId: '',
-          accountId: accounts.find((a) => a.isDefault)?.id || '',
+          accountId: accounts.find((a) => a.isDefault)?.publicId || accounts.find((a) => a.isDefault)?.id || '',
           toAccountId: '',
           entryType: 'auto',
           notes: '',
@@ -155,9 +155,7 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
     }
   }, [open, editTask, reset, accounts]);
 
-  const selectedAccount = accounts.find(
-    (a) => a.id === selectedAccountId,
-  );
+  const selectedAccount = accounts.find((a) => (a.publicId || a.id) === selectedAccountId);
   const accountBalance = selectedAccount
     ? Number(selectedAccount.balance || 0)
     : 0;
@@ -399,10 +397,12 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
                   <SelectValue placeholder="Select account..." />
                 </SelectTrigger>
                 <SelectContent className="bg-bg2 border-border">
-                  {accounts.map((acc) => (
+                  {accounts.map((acc) => {
+                    const accId = acc.publicId || acc.id;
+                    return (
                     <SelectItem
-                      key={acc.id}
-                      value={acc.id}
+                      key={accId}
+                      value={accId}
                       className="focus:bg-accent focus:text-white"
                     >
                       <div className="flex items-center justify-between w-full gap-4">
@@ -413,7 +413,8 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
                         </span>
                       </div>
                     </SelectItem>
-                  ))}
+                    );
+                  })}
                 </SelectContent>
               </Select>
             )}
@@ -436,16 +437,19 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
                   </SelectTrigger>
                   <SelectContent className="bg-bg2 border-border">
                     {accounts
-                      .filter((acc) => acc.id !== selectedAccountId)
-                      .map((acc) => (
+                      .filter((acc) => (acc.publicId || acc.id) !== selectedAccountId)
+                      .map((acc) => {
+                        const accId = acc.publicId || acc.id;
+                        return (
                         <SelectItem
-                          key={acc.id}
-                          value={acc.id}
+                          key={accId}
+                          value={accId}
                           className="focus:bg-accent focus:text-white"
                         >
                           <span>{acc.name}</span>
                         </SelectItem>
-                      ))}
+                        );
+                      })}
                   </SelectContent>
                 </Select>
               )}

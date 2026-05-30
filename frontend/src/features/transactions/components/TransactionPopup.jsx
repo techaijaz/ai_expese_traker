@@ -194,7 +194,7 @@ const TransactionPopup = ({
   );
 
   const targetAccountOptions = useMemo(() => 
-    activeAccounts.filter((a) => String(a.id) !== String(selectedAccountId)),
+    activeAccounts.filter((a) => String(a.publicId || a.id) !== String(selectedAccountId)),
     [activeAccounts, selectedAccountId]
   );
 
@@ -216,11 +216,26 @@ const TransactionPopup = ({
   const filteredParties = useMemo(() => parties, [parties]);
 
   const selectedAccount = activeAccounts.find(
-    (a) => String(a.id) === String(selectedAccountId),
+    (a) => String(a.publicId || a.id) === String(selectedAccountId),
   );
   const accountBalance = selectedAccount
     ? Number(selectedAccount.balance || 0)
     : 0;
+
+  const effectiveBalance = useMemo(() => {
+    let balance = accountBalance;
+    if (editTransaction && editTransaction.type?.toLowerCase() === 'expense') {
+      const originalAccountId = String(
+        editTransaction.accountId?.publicId || 
+        editTransaction.accountId?.id || 
+        editTransaction.accountId || ''
+      );
+      if (String(selectedAccountId) === originalAccountId) {
+        balance += Number(editTransaction.amount || 0);
+      }
+    }
+    return balance;
+  }, [accountBalance, editTransaction, selectedAccountId]);
 
   useEffect(() => {
     if (open) {
@@ -232,24 +247,25 @@ const TransactionPopup = ({
             : new Date(),
           amount: editTransaction.amount,
           account: String(
-            editTransaction.accountId?.id || editTransaction.accountId || '',
+            editTransaction.accountId?.publicId || editTransaction.accountId?.id || editTransaction.accountId || '',
           ),
           description: editTransaction.title || '',
           notes: editTransaction.notes || '',
           tags: (editTransaction.tags || []).join(', '),
           pendingStatus: Number(editTransaction.pendingStatus) === 1 ? 1 : 0,
           category: String(
-            editTransaction.categoryId?.id || editTransaction.categoryId || '',
+            editTransaction.categoryId?.publicId || editTransaction.categoryId?.id || editTransaction.categoryId || '',
           ),
           toaccount: String(
-            editTransaction.targetAccountId?.id ||
+            editTransaction.targetAccountId?.publicId ||
+              editTransaction.targetAccountId?.id ||
               editTransaction.targetAccountId ||
               '',
           ),
           // Normalize: repayment transactions from DB have REPAYMENT_IN/OUT — map back to 'repay' for the form
           debttype: editTransaction.debtType || '',
           partyId: String(
-            editTransaction.partyId?.id || editTransaction.partyId || '',
+            editTransaction.partyId?.publicId || editTransaction.partyId?.id || editTransaction.partyId || '',
           ),
         });
       } else {
@@ -264,7 +280,7 @@ const TransactionPopup = ({
           description: '',
           notes: '',
           tags: '',
-          pendingStatus: false,
+          pendingStatus: 0,
           category: '',
           toaccount: '',
           debttype: '',
@@ -290,9 +306,9 @@ const TransactionPopup = ({
   }, [open]);
 
   const onSubmit = async (data) => {
-    if (data.type === 'expense' && data.amount > accountBalance) {
+    if (data.type === 'expense' && data.amount > effectiveBalance) {
       toast.error(
-        `Insufficient balance. Available: ${formatAmount(accountBalance)}`,
+        `Insufficient balance. Available: ${formatAmount(effectiveBalance)}`,
       );
       return;
     }
@@ -306,15 +322,15 @@ const TransactionPopup = ({
 
     try {
       const url = editTransaction
-        ? `/transactions/${editTransaction.id}`
+        ? `/transactions/${editTransaction.publicId || editTransaction.id}`
         : '/transactions';
       const method = editTransaction ? 'patch' : 'post';
 
       const selectedCategory = filteredCategories.find(
-        (c) => String(c.id) === String(data.category),
+        (c) => String(c.publicId || c.id) === String(data.category),
       );
       const selectedPartyName = parties.find(
-        (p) => String(p.id) === String(data.partyId),
+        (p) => String(p.publicId || p.id) === String(data.partyId),
       )?.name;
 
       const defaultTitle =
@@ -478,7 +494,7 @@ const TransactionPopup = ({
             name="date"
             control={control}
             render={({ field }) => (
-              <Popover open={dateOpen} onOpenChange={setDateOpen}>
+              <Popover open={dateOpen} onOpenChange={setDateOpen} modal={false}>
                 <PopoverTrigger asChild>
                   <Button
                     type="button"
@@ -556,7 +572,7 @@ const TransactionPopup = ({
                   </SelectTrigger>
                   <SelectContent className="z-[4000]">
                     {filteredParties.map((p) => (
-                      <SelectItem key={p.id} value={String(p.id)}>
+                      <SelectItem key={p.publicId || p.id} value={String(p.publicId || p.id)}>
                         {p.name} ({p.relation})
                       </SelectItem>
                     ))}
@@ -584,8 +600,8 @@ const TransactionPopup = ({
                   <SelectContent className="z-[4000]">
                     {filteredCategories.map((c) => (
                       <SelectItem
-                        key={String(c.id)}
-                        value={String(c.id)}
+                        key={String(c.publicId || c.id)}
+                        value={String(c.publicId || c.id)}
                       >
                         {c.name}
                       </SelectItem>
@@ -631,8 +647,8 @@ const TransactionPopup = ({
                 <SelectContent className="z-[4000]">
                   {activeAccounts.map((a) => (
                     <SelectItem
-                      key={String(a.id)}
-                      value={String(a.id)}
+                      key={String(a.publicId || a.id)}
+                      value={String(a.publicId || a.id)}
                     >
                       {a.name}
                       {a.isDefault ? ' ★' : ''}
@@ -674,8 +690,8 @@ const TransactionPopup = ({
                   <SelectContent className="z-[4000]">
                     {targetAccountOptions.map((a) => (
                       <SelectItem
-                        key={String(a.id)}
-                        value={String(a.id)}
+                        key={String(a.publicId || a.id)}
+                        value={String(a.publicId || a.id)}
                       >
                         {a.name}
                       </SelectItem>
@@ -999,7 +1015,7 @@ const TransactionPopup = ({
               onClose={() => setIsAddPartyOpen(false)}
               onSave={(party) => {
                 setParties((prev) => [party, ...prev]);
-                setValue('partyId', String(party.id));
+                setValue('partyId', String(party.publicId || party.id));
                 setIsAddPartyOpen(false);
               }}
             />
@@ -1041,7 +1057,7 @@ const TransactionPopup = ({
               onClose={() => setIsAddPartyOpen(false)}
               onSave={(party) => {
                 setParties((prev) => [party, ...prev]);
-                setValue('partyId', String(party.id));
+                setValue('partyId', String(party.publicId || party.id));
                 setIsAddPartyOpen(false);
               }}
             />

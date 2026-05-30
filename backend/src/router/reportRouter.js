@@ -1,6 +1,8 @@
 import { Router } from 'express'
 import reportController from '../controller/reportController.js'
 import authentication from '../middleware/authentication.js'
+import rateLimit from '../middleware/rateLimit.js'
+import { exportRateLimiter } from '../config/rateLimiter.js'
 
 const router = Router()
 
@@ -86,5 +88,39 @@ router.get('/upcoming', reportController.getUpcoming)
  *     summary: Get recent transactions
  */
 router.get('/recent', reportController.getRecent)
+
+/**
+ * @openapi
+ * /reports/export:
+ *   post:
+ *     tags: [Reports]
+ *     summary: Export report as CSV or PDF and email it
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - type
+ *               - period
+ *             properties:
+ *               type:
+ *                 type: string
+ *                 enum: [csv, pdf]
+ *               period:
+ *                 type: string
+ *                 enum: [monthly, quarterly, yearly, fy, custom]
+ *               startDate:
+ *                 type: string
+ *                 format: date
+ *               endDate:
+ *                 type: string
+ *                 format: date
+ *     responses:
+ *       200:
+ *         description: Report generated and emailed successfully
+ */
+router.post('/export', rateLimit(exportRateLimiter), reportController.exportReport)
 
 export default router

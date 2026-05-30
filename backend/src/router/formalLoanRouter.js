@@ -12,6 +12,10 @@ router.route('/prepay').post(authentication, formalLoanController.prepayLoan)
 
 router.route('/simulate-prepayment').post(authentication, formalLoanController.simulatePrepayment)
 
-router.route('/:id').get(authentication, formalLoanController.getLoanDetails)
+router
+    .route('/:id')
+    .get(authentication, formalLoanController.getLoanDetails)
+    .patch(authentication, formalLoanController.updateLoan)
+    .delete(authentication, formalLoanController.deleteLoan)
 
 export default router

@@ -36,7 +36,10 @@ const budgetPeriodModel = {
 
             // Return nested budget if present
             if (createdPeriod.budgetId) {
-                const [budgetRows] = await executor.query('SELECT publicId, name FROM budgets WHERE id = ?', [createdPeriod.budgetId])
+                const [budgetRows] = await executor.query(
+                    'SELECT b.publicId, c.name FROM budgets b LEFT JOIN categories c ON b.categoryId = c.id WHERE b.id = ?',
+                    [createdPeriod.budgetId]
+                )
                 if (budgetRows[0]) {
                     createdPeriod.budgetId = {
                         id: budgetRows[0].publicId,
@@ -66,7 +69,10 @@ const budgetPeriodModel = {
 
             // Return nested budget if present
             if (createdPeriod.budgetId) {
-                const [budgetRows] = await executor.query('SELECT publicId, name FROM budgets WHERE id = ?', [createdPeriod.budgetId])
+                const [budgetRows] = await executor.query(
+                    'SELECT b.publicId, c.name FROM budgets b LEFT JOIN categories c ON b.categoryId = c.id WHERE b.id = ?',
+                    [createdPeriod.budgetId]
+                )
                 if (budgetRows[0]) {
                     createdPeriod.budgetId = {
                         id: budgetRows[0].publicId,
@@ -81,9 +87,10 @@ const budgetPeriodModel = {
 
     findById: async (publicId, userId) => {
         const [rows] = await pool.query(
-            `SELECT bp.*, b.publicId as budget_publicId, b.name as budget_name 
+            `SELECT bp.*, b.publicId as budget_publicId, c.name as budget_name 
              FROM budget_periods bp
              LEFT JOIN budgets b ON bp.budgetId = b.id
+             LEFT JOIN categories c ON b.categoryId = c.id
              WHERE bp.publicId = ? AND bp.userId = ?`,
             [publicId, userId]
         )
@@ -115,9 +122,10 @@ const budgetPeriodModel = {
 
     findOne: async (filter) => {
         const query = `
-            SELECT bp.*, b.publicId as budget_publicId, b.name as budget_name 
+            SELECT bp.*, b.publicId as budget_publicId, c.name as budget_name 
             FROM budget_periods bp
             LEFT JOIN budgets b ON bp.budgetId = b.id
+            LEFT JOIN categories c ON b.categoryId = c.id
             WHERE bp.userId = ? AND bp.budgetId = ? AND bp.month = ? AND bp.year = ?
         `
         const [rows] = await pool.query(query, [filter.userId, filter.budgetId, filter.month, filter.year])

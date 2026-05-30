@@ -386,7 +386,7 @@ function SignUp() {
                   theme="filled_black"
                   shape="pill"
                   size="large"
-                  width="100%"
+                  width={300}
                 />
               </div>
             </div>

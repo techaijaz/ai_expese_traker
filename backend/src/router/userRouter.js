@@ -2,7 +2,7 @@ import { Router } from 'express'
 import userController from '../controller/userController.js'
 import authentication from '../middleware/authentication.js'
 import rateLimit from '../middleware/rateLimit.js'
-import { authRateLimiter } from '../config/rateLimiter.js'
+import { authRateLimiter, exportRateLimiter } from '../config/rateLimiter.js'
 import { uploadAvatar } from '../middleware/upload.js'
 
 const router = Router()
@@ -20,5 +20,6 @@ router.route('/change-password').put(authentication, userController.changePasswo
 router.route('/resend-verification').post(rateLimit(authRateLimiter), userController.resendVerification)
 router.route('/avatar').put(authentication, uploadAvatar, userController.updateAvatar)
 router.route('/hard-reset').post(authentication, userController.hardReset)
+router.route('/export').get(authentication, rateLimit(exportRateLimiter), userController.exportData)
 
 export default router

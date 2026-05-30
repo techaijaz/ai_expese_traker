@@ -60,7 +60,7 @@ export default function Categories() {
     const fetchCategories = async () => {
       setLoading(true);
       try {
-        const res = await api.get('/catagory');
+        const res = await api.get('/categories');
         // Backend returns { grouped: { INCOME: [], ... } }
         dispatch(setCategories(res?.data?.grouped || res?.data || {}));
       } catch (e) {
@@ -75,7 +75,7 @@ export default function Categories() {
   const handleDelete = async (category) => {
     if (deleteInput.toUpperCase() !== 'DELETE') return;
     try {
-      await api.delete(`/catagory/${category.id}`);
+      await api.delete(`/categories/${category.id}`);
       dispatch(removeCategory({ id: category.id, type: category.type }));
       toast.success(`Category "${category.name}" removed successfully.`);
       setDeletingCategory(null);

@@ -11,8 +11,16 @@ import {
   Package,
   ArrowUpRight,
   ChevronRight,
-  Lock
+  Lock,
+  Trash2
 } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import useApi from '@/hooks/useApi';
 import api from '@/utils/httpMethods';
 import AddBudgetPopup from './AddBudgetPopup';
@@ -25,6 +33,9 @@ const Budget = () => {
   const [budgets, setBudgets] = useState([]);
   const [isPopupOpen, setIsPopupOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState(null);
+  const [budgetToDelete, setBudgetToDelete] = useState(null);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const { user } = useSelector((state) => state.auth);
   const userObj = user?.user || user;
   const isPro = userObj?.role === 'admin' || userObj?.plan === 'pro';
@@ -64,6 +75,26 @@ const Budget = () => {
   const handleEdit = (budget) => {
     setEditingBudget(budget);
     setIsPopupOpen(true);
+  };
+
+  const handleDelete = async () => {
+    if (!budgetToDelete?.id) return;
+    setIsDeleting(true);
+    try {
+      const res = await makeRequest({
+        url: `/budget/${budgetToDelete.id}`,
+        method: 'delete'
+      });
+      if (res.success) {
+        toast.success('Budget deleted successfully');
+        fetchBudgets();
+        setIsDeleteOpen(false);
+      }
+    } catch (error) {
+      toast.error('Failed to delete budget');
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const handleAddNew = () => {
@@ -166,6 +197,10 @@ const Budget = () => {
               key={budget.id}
               budget={budget}
               onEdit={() => handleEdit(budget)}
+              onDelete={() => {
+                setBudgetToDelete(budget);
+                setIsDeleteOpen(true);
+              }}
             />
           ))}
 
@@ -201,11 +236,40 @@ const Budget = () => {
         editBudget={editingBudget}
         onSuccess={fetchBudgets}
       />
+      
+      {isDeleteOpen && (
+        <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+          <DialogContent className="max-w-[400px] p-6 bg-bg2 border-border rounded-3xl shadow-2xl z-[1002]">
+            <DialogHeader className="mb-4">
+              <DialogTitle className="text-xl font-bold text-text">Confirm Delete</DialogTitle>
+              <DialogDescription className="text-sm text-text3 mt-2">
+                Are you sure you want to delete this budget? This action cannot be undone.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex gap-3 justify-end mt-4">
+              <Button
+                variant="outline"
+                onClick={() => setIsDeleteOpen(false)}
+                className="rounded-xl bg-bg3 border-border text-text hover:bg-bg4 hover:text-text"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleDelete}
+                disabled={isDeleting}
+                className="rounded-xl bg-red-500 hover:bg-red-600 text-white"
+              >
+                {isDeleting ? 'Deleting...' : 'Delete'}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 };
 
-const BudgetCard = ({ budget, onEdit }) => {
+const BudgetCard = ({ budget, onEdit, onDelete }) => {
   const { formatAmount } = useFormat();
   const percent = budget.percent || 0;
   const isOver = percent >= 100;
@@ -246,18 +310,28 @@ const BudgetCard = ({ budget, onEdit }) => {
               {budget.categoryName}
             </h3>
             <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text3)]">
-              Monthly Limit
+              {budget.period || 'Monthly'} Limit
             </p>
           </div>
         </div>
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={onEdit}
-          className="h-10 w-10 rounded-xl bg-[var(--bg3)] text-[var(--text3)] transition-all hover:bg-[var(--accent)] hover:text-white md:opacity-0 group-hover:opacity-100"
-        >
-          <Edit2 className="h-4 w-4" />
-        </Button>
+        <div className="flex gap-1.5 md:opacity-0 group-hover:opacity-100 transition-opacity">
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={onEdit}
+            className="h-10 w-10 rounded-xl bg-[var(--bg3)] text-[var(--text3)] transition-all hover:bg-[var(--accent)] hover:text-white"
+          >
+            <Edit2 className="h-4 w-4" />
+          </Button>
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={onDelete}
+            className="h-10 w-10 rounded-xl bg-[var(--bg3)] text-[var(--text3)] transition-all hover:bg-red-500 hover:text-white"
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
 
       <div className="mb-4 space-y-1">

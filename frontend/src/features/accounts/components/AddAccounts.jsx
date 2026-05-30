@@ -46,6 +46,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 // ── types that REQUIRE an account number ───────────────────────────────────────
 const REQUIRES_ACC_NUM = ['BANK', 'CREDIT_CARD'];
 const ACCOUNT_TYPE_LABELS = {
+  CASH: 'Cash',
   BANK: 'Bank Account',
   CREDIT_CARD: 'Credit Card',
   WALLET: 'E-Wallet',
@@ -109,6 +110,7 @@ function AccountModal({
       balance: account?.balance ?? '',
       accountNumber: account?.accountNumber || '',
       creditLimit: account?.creditLimit ?? '',
+      creditCardType: account?.creditCardType || '',
       statementDay: account?.statementDay || '',
       dueDay: account?.dueDay || '',
       investedAmount: account?.investedAmount ?? '',
@@ -117,18 +119,29 @@ function AccountModal({
   });
 
   const accountType = watch('type');
+  const creditCardType = watch('creditCardType');
   const needsAccNum = REQUIRES_ACC_NUM.includes(accountType);
+
+  useEffect(() => {
+    if (accountType === 'CREDIT_CARD' && creditCardType !== 'RUPAY') {
+      setIsDefault(0);
+    }
+  }, [accountType, creditCardType]);
 
   useEffect(() => {
     if (isEdit) {
       const fetchAccountDetails = async () => {
         try {
           // Fetch opening balance
-          const obRes = await api.get(`/accounts/${account.id}/opening-balance`);
-          
+          const accountId = account.publicId || account.id;
+          const obRes = await api.get(`/accounts/${accountId}/opening-balance`);
+
           if (accountType === 'INVESTMENT') {
             // For investments, opening balance transaction represents the invested amount
-            setValue('investedAmount', obRes?.data?.amount ?? account?.investedAmount ?? 0);
+            setValue(
+              'investedAmount',
+              obRes?.data?.amount ?? account?.investedAmount ?? 0,
+            );
             // Current amount is the current balance
             setValue('currentAmount', account?.balance ?? 0);
           } else {
@@ -150,8 +163,13 @@ function AccountModal({
       (a) => a.type === currentType && !a.isDeleted,
     ).length;
 
+    if (currentType === 'CASH' && !isEdit && typeCount >= 1) {
+      toast.error('Only 1 Cash account is allowed.');
+      return;
+    }
+
     if (!isPro && !isEdit) {
-      if (typeCount >= 1) {
+      if (typeCount >= 1 && currentType !== 'CASH') {
         toast.error(
           `Basic plan limit reached for ${ACCOUNT_TYPE_LABELS[currentType] || currentType}. Upgrade to Pro for unlimited accounts.`,
         );
@@ -170,7 +188,8 @@ function AccountModal({
             : Number(data.balance || 0),
         creditLimit:
           data.type === 'CREDIT_CARD' ? Number(data.creditLimit || 0) : 0,
-        isDefault: data.type === 'INVESTMENT' ? 0 : isDefault,
+        creditCardType: data.type === 'CREDIT_CARD' ? data.creditCardType : null,
+        isDefault: data.type === 'INVESTMENT' || (data.type === 'CREDIT_CARD' && data.creditCardType !== 'RUPAY') ? 0 : isDefault,
         accountNumber: needsAccNum ? data.accountNumber : '',
         statementDay:
           data.type === 'CREDIT_CARD'
@@ -186,7 +205,8 @@ function AccountModal({
 
       let res;
       if (isEdit) {
-        res = await api.patch(`/accounts/${account.id}`, payload);
+        const accountId = account.publicId || account.id;
+        res = await api.patch(`/accounts/${accountId}`, payload);
         toast.success('Account updated successfully!');
       } else {
         res = await api.post('/accounts', payload);
@@ -230,11 +250,15 @@ function AccountModal({
                   <SelectValue placeholder="Select Type" />
                 </SelectTrigger>
                 <SelectContent className="z-[5000]">
-                  {Object.entries(ACCOUNT_TYPE_LABELS).map(([v, l]) => (
-                    <SelectItem key={v} value={v}>
-                      {l}
-                    </SelectItem>
-                  ))}
+                  {Object.entries(ACCOUNT_TYPE_LABELS).map(([v, l]) => {
+                    const disableCash =
+                      v === 'CASH' && !isEdit && initialType !== 'CASH';
+                    return (
+                      <SelectItem key={v} value={v} disabled={disableCash}>
+                        {l}
+                      </SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
             )}
@@ -401,6 +425,39 @@ function AccountModal({
             )}
           </div>
         )}
+
+        {/* Credit Card Type */}
+        {accountType === 'CREDIT_CARD' && (
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
+              Credit Card Type
+            </label>
+            <Controller
+              name="creditCardType"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  onValueChange={field.onChange}
+                  value={field.value || undefined}
+                >
+                  <SelectTrigger className="h-11 bg-bg3 border-border rounded-xl text-xs">
+                    <SelectValue placeholder="Select Type" />
+                  </SelectTrigger>
+                  <SelectContent className="z-[6000]">
+                    <SelectItem value="VISA">Visa</SelectItem>
+                    <SelectItem value="RUPAY">Rupay</SelectItem>
+                    <SelectItem value="MASTERCARD">Mastercard</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            {errors.creditCardType && (
+              <p className="text-[10px] font-medium text-red mt-0.5 ml-1">
+                {errors.creditCardType.message}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Credit Card Specific Recurring Days */}
@@ -410,53 +467,54 @@ function AccountModal({
             <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
               Statement Day
             </label>
-            <Controller
-              name="statementDay"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  onValueChange={field.onChange}
-                  value={String(field.value)}
-                >
-                  <SelectTrigger className="h-11 bg-bg3 border-border rounded-xl text-xs">
-                    <SelectValue placeholder="Select Day" />
-                  </SelectTrigger>
-                  <SelectContent className="z-[6000] max-h-[200px]">
-                    {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
-                      <SelectItem key={day} value={String(day)}>
-                        {day}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
+            <Input
+              {...register('statementDay')}
+              onInput={(e) => {
+                const nextValue = e.target.value.replace(/[^0-9]/g, '');
+                if (nextValue && (parseInt(nextValue) < 1 || parseInt(nextValue) > 31)) {
+                   // Ignore if > 31
+                   e.target.value = e.target.value.slice(0, -1);
+                } else {
+                   e.target.value = nextValue;
+                }
+              }}
+              placeholder="1-31"
+              className="w-full h-11 px-4 bg-bg3 border border-border rounded-xl text-sm font-semibold focus-visible:ring-2 focus-visible:ring-accent/20 outline-none transition-all shadow-none"
+              type="text"
+              inputMode="numeric"
+              maxLength={2}
             />
+            {errors.statementDay && (
+              <p className="text-[10px] font-medium text-red mt-0.5 ml-1">
+                {errors.statementDay.message}
+              </p>
+            )}
           </div>
           <div className="space-y-1.5">
             <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
               Due Day
             </label>
-            <Controller
-              name="dueDay"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  onValueChange={field.onChange}
-                  value={String(field.value)}
-                >
-                  <SelectTrigger className="h-11 bg-bg3 border-border rounded-xl text-xs">
-                    <SelectValue placeholder="Select Day" />
-                  </SelectTrigger>
-                  <SelectContent className="z-[6000] max-h-[200px]">
-                    {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
-                      <SelectItem key={day} value={String(day)}>
-                        {day}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
+            <Input
+              {...register('dueDay')}
+              onInput={(e) => {
+                const nextValue = e.target.value.replace(/[^0-9]/g, '');
+                if (nextValue && (parseInt(nextValue) < 1 || parseInt(nextValue) > 31)) {
+                   e.target.value = e.target.value.slice(0, -1);
+                } else {
+                   e.target.value = nextValue;
+                }
+              }}
+              placeholder="1-31"
+              className="w-full h-11 px-4 bg-bg3 border border-border rounded-xl text-sm font-semibold focus-visible:ring-2 focus-visible:ring-accent/20 outline-none transition-all shadow-none"
+              type="text"
+              inputMode="numeric"
+              maxLength={2}
             />
+            {errors.dueDay && (
+              <p className="text-[10px] font-medium text-red mt-0.5 ml-1">
+                {errors.dueDay.message}
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -465,7 +523,13 @@ function AccountModal({
       {accountType !== 'INVESTMENT' && (
         <div
           className="flex items-center justify-between p-4 bg-bg3 border border-border rounded-2xl cursor-pointer hover:bg-bg4 transition-all"
-          onClick={() => setIsDefault(isDefault ? 0 : 1)}
+          onClick={() => {
+            if (accountType === 'CREDIT_CARD' && creditCardType !== 'RUPAY') {
+              toast.error('Only Rupay credit cards can be set as default');
+              return;
+            }
+            setIsDefault(isDefault ? 0 : 1);
+          }}
         >
           <div className="flex items-center gap-3">
             <span className="text-xl">⭐</span>

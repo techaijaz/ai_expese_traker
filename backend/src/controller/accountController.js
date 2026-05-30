@@ -99,7 +99,8 @@ const accountController = {
                 name: value.name
             })
 
-            const responseData = updatedAccount
+            const responseData = { ...updatedAccount, id: updatedAccount.publicId }
+            delete responseData.publicId
             httpResponse(req, res, 201, 'Account created successfully', responseData)
         } catch (error) {
             httpError(next, error, req, 500)
@@ -121,7 +122,10 @@ const accountController = {
     getAllAccounts: async (req, res, next) => {
         try {
             const accounts = await databaseService.getAccountsByUserId(req.authenticatedUser.id)
-            const mappedAccounts = accounts
+            const mappedAccounts = accounts.map(a => {
+                const { publicId, ...rest } = a
+                return { ...rest, id: publicId }
+            })
             httpResponse(req, res, 200, 'Accounts retrieved successfully', mappedAccounts)
         } catch (error) {
             httpError(next, error, req, 500)
@@ -165,7 +169,7 @@ const accountController = {
 
             const userId = req.authenticatedUser.id
             const accountId = req.params.id
-            const { isActive, isDefault, accountNumber, name, balance, creditLimit, statementDay, dueDay, investedAmount, currentAmount } = value
+            const { isActive, isDefault, accountNumber, name, balance, creditLimit, creditCardType, statementDay, dueDay, investedAmount, currentAmount } = value
 
             const current = await databaseService.findAccountById(accountId, userId)
             if (!current) return httpError(next, new Error('Account not found'), req, 404)
@@ -187,6 +191,7 @@ const accountController = {
             if (accountNumber !== undefined) updateFields.accountNumber = accountNumber
             if (name !== undefined) updateFields.name = name
             if (creditLimit !== undefined) updateFields.creditLimit = creditLimit
+            if (creditCardType !== undefined) updateFields.creditCardType = creditCardType
             if (statementDay !== undefined) updateFields.statementDay = statementDay
             if (dueDay !== undefined) updateFields.dueDay = dueDay
             if (investedAmount !== undefined) updateFields.investedAmount = investedAmount
@@ -247,7 +252,8 @@ const accountController = {
 
             logger.audit('ACCOUNT_UPDATED', { userId: req.authenticatedUser.publicId, accountId, updatedFields: Object.keys(updateFields) })
 
-            const responseData = updatedAccount
+            const responseData = { ...updatedAccount, id: updatedAccount.publicId }
+            delete responseData.publicId
             httpResponse(req, res, 200, 'Account updated successfully', responseData)
         } catch (error) {
             httpError(next, error, req, 500)
@@ -295,7 +301,8 @@ const accountController = {
 
             logger.audit('ACCOUNT_DELETED', { userId: req.authenticatedUser.publicId, accountId, name: account.name })
 
-            const responseData = account
+            const responseData = { ...account, id: account.publicId }
+            delete responseData.publicId
             httpResponse(req, res, 200, 'Account deleted successfully', responseData)
         } catch (error) {
             httpError(next, error, req, 500)
@@ -402,7 +409,10 @@ const accountController = {
                 amount
             })
 
-            httpResponse(req, res, 200, 'Funds transferred successfully', [updatedSource, updatedDest])
+            httpResponse(req, res, 200, 'Funds transferred successfully', [
+                { ...updatedSource, id: updatedSource.publicId },
+                { ...updatedDest, id: updatedDest.publicId }
+            ])
         } catch (error) {
             httpError(next, error, req, 500)
         }
@@ -462,7 +472,9 @@ const accountController = {
 
             logger.audit('FUNDS_ADDED', { userId: req.authenticatedUser.publicId, accountId, amount })
 
-            httpResponse(req, res, 200, 'Funds added successfully', updatedAccount)
+            const responseData = { ...updatedAccount, id: updatedAccount.publicId }
+            delete responseData.publicId
+            httpResponse(req, res, 200, 'Funds added successfully', responseData)
         } catch (error) {
             httpError(next, error, req, 500)
         }

@@ -114,7 +114,7 @@ const AdminUserList = () => {
                       <div className="relative">
                         <div className="w-11 h-11 rounded-2xl bg-bg4 border border-border/10 flex items-center justify-center overflow-hidden shadow-lg group-hover:border-accent/30 transition-colors">
                           {user.avatar ? (
-                            <img src={user.avatar} className="w-full h-full object-cover" alt="" />
+                            <img src={user.avatar} className="w-full h-full object-cover" alt="" referrerPolicy="no-referrer" />
                           ) : (
                             <span className="text-accent font-black text-sm">{user.firstName.charAt(0)}</span>
                           )}

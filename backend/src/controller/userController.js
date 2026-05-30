@@ -1,4 +1,7 @@
 import httpResponse from '../util/httpResponse.js'
+import { ZipArchive } from 'archiver'
+import { Parser } from 'json2csv'
+import { PassThrough } from 'stream'
 import responseMessage from '../constant/responseMessage.js'
 import httpError from '../util/httpError.js'
 import {
@@ -1074,6 +1077,82 @@ export default {
             logger.audit('USER_HARD_RESET', { userId: authenticatedUser.publicId, email: authenticatedUser.email })
 
             httpResponse(req, res, 200, responseMessage.SUCCESS, null)
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    exportData: async (req, res, next) => {
+        try {
+            const authenticatedUser = req.authenticatedUser
+            const format = req.query.format || 'json' // 'json' or 'csv'
+            
+            // Check verification or googleId
+            if (!authenticatedUser.isAccountConfirmed && !authenticatedUser.googleId) {
+                return httpResponse(req, res, 403, 'Please verify your email address to export data.', null)
+            }
+
+            // Immediately send success response
+            httpResponse(req, res, 200, 'Export initiated. You will receive an email shortly.', null)
+
+            // Continue processing in background
+            setImmediate(async () => {
+                try {
+                    const data = await databaseService.exportUserData(authenticatedUser.id)
+                    
+                    const archive = new ZipArchive({
+                        zlib: { level: 9 }
+                    })
+                    
+                    const stream = new PassThrough()
+                    
+                    const buffers = []
+                    stream.on('data', (data) => buffers.push(data))
+                    
+                    stream.on('end', async () => {
+                        const zipBuffer = Buffer.concat(buffers)
+                        const attachments = [
+                            {
+                                filename: `export_${dayjs().format('YYYY_MM_DD')}.zip`,
+                                content: zipBuffer
+                            }
+                        ]
+                        
+                        await emailService.sendEmail(
+                            authenticatedUser.email,
+                            'Your Data Export from AI Expenser',
+                            `<p>Hello ${authenticatedUser.firstName || ''},</p><p>Please find attached your requested data export.</p>`,
+                            null,
+                            attachments
+                        )
+                        
+                        await databaseService.logExport(authenticatedUser.id, 'settings_page', format)
+                        logger.audit('USER_DATA_EXPORTED', { userId: authenticatedUser.publicId, format })
+                    })
+                    
+                    archive.pipe(stream)
+                    
+                    if (format === 'csv') {
+                        for (const [key, rows] of Object.entries(data)) {
+                            if (rows && rows.length > 0) {
+                                const parser = new Parser()
+                                const csvData = parser.parse(rows)
+                                archive.append(csvData, { name: `${key}.csv` })
+                            } else {
+                                archive.append('', { name: `${key}.csv` })
+                            }
+                        }
+                    } else {
+                        archive.append(JSON.stringify(data, null, 2), { name: 'export.json' })
+                    }
+                    
+                    await archive.finalize()
+                    
+                } catch (err) {
+                    logger.error('EXPORT_BACKGROUND_ERROR', { error: err.message })
+                }
+            })
+
         } catch (error) {
             httpError(next, error, req, 500)
         }

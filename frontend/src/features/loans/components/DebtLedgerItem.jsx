@@ -13,6 +13,7 @@ export default function DebtLedgerItem({
   onDelete,
   onAction,
   formatAmount,
+  accounts,
 }) {
   const { formatDate } = useFormat();
   const partyName = group.party?.name || 'Unknown';
@@ -20,6 +21,10 @@ export default function DebtLedgerItem({
   const isOwed = group.netBalance > 0;
   const isOwe = group.netBalance < 0;
   const isSettled = group.netBalance === 0;
+
+  const sortedLoans = [...group.loans].sort(
+    (a, b) => new Date(b.date) - new Date(a.date)
+  );
 
   return (
     <Card
@@ -133,7 +138,12 @@ export default function DebtLedgerItem({
           </div>
 
           <div className="space-y-2.5">
-            {group.loans.map((loan) => (
+            {sortedLoans.map((loan) => {
+              const accId = loan.accountId?.publicId || loan.accountId?.id || loan.accountId;
+              const matchedAccount = accounts?.find(a => (a.publicId || a.id) === accId);
+              const accountName = matchedAccount?.name || loan.accountId?.name || 'Unknown Account';
+              
+              return (
               <div
                 key={loan.id}
                 className="flex items-center justify-between p-4 bg-card rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 group/item border border-border/40 dark:border-slate-800"
@@ -144,7 +154,7 @@ export default function DebtLedgerItem({
                   </span>
                   <span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest opacity-60 flex items-center gap-2">
                     <div className="w-1.5 h-1.5 rounded-full bg-accent" />
-                    {loan.accountId?.name}
+                    {accountName}
                   </span>
                 </div>
                 <div className="flex items-center gap-5">
@@ -179,7 +189,7 @@ export default function DebtLedgerItem({
                       className="h-9 w-9 text-destructive hover:bg-destructive/10 rounded-xl transition-all"
                       onClick={(e) => {
                         e.stopPropagation();
-                        onDelete(loan.id);
+                        onDelete(loan.publicId || loan.id);
                       }}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -187,7 +197,8 @@ export default function DebtLedgerItem({
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

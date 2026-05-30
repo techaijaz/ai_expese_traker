@@ -17,7 +17,13 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Plus, Landmark, Users, Lock } from 'lucide-react';
 import { cn } from '@/utils/utils';
-
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 // Sub-components
 import PersonalDebtTab from './PersonalDebtTab';
 import FormalLoansTab from './FormalLoansTab';
@@ -33,6 +39,7 @@ export default function Loans() {
   const dispatch = useDispatch();
   const { loans } = useSelector((state) => state.loans);
   const { user } = useSelector((state) => state.auth);
+  const { accounts = [] } = useSelector((state) => state.accounts);
   const { formatAmount } = useFormat();
 
   // Tab & Popup States
@@ -45,6 +52,12 @@ export default function Loans() {
   const [isPrepayOpen, setIsPrepayOpen] = useState(false);
   const [isScheduleOpen, setIsScheduleOpen] = useState(false);
   const [selectedFormalLoan, setSelectedFormalLoan] = useState(null);
+  const [editFormalLoan, setEditFormalLoan] = useState(null);
+
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [loanToDelete, setLoanToDelete] = useState(null);
+  const [deleteType, setDeleteType] = useState('PERSONAL'); // 'PERSONAL' or 'FORMAL'
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Filter States
   const [partyFilter, setPartyFilter] = useState('ALL');
@@ -58,7 +71,7 @@ export default function Loans() {
   const isPro = userObj?.plan === 'pro' || userObj?.role === 'admin';
 
   const activePersonalParties = useMemo(() => {
-    const pending = loans.filter((l) => !l.status || l.status === 'PENDING');
+    const pending = loans.filter((l) => l && (!l.status || l.status === 'PENDING'));
     const uniqueParties = new Set(
       pending.map((l) => l.party?.id).filter((id) => id),
     );
@@ -67,7 +80,7 @@ export default function Loans() {
 
   const personalLimitReached = !isPro && activePersonalParties >= 5;
   const formalLimitReached =
-    !isPro && formalLoans.filter((l) => l.status === 'ACTIVE').length >= 1;
+    !isPro && formalLoans.filter((l) => l && l.status === 'ACTIVE').length >= 1;
 
   // Data Fetching
   const fetchFormalLoans = async () => {
@@ -103,23 +116,40 @@ export default function Loans() {
   }, []);
 
   // Handlers
-  const handleDelete = async (loanId) => {
-    if (
-      !window.confirm(
-        'Are you sure you want to delete this record? This will also reverse the balance effect on your account.',
-      )
-    )
-      return;
-    try {
-      await api.delete(`/loans/${loanId}`);
-      dispatch(removeLoan(loanId));
-      toast.success('Record deleted successfully');
-      api
-        .get('/accounts')
-        .then((res) => dispatch(setAccounts(res.data.data || res.data)));
-    } catch (e) {
-      toast.error(e?.response?.data?.message || 'Failed to delete record');
+  const confirmDelete = (loanId, type) => {
+    setLoanToDelete(loanId);
+    setDeleteType(type);
+    setIsDeleteOpen(true);
+  };
+
+  const executeDelete = async () => {
+    if (!loanToDelete) return;
+    setIsDeleting(true);
+    
+    if (deleteType === 'PERSONAL') {
+      try {
+        await api.delete(`/loans/${loanToDelete}`);
+        dispatch(removeLoan(loanToDelete));
+        toast.success('Record deleted successfully');
+        api
+          .get('/accounts')
+          .then((res) => dispatch(setAccounts(res.data.data || res.data)));
+        setIsDeleteOpen(false);
+      } catch (e) {
+        toast.error(e?.response?.data?.message || 'Failed to delete record');
+      }
+    } else {
+      try {
+        await api.delete(`/formal-loans/${loanToDelete}`);
+        toast.success('Formal loan deleted successfully');
+        fetchFormalLoans();
+        setIsDeleteOpen(false);
+      } catch (e) {
+        toast.error(e?.response?.data?.message || 'Failed to delete formal loan');
+      }
     }
+    
+    setIsDeleting(false);
   };
 
   const toggleExpand = (partyId) => {
@@ -131,7 +161,7 @@ export default function Loans() {
 
   // Metrics Calculations
   const metrics = useMemo(() => {
-    const pending = loans.filter((l) => !l.status || l.status === 'PENDING');
+    const pending = loans.filter((l) => l && (!l.status || l.status === 'PENDING'));
     const totalLent = pending
       .filter((l) => l.type === 'LENT')
       .reduce((s, l) => s + l.amount, 0);
@@ -147,7 +177,7 @@ export default function Loans() {
   }, [loans]);
 
   const formalMetrics = useMemo(() => {
-    const active = formalLoans.filter((l) => l.status === 'ACTIVE');
+    const active = formalLoans.filter((l) => l && l.status === 'ACTIVE');
     const totalOutstanding = active.reduce(
       (s, l) => s + l.outstandingBalance,
       0,
@@ -161,8 +191,8 @@ export default function Loans() {
   }, [formalLoans]);
 
   const consolidatedLedger = useMemo(() => {
-    const partyGroups = loans.reduce((acc, loan) => {
-      const partyId = loan.party?.id || 'unknown';
+    const partyGroups = loans.filter(Boolean).reduce((acc, loan) => {
+      const partyId = loan.party?.publicId || loan.party?.id || 'unknown';
       const matchesParty = partyFilter === 'ALL' || partyId === partyFilter;
       const matchesDate =
         !dateFilter ||
@@ -343,9 +373,10 @@ export default function Loans() {
                 setEditLoan(l);
                 setIsDialogOpen(true);
               }}
-              onDelete={handleDelete}
+              onDelete={(id) => confirmDelete(id, 'PERSONAL')}
               onAction={() => setIsDialogOpen(true)}
               formatAmount={formatAmount}
+              accounts={accounts}
             />
           </div>
         )}
@@ -368,6 +399,11 @@ export default function Loans() {
                 setSelectedFormalLoan(l);
                 setIsPayEMIOpen(true);
               }}
+              onEdit={(l) => {
+                setEditFormalLoan(l);
+                setIsFormalLoanOpen(true);
+              }}
+              onDelete={(id) => confirmDelete(id, 'FORMAL')}
             />
           </div>
         )}
@@ -413,21 +449,25 @@ export default function Loans() {
       />
       <AddFormalLoanPopup
         open={isFormalLoanOpen}
-        setOpen={setIsFormalLoanOpen}
+        setOpen={(v) => {
+          setIsFormalLoanOpen(v);
+          if (!v) setEditFormalLoan(null);
+        }}
         onSaved={fetchFormalLoans}
+        editLoan={editFormalLoan}
       />
       {selectedFormalLoan && (
         <>
           <PayEMIPopup
             open={isPayEMIOpen}
             setOpen={setIsPayEMIOpen}
-            loanId={selectedFormalLoan.id}
+            loanId={selectedFormalLoan.publicId || selectedFormalLoan.id}
             onPaid={fetchFormalLoans}
           />
           <PrepaymentPopup
             open={isPrepayOpen}
             setOpen={setIsPrepayOpen}
-            loanId={selectedFormalLoan.id}
+            loanId={selectedFormalLoan.publicId || selectedFormalLoan.id}
             loanName={selectedFormalLoan.bankName}
             outstanding={selectedFormalLoan.outstandingBalance}
             onPaid={fetchFormalLoans}
@@ -435,10 +475,41 @@ export default function Loans() {
           <LoanSchedulePopup
             open={isScheduleOpen}
             setOpen={setIsScheduleOpen}
-            loanId={selectedFormalLoan.id}
+            loanId={selectedFormalLoan.publicId || selectedFormalLoan.id}
             loanName={selectedFormalLoan.bankName}
           />
         </>
+      )}
+
+      {isDeleteOpen && (
+        <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+          <DialogContent className="max-w-[400px] p-6 bg-[var(--bg2)] border-[var(--border)] rounded-3xl shadow-2xl z-[1002]">
+            <DialogHeader className="mb-4">
+              <DialogTitle className="text-xl font-bold text-[var(--text)]">Confirm Delete</DialogTitle>
+              <DialogDescription className="text-sm text-[var(--text3)] mt-2">
+                {deleteType === 'PERSONAL' 
+                  ? 'Are you sure you want to delete this record? This will also reverse the balance effect on your account.'
+                  : 'Are you sure you want to delete this formal loan? This action is irreversible.'}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex gap-3 justify-end mt-4">
+              <Button
+                variant="outline"
+                onClick={() => setIsDeleteOpen(false)}
+                className="rounded-xl bg-[var(--bg3)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--bg4)] hover:text-[var(--text)]"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={executeDelete}
+                disabled={isDeleting}
+                className="rounded-xl bg-red-500 hover:bg-red-600 text-white"
+              >
+                {isDeleting ? 'Deleting...' : 'Delete'}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );

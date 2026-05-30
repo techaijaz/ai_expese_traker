@@ -1,6 +1,7 @@
 import databaseService from '../service/databaseService.js'
 import budgetService from '../service/budgetService.js'
 import budgetModel from '../model/budgetModel.js'
+import categoryModel from '../model/categoryModel.js'
 import { validateJoiSchema, validationBudgetBody, validationUpdateBudgetBody, validationIdParam } from '../service/validationService.js'
 import httpError from '../util/httpError.js'
 import httpResponse from '../util/httpResponse.js'
@@ -46,17 +47,24 @@ export default {
                 return httpError(next, new Error(`${plan.toUpperCase()} plan limit reached for budgets (${limit}).`), req, 403)
             }
 
+            // Resolve public category ID to internal ID
+            const category = await categoryModel.findByPublicIdInternal(value.categoryId, userId)
+            if (!category) {
+                return httpError(next, new Error('Category not found'), req, 404)
+            }
+            const internalCategoryId = category.id
+
             // Check if budget already exists for this category
-            const existing = await databaseService.findBudget({ userId, categoryId: value.categoryId, isActive: 1 })
+            const existing = await databaseService.findBudget({ userId, categoryId: internalCategoryId, isActive: 1 })
             if (existing) {
                 return httpError(next, new Error('A budget already exists for this category. Please update the existing one.'), req, 409)
             }
 
-            const { categoryId, amount, period, alertThreshold, rollover, notes } = value
+            const { amount, period, alertThreshold, rollover, notes } = value
 
             const result = await databaseService.createBudget({
                 userId,
-                categoryId,
+                categoryId: internalCategoryId,
                 amount,
                 period,
                 alertThreshold,
@@ -65,9 +73,9 @@ export default {
             })
 
             // Trigger progress update for current month
-            await budgetService.updateBudgetProgress(userId, categoryId, new Date())
+            await budgetService.updateBudgetProgress(userId, internalCategoryId, new Date())
 
-            logger.audit('BUDGET_CREATED', { userId: req.authenticatedUser.publicId, categoryId, amount })
+            logger.audit('BUDGET_CREATED', { userId: req.authenticatedUser.publicId, categoryId: internalCategoryId, amount })
 
             httpResponse(req, res, 201, 'Financial budget established!', result)
         } catch (error) {
@@ -115,6 +123,12 @@ export default {
 
             const budget = await databaseService.findBudget({ publicId, userId, isActive: 1 })
             if (!budget) return httpError(next, new Error('Budget not found'), req, 404)
+
+            if (value.categoryId) {
+                const category = await categoryModel.findByPublicIdInternal(value.categoryId, userId)
+                if (!category) return httpError(next, new Error('Category not found'), req, 404)
+                value.categoryId = category.id
+            }
 
             const updatedBudget = await databaseService.updateBudget(publicId, userId, value)
 

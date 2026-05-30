@@ -106,9 +106,9 @@ export default function Counterparties() {
             </div>
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800/50">
-              {parties.slice(0, isPro ? 50 : 5).map((party) => (
+              {parties.slice(0, isPro ? 50 : 5).map((party, index) => (
                 <div 
-                  key={party.id} 
+                  key={party.publicId || party.id || index} 
                   className="group flex items-center justify-between p-3 hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-all duration-200"
                 >
                   <div className="flex items-center gap-3 flex-1 min-w-0">

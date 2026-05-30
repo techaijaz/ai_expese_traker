@@ -35,7 +35,7 @@ export default {
             const asset = await databaseService.createAsset({
                 ...value,
                 userId,
-                initialValue: value.initialValue || value.currentValue,
+                initialValue: value.initialValue,
                 acquiredAt: value.acquiredAt || new Date(),
                 description: value.description || null
             })

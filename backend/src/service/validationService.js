@@ -85,13 +85,24 @@ export const validationAccountBody = Joi.object({
     statementDay: Joi.number().min(1).max(31).optional().allow(null),
     dueDay: Joi.number().min(1).max(31).optional().allow(null),
     investedAmount: Joi.number().optional().default(0),
-    currentAmount: Joi.number().optional().default(0)
+    currentAmount: Joi.number().optional().default(0),
+    creditCardType: Joi.string().valid('VISA', 'RUPAY', 'MASTERCARD').optional().allow(null, '')
 })
     .unknown(false)
     .custom((value, helpers) => {
         if (value.type !== 'CASH' && value.name.trim().toLowerCase() === 'cash') {
             return helpers.error('any.invalid', { message: 'Account name can not be cash' })
         }
+        
+        const hasStatementDay = value.statementDay !== undefined && value.statementDay !== null;
+        const hasDueDay = value.dueDay !== undefined && value.dueDay !== null;
+        if (hasStatementDay && !hasDueDay) {
+            return helpers.error('any.invalid', { message: 'dueDay is required when statementDay is provided' })
+        }
+        if (!hasStatementDay && hasDueDay) {
+            return helpers.error('any.invalid', { message: 'statementDay is required when dueDay is provided' })
+        }
+        
         return value
     })
 
@@ -106,8 +117,21 @@ export const validationUpdateAccountBody = Joi.object({
     investedAmount: Joi.number().optional(),
     currentAmount: Joi.number().optional(),
     statementDay: Joi.number().min(1).max(31).optional().allow(null),
-    dueDay: Joi.number().min(1).max(31).optional().allow(null)
-}).unknown(false)
+    dueDay: Joi.number().min(1).max(31).optional().allow(null),
+    creditCardType: Joi.string().valid('VISA', 'RUPAY', 'MASTERCARD').optional().allow(null, '')
+})
+    .unknown(false)
+    .custom((value, helpers) => {
+        const hasStatementDay = value.statementDay !== undefined && value.statementDay !== null;
+        const hasDueDay = value.dueDay !== undefined && value.dueDay !== null;
+        if (hasStatementDay && !hasDueDay) {
+            return helpers.error('any.invalid', { message: 'dueDay is required when statementDay is provided' })
+        }
+        if (!hasStatementDay && hasDueDay) {
+            return helpers.error('any.invalid', { message: 'statementDay is required when dueDay is provided' })
+        }
+        return value
+    })
 
 export const validationCategoryBody = Joi.object({
     name: Joi.string().required().min(2).max(72).trim(),
@@ -262,6 +286,7 @@ export const validationBudgetBody = Joi.object({
 }).unknown(false)
 
 export const validationUpdateBudgetBody = Joi.object({
+    categoryId: Joi.string().uuid().optional(),
     amount: Joi.number().min(1).max(100000000).optional(),
     period: Joi.string().valid('Weekly', 'Monthly', 'Quarterly', 'Yearly').optional(),
     alertThreshold: Joi.number().min(1).max(100).optional(),
@@ -286,26 +311,35 @@ export const validationRecurringBody = Joi.object({
 export const validationUpdateRecurringBody = Joi.object({
     title: Joi.string().min(3).max(100).trim().optional(),
     amount: Joi.number().min(1).optional(),
+    type: Joi.string().valid('INCOME', 'EXPENSE', 'TRANSFER').optional(),
     frequency: Joi.string().valid('DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY').optional(),
+    startDate: Joi.date().optional(),
+    categoryId: Joi.string().uuid().optional().allow(null, ''),
+    accountId: Joi.string().uuid().optional(),
+    toAccountId: Joi.string().uuid().optional().allow(null, ''),
     status: Joi.number().valid(0, 1).optional(),
+    entryType: Joi.string().valid('auto', 'manual').optional(),
     notes: Joi.string().max(250).allow(null, '').optional()
 }).unknown(false)
 
 export const validationAssetBody = Joi.object({
     name: Joi.string().required().min(2).max(100).trim(),
-    type: Joi.string().valid('CASH', 'BANK', 'INVESTMENT', 'REAL_ESTATE', 'VEHICLE', 'GOLD', 'OTHER').required(),
+    type: Joi.string().valid('GOLD', 'SILVER', 'VEHICLE', 'REAL_ESTATE', 'OTHER').required(),
     currentValue: Joi.number().required().min(0),
-    initialValue: Joi.number().optional().min(0),
-    acquiredAt: Joi.date().optional(),
-    description: Joi.string().max(500).allow(null, '').optional()
+    initialValue: Joi.number().required().min(0),
+    acquiredAt: Joi.date().iso().max('now').optional(),
+    description: Joi.string().allow('', null).max(1000).optional(),
+    associatedAccountId: Joi.alternatives().try(Joi.string(), Joi.number()).allow(null, '').optional()
 }).unknown(false)
 
 export const validationUpdateAssetBody = Joi.object({
-    name: Joi.string().min(2).max(100).trim().optional(),
-    currentValue: Joi.number().min(0).optional(),
-    initialValue: Joi.number().min(0).optional(),
-    acquiredAt: Joi.date().optional(),
-    description: Joi.string().max(500).allow(null, '').optional()
+    name: Joi.string().trim().min(3).max(255).optional(),
+    type: Joi.string().valid('GOLD', 'SILVER', 'VEHICLE', 'REAL_ESTATE', 'OTHER').optional(),
+    currentValue: Joi.number().min(0).precision(2).optional(),
+    initialValue: Joi.number().min(0).precision(2).optional(),
+    acquiredAt: Joi.date().iso().max('now').optional(),
+    description: Joi.string().allow('', null).max(1000).optional(),
+    associatedAccountId: Joi.alternatives().try(Joi.string(), Joi.number()).allow(null, '').optional()
 }).unknown(false)
 
 export const validationSubscriptionBody = Joi.object({

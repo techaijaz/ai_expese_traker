@@ -228,16 +228,19 @@ export default {
     editTransaction: async (req, res, next) => {
         try {
             const { error: paramError } = validateJoiSchema(validationIdParam, req.params)
-            if (paramError) return httpError(next, new Error(paramError), req, 422)
+            if (paramError) {
+                return httpError(next, new Error(paramError), req, 422)
+            }
+
+            console.log('--- UPDATE_TRANS_BODY ---', req.body);
+            const { error, value } = validateJoiSchema(validationUpdateTransactionBody, req.body)
+            if (error) {
+                return httpError(next, new Error(error), req, 422)
+            }
 
             const userId = req.authenticatedUser.id
             const transactionId = req.params.id
             const { body } = req
-
-            const { error, value } = validateJoiSchema(validationUpdateTransactionBody, body)
-            if (error) {
-                return httpError(next, new Error(error), req, 422)
-            }
 
             const payload = {
                 ...value,

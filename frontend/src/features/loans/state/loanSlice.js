@@ -13,11 +13,13 @@ const loanSlice = createSlice({
       state.loans.unshift(action.payload);
     },
     updateLoan: (state, action) => {
-      const index = state.loans.findIndex((l) => l.id === action.payload.id);
+      const payloadId = action.payload?.publicId || action.payload?.id;
+      if (!payloadId) return;
+      const index = state.loans.findIndex((l) => (l.publicId || l.id) === payloadId);
       if (index !== -1) state.loans[index] = action.payload;
     },
     removeLoan: (state, action) => {
-      state.loans = state.loans.filter((l) => l.id !== action.payload);
+      state.loans = state.loans.filter((l) => (l.publicId || l.id) !== action.payload);
     },
   },
 });

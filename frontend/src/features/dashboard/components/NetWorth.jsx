@@ -357,6 +357,14 @@ const NetWorth = () => {
             <Plus className="w-4 h-4 stroke-[3px]" />
             Add New Asset
           </Button>
+          <Button
+            variant="ghost"
+            className="h-[42px] w-[42px] rounded-xl flex items-center justify-center p-0 hover:bg-bg3"
+            onClick={() => navigate('/assets')}
+            title="View Physical Vault"
+          >
+            <MoreVertical className="w-5 h-5 text-text3" />
+          </Button>
         </div>
       </div>
 

@@ -90,7 +90,7 @@ const FundTransfer = ({ open, setOpen, fromAccountId }) => {
               From Account
             </label>
             <p className="text-on-surface font-semibold text-lg font-headline">
-              {accounts.find((account) => account.id === fromAccountId)
+              {accounts.find((account) => (account.publicId || account.id) === fromAccountId)
                 ?.name || 'N/A'}
             </p>
           </div>
@@ -117,12 +117,15 @@ const FundTransfer = ({ open, setOpen, fromAccountId }) => {
               <option value="">Select an account</option>
               {accounts &&
                 accounts.map(
-                  (account) =>
-                    account.id !== fromAccountId && (
-                      <option key={account.id} value={account.id}>
+                  (account) => {
+                    const accId = account.publicId || account.id;
+                    return (
+                    accId !== fromAccountId && (
+                      <option key={accId} value={accId}>
                         {account.name}
                       </option>
-                    ),
+                    ));
+                  }
                 )}
             </select>
             {errors.toAccountId && (

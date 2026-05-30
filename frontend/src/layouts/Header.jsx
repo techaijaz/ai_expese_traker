@@ -1,10 +1,14 @@
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useSelector, useDispatch } from 'react-redux';
 import { DateRangePicker } from '@/components/common/DateRangePicker';
 import { setDateRange } from '@/features/dashboard/state/dashboardSlice';
 import AddAccounts from '@/features/accounts/components/AddAccounts';
 import { useTheme } from '@/context/ThemeContext';
+import { logout } from '@/features/auth/state/authSlice';
+import { persistor } from '@/redux/store';
+import api from '@/utils/httpMethods';
+import { toast } from 'sonner';
 import { 
   Menu, 
   Plus, 
@@ -61,6 +65,7 @@ const ACCENTS = [
 export default function Header({ onMenuToggle, onNewTransaction }) {
   const { t } = useTranslation();
   const location = useLocation();
+  const navigate = useNavigate();
   const dispatch = useDispatch();
   const { theme, setTheme, accentColor, setAccentColor } = useTheme();
   const user = useSelector((state) => state.auth.user);
@@ -87,6 +92,26 @@ export default function Header({ onMenuToggle, onNewTransaction }) {
       from: range?.from ? range.from.toISOString() : null,
       to: range?.to ? range.to.toISOString() : null,
     }));
+  };
+
+  const handleLogout = async (e) => {
+    if (e) e.preventDefault();
+    try {
+      const response = await api.put('/users/logout', {});
+      if (response?.success) {
+        persistor.pause();
+        persistor.purge().then(() => {
+          localStorage.clear();
+          dispatch(logout());
+          toast.success(response.message || 'Logged out successfully');
+          navigate('/');
+        });
+      } else {
+        toast.error(response?.message || 'Failed to log out');
+      }
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'An error occurred');
+    }
   };
 
   const displayDateRange = {
@@ -159,9 +184,11 @@ export default function Header({ onMenuToggle, onNewTransaction }) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <div className="avatar">
-              <Avatar className="h-full w-full">
-                <AvatarImage src={avatarUrl} />
-                <AvatarFallback className="bg-accent text-white text-[11px]">
+              <Avatar className="h-10 w-10 shrink-0 overflow-hidden rounded-2xl border border-border/10 shadow-lg transition-colors hover:border-accent/30 cursor-pointer">
+                {avatarUrl && (
+                  <AvatarImage src={avatarUrl} alt="User Avatar" referrerPolicy="no-referrer" className="object-cover" />
+                )}
+                <AvatarFallback className="bg-accent text-white text-[11px] font-black uppercase rounded-2xl">
                   {initials}
                 </AvatarFallback>
               </Avatar>
@@ -227,8 +254,11 @@ export default function Header({ onMenuToggle, onNewTransaction }) {
             </DropdownMenuSub>
 
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => window.location.href='/settings'} className="cursor-pointer">
+            <DropdownMenuItem onClick={() => navigate('/settings')} className="cursor-pointer">
               Account Settings
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-500 hover:text-red-600 focus:text-red-600 hover:bg-red-50 focus:bg-red-50 dark:hover:bg-red-950/50 dark:focus:bg-red-950/50">
+              Logout
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

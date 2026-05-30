@@ -143,6 +143,88 @@ const StepAccount = ({ data, updateData, onNext, onBack, onSkip }) => {
         </div>
       </div>
       
+      {account.type === 'Credit Card' && (
+        <div className="space-y-4 mb-6 md:mb-7 animate-in fade-in slide-in-from-top-2">
+          <div>
+            <label className="text-[10px] md:text-[11px] font-semibold text-text3 uppercase tracking-[0.08em] mb-1.5 block">Credit Card Type</label>
+            <Select 
+              value={account.creditCardType || undefined} 
+              onValueChange={(val) => {
+                if (errors.creditCardType) setErrors(prev => ({ ...prev, creditCardType: null }));
+                updateData({ account: { ...account, creditCardType: val } });
+              }}
+            >
+              <SelectTrigger className={`w-full bg-bg3 border-border text-text h-10 ${errors.creditCardType ? 'border-red focus:ring-red/20 focus:border-red' : ''}`}>
+                <SelectValue placeholder="Select Type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="VISA">Visa</SelectItem>
+                <SelectItem value="RUPAY">Rupay</SelectItem>
+                <SelectItem value="MASTERCARD">Mastercard</SelectItem>
+              </SelectContent>
+            </Select>
+            {errors.creditCardType && <p className="text-[10px] text-red mt-1">{errors.creditCardType}</p>}
+          </div>
+          
+          <div>
+            <label className="text-[10px] md:text-[11px] font-semibold text-text3 uppercase tracking-[0.08em] mb-1.5 block">Credit Limit</label>
+            <Input 
+              placeholder="₹ 0"
+              value={account.creditLimit || ''}
+              onChange={(e) => {
+                if (errors.creditLimit) setErrors(prev => ({ ...prev, creditLimit: null }));
+                updateData({ account: { ...account, creditLimit: e.target.value.replace(/\D/g, '') } });
+              }}
+              className={errors.creditLimit ? 'border-red focus-visible:ring-red/20 focus-visible:border-red' : ''}
+            />
+            {errors.creditLimit && <p className="text-[10px] text-red mt-1">{errors.creditLimit}</p>}
+          </div>
+
+          <div className="flex flex-wrap gap-3">
+            <div className="w-full md:w-[calc(50%-6px)]">
+              <label className="text-[10px] md:text-[11px] font-semibold text-text3 uppercase tracking-[0.08em] mb-1.5 block">Statement Day</label>
+              <Input 
+                placeholder="1-31"
+                value={account.statementDay || ''}
+                onChange={(e) => {
+                  if (errors.statementDay) setErrors(prev => ({ ...prev, statementDay: null }));
+                  const nextValue = e.target.value.replace(/\D/g, '');
+                  if (nextValue && (parseInt(nextValue) < 1 || parseInt(nextValue) > 31)) {
+                     // ignore
+                  } else {
+                     updateData({ account: { ...account, statementDay: nextValue } });
+                  }
+                }}
+                className={errors.statementDay ? 'border-red focus-visible:ring-red/20 focus-visible:border-red' : ''}
+                maxLength={2}
+                inputMode="numeric"
+              />
+              {errors.statementDay && <p className="text-[10px] text-red mt-1">{errors.statementDay}</p>}
+            </div>
+            <div className="w-full md:w-[calc(50%-6px)]">
+              <label className="text-[10px] md:text-[11px] font-semibold text-text3 uppercase tracking-[0.08em] mb-1.5 block">Due Day</label>
+              <Input 
+                placeholder="1-31"
+                value={account.dueDay || ''}
+                onChange={(e) => {
+                  if (errors.dueDay) setErrors(prev => ({ ...prev, dueDay: null }));
+                  const nextValue = e.target.value.replace(/\D/g, '');
+                  if (nextValue && (parseInt(nextValue) < 1 || parseInt(nextValue) > 31)) {
+                     // ignore
+                  } else {
+                     updateData({ account: { ...account, dueDay: nextValue } });
+                  }
+                }}
+                className={errors.dueDay ? 'border-red focus-visible:ring-red/20 focus-visible:border-red' : ''}
+                maxLength={2}
+                inputMode="numeric"
+              />
+              {errors.dueDay && <p className="text-[10px] text-red mt-1">{errors.dueDay}</p>}
+            </div>
+          </div>
+        </div>
+      )}
+      
       <div className="flex flex-col md:flex-row gap-3 items-center mb-4">
         <div className="flex w-full md:w-auto gap-2">
           <Button 

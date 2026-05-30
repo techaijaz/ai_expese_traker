@@ -30,7 +30,7 @@ export default {
      * @param {string}   htmlBody   - HTML content (from template)
      * @param {string}   [textBody] - Optional plain-text fallback
      */
-    sendEmail: async (to, subject, htmlBody, textBody = null) => {
+    sendEmail: async (to, subject, htmlBody, textBody = null, attachments = []) => {
         const transporter = createTransporter()
 
         const fromAddress = config.EMAIL_FROM ? `"AI Expenser" <${config.EMAIL_FROM}>` : `"AI Expenser" <${config.EMAIL_USER}>`
@@ -40,7 +40,8 @@ export default {
             to: Array.isArray(to) ? to.join(', ') : to,
             subject,
             html: htmlBody,
-            ...(textBody && { text: textBody })
+            ...(textBody && { text: textBody }),
+            ...(attachments.length > 0 && { attachments })
         }
 
         try {

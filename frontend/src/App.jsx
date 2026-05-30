@@ -15,6 +15,7 @@ import Budget from '@/features/budget/components/Budget';
 import Recurring from '@/features/recurring/components/Recurring';
 import Onboarding from '@/features/auth/components/Onboarding';
 import NetWorth from '@/features/dashboard/components/NetWorth';
+import Assets from '@/features/assets/components/Assets';
 import FinancialAnalysis from '@/features/dashboard/components/FinancialAnalysis';
 import ForgotPassword from '@/features/auth/components/ForgotPassword';
 import ResetPassword from '@/features/auth/components/ResetPassword';
@@ -62,6 +63,9 @@ function App() {
               </Route>
               <Route path="/net-worth" element={<MainLayout />}>
                 <Route index element={<NetWorth />} />
+              </Route>
+              <Route path="/assets" element={<MainLayout />}>
+                <Route index element={<Assets />} />
               </Route>
               <Route path="/analysis" element={<MainLayout />}>
                 <Route index element={<FinancialAnalysis />} />

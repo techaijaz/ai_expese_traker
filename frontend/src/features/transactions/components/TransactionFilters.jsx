@@ -118,11 +118,14 @@ export default function TransactionFilters({
             </SelectTrigger>
             <SelectContent className="rounded-xl border-slate-900/20 shadow-xl">
               <SelectItem value="all" className="font-bold uppercase text-[10px] tracking-wider">All Accounts</SelectItem>
-              {accounts.filter(a => !a.isDeleted).map((a) => (
-                <SelectItem key={a.id} value={a.id} className="font-bold text-sm">
+              {accounts.filter(a => !a.isDeleted).map((a) => {
+                const aId = a.publicId || a.id;
+                return (
+                <SelectItem key={aId} value={aId} className="font-bold text-sm">
                   {a.name}
                 </SelectItem>
-              ))}
+                );
+              })}
             </SelectContent>
           </Select>
         </div>
@@ -186,14 +189,17 @@ export default function TransactionFilters({
               </SelectTrigger>
               <SelectContent className="rounded-xl border-slate-900/20 shadow-xl">
                 <SelectItem value="all" className="font-bold uppercase text-[10px] tracking-wider">All Categories</SelectItem>
-                {categoriesList.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
+                {categoriesList.map((c) => {
+                  const cId = c.publicId || c.id;
+                  return (
+                  <SelectItem key={cId} value={cId}>
                     <span className="flex items-center gap-3">
                       <span className="text-lg bg-slate-100 dark:bg-slate-800 w-8 h-8 flex items-center justify-center rounded-lg shadow-sm border border-slate-900/5">{c.icon}</span>
                       <span className="font-bold text-sm">{c.name}</span>
                     </span>
                   </SelectItem>
-                ))}
+                  );
+                })}
               </SelectContent>
             </Select>
           </div>
@@ -216,11 +222,14 @@ export default function TransactionFilters({
               </SelectTrigger>
               <SelectContent className="rounded-xl border-slate-900/20 shadow-xl">
                 <SelectItem value="all" className="font-bold uppercase text-[10px] tracking-wider">All Parties</SelectItem>
-                {parties.map((p) => (
-                  <SelectItem key={p.id} value={p.id} className="font-bold text-sm">
+                {parties.map((p) => {
+                  const pId = p.publicId || p.id;
+                  return (
+                  <SelectItem key={pId} value={pId} className="font-bold text-sm">
                     {p.name}
                   </SelectItem>
-                ))}
+                  );
+                })}
               </SelectContent>
             </Select>
           </div>

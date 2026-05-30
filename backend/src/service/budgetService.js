@@ -61,9 +61,9 @@ export default {
             budgets.map(async (b) => {
                 const period = await budgetPeriodModel.findOne({ userId, budgetId: b.id, month, year })
 
-                const categoryId = b.categoryId?.id || null
-                const categoryName = b.categoryId?.name || 'Unknown'
-                const categoryIcon = b.categoryId?.icon || '📁'
+                const categoryId = b.category?.publicId || null
+                const categoryName = b.category?.name || 'Unknown'
+                const categoryIcon = b.category?.icon || '📁'
 
                 if (!period) {
                     return {

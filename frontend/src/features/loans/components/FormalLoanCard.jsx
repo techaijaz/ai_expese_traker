@@ -23,7 +23,9 @@ export default function FormalLoanCard({
   formatAmount, 
   onPrepay, 
   onSchedule, 
-  onPayEMI 
+  onPayEMI,
+  onEdit,
+  onDelete
 }) {
   const completedPct = ((loan.principal - loan.outstandingBalance) / loan.principal) * 100;
   
@@ -50,15 +52,25 @@ export default function FormalLoanCard({
             </div>
             {loan.loanType} Loan
           </Badge>
-          <Badge 
-            variant="outline"
-            className={cn(
-              "font-black px-3.5 py-1 rounded-full uppercase text-[9px] tracking-[0.15em] border-none shadow-sm",
-              loan.status === 'ACTIVE' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-muted text-muted-foreground'
-            )}
-          >
-            {loan.status}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge 
+              variant="outline"
+              className={cn(
+                "font-black px-3.5 py-1 rounded-full uppercase text-[9px] tracking-[0.15em] border-none shadow-sm",
+                loan.status === 'ACTIVE' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-muted text-muted-foreground'
+              )}
+            >
+              {loan.status}
+            </Badge>
+            <div className="flex items-center">
+              <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground rounded-full" onClick={onEdit}>
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </Button>
+              <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive rounded-full" onClick={onDelete}>
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+              </Button>
+            </div>
+          </div>
         </div>
         <CardTitle className="text-2xl font-black text-foreground tracking-tighter group-hover:text-primary transition-colors">
           {loan.bankName}

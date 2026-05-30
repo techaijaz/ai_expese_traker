@@ -15,7 +15,9 @@ export default function FormalLoansTab({
   formatAmount,
   onPrepay,
   onSchedule,
-  onPayEMI
+  onPayEMI,
+  onEdit,
+  onDelete
 }) {
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -75,6 +77,8 @@ export default function FormalLoansTab({
               onPrepay={() => onPrepay(loan)}
               onSchedule={() => onSchedule(loan)}
               onPayEMI={() => onPayEMI(loan)}
+              onEdit={() => onEdit(loan)}
+              onDelete={() => onDelete(loan.publicId || loan.id)}
             />
           ))}
         </div>

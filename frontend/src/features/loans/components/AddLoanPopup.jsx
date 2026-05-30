@@ -133,7 +133,7 @@ export default function AddLoanPopup({
   const accountId = watch('accountId');
   const partyId = watch('party');
 
-  const selectedAccount = accounts.find((a) => a.id === accountId);
+  const selectedAccount = accounts.find((a) => (a.publicId || a.id) === accountId);
 
   // Fetch parties on mount
   useEffect(() => {
@@ -154,11 +154,23 @@ export default function AddLoanPopup({
   useEffect(() => {
     if (open) {
       if (editLoan) {
+        let pId = editLoan.party?.publicId || editLoan.party?.id || editLoan.party || editLoan.partyId?.publicId || editLoan.partyId?.id || editLoan.partyId;
+        if (pId) {
+          const matchedParty = parties.find(p => p.id === pId || p.publicId === pId);
+          if (matchedParty) pId = matchedParty.publicId || matchedParty.id;
+        }
+
+        let aId = editLoan.account?.publicId || editLoan.account?.id || editLoan.account || editLoan.accountId?.publicId || editLoan.accountId?.id || editLoan.accountId;
+        if (aId) {
+          const matchedAccount = accounts.find(a => a.id === aId || a.publicId === aId);
+          if (matchedAccount) aId = matchedAccount.publicId || matchedAccount.id;
+        }
+
         reset({
           type: editLoan.type,
           amount: editLoan.amount,
-          party: editLoan.party?.id || editLoan.party,
-          accountId: editLoan.accountId?.id || editLoan.accountId,
+          party: pId,
+          accountId: aId,
           date: new Date(editLoan.date),
         });
       } else {
@@ -171,13 +183,13 @@ export default function AddLoanPopup({
         });
       }
     }
-  }, [open, reset, editLoan]);
+  }, [open, reset, editLoan, parties, accounts]);
 
   const onSubmit = async (data) => {
     // Plan limit check: 5 active parties for basic users
     if (!isPro && !editLoan) {
       const pendingLoans = loans.filter((l) => !l.status || l.status === 'PENDING');
-      const activePartyIds = new Set(pendingLoans.map(l => l.party?.id || l.party).filter(id => id));
+      const activePartyIds = new Set(pendingLoans.map(l => l.party?.publicId || l.party?.id || l.party).filter(id => id));
       
       // If adding a loan for a party that isn't already active, check the limit
       if (!activePartyIds.has(data.party) && activePartyIds.size >= 5) {
@@ -188,7 +200,7 @@ export default function AddLoanPopup({
 
     // Balance validation for LENT
     if (data.type === 'LENT') {
-      const account = accounts.find((a) => a.id === data.accountId);
+      const account = accounts.find((a) => (a.publicId || a.id) === data.accountId);
       if (account && data.amount > account.balance) {
         toast.error(`Insufficient balance in ${account.name}`);
         return;
@@ -197,24 +209,24 @@ export default function AddLoanPopup({
 
     setLoading(true);
     try {
-      const url = editLoan ? `/loans/${editLoan.id}` : '/loans';
+      const url = editLoan ? `/loans/${editLoan.publicId || editLoan.id}` : '/loans';
       const method = editLoan ? 'patch' : 'post';
 
-      const res = await api[method](url, data);
-      const { loan, updatedAccounts } = res.data;
+      const payload = { ...data, partyId: data.party };
+      delete payload.party;
 
-      if (editLoan) {
-        dispatch(updateLoanAction(loan));
-      } else {
-        dispatch(addLoan(loan));
-      }
+      const res = await api[method](url, payload);
+
+      const responseData = res.data.data || res.data;
+      const savedLoan = responseData.transaction || responseData.loan || responseData;
+      const { updatedAccounts } = responseData;
 
       if (updatedAccounts) {
         updatedAccounts.forEach((acc) => dispatch(updateAccount(acc)));
       }
 
       toast.success(editLoan ? 'Commitment updated!' : 'Commitment recorded!');
-      if (onSaved) onSaved(loan);
+      if (onSaved) onSaved(savedLoan);
       setOpen(false);
     } catch (err) {
       toast.error(
@@ -318,11 +330,14 @@ export default function AddLoanPopup({
                 <SelectValue placeholder="Select party" />
               </SelectTrigger>
               <SelectContent className="rounded-xl border-[var(--border)] bg-[var(--bg-popup)] z-[5000]">
-                {parties.map((p) => (
-                  <SelectItem key={p.id} value={p.id} className="rounded-lg focus:bg-[var(--bg3)]">
-                    {p.name}
-                  </SelectItem>
-                ))}
+                {parties.map((p) => {
+                  const pId = p.publicId || p.id;
+                  return (
+                    <SelectItem key={pId} value={pId} className="rounded-lg focus:bg-[var(--bg3)]">
+                      {p.name}
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
             {errors.party && <p className="text-[11px] font-medium text-red-500 mt-1 ml-1">{errors.party.message}</p>}
@@ -350,14 +365,17 @@ export default function AddLoanPopup({
                 <SelectValue placeholder="Select account" />
               </SelectTrigger>
               <SelectContent className="rounded-xl border-[var(--border)] bg-[var(--bg-popup)] z-[5000]">
-                {accounts.map((a) => (
-                  <SelectItem key={a.id} value={a.id} className="rounded-lg focus:bg-[var(--bg3)]">
-                    <div className="flex items-center justify-between w-full min-w-[200px]">
-                      <span className="font-medium">{a.name}</span>
-                      <span className="text-[10px] opacity-40 ml-2">₹{a.balance.toLocaleString('en-IN')}</span>
-                    </div>
-                  </SelectItem>
-                ))}
+                {accounts.map((a) => {
+                  const aId = a.publicId || a.id;
+                  return (
+                    <SelectItem key={aId} value={aId} className="rounded-lg focus:bg-[var(--bg3)]">
+                      <div className="flex items-center justify-between w-full min-w-[200px]">
+                        <span className="font-medium">{a.name}</span>
+                        <span className="text-[10px] opacity-40 ml-2">₹{a.balance.toLocaleString('en-IN')}</span>
+                      </div>
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
             {errors.accountId && <p className="text-[11px] font-medium text-red-500 mt-1 ml-1">{errors.accountId.message}</p>}
@@ -472,7 +490,7 @@ export default function AddLoanPopup({
             onClose={() => setIsAddPartyOpen(false)}
             onSave={(newParty) => {
               setParties((prev) => [...prev, newParty]);
-              setValue('party', newParty.id);
+              setValue('party', newParty.publicId || newParty.id);
               setIsAddPartyOpen(false);
             }}
             partyCount={parties.length}
@@ -515,7 +533,7 @@ export default function AddLoanPopup({
           onClose={() => setIsAddPartyOpen(false)}
           onSave={(newParty) => {
             setParties((prev) => [...prev, newParty]);
-            setValue('party', newParty.id);
+            setValue('party', newParty.publicId || newParty.id);
             setIsAddPartyOpen(false);
           }}
           partyCount={parties.length}

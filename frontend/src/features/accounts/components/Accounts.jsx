@@ -27,7 +27,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Play, Pause, Star, Edit, Trash2, MoreVertical } from 'lucide-react';
+import { Play, Pause, Star, Edit, Trash2, MoreVertical, ChevronDown, ChevronUp, CalendarDays } from 'lucide-react';
 
 // ─── Account type config ──────────────────────────────────────────────────────
 const ACCOUNT_TYPE_CONFIG = {
@@ -60,7 +60,7 @@ const ACCOUNT_TYPE_CONFIG = {
     emoji: '📱',
     label: 'E-Wallet',
     badgeClass: 'acc-type-badge ewallet',
-    balanceColor: 'var(--amber)',
+    balanceColor: 'var(--teal)',
   },
 };
 
@@ -113,7 +113,7 @@ function AccountMenu({
 
         {account.type !== 'INVESTMENT' && (
           <DropdownMenuItem
-            disabled={Number(account.isDefault) === 1}
+            disabled={Number(account.isDefault) === 1 || (account.type === 'CREDIT_CARD' && account.creditCardType !== 'RUPAY')}
             onClick={onSetDefault}
             className="gap-2.5 px-3 py-2 text-[13px] font-medium text-text2 focus:bg-bg5 focus:text-text cursor-pointer data-[disabled]:opacity-60"
           >
@@ -161,6 +161,48 @@ function SkeletonCard() {
 }
 
 // ─── Main Component ───────────────────────────────────────────────────────────
+const getBillingCycleDates = (statementDay, dueDay) => {
+  if (!statementDay || !dueDay) return null;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const currentMonth = today.getMonth();
+  const currentYear = today.getFullYear();
+  const currentDay = today.getDate();
+
+  let nextStatementDate = new Date(currentYear, currentMonth, statementDay);
+  if (currentDay >= statementDay) {
+    nextStatementDate = new Date(currentYear, currentMonth + 1, statementDay);
+  }
+  
+  const lastStatementDate = new Date(nextStatementDate);
+  lastStatementDate.setMonth(lastStatementDate.getMonth() - 1);
+
+  let nextDueDate = new Date(currentYear, currentMonth, dueDay);
+  if (currentDay > dueDay) {
+    nextDueDate = new Date(currentYear, currentMonth + 1, dueDay);
+  }
+
+  const formatShortDate = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+  // Cycle Progress
+  const totalCycleDays = (nextStatementDate - lastStatementDate) / (1000 * 60 * 60 * 24);
+  const daysPassed = (today - lastStatementDate) / (1000 * 60 * 60 * 24);
+  const progressPercent = Math.min(100, Math.max(0, (daysPassed / totalCycleDays) * 100));
+
+  const diffTime = nextDueDate - today;
+  const daysToDue = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+  return {
+    lastStatementStr: formatShortDate(lastStatementDate),
+    nextStatementStr: formatShortDate(nextStatementDate),
+    dueDateStr: formatShortDate(nextDueDate),
+    progressPercent,
+    daysToDue,
+  };
+};
+
 export default function Accounts() {
   const dispatch = useDispatch();
   const { accounts } = useSelector((state) => state.accounts);
@@ -173,6 +215,7 @@ export default function Accounts() {
   const [openMenuId, setOpenMenuId] = useState(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [deleteInput, setDeleteInput] = useState('');
+  const [expandedInsights, setExpandedInsights] = useState({});
   const userObj = user?.user || user;
   const isAdmin = userObj?.role === 'admin';
   const plan = isAdmin || userObj?.plan === 'pro' ? 'pro' : 'basic';
@@ -212,6 +255,10 @@ export default function Accounts() {
 
   // ── Handlers ────────────────────────────────────────────────────────────────
   const handleSetDefault = async (account) => {
+    if (account.type === 'CREDIT_CARD' && account.creditCardType !== 'RUPAY') {
+      toast.error('Only Rupay credit cards can be set as default');
+      return;
+    }
     try {
       const res = await api.patch(`/accounts/${account.id}`, {
         isDefault: 1,
@@ -505,14 +552,25 @@ export default function Accounts() {
                               : '—'}
                         </div>
 
-                        {/* Balance */}
-                        <div
-                          className="text-[22px] font-bold font-mono tracking-tight"
-                          style={{ color: cfg.balanceColor }}
-                        >
-                          {cfg.isNegative
-                            ? `${formatAmount(Math.abs(balanceInt))}${balanceInt < 0 ? ' Owed' : ''}`
-                            : formatAmount(balanceInt)}
+                        {/* Balance & Insights Toggle */}
+                        <div className="flex justify-between items-end">
+                          <div
+                            className="text-[22px] font-bold font-mono tracking-tight"
+                            style={{ color: cfg.balanceColor }}
+                          >
+                            {cfg.isNegative
+                              ? `${formatAmount(Math.abs(balanceInt))}${balanceInt < 0 ? ' Owed' : ''}`
+                              : formatAmount(balanceInt)}
+                          </div>
+                          
+                          {account.type === 'CREDIT_CARD' && account.statementDay && account.dueDay && (
+                            <button 
+                              onClick={() => setExpandedInsights(prev => ({ ...prev, [account.id]: !prev[account.id] }))}
+                              className="text-xs flex items-center gap-1 font-semibold text-accent hover:text-accent/80 transition-colors bg-accent/10 px-2 py-1 rounded-md"
+                            >
+                              Insights {expandedInsights[account.id] ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                            </button>
+                          )}
                         </div>
 
                         {/* Credit limit if applicable */}
@@ -536,28 +594,46 @@ export default function Accounts() {
                           </div>
                         )}
 
-                        {/* Recurring Days for Credit Card */}
-                        {account.type === 'CREDIT_CARD' &&
-                          (account.statementDay || account.dueDay) && (
-                            <div className="flex gap-3 mt-2 text-[10px] text-text3 font-medium">
-                              {account.statementDay && (
-                                <span className="flex items-center gap-1">
-                                  <span className="material-symbols-outlined text-[12px]">
-                                    description
-                                  </span>
-                                  Day {account.statementDay}
-                                </span>
-                              )}
-                              {account.dueDay && (
-                                <span className="flex items-center gap-1">
-                                  <span className="material-symbols-outlined text-[12px]">
-                                    event_repeat
-                                  </span>
-                                  Day {account.dueDay}
-                                </span>
-                              )}
+                        {/* Month-wise Billing Cycle Progress for Credit Card */}
+                        {account.type === 'CREDIT_CARD' && account.statementDay && account.dueDay && (() => {
+                          const cycle = getBillingCycleDates(account.statementDay, account.dueDay);
+                          if (!cycle) return null;
+                          return (
+                            <div 
+                              className={`overflow-hidden transition-all duration-300 ease-in-out ${expandedInsights[account.id] ? 'max-h-40 mt-3 pt-3 border-t border-border/50' : 'max-h-0 mt-0'}`}
+                            >
+                              <div className="flex flex-col gap-3">
+                                {/* Billing Cycle Bar */}
+                                <div>
+                                  <div className="flex justify-between items-center text-[10px] text-text3 font-medium mb-1">
+                                    <span>Last: {cycle.lastStatementStr}</span>
+                                    <span>Next: {cycle.nextStatementStr}</span>
+                                  </div>
+                                  <div className="h-1.5 w-full bg-bg4 rounded-full overflow-hidden relative">
+                                    <div 
+                                      className="h-full bg-blue-500 rounded-full transition-all duration-700 ease-out" 
+                                      style={{ width: `${cycle.progressPercent}%` }}
+                                    />
+                                  </div>
+                                </div>
+                                
+                                {/* Due Date Alert */}
+                                <div className="flex justify-between items-center bg-red-500/10 px-3 py-2 rounded-[var(--r2)]">
+                                  <div className="flex items-center gap-2">
+                                    <CalendarDays size={14} className="text-red-500" />
+                                    <span className="text-xs font-semibold text-red-500">Payment Due</span>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs font-bold text-text">{cycle.dueDateStr}</span>
+                                    <span className="text-[10px] bg-red-500 text-white px-1.5 py-0.5 rounded shadow-sm">
+                                      {cycle.daysToDue === 0 ? 'Today' : cycle.daysToDue === 1 ? 'Tomorrow' : `In ${cycle.daysToDue}d`}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
                             </div>
-                          )}
+                          );
+                        })()}
                       </div>
                     );
                   })}

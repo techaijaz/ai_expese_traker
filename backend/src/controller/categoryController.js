@@ -43,7 +43,9 @@ const categoryController = {
 
             logger.audit('CATEGORY_CREATED', { userId: req.authenticatedUser.publicId, categoryId: category.publicId, name: category.name })
 
-            httpResponse(req, res, 201, 'Category created successfully', category)
+            const responseData = { ...category, id: category.publicId }
+            delete responseData.publicId
+            httpResponse(req, res, 201, 'Category created successfully', responseData)
         } catch (error) {
             httpError(next, error, req, 500)
         }
@@ -65,8 +67,9 @@ const categoryController = {
 
             const grouped = categories.reduce(
                 (acc, cat) => {
-                    if (acc[cat.type]) {
-                        acc[cat.type].push(cat)
+                    const mappedCat = { ...cat, id: cat.publicId }
+                    if (acc[mappedCat.type]) {
+                        acc[mappedCat.type].push(mappedCat)
                     }
                     return acc
                 },
@@ -117,7 +120,9 @@ const categoryController = {
 
             logger.audit('CATEGORY_UPDATED', { userId: req.authenticatedUser.publicId, categoryId, updatedFields: Object.keys(value) })
 
-            httpResponse(req, res, 200, 'Category updated successfully', category)
+            const responseData = { ...category, id: category.publicId }
+            delete responseData.publicId
+            httpResponse(req, res, 200, 'Category updated successfully', responseData)
         } catch (error) {
             httpError(next, error, req, 500)
         }
@@ -154,7 +159,7 @@ const categoryController = {
 
             logger.audit('CATEGORY_DELETED', { userId: req.authenticatedUser.publicId, categoryId })
 
-            httpResponse(req, res, 200, 'Category deleted successfully', { publicId: categoryId })
+            httpResponse(req, res, 200, 'Category deleted successfully', { id: categoryId })
         } catch (error) {
             httpError(next, error, req, 500)
         }

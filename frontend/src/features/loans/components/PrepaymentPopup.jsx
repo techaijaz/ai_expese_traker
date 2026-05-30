@@ -138,7 +138,7 @@ export default function PrepaymentPopup({
           <Input
             type="number"
             placeholder="0.00"
-            className="h-16 text-3xl font-black pl-10 bg-muted/30 border-border rounded-2xl focus:ring-2 focus:ring-emerald-500/20 transition-all placeholder:text-muted-foreground/20 text-foreground"
+            className="h-16 text-3xl font-black pl-10 bg-[var(--bg3)] border-[var(--border)] rounded-2xl focus:ring-2 focus:ring-emerald-500/20 transition-all placeholder:text-muted-foreground/20 text-foreground"
             value={extraAmount}
             onChange={(e) => setExtraAmount(e.target.value)}
           />
@@ -194,12 +194,14 @@ export default function PrepaymentPopup({
           Funding Source
         </Label>
         <Select value={selectedAccountId} onValueChange={setSelectedAccountId}>
-          <SelectTrigger className="h-14 bg-muted/30 border-border rounded-2xl text-sm font-semibold focus:ring-2 focus:ring-primary/20 shadow-sm transition-all">
+          <SelectTrigger className="h-14 bg-[var(--bg3)] border-[var(--border)] rounded-2xl text-sm font-semibold focus:ring-2 focus:ring-primary/20 shadow-sm transition-all">
             <SelectValue placeholder="Select payment account" />
           </SelectTrigger>
           <SelectContent className="rounded-2xl border-border bg-background">
-            {accounts.map((acc) => (
-              <SelectItem key={acc.id} value={acc.id} className="rounded-xl focus:bg-muted">
+            {accounts.map((acc) => {
+              const accId = acc.publicId || acc.id;
+              return (
+              <SelectItem key={accId} value={accId} className="rounded-xl focus:bg-muted">
                 <div className="flex justify-between items-center w-full min-w-[260px] py-1">
                   <span className="font-bold">{acc.name}</span>
                   <span className="text-[11px] font-black text-primary bg-primary/10 px-2 py-0.5 rounded-md ml-4">
@@ -207,7 +209,8 @@ export default function PrepaymentPopup({
                   </span>
                 </div>
               </SelectItem>
-            ))}
+              );
+            })}
           </SelectContent>
         </Select>
       </div>

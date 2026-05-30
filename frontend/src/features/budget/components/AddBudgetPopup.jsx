@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -61,6 +61,7 @@ const AddBudgetPopup = ({ open, setOpen, onSuccess, editBudget = null }) => {
   );
   const { currency = 'INR' } = preferences || {};
   const currencySymbol = getCurrencySymbol(currency);
+
 
   const {
     handleSubmit,
@@ -132,29 +133,6 @@ const AddBudgetPopup = ({ open, setOpen, onSuccess, editBudget = null }) => {
     }
   };
 
-  const handleDelete = async () => {
-    if (!editBudget?.id) return;
-    if (
-      !window.confirm(
-        'Executing this will permanently purge this budget record. Proceed?',
-      )
-    )
-      return;
-
-    try {
-      const res = await makeRequest({
-        url: `/budget/${editBudget.id}`,
-        method: 'delete'
-      });
-      if (res.success) {
-        toast.success('Budget module deactivated');
-        if (onSuccess) onSuccess();
-        setOpen(false);
-      }
-    } catch (error) {
-      toast.error('Failed to delete budget');
-    }
-  };
 
   const formContent = (
     <form id="budget-form" onSubmit={handleSubmit(onSubmit)} className="space-y-6">
@@ -317,16 +295,7 @@ const AddBudgetPopup = ({ open, setOpen, onSuccess, editBudget = null }) => {
           >
             {loading ? 'Processing…' : editBudget ? 'Save Changes' : 'Establish Protocol →'}
           </Button>
-          {editBudget && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleDelete}
-              className="w-full h-12 border-red-500/20 bg-red-500/5 text-red-500 font-bold rounded-2xl hover:bg-red-500/10"
-            >
-              Purge Budget Module
-            </Button>
-          )}
+
         </div>
       )}
     </form>
@@ -334,16 +303,7 @@ const AddBudgetPopup = ({ open, setOpen, onSuccess, editBudget = null }) => {
 
   const footerContent = (
     <div className="flex gap-4 mt-8 justify-end">
-      {editBudget && (
-        <Button
-          type="button"
-          variant="outline"
-          onClick={handleDelete}
-          className="h-11 px-6 rounded-xl border-red-500/20 bg-red-500/5 text-red-500 font-bold text-[10px] uppercase tracking-widest hover:bg-red-500/10 transition-all"
-        >
-          Purge
-        </Button>
-      )}
+
       <Button
         variant="outline"
         onClick={() => setOpen(false)}
@@ -361,6 +321,7 @@ const AddBudgetPopup = ({ open, setOpen, onSuccess, editBudget = null }) => {
       </Button>
     </div>
   );
+
 
   return (
     <>
@@ -412,6 +373,7 @@ const AddBudgetPopup = ({ open, setOpen, onSuccess, editBudget = null }) => {
           </DrawerContent>
         </Drawer>
       )}
+
     </>
   );
 };

@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'sonner';
 import { formatAmount } from '@/utils/format';
@@ -43,6 +46,10 @@ import {
   History
 } from 'lucide-react';
 
+const payEmiSchema = z.object({
+  accountId: z.string().min(1, 'Please select a payment account'),
+});
+
 export default function PayEMIPopup({ open, setOpen, loanId, onPaid }) {
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const dispatch = useDispatch();
@@ -57,7 +64,24 @@ export default function PayEMIPopup({ open, setOpen, loanId, onPaid }) {
   const [fetching, setFetching] = useState(false);
   const [loanData, setLoanData] = useState(null);
   const [nextInstallment, setNextInstallment] = useState(null);
-  const [selectedAccountId, setSelectedAccountId] = useState('');
+
+  const {
+    handleSubmit,
+    setValue,
+    watch,
+    reset,
+    setError,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(payEmiSchema),
+    defaultValues: { accountId: '' },
+  });
+
+  const selectedAccountId = watch('accountId');
+
+  const selectedAccount = accounts.find(
+    (a) => String(a.publicId || a.id) === String(selectedAccountId)
+  );
 
   useEffect(() => {
     if (open && loanId) {
@@ -70,7 +94,8 @@ export default function PayEMIPopup({ open, setOpen, loanId, onPaid }) {
           // Find first pending installment
           const next = schedule.find((s) => s.status === 'PENDING');
           setNextInstallment(next);
-          setSelectedAccountId(loan.associatedAccountId || '');
+          const defaultAccId = String(loan.associatedAccountId || '');
+          reset({ accountId: defaultAccId });
         } catch (err) {
           toast.error('Failed to fetch loan details');
           setOpen(false);
@@ -82,18 +107,28 @@ export default function PayEMIPopup({ open, setOpen, loanId, onPaid }) {
     }
   }, [open, loanId, setOpen]);
 
-  const handlePay = async () => {
+  const onSubmit = async (data) => {
     if (!nextInstallment) return;
-    if (!selectedAccountId) {
-      toast.error('Please select a payment account');
+    
+    const accountId = data.accountId;
+    if (!selectedAccount) {
+      setError('accountId', { type: 'manual', message: 'Please select a valid payment account' });
+      return;
+    }
+
+    const accountBalance = Number(selectedAccount.balance || 0);
+    const emiAmount = Number(nextInstallment.emiAmount || 0);
+
+    if (accountBalance < emiAmount) {
+      setError('accountId', { type: 'manual', message: 'Insufficient balance in selected account' });
       return;
     }
 
     setLoading(true);
     try {
       const res = await api.post('/formal-loans/pay-emi', {
-        scheduleId: nextInstallment.id,
-        accountId: selectedAccountId,
+        scheduleId: nextInstallment.publicId,
+        accountId,
       });
 
       const { updatedAccounts } = res.data.data || res.data;
@@ -113,10 +148,8 @@ export default function PayEMIPopup({ open, setOpen, loanId, onPaid }) {
     }
   };
 
-  const selectedAccount = accounts.find(a => a.id === selectedAccountId);
-
   const FormContent = (
-    <div className="space-y-6 py-2">
+    <form id="pay-emi-form" onSubmit={handleSubmit(onSubmit)} className="space-y-6 py-2">
       {fetching ? (
         <div className="flex flex-col items-center justify-center py-12 space-y-4">
           <Loader2 className="w-10 h-10 animate-spin text-primary" />
@@ -215,13 +248,15 @@ export default function PayEMIPopup({ open, setOpen, loanId, onPaid }) {
                 </span>
               )}
             </div>
-            <Select value={selectedAccountId} onValueChange={setSelectedAccountId}>
-              <SelectTrigger className="h-16 bg-muted/30 border-border rounded-2xl text-base font-bold focus:ring-2 focus:ring-primary/20 transition-all shadow-sm hover:border-primary/40 group">
+            <Select value={selectedAccountId} onValueChange={(val) => setValue('accountId', val, { shouldValidate: true })}>
+              <SelectTrigger className={cn("h-16 bg-muted/30 border-border rounded-2xl text-base font-bold focus:ring-2 focus:ring-primary/20 transition-all shadow-sm hover:border-primary/40 group", errors.accountId && "border-destructive focus:ring-destructive/20")}>
                 <SelectValue placeholder="Select payment account" />
               </SelectTrigger>
               <SelectContent className="rounded-2xl border-border bg-background shadow-2xl z-[5000]">
-                {accounts.map((acc) => (
-                  <SelectItem key={acc.id} value={acc.id} className="rounded-xl focus:bg-muted py-3">
+                {accounts.map((acc) => {
+                  const accId = acc.publicId || acc.id;
+                  return (
+                  <SelectItem key={accId} value={accId} className="rounded-xl focus:bg-muted py-3">
                     <div className="flex justify-between items-center w-full min-w-[300px]">
                       <div className="flex flex-col">
                         <span className="font-black text-sm">{acc.name}</span>
@@ -232,13 +267,15 @@ export default function PayEMIPopup({ open, setOpen, loanId, onPaid }) {
                       </span>
                     </div>
                   </SelectItem>
-                ))}
+                  );
+                })}
               </SelectContent>
             </Select>
+            {errors.accountId && <p className="text-[10px] font-semibold text-destructive ml-1">{errors.accountId.message}</p>}
           </div>
         </>
       )}
-    </div>
+    </form>
   );
 
   const ActionButtons = (
@@ -252,7 +289,8 @@ export default function PayEMIPopup({ open, setOpen, loanId, onPaid }) {
         Dismiss
       </Button>
       <Button 
-        onClick={handlePay}
+        type="submit"
+        form="pay-emi-form"
         disabled={loading || fetching || !nextInstallment}
         className="flex-[2] h-14 rounded-2xl bg-gradient-to-r from-primary to-primary/80 text-primary-foreground font-black px-6 shadow-xl shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98] order-1 sm:order-2 uppercase tracking-widest text-[10px]"
       >

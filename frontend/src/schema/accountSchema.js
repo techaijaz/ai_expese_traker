@@ -12,11 +12,7 @@ export default {
       name: z
         .string()
         .min(2, { message: 'Name must be at least 2 characters' })
-        .max(50, { message: 'Name must be at most 50 characters' })
-        // * account name cant be cash
-        .refine((v) => (v.trim().toLowerCase() === 'cash' ? false : true), {
-          message: 'Account name can not be cash',
-        }),
+        .max(50, { message: 'Name must be at most 50 characters' }),
       accountNumber: z.string().optional(),
       isActive: z.preprocess((v) => (v === undefined || v === null ? 1 : Number(v)), z.number().int().min(0).max(1)).optional(),
       isDefault: z.preprocess((v) => (v === undefined || v === null ? 0 : Number(v)), z.number().int().min(0).max(1)).optional(),
@@ -54,8 +50,18 @@ export default {
           .number({ invalid_type_error: 'Current amount must be a number' })
           .min(0, { message: 'Current amount cannot be negative' }),
       ).optional(),
+      creditCardType: z.enum(['VISA', 'RUPAY', 'MASTERCARD']).optional().nullable(),
     })
     .superRefine((data, ctx) => {
+      // Account name cannot be cash for non-CASH accounts
+      if (data.type !== 'CASH' && data.name.trim().toLowerCase() === 'cash') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['name'],
+          message: 'Account name can not be cash for this account type',
+        });
+      }
+
       // Account number required for BANK and CREDIT_CARD
       if (ACCOUNT_NUMBER_TYPES.includes(data.type)) {
         if (!data.accountNumber || data.accountNumber.trim().length !== 4) {
@@ -67,6 +73,18 @@ export default {
           });
         }
       }
+
+      // creditCardType required for CREDIT_CARD
+      if (data.type === 'CREDIT_CARD') {
+        if (!data.creditCardType) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['creditCardType'],
+            message: 'Credit card type is required',
+          });
+        }
+      }
+
       // Account number max length for other types
       if (data.accountNumber && data.accountNumber.length > 4) {
         ctx.addIssue({
@@ -74,6 +92,26 @@ export default {
           path: ['accountNumber'],
           message: 'Account number must be at most 4 digits',
         });
+      }
+
+      // Mutual dependency for statementDay and dueDay
+      if (data.type === 'CREDIT_CARD') {
+        const hasStatementDay = data.statementDay !== undefined && data.statementDay !== null;
+        const hasDueDay = data.dueDay !== undefined && data.dueDay !== null;
+        
+        if (hasStatementDay && !hasDueDay) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['dueDay'],
+            message: 'Due day is required if Statement day is provided',
+          });
+        } else if (!hasStatementDay && hasDueDay) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['statementDay'],
+            message: 'Statement day is required if Due day is provided',
+          });
+        }
       }
     }),
 

@@ -12,25 +12,14 @@ export default function DataExport() {
   const handleExport = async (format) => {
     format === 'csv' ? setExportingCsv(true) : setExportingJson(true);
     try {
-      const resData = await api.get(`/users/export?format=${format}`);
-      const dateStr = new Date().toISOString().slice(0, 10);
-      const mime = format === 'csv' ? 'text/csv' : 'application/json';
-
-      const content =
-        typeof resData === 'object' ? JSON.stringify(resData) : resData;
-      const blob = new Blob([content], { type: mime });
-
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `ledger_export_${dateStr}.${format}`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      toast.success(`Exported as ${format.toUpperCase()}`);
+      const res = await api.get(`/users/export?format=${format}`);
+      toast.success(res.message || 'Export process started. The data will be sent to your email.');
     } catch (err) {
-      toast.error('Export failed. Please try again.');
+      if (err.response && err.response.data && err.response.data.message) {
+        toast.error(err.response.data.message);
+      } else {
+        toast.error('Export failed. Please try again later.');
+      }
     } finally {
       format === 'csv' ? setExportingCsv(false) : setExportingJson(false);
     }

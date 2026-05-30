@@ -136,6 +136,11 @@ export default {
             }
             if (value.categoryId !== undefined) sanitizedValue.categoryId = value.categoryId === '' ? null : value.categoryId
             if (value.toAccountId !== undefined) sanitizedValue.toAccountId = value.toAccountId === '' ? null : value.toAccountId
+            
+            // If startDate is updated by user, reset nextDueDate to match it
+            if (value.startDate) {
+                sanitizedValue.nextDueDate = value.startDate
+            }
 
             const success = await databaseService.updateRecurring(taskId, userId, sanitizedValue)
             if (!success) {

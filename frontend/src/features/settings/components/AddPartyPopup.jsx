@@ -128,7 +128,7 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
         relation: data.relation,
       });
       
-      onSave(res.data, !!party);
+      onSave(res.data.data, !!party);
       toast.success(party ? 'Counterparty updated' : 'Counterparty added');
       window.dispatchEvent(new CustomEvent('refetch-system-metrics'));
       onClose();
