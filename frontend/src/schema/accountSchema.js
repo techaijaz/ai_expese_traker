@@ -50,7 +50,7 @@ export default {
           .number({ invalid_type_error: 'Current amount must be a number' })
           .min(0, { message: 'Current amount cannot be negative' }),
       ).optional(),
-      creditCardType: z.enum(['VISA', 'RUPAY', 'MASTERCARD']).optional().nullable(),
+      creditCardType: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['VISA', 'RUPAY', 'MASTERCARD']).optional().nullable()),
     })
     .superRefine((data, ctx) => {
       // Account name cannot be cash for non-CASH accounts
