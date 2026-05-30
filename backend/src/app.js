@@ -17,7 +17,18 @@ const app = express()
 
 // Middlewares
 app.use(helmet({
-    crossOriginResourcePolicy: { policy: "cross-origin" }
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+    crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+    contentSecurityPolicy: {
+        directives: {
+            defaultSrc: ["'self'"],
+            scriptSrc: ["'self'", "'unsafe-inline'", "https://accounts.google.com"],
+            frameSrc: ["'self'", "https://accounts.google.com"],
+            connectSrc: ["'self'", "https://accounts.google.com"],
+            imgSrc: ["'self'", "data:", "https://*.googleusercontent.com"],
+            styleSrc: ["'self'", "'unsafe-inline'", "https://accounts.google.com"]
+        }
+    }
 }))
 app.use(cookieParser())
 app.use(
