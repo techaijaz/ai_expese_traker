@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "install:all": "npm install && npm install --prefix frontend && npm install --prefix backend",
-    "install:prod": "npm ci && npm ci --prefix frontend && npm ci --prefix backend",
+    "install:prod": "npm ci && npm install --include=dev --prefix frontend && npm ci --prefix backend",
     "build": "npm run build --prefix frontend",
     "start": "npm start --prefix backend",
     "deploy": "npm run install:prod && npm run build",
