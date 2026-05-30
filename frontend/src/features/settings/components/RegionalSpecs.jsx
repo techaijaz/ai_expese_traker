@@ -22,7 +22,7 @@ export default function RegionalSpecs() {
 
   const [currency, setCurrency] = useState('INR');
   const [decimalPlaces, setDecimalPlaces] = useState(2);
-  const [fiscalYear, setFiscalYear] = useState('April-March');
+  const [fiscalYear, setFiscalYear] = useState('APR-MAR');
   const [dateFormat, setDateFormat] = useState('DD/MM/YYYY');
   const [timezone, setTimezone] = useState('UTC');
   const [country, setCountry] = useState('IN');
@@ -33,7 +33,7 @@ export default function RegionalSpecs() {
     if (prefs) {
       setCurrency(prefs.currency || 'INR');
       setDecimalPlaces(prefs.decimalPlaces ?? 2);
-      setFiscalYear(prefs.fiscalYear || 'April-March');
+      setFiscalYear(prefs.fiscalYear || 'APR-MAR');
       setDateFormat(prefs.dateFormat || 'DD/MM/YYYY');
       setCountry(prefs.country || 'IN');
       setTimezone(prefs.timezone || 'UTC');
@@ -222,8 +222,8 @@ export default function RegionalSpecs() {
                   <SelectValue placeholder="Select fiscal year" />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl">
-                  <SelectItem value="January-December">Jan - Dec</SelectItem>
-                  <SelectItem value="April-March">Apr - Mar</SelectItem>
+                  <SelectItem value="JAN-DEC">Jan - Dec</SelectItem>
+                  <SelectItem value="APR-MAR">Apr - Mar</SelectItem>
                 </SelectContent>
               </Select>
             </div>
