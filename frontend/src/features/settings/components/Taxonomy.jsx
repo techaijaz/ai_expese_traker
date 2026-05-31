@@ -10,6 +10,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/utils/utils';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 export default function Taxonomy() {
   const dispatch = useDispatch();
@@ -211,15 +218,46 @@ export default function Taxonomy() {
         }}
       />
 
-      {deleteCatModal && (
-        <ConfirmModal
-          title="Delete Category"
-          description={`Permanently remove "${deleteCatModal.name}"? Active entries will be uncategorized.`}
-          confirmLabel="Delete"
-          busy={deletingCat}
-          onConfirm={handleDeleteCategory}
-          onCancel={() => setDeleteCatModal(null)}
-        />
+      {!!deleteCatModal && (
+        <Dialog
+          open={!!deleteCatModal}
+          onOpenChange={(open) => {
+            if (!open) {
+              setDeleteCatModal(null);
+            }
+          }}
+        >
+          <DialogContent className="max-w-[400px] p-6 bg-[var(--bg2)] border-[var(--border)] rounded-3xl shadow-2xl z-[1002]">
+            <DialogHeader className="mb-4">
+              <DialogTitle className="text-xl font-bold text-[var(--text)]">Confirm Delete</DialogTitle>
+              <DialogDescription className="text-sm text-[var(--text3)] mt-2">
+                Deleting{' '}
+                <span className="text-text font-bold">
+                  "{deleteCatModal?.name}"
+                </span>{' '}
+                will result in its transactions being orphaned or reassigned to
+                "General". This cannot be undone.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex gap-3 justify-end mt-4">
+              <Button
+                variant="outline"
+                onClick={() => setDeleteCatModal(null)}
+                className="rounded-xl bg-[var(--bg3)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--bg4)] hover:text-[var(--text)]"
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={handleDeleteCategory}
+                disabled={deletingCat}
+                className="rounded-xl"
+              >
+                {deletingCat ? 'Deleting...' : 'Delete'}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </Card>
   );

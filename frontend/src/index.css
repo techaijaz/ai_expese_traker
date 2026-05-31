@@ -27,6 +27,7 @@
   /* Functional mappings for light mode */
   --bg-primary: var(--bg);
   --bg-card: var(--bg2);
+  --bg-popup: var(--bg2);
   --text-primary: var(--text);
   --text-muted: var(--text3);
   --border-color: var(--border);
@@ -105,6 +106,7 @@
   /* Functional mappings for dark mode */
   --bg-primary: var(--bg);
   --bg-card: var(--bg2);
+  --bg-popup: var(--bg2);
   --text-primary: var(--text);
   --text-muted: var(--text3);
   --border-color: var(--border);

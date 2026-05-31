@@ -1156,5 +1156,34 @@ export default {
         } catch (error) {
             httpError(next, error, req, 500)
         }
+    },
+
+    /**
+     * @openapi
+     * /users/storage-stats:
+     *   get:
+     *     tags: [Users]
+     *     summary: Get system metrics and storage stats for the user
+     *     security:
+     *       - cookieAuth: []
+     *     responses:
+     *       200:
+     *         description: Storage stats retrieved successfully
+     */
+    storageStats: async (req, res, next) => {
+        try {
+            const { authenticatedUser } = req
+            
+            const transactionsCount = await databaseService.countTransactions(authenticatedUser.id, {})
+            const partiesCount = await databaseService.countParties(authenticatedUser.id)
+            
+            httpResponse(req, res, 200, responseMessage.SUCCESS, {
+                transactions: transactionsCount,
+                parties: partiesCount,
+                usagePercent: 2, // Dummy static or computed value
+            })
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
     }
 }

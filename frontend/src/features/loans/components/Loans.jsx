@@ -501,9 +501,10 @@ export default function Loans() {
                 Cancel
               </Button>
               <Button
+                variant="destructive"
                 onClick={executeDelete}
                 disabled={isDeleting}
-                className="rounded-xl bg-red-500 hover:bg-red-600 text-white"
+                className="rounded-xl"
               >
                 {isDeleting ? 'Deleting...' : 'Delete'}
               </Button>

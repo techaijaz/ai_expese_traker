@@ -660,7 +660,10 @@ const NetWorth = () => {
                         </div>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <button className="w-8 h-8 rounded-lg flex items-center justify-center text-text3 hover:bg-bg3 transition-all">
+                            <button 
+                              className="w-8 h-8 rounded-lg flex items-center justify-center text-text3 hover:bg-bg3 transition-all"
+                              onClick={(e) => e.stopPropagation()}
+                            >
                               <MoreVertical size={16} />
                             </button>
                           </DropdownMenuTrigger>
@@ -669,8 +672,8 @@ const NetWorth = () => {
                             className="w-48 bg-bg2 border-border shadow-2xl"
                           >
                             <DropdownMenuItem
-                              onClick={() => setAccountToEdit(item)}
-                              className="gap-2 cursor-pointer text-text2 focus:text-white focus:bg-white/5 px-3 py-2.5"
+                              onSelect={() => setTimeout(() => setAccountToEdit(item), 100)}
+                              className="gap-2 cursor-pointer text-text2 focus:text-text focus:bg-bg3 px-3 py-2.5"
                             >
                               <Edit2 size={14} className="text-accent" />
                               <span className="text-xs font-bold uppercase tracking-wider">
@@ -678,8 +681,8 @@ const NetWorth = () => {
                               </span>
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              onClick={() => initiateDelete(item, 'account')}
-                              className="gap-2 cursor-pointer text-red focus:text-red focus:bg-red/5 px-3 py-2.5"
+                              onSelect={() => setTimeout(() => initiateDelete(item, 'account'), 100)}
+                              className="gap-2 cursor-pointer text-red focus:text-red focus:bg-red-bg px-3 py-2.5"
                             >
                               <Trash2 size={14} />
                               <span className="text-xs font-bold uppercase tracking-wider">
@@ -758,7 +761,10 @@ const NetWorth = () => {
                       </div>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <button className="w-8 h-8 rounded-lg flex items-center justify-center text-text3 hover:bg-bg3 transition-all">
+                          <button 
+                            className="w-8 h-8 rounded-lg flex items-center justify-center text-text3 hover:bg-bg3 transition-all"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <MoreVertical size={16} />
                           </button>
                         </DropdownMenuTrigger>
@@ -767,8 +773,8 @@ const NetWorth = () => {
                           className="w-48 bg-bg2 border-border shadow-2xl"
                         >
                           <DropdownMenuItem
-                            onClick={() => setAssetToEdit(asset)}
-                            className="gap-2 cursor-pointer text-text2 focus:text-white focus:bg-white/5 px-3 py-2.5"
+                            onSelect={() => setTimeout(() => setAssetToEdit(asset), 100)}
+                            className="gap-2 cursor-pointer text-text2 focus:text-text focus:bg-bg3 px-3 py-2.5"
                           >
                             <Edit2 size={14} className="text-amber" />
                             <span className="text-xs font-bold uppercase tracking-wider">
@@ -776,8 +782,8 @@ const NetWorth = () => {
                             </span>
                           </DropdownMenuItem>
                           <DropdownMenuItem
-                            onClick={() => initiateDelete(asset, 'asset')}
-                            className="gap-2 cursor-pointer text-red focus:text-red focus:bg-red/5 px-3 py-2.5"
+                            onSelect={() => setTimeout(() => initiateDelete(asset, 'asset'), 100)}
+                            className="gap-2 cursor-pointer text-red focus:text-red focus:bg-red-bg px-3 py-2.5"
                           >
                             <Trash2 size={14} />
                             <span className="text-xs font-bold uppercase tracking-wider">

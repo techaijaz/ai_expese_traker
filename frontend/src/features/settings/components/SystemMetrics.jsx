@@ -39,7 +39,7 @@ export default function SystemMetrics() {
 
   const fetchStats = useCallback(async () => {
     try {
-      const statsRes = await api.get('/user/storage-stats');
+      const statsRes = await api.get('/users/storage-stats');
       setStorageStats(statsRes?.data || null);
     } catch (e) {
       console.error('Failed to fetch storage stats');
