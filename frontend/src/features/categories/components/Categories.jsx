@@ -222,47 +222,45 @@ export default function Categories() {
         }}
       />
 
-      {!!deletingCategory && (
-        <Dialog
-          open={!!deletingCategory}
-          onOpenChange={(open) => {
-            if (!open) {
-              setDeletingCategory(null);
-            }
-          }}
-        >
-          <DialogContent className="max-w-[400px] p-6 bg-[var(--bg2)] border-[var(--border)] rounded-3xl shadow-2xl z-[1002]">
-            <DialogHeader className="mb-4">
-              <DialogTitle className="text-xl font-bold text-[var(--text)]">Confirm Delete</DialogTitle>
-              <DialogDescription className="text-sm text-[var(--text3)] mt-2">
-                Deleting{' '}
-                <span className="text-text font-bold">
-                  "{deletingCategory?.name}"
-                </span>{' '}
-                will result in its transactions being orphaned or reassigned to
-                "General". This cannot be undone.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex gap-3 justify-end mt-4">
-              <Button
-                variant="outline"
-                onClick={() => setDeletingCategory(null)}
-                className="rounded-xl bg-[var(--bg3)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--bg4)] hover:text-[var(--text)]"
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={() => handleDelete(deletingCategory)}
-                disabled={isDeleting}
-                className="rounded-xl"
-              >
-                {isDeleting ? 'Deleting...' : 'Delete'}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
+      <Dialog
+        open={!!deletingCategory}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeletingCategory(null);
+          }
+        }}
+      >
+        <DialogContent className="max-w-[400px] p-6 bg-[var(--bg2)] border-[var(--border)] rounded-3xl shadow-2xl z-[1002]">
+          <DialogHeader className="mb-4">
+            <DialogTitle className="text-xl font-bold text-[var(--text)]">Confirm Delete</DialogTitle>
+            <DialogDescription className="text-sm text-[var(--text3)] mt-2">
+              Deleting{' '}
+              <span className="text-text font-bold">
+                "{deletingCategory?.name}"
+              </span>{' '}
+              will result in its transactions being orphaned or reassigned to
+              "General". This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-3 justify-end mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setDeletingCategory(null)}
+              className="rounded-xl bg-[var(--bg3)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--bg4)] hover:text-[var(--text)]"
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => handleDelete(deletingCategory)}
+              disabled={isDeleting}
+              className="rounded-xl"
+            >
+              {isDeleting ? 'Deleting...' : 'Delete'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

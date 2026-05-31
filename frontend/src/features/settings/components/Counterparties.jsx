@@ -177,56 +177,52 @@ export default function Counterparties() {
         </Button>
       </CardContent>
 
-      {partyModal && (
-        <AddPartyPopup
-          open={!!partyModal}
-          party={partyModal === 'new' ? null : partyModal}
-          onClose={() => setPartyModal(null)}
-          onSave={handlePartySaved}
-          partyCount={parties.length}
-        />
-      )}
+      <AddPartyPopup
+        open={!!partyModal}
+        party={partyModal === 'new' ? null : partyModal}
+        onClose={() => setPartyModal(null)}
+        onSave={handlePartySaved}
+        partyCount={parties.length}
+      />
 
-      {!!deletePartyModal && (
-        <Dialog
-          open={!!deletePartyModal}
-          onOpenChange={(open) => {
-            if (!open) {
-              setDeletePartyModal(null);
-            }
-          }}
-        >
-          <DialogContent className="max-w-[400px] p-6 bg-[var(--bg2)] border-[var(--border)] rounded-3xl shadow-2xl z-[1002]">
-            <DialogHeader className="mb-4">
-              <DialogTitle className="text-xl font-bold text-[var(--text)]">Confirm Delete</DialogTitle>
-              <DialogDescription className="text-sm text-[var(--text3)] mt-2">
-                Permanently remove{' '}
-                <span className="text-text font-bold">
-                  "{deletePartyModal?.name}"
-                </span>
-                ? This will affect related debt records.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex gap-3 justify-end mt-4">
-              <Button
-                variant="outline"
-                onClick={() => setDeletePartyModal(null)}
-                className="rounded-xl bg-[var(--bg3)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--bg4)] hover:text-[var(--text)]"
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={handleDeleteParty}
-                disabled={deletingParty}
-                className="rounded-xl"
-              >
-                {deletingParty ? 'Deleting...' : 'Delete'}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
+      <Dialog
+        open={!!deletePartyModal}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeletePartyModal(null);
+          }
+        }}
+      >
+        <DialogContent className="max-w-[400px] p-6 bg-[var(--bg2)] border-[var(--border)] rounded-3xl shadow-2xl z-[1002]">
+          <DialogHeader className="mb-4">
+            <DialogTitle className="text-xl font-bold text-[var(--text)]">Confirm Delete</DialogTitle>
+            <DialogDescription className="text-sm text-[var(--text3)] mt-2">
+              Permanently remove{' '}
+              <span className="text-text font-bold">
+                "{deletePartyModal?.name}"
+              </span>
+              ? This will affect related debt records.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-3 justify-end mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setDeletePartyModal(null)}
+              className="rounded-xl bg-[var(--bg3)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--bg4)] hover:text-[var(--text)]"
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteParty}
+              disabled={deletingParty}
+              className="rounded-xl"
+            >
+              {deletingParty ? 'Deleting...' : 'Delete'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
