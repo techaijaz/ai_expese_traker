@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import catagorySchemaObj from '@/schema/catagorySchema';
@@ -72,7 +72,6 @@ const AddCategoryPopup = ({
   const dispatch = useDispatch();
   const { data, error, loading, makeRequest } = useApi();
   const [selectedIcon, setSelectedIcon] = useState('🏷️');
-  const handledRef = useRef(false);
 
   const {
     register,
@@ -99,7 +98,6 @@ const AddCategoryPopup = ({
         reset({ name: '', type: defaultType, icon: '🏷️' });
         setSelectedIcon('🏷️');
       }
-      handledRef.current = false;
     }
   }, [editCategory, open, reset, setValue, defaultType]);
 
@@ -121,45 +119,40 @@ const AddCategoryPopup = ({
   const limitReached = !isPro && categories.length >= 10 && !editCategory;
 
 
-  const onSubmit = (formData) => {
+  const onSubmit = async (formData) => {
     if (limitReached) {
       toast.error('Limit reached (12 categories). Upgrade to PRO.');
       return;
     }
-    handledRef.current = false;
     const payload = {
       name: formData.name,
       type: formData.type,
       icon: selectedIcon,
     };
-    if (editCategory) {
-      makeRequest({
-        url: `/categories/${editCategory.id}`,
-        method: 'patch',
-        data: payload,
-      });
-    } else {
-      makeRequest({ url: '/categories', method: 'post', data: payload });
+    try {
+      let res;
+      if (editCategory) {
+        res = await makeRequest({
+          url: `/categories/${editCategory.id}`,
+          method: 'patch',
+          data: payload,
+        });
+        if (res?.data) dispatch(updateCategory(res.data));
+      } else {
+        res = await makeRequest({ url: '/categories', method: 'post', data: payload });
+        if (res?.data) dispatch(addCatagory(res.data));
+      }
+      toast.success(editCategory ? 'Category updated.' : 'Category added.');
+      if (onSave && res?.data) onSave(res.data.publicId || res.data.id);
+      onClose();
+    } catch (err) {
+      // Error is already handled by useApi and the error useEffect
     }
   };
 
   useEffect(() => {
     if (error) toast.error(error || 'Failed to save category.');
   }, [error]);
-
-  useEffect(() => {
-    if (data && !handledRef.current) {
-      handledRef.current = true;
-      if (editCategory) {
-        dispatch(updateCategory(data));
-      } else {
-        dispatch(addCatagory(data));
-      }
-      toast.success(editCategory ? 'Category updated.' : 'Category added.');
-      if (onSave) onSave(data.publicId || data.id);
-      onClose();
-    }
-  }, [data, editCategory, dispatch, onSave, onClose]);
 
   const isDesktop = useMediaQuery('(min-width: 768px)');
 
