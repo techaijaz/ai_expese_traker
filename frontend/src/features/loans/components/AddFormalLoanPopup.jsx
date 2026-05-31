@@ -2,7 +2,8 @@ import { useEffect, useState, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useDispatch, useSelector } from 'react-redux';
-import { z } from 'zod';
+import loanSchemaObj from '@/schema/loanSchema';
+const { formalLoanSchema } = loanSchemaObj;
 
 import { toast } from 'sonner';
 import { 
@@ -53,23 +54,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-// ── Validation Schema ─────────────────────────────────────────────────────────
-const formalLoanSchema = z.object({
-  bankName: z.string().min(1, 'Lender/Bank name is required'),
-  loanType: z.enum([
-    'HOME',
-    'CAR',
-    'PERSONAL',
-    'EDUCATION',
-    'BUSINESS',
-    'OTHER',
-  ]),
-  principal: z.union([z.string().min(1, 'Principal is required'), z.number()]).pipe(z.coerce.number().positive('Principal must be greater than 0')),
-  interestRate: z.union([z.string().min(1, 'Interest rate is required'), z.number()]).pipe(z.coerce.number().min(0, 'Interest rate cannot be negative')),
-  tenureMonths: z.union([z.string().min(1, 'Tenure is required'), z.number()]).pipe(z.coerce.number().int().positive('Tenure must be at least 1 month')),
-  startDate: z.date({ required_error: 'Start date is required' }),
-  associatedAccountId: z.string().min(1, 'Please select a disbursement account'),
-});
+
 
 export default function AddFormalLoanPopup({ open, setOpen, onSaved, editLoan = null }) {
   const isDesktop = useMediaQuery('(min-width: 768px)');

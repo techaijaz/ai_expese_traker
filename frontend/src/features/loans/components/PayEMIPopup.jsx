@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { useDispatch, useSelector } from 'react-redux';
+import loanSchemaObj from '@/schema/loanSchema';
+const { payEmiSchema } = loanSchemaObj;
 import { toast } from 'sonner';
 import { formatAmount } from '@/utils/format';
 import useFormat from '@/hooks/useFormat';
@@ -46,9 +47,7 @@ import {
   History
 } from 'lucide-react';
 
-const payEmiSchema = z.object({
-  accountId: z.string().min(1, 'Please select a payment account'),
-});
+
 
 export default function PayEMIPopup({ open, setOpen, loanId, onPaid }) {
   const isDesktop = useMediaQuery('(min-width: 768px)');

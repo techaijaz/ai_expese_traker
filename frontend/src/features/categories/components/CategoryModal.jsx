@@ -1,6 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import catagorySchemaObj from '@/schema/catagorySchema';
+const { catagorySchema } = catagorySchemaObj;
 
 import {
   Dialog,
@@ -12,9 +13,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-const categorySchema = z.object({
-  name: z.string().min(1, 'Category name is required'),
-});
+
 
 function CategoryModal({ isOpen, onClose, onSave }) {
   const {
@@ -23,7 +22,7 @@ function CategoryModal({ isOpen, onClose, onSave }) {
     formState: { errors },
     reset,
   } = useForm({
-    resolver: zodResolver(categorySchema),
+    resolver: zodResolver(catagorySchema),
     defaultValues: { name: '' },
   });
 

@@ -2,8 +2,9 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import transactionSchema from '@/schema/transactionSchema';
 
+const { expenseSchema } = transactionSchema;
 import {
   Dialog,
   DialogContent,
@@ -26,13 +27,6 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import CategoryModal from './CategoryModal';
 
-// 🛡️ Validation Schema using Zod
-const expenseSchema = z.object({
-  account: z.string().nonempty('Account is required'),
-  amount: z.number().min(1, 'Amount must be greater than 0'),
-  category: z.string().nonempty('Category is required'),
-  description: z.string().optional(),
-});
 
 function ExpenseModal() {
   const [isOpen, setIsOpen] = useState(false);

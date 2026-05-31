@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import transactionSchemaObj from '@/schema/transactionSchema';
 import { toast } from 'sonner';
+
+const { recurringSchema } = transactionSchemaObj;
 import { useSelector } from 'react-redux';
 import useFormat from '@/hooks/useFormat';
 import useApi from '@/hooks/useApi';
@@ -47,33 +49,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import AddCategoryPopup from '@/features/categories/components/AddCategoryPopup';
 
-const recurringSchema = z
-  .object({
-    title: z.string().min(3, 'Description must be at least 3 characters'),
-    amount: z.coerce.number().positive('Amount must be positive'),
-    type: z.enum(['INCOME', 'EXPENSE', 'TRANSFER']).default('EXPENSE'),
-    frequency: z
-      .enum(['DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY'])
-      .default('MONTHLY'),
-    startDate: z.date({
-      required_error: 'Start date is required',
-    }),
-    categoryId: z.string().min(1, 'Category is required'),
-    accountId: z.string().min(1, 'Account is required'),
-    toAccountId: z.string().optional().nullable(),
-    entryType: z.enum(['auto', 'manual']).default('auto'),
-    notes: z.string().max(250, 'Notes cannot exceed 250 characters').optional(),
-  })
-  .refine(
-    (data) => {
-      if (data.type === 'TRANSFER' && !data.toAccountId) return false;
-      return true;
-    },
-    {
-      message: 'Target account is required for transfers',
-      path: ['toAccountId'],
-    },
-  );
 
 const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
   const isDesktop = useMediaQuery('(min-width: 768px)');

@@ -1,6 +1,11 @@
 import { useRef, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import settingsSchema from '@/schema/settingsSchema';
 import { toast } from 'sonner';
+
+const { createPasswordSchema } = settingsSchema;
 import api from '@/utils/httpMethods';
 import { updateAvatar, updateHasPassword } from '@/features/auth/state/authSlice';
 import { Button } from '@/components/ui/button';
@@ -15,6 +20,8 @@ const BACKEND_URL =
   import.meta.env.VITE_API_URL?.replace('/api/v1', '') ||
   'http://localhost:5000';
 
+
+
 export default function UserIdentity() {
   const dispatch = useDispatch();
   const currentUser = useSelector((s) => s.auth.user);
@@ -24,51 +31,23 @@ export default function UserIdentity() {
   const avatarInputRef = useRef(null);
 
   const [showChangePwd, setShowChangePwd] = useState(false);
-  const [pwdForm, setPwdForm] = useState({
-    current: '',
-    newPwd: '',
-    confirm: '',
+
+  const isGoogleLogin = currentUser?.loginMethod === 'google';
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(createPasswordSchema(isGoogleLogin)),
+    defaultValues: {
+      current: '',
+      newPwd: '',
+      confirm: '',
+    },
   });
-  const [errors, setErrors] = useState({
-    current: '',
-    newPwd: '',
-    confirm: '',
-  });
-  const [changingPwd, setChangingPwd] = useState(false);
-
-  const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$/;
-
-  const validate = (field, value, currentState = pwdForm) => {
-    let err = '';
-    const isGoogleLogin = currentUser?.loginMethod === 'google';
-
-    if (field === 'current') {
-      if (isGoogleLogin) return ''; 
-      if (!value) err = 'Current password is required';
-      else if (value.length < 8) err = 'Required min. 8 characters';
-    }
-    if (field === 'newPwd') {
-      if (!value) err = 'New password is required';
-      else if (value.length < 8) err = 'Min. 8 characters required';
-      else if (!passwordRegex.test(value)) 
-        err = 'Must have uppercase, lowercase, number & special char';
-      else if (!isGoogleLogin && value === currentState.current)
-        err = 'Must be different from current';
-    }
-    if (field === 'confirm') {
-      if (value !== currentState.newPwd) err = 'Passwords do not match';
-    }
-    setErrors((prev) => ({ ...prev, [field]: err }));
-    return err;
-  };
-
-  const handlePwdInputChange = (field, value) => {
-    const nextState = { ...pwdForm, [field]: value };
-    setPwdForm(nextState);
-    validate(field, value, nextState);
-    if (field === 'newPwd' && nextState.confirm)
-      validate('confirm', nextState.confirm, nextState);
-  };
 
   const avatarSrc =
     avatarPreview ||
@@ -101,41 +80,26 @@ export default function UserIdentity() {
     }
   };
 
-  const handleChangePassword = async (e) => {
-    e.preventDefault();
-
-    const isGoogleLogin = currentUser?.loginMethod === 'google';
-    const e1 = validate('current', pwdForm.current);
-    const e2 = validate('newPwd', pwdForm.newPwd);
-    const e3 = validate('confirm', pwdForm.confirm);
-    if ((!isGoogleLogin && e1) || e2 || e3) return;
-
-    setChangingPwd(true);
+  const onSubmit = async (data) => {
     try {
-      const payload = { newPassword: pwdForm.newPwd };
-      if (currentUser?.hasPassword && pwdForm.current) {
-        payload.oldPassword = pwdForm.current;
+      const payload = { newPassword: data.newPwd };
+      if (currentUser?.hasPassword && data.current) {
+        payload.oldPassword = data.current;
       }
       const res = await api.put('/users/change-password', payload);
       dispatch(updateHasPassword(true));
       toast.success('Password updated successfully!');
-      setPwdForm({ current: '', newPwd: '', confirm: '' });
-      setErrors({ current: '', newPwd: '', confirm: '' });
+      reset();
       setShowChangePwd(false);
     } catch (err) {
       const msg = err?.response?.data?.message || 'Update failed';
       if (msg.toLowerCase().includes('current password')) {
-        setErrors((prev) => ({
-          ...prev,
-          current: 'Incorrect current password',
-        }));
+        setError('current', { type: 'manual', message: 'Incorrect current password' });
       } else if (msg.toLowerCase().includes('new password')) {
-        setErrors((prev) => ({ ...prev, newPwd: msg }));
+        setError('newPwd', { type: 'manual', message: msg });
       } else {
         toast.error(msg);
       }
-    } finally {
-      setChangingPwd(false);
     }
   };
 
@@ -248,21 +212,20 @@ export default function UserIdentity() {
               : 'Change Password'}
           </Button>
         ) : (
-          <form onSubmit={handleChangePassword} className="space-y-5 animate-in slide-in-from-top-4 duration-300 p-5 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 animate-in slide-in-from-top-4 duration-300 p-5 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
             {currentUser?.loginMethod !== 'google' && (
               <div className="space-y-2">
                 <Label htmlFor="current-password" className="text-xs font-bold text-slate-400 uppercase tracking-wider">Current Password</Label>
                 <Input
                   id="current-password"
                   type="password"
-                  value={pwdForm.current}
-                  onChange={(e) => handlePwdInputChange('current', e.target.value)}
+                  {...register('current')}
                   className={cn("h-11 border-slate-200 dark:border-slate-800 rounded-xl", errors.current && 'border-red-500')}
                   placeholder="••••••••"
                 />
                 {errors.current && (
                   <p className="text-[10px] font-bold text-red-500 uppercase tracking-tight">
-                    {errors.current}
+                    {errors.current.message}
                   </p>
                 )}
               </div>
@@ -273,14 +236,13 @@ export default function UserIdentity() {
               <Input
                 id="new-password"
                 type="password"
-                value={pwdForm.newPwd}
-                onChange={(e) => handlePwdInputChange('newPwd', e.target.value)}
+                {...register('newPwd')}
                 className={cn("h-11 border-slate-200 dark:border-slate-800 rounded-xl", errors.newPwd && 'border-red-500')}
                 placeholder="Min. 8 characters"
               />
               {errors.newPwd && (
                 <p className="text-[10px] font-bold text-red-500 uppercase tracking-tight">
-                  {errors.newPwd}
+                  {errors.newPwd.message}
                 </p>
               )}
             </div>
@@ -290,14 +252,13 @@ export default function UserIdentity() {
               <Input
                 id="confirm-password"
                 type="password"
-                value={pwdForm.confirm}
-                onChange={(e) => handlePwdInputChange('confirm', e.target.value)}
+                {...register('confirm')}
                 className={cn("h-11 border-slate-200 dark:border-slate-800 rounded-xl", errors.confirm && 'border-red-500')}
                 placeholder="••••••••"
               />
               {errors.confirm && (
                 <p className="text-[10px] font-bold text-red-500 uppercase tracking-tight">
-                  {errors.confirm}
+                  {errors.confirm.message}
                 </p>
               )}
             </div>
@@ -306,17 +267,20 @@ export default function UserIdentity() {
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => setShowChangePwd(false)}
+                onClick={() => {
+                  reset();
+                  setShowChangePwd(false);
+                }}
                 className="flex-1 h-11 rounded-xl font-bold"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
-                disabled={changingPwd}
+                disabled={isSubmitting}
                 className="flex-[2] h-11 bg-primary hover:bg-primary/90 text-white rounded-xl shadow-lg shadow-primary/20 font-bold"
               >
-                {changingPwd ? (
+                {isSubmitting ? (
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
                 ) : null}
                 Save Password

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useDispatch, useSelector } from 'react-redux';
-import { z } from 'zod';
+import loanSchemaObj from '@/schema/loanSchema';
+const { loanSchema } = loanSchemaObj;
 
 import { toast } from 'sonner';
 import { 
@@ -59,14 +60,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-// ── Validation Schema ─────────────────────────────────────────────────────────
-const loanSchema = z.object({
-  type: z.enum(['LENT', 'BORROWED']),
-  amount: z.coerce.number().positive('Amount must be greater than 0'),
-  party: z.string().min(1, 'Party is required'),
-  accountId: z.string().min(1, 'Account is required'),
-  date: z.date({ required_error: 'Date is required' }),
-});
+
 
 const TAB_CONFIG = {
   LENT: {

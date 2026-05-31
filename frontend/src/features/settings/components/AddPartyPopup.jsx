@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { z } from 'zod';
+import settingsSchema from '@/schema/settingsSchema';
+const { partySchema } = settingsSchema;
 import { useSelector } from 'react-redux';
 import { UserPlus, User, Users, Briefcase, UserCheck, Loader2, X } from 'lucide-react';
 import api from '@/utils/httpMethods';
@@ -27,11 +28,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/utils/utils';
 
-// ── Validation Schema ─────────────────────────────────────────────────────────
-const partySchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  relation: z.enum(['FRIEND', 'FAMILY', 'VENDOR', 'CLIENT']),
-});
+
 
 const RELATION_CONFIG = {
   FRIEND: {

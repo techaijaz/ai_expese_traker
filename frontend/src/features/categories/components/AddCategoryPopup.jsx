@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import catagorySchemaObj from '@/schema/catagorySchema';
 import { useDispatch, useSelector } from 'react-redux';
 import useApi from '@/hooks/useApi';
 import { addCatagory, updateCategory } from '@/features/categories/state/categorySlice';
@@ -26,13 +26,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-const categorySchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters').max(72),
-  type: z.enum(['INCOME', 'EXPENSE', 'TRANSFER'], {
-    required_error: 'Please select a type',
-  }),
-  icon: z.string().optional(),
-});
+const { addCategorySchema } = catagorySchemaObj;
 
 const ICONS = [
   '🍔', '🛒', '🏠', '🚗', '✈️', '💊', '🎮', '📚', '💡', '👕',
@@ -88,7 +82,7 @@ const AddCategoryPopup = ({
     watch,
     formState: { errors },
   } = useForm({
-    resolver: zodResolver(categorySchema),
+    resolver: zodResolver(addCategorySchema),
     defaultValues: { name: '', type: defaultType, icon: '🏷️' },
   });
 

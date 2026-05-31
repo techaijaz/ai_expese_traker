@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$/;
+
 export default {
   settingSchema: () => {
     return z.object({
@@ -47,6 +49,37 @@ export default {
         .min(1, {
           message: 'Confirm Password is required',
         }),
+    });
+  },
+  partySchema: z.object({
+    name: z.string().min(2, 'Name must be at least 2 characters'),
+    relation: z.enum(['FRIEND', 'FAMILY', 'VENDOR', 'CLIENT']),
+  }),
+  createPasswordSchema: (isGoogleLogin) => {
+    return z.object({
+      current: isGoogleLogin 
+        ? z.string().optional() 
+        : z.string().min(1, 'Current password is required').min(8, 'Required min. 8 characters'),
+      newPwd: z.string()
+        .min(1, 'New password is required')
+        .min(8, 'Min. 8 characters required')
+        .regex(passwordRegex, 'Must have uppercase, lowercase, number & special char'),
+      confirm: z.string().min(1, 'Please confirm your password')
+    }).superRefine((data, ctx) => {
+      if (!isGoogleLogin && data.current && data.current === data.newPwd) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['newPwd'],
+          message: 'Must be different from current',
+        });
+      }
+      if (data.newPwd !== data.confirm) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['confirm'],
+          message: 'Passwords do not match',
+        });
+      }
     });
   },
 };

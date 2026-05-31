@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import accountSchemaObj from '@/schema/accountSchema';
+const { assetSchema } = accountSchemaObj;
+
 import { Loader2, Calendar as CalendarIcon, Building2, Bike, Coins, Sparkles } from 'lucide-react';
 import useFormat from '@/hooks/useFormat';
 import { toast } from 'sonner';
@@ -41,32 +43,7 @@ import {
 } from '@/components/ui/drawer';
 import { useMediaQuery } from '@/hooks/use-media-query';
 
-const assetSchema = z.object({
-  name: z.string().min(2, 'Title must be at least 2 characters'),
-  type: z.enum(['GOLD', 'SILVER', 'VEHICLE', 'REAL_ESTATE']),
-  currentValue: z
-    .string()
-    .min(1, 'Enter a valid market value')
-    .refine(
-      (val) => !isNaN(parseFloat(val)) && parseFloat(val) > 0,
-      'Enter a valid market value',
-    ),
-  initialValue: z
-    .string({ required_error: 'Enter initial cost' })
-    .min(1, 'Enter initial cost')
-    .refine(
-      (val) => !isNaN(parseFloat(val)) && parseFloat(val) >= 0,
-      'Enter a valid cost'
-    ),
-  acquiredAt: z
-    .date()
-    .max(
-      new Date(new Date().setHours(23, 59, 59, 999)),
-      'Date cannot be in the future',
-    ),
-  description: z.string().max(250, 'Notes are too long (max 250)').optional(),
-  associatedAccountId: z.any().optional(),
-});
+
 
 const ASSET_TYPES = [
   { id: 'GOLD', label: 'Physical Gold', icon: Sparkles },

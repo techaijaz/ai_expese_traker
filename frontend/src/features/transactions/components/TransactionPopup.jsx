@@ -4,7 +4,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { useDispatch, useSelector } from 'react-redux';
 import { z } from 'zod';
-
+import transactionSchemaObj from '@/schema/transactionSchema';
+const { popupTransactionSchema } = transactionSchemaObj;
 import useApi from '@/hooks/useApi';
 import {
   addTransaction,
@@ -51,58 +52,6 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { restrictDecimals } from '@/utils/format';
 import AddPartyPopup from '@/features/settings/components/AddPartyPopup';
 
-const transactionSchema = z
-  .object({
-    type: z.enum(['expense', 'income', 'transfer', 'debt']),
-    account: z.string().min(1, 'Account is required'),
-    date: z.date({
-      required_error: 'Date is required',
-    }),
-    amount: z.coerce
-      .number({ invalid_type_error: 'Amount must be a number' })
-      .positive('Amount must be positive'),
-    description: z.string().optional(),
-    notes: z.string().optional(),
-    tags: z.string().optional(),
-    pendingStatus: z.number().int().min(0).max(1).optional().default(0),
-    category: z.string().optional(),
-    toaccount: z.string().optional(),
-    debttype: z.string().optional(),
-    partyId: z.string().optional(),
-  })
-  .superRefine((data, ctx) => {
-    if (
-      ['expense', 'income'].includes(data.type) &&
-      (!data.category || data.category === '')
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Classification is required',
-        path: ['category'],
-      });
-    }
-    if (data.type === 'transfer' && !data.toaccount) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Target account is required',
-        path: ['toaccount'],
-      });
-    }
-    if (data.type === 'debt' && !data.partyId) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Party is required',
-        path: ['partyId'],
-      });
-    }
-    if (data.type === 'debt' && !data.debttype) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Please select Lent or Borrowed',
-        path: ['debttype'],
-      });
-    }
-  });
 
 const TAB_CONFIG = {
   expense: {
@@ -163,7 +112,7 @@ const TransactionPopup = ({
     setValue,
     control,
   } = useForm({
-    resolver: zodResolver(transactionSchema),
+    resolver: zodResolver(popupTransactionSchema),
     mode: 'onChange',
     defaultValues: {
       type: 'expense',
