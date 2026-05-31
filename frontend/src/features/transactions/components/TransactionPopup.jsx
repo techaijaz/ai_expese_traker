@@ -462,7 +462,7 @@ const TransactionPopup = ({
                       : 'Select Date'}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-auto p-0 z-[4000]" align="start">
+                <PopoverContent className="w-auto p-0 z-[4000] pointer-events-auto" align="start">
                   <Calendar
                     mode="single"
                     selected={field.value}

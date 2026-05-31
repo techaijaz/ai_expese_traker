@@ -228,7 +228,7 @@ export default function AddFormalLoanPopup({ open, setOpen, onSaved, editLoan = 
                 {startDate ? formatDate(startDate) : <span>Select date...</span>}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-0 border-[var(--border)] bg-[var(--bg-popup)] rounded-2xl shadow-2xl" align="start">
+            <PopoverContent className="w-auto p-0 border-[var(--border)] bg-[var(--bg-popup)] rounded-2xl shadow-2xl pointer-events-auto" align="start">
               <Calendar
                 mode="single"
                 selected={startDate}

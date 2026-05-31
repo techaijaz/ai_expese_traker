@@ -117,11 +117,11 @@ function Dashboard() {
 
   const donutData = Array.isArray(categories) ? categories.map((c) => ({
     name: c.categoryName,
-    value: c.totalAmount || 0,
+    value: Number(c.totalAmount) || 0,
   })) : [];
   
   const totalSpending = Array.isArray(categories) ? categories.reduce(
-    (acc, curr) => acc + (curr.totalAmount || 0),
+    (acc, curr) => acc + (Number(curr.totalAmount) || 0),
     0,
   ) : 0;
 
