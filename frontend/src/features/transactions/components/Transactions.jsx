@@ -5,8 +5,14 @@ import TransactionSummary from './TransactionSummary';
 import TransactionFilters from './TransactionFilters';
 import TransactionTable from './TransactionTable';
 import TransactionPopup from './TransactionPopup';
-import { ConfirmModal } from '@/components/common/SharedComponents';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 export default function Transactions() {
   const {
@@ -36,6 +42,7 @@ export default function Transactions() {
     editingTransaction,
     isDeleteOpen,
     setIsDeleteOpen,
+    isDeleting,
     inflow,
     outflow,
     netPrecision,
@@ -158,15 +165,33 @@ export default function Transactions() {
         />
       )}
 
-      {isDeleteOpen && (
-        <ConfirmModal
-          title="Delete Transaction"
-          description="Are you sure you want to permanently remove this transaction? This action cannot be undone."
-          onConfirm={confirmDelete}
-          confirmLabel="Delete"
-          onCancel={() => setIsDeleteOpen(false)}
-        />
-      )}
+      <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+        <DialogContent className="max-w-[400px] p-6 bg-[var(--bg2)] border-[var(--border)] rounded-3xl shadow-2xl z-[1002]">
+          <DialogHeader className="mb-4">
+            <DialogTitle className="text-xl font-bold text-[var(--text)]">Confirm Delete</DialogTitle>
+            <DialogDescription className="text-sm text-[var(--text3)] mt-2">
+              Are you sure you want to permanently remove this transaction? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-3 justify-end mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setIsDeleteOpen(false)}
+              className="rounded-xl bg-[var(--bg3)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--bg4)] hover:text-[var(--text)]"
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={confirmDelete}
+              disabled={isDeleting}
+              className="rounded-xl"
+            >
+              {isDeleting ? 'Deleting...' : 'Delete'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

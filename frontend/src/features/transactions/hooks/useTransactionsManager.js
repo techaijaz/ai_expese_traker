@@ -44,6 +44,7 @@ export default function useTransactionsManager() {
   const [editingTransaction, setEditingTransaction] = useState(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Fetch Parties
   useEffect(() => {
@@ -138,6 +139,7 @@ export default function useTransactionsManager() {
   };
 
   const confirmDelete = async () => {
+    setIsDeleting(true);
     try {
       const res = await api.delete(`/transactions/${deletingId}`);
       dispatch(deleteTransaction(deletingId));
@@ -151,6 +153,8 @@ export default function useTransactionsManager() {
       setIsDeleteOpen(false);
     } catch (err) {
       toast.error('Failed to delete transaction');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -202,6 +206,7 @@ export default function useTransactionsManager() {
     editingTransaction,
     isDeleteOpen,
     setIsDeleteOpen,
+    isDeleting,
     // Summary
     inflow,
     outflow,
