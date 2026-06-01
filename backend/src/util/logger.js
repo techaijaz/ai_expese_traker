@@ -6,6 +6,7 @@ import { EApplicationEnvionment } from '../constant/application.js'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { blue, green, magenta, red, yellow } from 'colorette'
+import DatabaseTransport from './dbTransport.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -83,10 +84,22 @@ const fileTransport = () => {
     ]
 }
 
+const dbTransport = () => {
+    return [
+        new DatabaseTransport({
+            level: 'info'
+        })
+    ]
+}
+
 const logger = createLogger({
     level: 'info',
     defaultMeta: { service: 'js-backend-mysql' },
-    transports: [...fileTransport(), ...consoleTransport()]
+    transports: [
+        ...dbTransport(),
+        ...consoleTransport(),
+        ...(config.ENV === EApplicationEnvionment.PRODUCTION ? [] : fileTransport())
+    ]
 })
 
 // Audit helper for security/compliance logging
