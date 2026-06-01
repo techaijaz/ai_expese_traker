@@ -65,13 +65,21 @@ async function handleUp(connection) {
     // Check for baseline
     const [rows] = await connection.query('SELECT * FROM migrations_log WHERE migration_name = "baseline"')
     if (rows.length === 0) {
-        console.log('Applying baseline schema...')
-        const schemaPath = path.join(__dirname, '../database/schema.sql')
-        const schemaSql = fs.readFileSync(schemaPath, 'utf8')
-        if (schemaSql.trim()) {
-            await connection.query(schemaSql)
+        // Check if users table exists to determine if this is an existing database
+        const [tables] = await connection.query("SHOW TABLES LIKE 'users'")
+        if (tables.length > 0) {
+            console.log('Existing database detected. Skipping schema.sql execution to prevent data loss.')
             await connection.query('INSERT INTO migrations_log (migration_name) VALUES ("baseline")')
-            console.log('Baseline schema applied successfully.')
+            console.log('Baseline marked as applied for existing database.')
+        } else {
+            console.log('Applying baseline schema for new database...')
+            const schemaPath = path.join(__dirname, '../database/schema.sql')
+            const schemaSql = fs.readFileSync(schemaPath, 'utf8')
+            if (schemaSql.trim()) {
+                await connection.query(schemaSql)
+                await connection.query('INSERT INTO migrations_log (migration_name) VALUES ("baseline")')
+                console.log('Baseline schema applied successfully.')
+            }
         }
     }
 
