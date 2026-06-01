@@ -277,7 +277,7 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
             name="startDate"
             control={control}
             render={({ field }) => (
-              <Popover open={dateOpen} onOpenChange={setDateOpen}>
+              <Popover open={dateOpen} onOpenChange={setDateOpen} modal={false}>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
@@ -293,7 +293,7 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent
-                  className="w-auto p-0 bg-bg2 border-border"
+                  className="w-auto p-0 border-[var(--border)] bg-[var(--bg-popup)] rounded-2xl shadow-2xl z-[5000] pointer-events-auto"
                   align="start"
                 >
                   <Calendar
@@ -306,6 +306,7 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
                       }
                     }}
                     initialFocus
+                    className="p-3"
                   />
                 </PopoverContent>
               </Popover>

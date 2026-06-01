@@ -13,7 +13,7 @@ import {
 import { cn } from '@/utils/utils';
 import useFormat from '@/hooks/useFormat';
 
-export default function TransactionTable({
+const TransactionTable = ({
   transactions,
   loading,
   page,
@@ -24,7 +24,7 @@ export default function TransactionTable({
   totalRecords,
   handleEdit,
   handleDeleteClick,
-}) {
+}) => {
   const { formatAmount, formatDate } = useFormat();
 
   const getTypeStyle = (t) => {
@@ -136,6 +136,7 @@ export default function TransactionTable({
                         className="h-8 w-8 p-0 rounded-lg bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 hover:bg-primary/10 hover:text-primary transition-all flex items-center justify-center shadow-sm"
                         onClick={() => handleEdit(t)}
                         title="Edit Transaction"
+                        aria-label="Edit Transaction"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </Button>
@@ -145,6 +146,7 @@ export default function TransactionTable({
                         className="h-8 w-8 p-0 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500 hover:text-white transition-all flex items-center justify-center shadow-sm"
                         onClick={() => handleDeleteClick(t.id)}
                         title="Delete Transaction"
+                        aria-label="Delete Transaction"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </Button>
@@ -253,6 +255,7 @@ export default function TransactionTable({
                             className="w-8 h-8 rounded-lg hover:bg-primary/10 hover:text-primary text-slate-400"
                             onClick={() => handleEdit(t)}
                             title="Edit Transaction"
+                            aria-label="Edit Transaction"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </Button>
@@ -262,6 +265,7 @@ export default function TransactionTable({
                             className="w-8 h-8 rounded-lg hover:bg-rose-500/10 hover:text-rose-500 text-slate-400"
                             onClick={() => handleDeleteClick(t.id)}
                             title="Delete Transaction"
+                            aria-label="Delete Transaction"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </Button>
@@ -345,4 +349,6 @@ export default function TransactionTable({
 
     </Card>
   );
-}
+};
+
+export default React.memo(TransactionTable);

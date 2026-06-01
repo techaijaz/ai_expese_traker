@@ -119,7 +119,7 @@ export default function PersonalDebtTab({
               </Select>
             </div>
 
-            <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
+            <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen} modal={false}>
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
@@ -132,7 +132,7 @@ export default function PersonalDebtTab({
                   {dateFilter ? formatDate(dateFilter) : <span>Filter Date</span>}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-0 bg-popover border-border rounded-xl shadow-2xl overflow-hidden" align="end">
+              <PopoverContent className="w-auto p-0 border-[var(--border)] bg-[var(--bg-popup)] rounded-2xl shadow-2xl z-[5000] pointer-events-auto overflow-hidden" align="end">
                 <div className="p-2 border-b border-border flex justify-end bg-muted/30">
                   <Button 
                     variant="ghost" 
@@ -149,7 +149,7 @@ export default function PersonalDebtTab({
                   selected={dateFilter}
                   onSelect={(d) => { setDateFilter(d); setIsCalendarOpen(false); }}
                   initialFocus
-                  className="rounded-xl"
+                  className="p-3 rounded-xl"
                 />
               </PopoverContent>
             </Popover>

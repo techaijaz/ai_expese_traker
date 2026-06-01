@@ -19,7 +19,7 @@ export function DateRangePicker({ className, value, onChange }) {
   const { formatDate } = useFormat();
   return (
     <div className={cn('grid gap-2', className)}>
-      <Popover>
+      <Popover modal={false}>
         <PopoverTrigger asChild>
           <Button
             id="date"
@@ -54,11 +54,8 @@ export function DateRangePicker({ className, value, onChange }) {
           </Button>
         </PopoverTrigger>
         <PopoverContent
-          className="w-auto p-0 z-[100] bg-[var(--bg2)] border-[var(--border)]"
+          className="w-auto p-0 border-[var(--border)] bg-[var(--bg-popup)] rounded-2xl shadow-2xl z-[5000] pointer-events-auto"
           align="start"
-          style={{
-            zIndex: 9999,
-          }}
         >
           <Calendar
             initialFocus
@@ -68,6 +65,7 @@ export function DateRangePicker({ className, value, onChange }) {
             onSelect={onChange}
             numberOfMonths={1}
             style={{ color: 'var(--text)' }}
+            className="p-3"
           />
         </PopoverContent>
       </Popover>

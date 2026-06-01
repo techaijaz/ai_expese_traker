@@ -5,7 +5,7 @@ import { DayPicker } from 'react-day-picker';
 import { cn } from '@/utils/utils';
 import { buttonVariants } from '@/components/ui/button';
 
-function Calendar({ className, classNames, showOutsideDays = true, ...props }) {
+function Calendar({ className, classNames, showOutsideDays = true, footer, ...props }) {
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
@@ -59,6 +59,34 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }) {
         ),
       }}
       {...props}
+      footer={
+        <div className="flex flex-col gap-2">
+          <div className="pt-2 mt-2 border-t border-[var(--border2)]">
+            <button
+              type="button"
+              className={cn(
+                buttonVariants({ variant: 'ghost' }),
+                "w-full h-8 text-[11px] uppercase tracking-widest font-black text-[var(--accent)] hover:bg-[var(--accent-glow)]"
+              )}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const today = new Date();
+                if (props.mode === 'range') {
+                  props.onSelect?.({ from: today, to: today });
+                } else if (props.mode === 'multiple') {
+                  props.onSelect?.([today]);
+                } else {
+                  props.onSelect?.(today);
+                }
+              }}
+            >
+              Today
+            </button>
+          </div>
+          {footer}
+        </div>
+      }
     />
   );
 }

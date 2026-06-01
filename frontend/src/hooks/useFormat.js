@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 import { formatAmount as baseFormatAmount } from '@/utils/format';
 import { formatDate as baseFormatDate } from '@/utils/utils';
@@ -18,22 +19,22 @@ export default function useFormat() {
   /**
    * Formats an amount using the user's currency and decimal preferences.
    */
-  const formatAmount = (amount, overrideCurrency, overridePrecision) => {
+  const formatAmount = useCallback((amount, overrideCurrency, overridePrecision) => {
     return baseFormatAmount(
       amount,
       overrideCurrency || currency,
       overridePrecision ?? decimalPlaces,
     );
-  };
+  }, [currency, decimalPlaces]);
 
   /**
    * Formats a date using the user's date format preference.
    */
-  const formatDate = (date, overrideFormat) => {
+  const formatDate = useCallback((date, overrideFormat) => {
     // dayjs uses different tokens than what might be in the dropdown
     // Ensuring consistency: YYYY-MM-DD, DD/MM/YYYY etc.
     return baseFormatDate(date, overrideFormat || dateFormat);
-  };
+  }, [dateFormat]);
 
   return {
     formatAmount,

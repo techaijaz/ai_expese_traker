@@ -244,7 +244,7 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
                     {field.value ? formatDate(field.value) : 'Pick a date'}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-auto p-0 z-[9999]" align="end">
+                <PopoverContent className="w-auto p-0 border-[var(--border)] bg-[var(--bg-popup)] rounded-2xl shadow-2xl z-[5000] pointer-events-auto" align="end">
                   <Calendar
                     mode="single"
                     selected={field.value}
@@ -255,6 +255,7 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
                       }
                     }}
                     initialFocus
+                    className="p-3"
                   />
                 </PopoverContent>
               </Popover>

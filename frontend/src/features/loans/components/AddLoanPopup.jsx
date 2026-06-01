@@ -381,7 +381,7 @@ export default function AddLoanPopup({
           <Label className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--text3)] ml-1">
             {loanType === 'LENT' ? 'Date Lent' : 'Date Borrowed'}
           </Label>
-          <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
+          <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen} modal={false}>
             <PopoverTrigger asChild>
               <Button
                 variant="outline"
