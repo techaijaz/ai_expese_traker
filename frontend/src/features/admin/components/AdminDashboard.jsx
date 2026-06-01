@@ -66,7 +66,13 @@ const AdminDashboard = () => {
       </div>
     );
 
-  const COLORS = ['#5B8DEF', '#2DD4A0', '#A78BFA', '#F5A623', '#22D3EE'];
+  const COLORS = [
+    'var(--accent)',
+    'var(--green)',
+    'var(--purple)',
+    'var(--amber)',
+    'var(--teal)',
+  ];
 
   return (
     <div className="page-body space-y-8 animate-in fade-in duration-700">
@@ -136,24 +142,24 @@ const AdminDashboard = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* User Acquisition Neural Map */}
-        <div className="bg-[var(--glass-bg)] backdrop-blur-md border border-[var(--border)] rounded-[var(--r3)] p-5 relative overflow-hidden">
-          <div className="card-header">
+        <div className="bg-[var(--glass-bg)] backdrop-blur-md border border-[var(--border)] rounded-[var(--r3)] p-5 relative overflow-hidden flex flex-col">
+          <div className="card-header flex justify-between items-start">
             <div>
               <h3 className="card-title uppercase tracking-widest text-[11px] text-accent">
                 Registration Pulse
               </h3>
-              <p className="card-sub">Daily node creation over last 7 cycles</p>
+              <p className="card-sub text-xs text-text2 mt-1">Daily node creation over last 7 cycles</p>
             </div>
-            <Activity className="text-accent opacity-20" size={20} />
+            <Activity className="text-accent opacity-20 shrink-0" size={20} />
           </div>
 
-          <div className="h-[280px] mt-4">
+          <div className="h-[220px] sm:h-[280px] mt-6">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={stats.registrationTrend}>
+              <AreaChart data={stats.registrationTrend} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorPulse" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#5B8DEF" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#5B8DEF" stopOpacity={0} />
+                    <stop offset="5%" stopColor="var(--accent)" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="var(--accent)" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid
@@ -207,21 +213,21 @@ const AdminDashboard = () => {
         </div>
 
         {/* Global Node Distribution */}
-        <div className="bg-[var(--glass-bg)] backdrop-blur-md border border-[var(--border)] rounded-[var(--r3)] p-5">
-          <div className="card-header">
+        <div className="bg-[var(--glass-bg)] backdrop-blur-md border border-[var(--border)] rounded-[var(--r3)] p-5 flex flex-col">
+          <div className="card-header flex justify-between items-start">
             <div>
               <h3 className="card-title uppercase tracking-widest text-[11px] text-purple">
                 Global Node Matrix
               </h3>
-              <p className="card-sub">
+              <p className="card-sub text-xs text-text2 mt-1">
                 User distribution by geographical sector
               </p>
             </div>
-            <Globe className="text-purple opacity-20" size={20} />
+            <Globe className="text-purple opacity-20 shrink-0" size={20} />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 h-[280px]">
-            <div className="relative">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-6 sm:h-[280px]">
+            <div className="relative h-[200px] sm:h-auto">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie

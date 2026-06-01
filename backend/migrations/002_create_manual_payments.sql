@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS manual_payments (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  userId BIGINT(20) NOT NULL,
+  amount DECIMAL(10,2) NOT NULL,
+  plan VARCHAR(255) NOT NULL,
+  period VARCHAR(255) NOT NULL,
+  transactionId VARCHAR(255) NOT NULL,
+  evidence TEXT,
+  status ENUM('pending', 'approved', 'rejected') DEFAULT 'pending',
+  rejectionReason TEXT,
+  createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
+);

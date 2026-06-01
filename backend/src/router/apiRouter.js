@@ -16,6 +16,8 @@ import formalLoanRouter from './formalLoanRouter.js'
 import reportRouter from './reportRouter.js'
 import onboardingRouter from './onboardingRouter.js'
 import netWorthRouter from './netWorthRouter.js'
+import adminRouter from './adminRouter.js'
+import subscriptionRouter from './subscriptionRouter.js'
 
 const router = Router()
 
@@ -73,5 +75,11 @@ router.use('/net-worth', netWorthRouter)
 
 // Budget Alias (Frontend compatibility)
 router.use('/budget', budgetRouter)
+
+// Admin Routes
+router.use('/admin', authentication, adminRouter)
+
+// Subscription Routes
+router.use('/subscription', subscriptionRouter)
 
 export default router
