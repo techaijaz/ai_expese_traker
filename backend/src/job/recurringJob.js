@@ -2,6 +2,9 @@ import cron from 'node-cron'
 import databaseService from '../service/databaseService.js'
 import dayjs from 'dayjs'
 import logger from '../util/logger.js'
+import config from '../config/config.js'
+import https from 'https'
+import http from 'http'
 
 const processRecurringTransactions = async () => {
     logger.info('[Cron] Checking for recurring transactions...')
@@ -80,4 +83,18 @@ export const initRecurringJob = () => {
 
     // Also run once on startup to catch up if server was down
     processRecurringTransactions()
+
+    // Keep-Alive Ping every 14 minutes for Render
+    cron.schedule('*/14 * * * *', () => {
+        if (config.SERVER_URL) {
+            logger.info(`[Keep-Alive] Pinging ${config.SERVER_URL} to prevent sleep...`)
+            const protocol = config.SERVER_URL.startsWith('https') ? https : http;
+            protocol.get(config.SERVER_URL, (res) => {
+                logger.info(`[Keep-Alive] Ping successful, status code: ${res.statusCode}`)
+            }).on('error', (err) => {
+                logger.error(`[Keep-Alive] Ping failed: ${err.message}`)
+            })
+        }
+    })
+    logger.info('[Cron] Keep-Alive job initialized (every 14 mins).')
 }
