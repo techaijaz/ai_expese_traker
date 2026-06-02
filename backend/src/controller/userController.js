@@ -69,11 +69,18 @@ const sendAuthResponse = async (req, res, user, loginMethod) => {
     })
 
     // * fetch context data (accounts, categories, settings) to reduce frontend requests
-    const [settings, accounts, categories] = await Promise.all([
+    const [settings, accounts, categoriesList] = await Promise.all([
         databaseService.findUserSettings(user.id),
         databaseService.getAccountsByUserId(user.id),
         databaseService.getCategoriesByUserId(user.id)
     ])
+
+    const groupedCategories = (categoriesList || []).reduce((acc, cat) => {
+        const mappedCat = { ...cat, id: cat.publicId }
+        if (!acc[mappedCat.type]) acc[mappedCat.type] = []
+        acc[mappedCat.type].push(mappedCat)
+        return acc
+    }, { INCOME: [], EXPENSE: [], TRANSFER: [] })
 
     return httpResponse(req, res, 200, responseMessage.SUCCESS, {
         accessToken,
@@ -82,10 +89,7 @@ const sendAuthResponse = async (req, res, user, loginMethod) => {
             ...rest,
             id: rest.publicId
         })),
-        categories: (categories || []).map(({ id: _id, userId: _userId, isDeleted: _isDeleted, ...rest }) => ({
-            ...rest,
-            id: rest.publicId
-        })),
+        categories: groupedCategories,
         user: {
             id: user.publicId,
             firstName: user.firstName,

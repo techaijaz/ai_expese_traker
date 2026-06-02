@@ -36,7 +36,7 @@ const processRecurringTransactions = async () => {
                         recurringId: task.id
                     }
 
-                    await databaseService.addTransaction(payload)
+                    await databaseService.createTransaction(payload)
                     logger.info(`[Cron] Processed auto task: ${task.title} for user ${task.userId}`)
                 } else {
                     // Just notify if it's manual (for now just log)

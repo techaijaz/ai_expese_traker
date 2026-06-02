@@ -12,7 +12,6 @@ import { toast } from 'sonner';
 import { 
   Menu, 
   Plus, 
-  Download, 
   Sun, 
   Moon, 
   Monitor,
@@ -148,13 +147,6 @@ export default function Header({ onMenuToggle, onNewTransaction }) {
             <DateRangePicker value={displayDateRange} onChange={handleDateChange} />
           )}
           
-          {location.pathname === '/transactions' && (
-            <Button variant="outline" size="sm" className="gap-2">
-              <Download className="h-4 w-4" />
-              <span>{t('common.export')}</span>
-            </Button>
-          )}
-
           {location.pathname === '/accounts' && (
             <AddAccounts 
               btnLabel="Add Account" 

@@ -1,6 +1,8 @@
 import React from 'react';
 import { Plus, History } from 'lucide-react';
-import useTransactionsManager from '@/features/transactions/hooks/useTransactionsManager';
+import useTransactionFilters from '@/features/transactions/hooks/useTransactionFilters';
+import useTransactionData from '@/features/transactions/hooks/useTransactionData';
+import useTransactionUI from '@/features/transactions/hooks/useTransactionUI';
 import TransactionSummary from './TransactionSummary';
 import TransactionFilters from './TransactionFilters';
 import TransactionTable from './TransactionTable';
@@ -15,48 +17,9 @@ import {
 } from '@/components/ui/dialog';
 
 export default function Transactions() {
-  const {
-    isPro,
-    loading,
-    transactionsList,
-    categoriesList,
-    accounts,
-    parties,
-    search,
-    setSearch,
-    dateRange,
-    setDateRange,
-    type,
-    setType,
-    account,
-    setAccount,
-    category,
-    setCategory,
-    party,
-    setParty,
-    page,
-    setPage,
-    overview,
-    isEditOpen,
-    setIsEditOpen,
-    editingTransaction,
-    isDeleteOpen,
-    setIsDeleteOpen,
-    isDeleting,
-    inflow,
-    outflow,
-    netPrecision,
-    totalRecords,
-    totalPages,
-    startRecord,
-    endRecord,
-    handleEdit,
-    handleNew,
-    handleDeleteClick,
-    confirmDelete,
-    resetFilters,
-    fetchTransactions,
-  } = useTransactionsManager();
+  const filters = useTransactionFilters();
+  const data = useTransactionData(filters);
+  const ui = useTransactionUI();
 
   return (
     <div className="p-4 md:p-8 flex flex-col gap-6 bg-background min-h-full max-w-[1600px] mx-auto w-full animate-in fade-in duration-700">
@@ -84,7 +47,7 @@ export default function Transactions() {
         </div>
 
         <Button 
-          onClick={handleNew}
+          onClick={ui.handleNew}
           className="hidden md:flex h-12 px-8 rounded-2xl bg-slate-900 hover:bg-slate-800 dark:bg-primary dark:hover:bg-primary/90 text-white font-black uppercase tracking-widest text-[11px] shadow-2xl shadow-primary/20 transition-all active:scale-95 items-center gap-3 group border-none"
         >
           <div className="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center group-hover:bg-white/20 transition-colors">
@@ -99,7 +62,7 @@ export default function Transactions() {
         <div className="pointer-events-auto relative group">
           <div className="absolute inset-0 bg-primary/40 blur-2xl rounded-full animate-pulse group-hover:bg-primary/60 transition-all duration-500" />
           <Button
-            onClick={handleNew}
+            onClick={ui.handleNew}
             className="relative w-16 h-16 rounded-2xl bg-slate-950 dark:bg-primary text-white shadow-2xl flex items-center justify-center border border-white/10 active:scale-90 transition-all duration-300"
           >
             <Plus className="w-8 h-8" />
@@ -109,63 +72,62 @@ export default function Transactions() {
 
       {/* ── SUMMARY KPI CARDS ── */}
       <TransactionSummary
-        inflow={inflow}
-        outflow={outflow}
-        netPrecision={netPrecision}
-        totalRecords={totalRecords}
-        overview={overview}
+        inflow={data.inflow}
+        outflow={data.outflow}
+        netPrecision={data.netPrecision}
+        totalRecords={data.totalRecords}
+        overview={data.overview}
       />
 
       {/* ── CONTROL CENTER (Filters) ── */}
       <TransactionFilters
-        search={search}
-        setSearch={setSearch}
-        dateRange={dateRange}
-        setDateRange={setDateRange}
-        type={type}
-        setType={setType}
-        account={account}
-        setAccount={setAccount}
-        category={category}
-        setCategory={setCategory}
-        party={party}
-        setParty={setParty}
-        accounts={accounts}
-        categoriesList={categoriesList}
-        parties={parties}
-        isPro={isPro}
-        resetFilters={resetFilters}
-        setPage={setPage}
+        search={filters.search}
+        setSearch={filters.setSearch}
+        dateRange={filters.dateRange}
+        setDateRange={filters.setDateRange}
+        type={filters.type}
+        setType={filters.setType}
+        account={filters.account}
+        setAccount={filters.setAccount}
+        category={filters.category}
+        setCategory={filters.setCategory}
+        party={filters.party}
+        setParty={filters.setParty}
+        accounts={data.accounts}
+        categoriesList={data.categoriesList}
+        parties={data.parties}
+        isPro={data.isPro}
+        resetFilters={filters.resetFilters}
+        setPage={filters.setPage}
       />
 
       {/* ── TRANSACTION LIST ── */}
       <TransactionTable
-        transactions={transactionsList}
-        loading={loading}
-        page={page}
-        setPage={setPage}
-        totalPages={totalPages}
-        startRecord={startRecord}
-        endRecord={endRecord}
-        totalRecords={totalRecords}
-        handleEdit={handleEdit}
-        handleDeleteClick={handleDeleteClick}
+        transactions={data.transactionsList}
+        loading={data.loading}
+        page={filters.page}
+        setPage={filters.setPage}
+        totalPages={data.totalPages}
+        startRecord={data.startRecord}
+        endRecord={data.endRecord}
+        totalRecords={data.totalRecords}
+        handleEdit={ui.handleEdit}
+        handleDeleteClick={ui.handleDeleteClick}
       />
 
       {/* ── MODALS ── */}
-      {isEditOpen && (
+      {ui.isEditOpen && (
         <TransactionPopup
-          open={isEditOpen}
-          setOpen={setIsEditOpen}
-          editTransaction={editingTransaction}
+          open={ui.isEditOpen}
+          setOpen={ui.setIsEditOpen}
+          editTransaction={ui.editingTransaction}
           onSuccess={() => {
-            setIsEditOpen(false);
-            fetchTransactions();
+            ui.setIsEditOpen(false);
           }}
         />
       )}
 
-      <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+      <Dialog open={ui.isDeleteOpen} onOpenChange={ui.setIsDeleteOpen}>
         <DialogContent className="max-w-[400px] p-6 bg-[var(--bg2)] border-[var(--border)] rounded-3xl shadow-2xl z-[1002]">
           <DialogHeader className="mb-4">
             <DialogTitle className="text-xl font-bold text-[var(--text)]">Confirm Delete</DialogTitle>
@@ -176,18 +138,18 @@ export default function Transactions() {
           <div className="flex gap-3 justify-end mt-4">
             <Button
               variant="outline"
-              onClick={() => setIsDeleteOpen(false)}
+              onClick={() => ui.setIsDeleteOpen(false)}
               className="rounded-xl bg-[var(--bg3)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--bg4)] hover:text-[var(--text)]"
             >
               Cancel
             </Button>
             <Button
               variant="destructive"
-              onClick={confirmDelete}
-              disabled={isDeleting}
+              onClick={() => data.confirmDelete(ui.deletingId, () => ui.setIsDeleteOpen(false))}
+              disabled={data.isDeleting}
               className="rounded-xl"
             >
-              {isDeleting ? 'Deleting...' : 'Delete'}
+              {data.isDeleting ? 'Deleting...' : 'Delete'}
             </Button>
           </div>
         </DialogContent>

@@ -330,6 +330,7 @@ const TransactionPopup = ({
         editTransaction ? 'Updated successfully!' : 'Transaction saved!',
       );
       window.dispatchEvent(new CustomEvent('refetch-system-metrics'));
+      onSuccess?.();
       setOpen(false);
     } catch (error) {
       toast.error(

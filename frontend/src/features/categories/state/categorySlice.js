@@ -7,6 +7,7 @@ const categorySlice = createSlice({
       INCOME: [],
       EXPENSE: [],
       TRANSFER: [],
+      DEBT: [],
     },
   },
   reducers: {
