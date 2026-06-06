@@ -376,6 +376,11 @@ export default {
                 return httpError(_next, new Error(responseMessage.INVALID_CREDENTIALS), req, 401)
             }
 
+            if (Number(user.isAccountConfirmed) === 0) {
+                logger.audit('LOGIN_FAILED_UNVERIFIED', { email, reason: 'Unverified email', ip: req.ip })
+                return httpError(_next, new Error('Please verify your email before logging in. [Resend Link]'), req, 403)
+            }
+
             logger.audit('USER_LOGIN', { userId: user.publicId, email: user.email, ip: req.ip })
 
             return await sendAuthResponse(req, res, user, 'password')

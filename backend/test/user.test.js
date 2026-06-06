@@ -63,5 +63,25 @@ describe('User Authentication API', () => {
 
             expect(response.statusCode).toBe(401)
         })
+
+        test('should return 403 for unverified user (TC_AUTH_EX_03)', async () => {
+            // Mock quiker.comparePassword since it will be called
+            const quiker = await import('../src/util/quiker.js')
+            const compareSpy = jest.spyOn(quiker.default, 'comparePassword').mockResolvedValue(true)
+
+            findUserSpy.mockResolvedValue({ 
+                id: 'unverified-id', 
+                email: 'testqa@aiexpenser.com', 
+                password: 'hashed-password', 
+                isAccountConfirmed: 0 
+            })
+
+            const response = await request(app).post('/api/v1/users/login').send({ email: 'testqa@aiexpenser.com', password: 'Password@123' })
+
+            expect(response.statusCode).toBe(403)
+            expect(response.body.message).toContain('verify your email')
+
+            compareSpy.mockRestore()
+        })
     })
 })
