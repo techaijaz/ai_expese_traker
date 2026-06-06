@@ -18,6 +18,7 @@ import onboardingRouter from './onboardingRouter.js'
 import netWorthRouter from './netWorthRouter.js'
 import adminRouter from './adminRouter.js'
 import subscriptionRouter from './subscriptionRouter.js'
+import splitEventRouter from './splitEventRouter.js'
 
 const router = Router()
 
@@ -81,5 +82,8 @@ router.use('/admin', authentication, adminRouter)
 
 // Subscription Routes
 router.use('/subscription', subscriptionRouter)
+
+// Split Event Routes
+router.use('/split-events', splitEventRouter)
 
 export default router

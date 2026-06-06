@@ -62,9 +62,33 @@ export default {
             const { error, value } = validateJoiSchema(validationSettingsBody, req.body)
             if (error) return httpError(next, new Error(error), req, 422)
 
-            const settings = await databaseService.updateSettings(userId, value)
+            const userUpdates = {}
+            if (value.country !== undefined) {
+                userUpdates.country = value.country
+                delete value.country
+            }
+            if (value.timezone !== undefined) {
+                userUpdates.timezone = value.timezone
+                delete value.timezone
+            }
 
-            logger.audit('SETTINGS_UPDATED', { userId, updatedFields: Object.keys(value) })
+            if (Object.keys(userUpdates).length > 0) {
+                await databaseService.updateUser(userId, userUpdates)
+            }
+
+            let settings = await databaseService.updateSettings(userId, value)
+            
+            if (!settings) {
+                await databaseService.createSettings(userId)
+                settings = await databaseService.updateSettings(userId, value)
+            }
+            if (!settings) settings = {}
+
+            // Attach user fields back to settings response so the frontend updates properly
+            if (userUpdates.country) settings.country = userUpdates.country
+            if (userUpdates.timezone) settings.timezone = userUpdates.timezone
+
+            logger.audit('SETTINGS_UPDATED', { userId, updatedFields: Object.keys(req.body) })
             httpResponse(req, res, 200, 'Settings updated successfully', settings)
         } catch (error) {
             httpError(next, error, req, 500)

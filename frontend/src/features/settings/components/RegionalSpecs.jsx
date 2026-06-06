@@ -35,9 +35,14 @@ export default function RegionalSpecs() {
       setDecimalPlaces(prefs.decimalPlaces ?? 2);
       setFiscalYear(prefs.fiscalYear || 'APR-MAR');
       setDateFormat(prefs.dateFormat || 'DD/MM/YYYY');
-      setCountry(prefs.country || 'IN');
-      setTimezone(prefs.timezone || 'UTC');
-    } else {
+    }
+    
+    if (user?.country) {
+      setCountry(user.country);
+    }
+    if (user?.timezone) {
+      setTimezone(user.timezone);
+    } else if (!prefs) {
       const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
       if (browserTz) {
         setTimezone(browserTz);

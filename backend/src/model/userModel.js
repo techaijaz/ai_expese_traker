@@ -4,7 +4,7 @@ import { v4 as uuidv4 } from 'uuid'
 const userModel = {
     findByEmail: async (email) => {
         const [rows] = await pool.query(
-            'SELECT id, publicId, firstName, lastName, email, phoneNumber, password, role, plan, preferences, onboardingDone, setBasicDetails, isAccountConfirmed, accountConfirmationToken, accountConfirmationCode, passwordResetToken, passwordResetExpiry, refreshToken, consent, lastLoginAt, trialStart, trialEnd, isTrialUsed, googleId, avatar, hasPassword, createdAt, updatedAt FROM users WHERE email = ?',
+            'SELECT id, publicId, firstName, lastName, email, phoneNumber, password, country, timezone, role, plan, preferences, onboardingDone, setBasicDetails, isAccountConfirmed, accountConfirmationToken, accountConfirmationCode, passwordResetToken, passwordResetExpiry, refreshToken, consent, lastLoginAt, trialStart, trialEnd, isTrialUsed, googleId, avatar, hasPassword, createdAt, updatedAt FROM users WHERE email = ?',
             [email]
         )
         const user = rows[0]
@@ -14,7 +14,7 @@ const userModel = {
 
     findById: async (id) => {
         const [rows] = await pool.query(
-            'SELECT id, publicId, firstName, lastName, email, phoneNumber, password, role, plan, preferences, onboardingDone, setBasicDetails, isAccountConfirmed, accountConfirmationToken, accountConfirmationCode, passwordResetToken, passwordResetExpiry, refreshToken, consent, lastLoginAt, trialStart, trialEnd, isTrialUsed, googleId, avatar, hasPassword, createdAt, updatedAt FROM users WHERE id = ?',
+            'SELECT id, publicId, firstName, lastName, email, phoneNumber, password, country, timezone, role, plan, preferences, onboardingDone, setBasicDetails, isAccountConfirmed, accountConfirmationToken, accountConfirmationCode, passwordResetToken, passwordResetExpiry, refreshToken, consent, lastLoginAt, trialStart, trialEnd, isTrialUsed, googleId, avatar, hasPassword, createdAt, updatedAt FROM users WHERE id = ?',
             [id]
         )
         const user = rows[0]
@@ -24,7 +24,7 @@ const userModel = {
 
     findByPublicId: async (publicId) => {
         const [rows] = await pool.query(
-            'SELECT id, publicId, firstName, lastName, email, phoneNumber, password, role, plan, preferences, onboardingDone, setBasicDetails, isAccountConfirmed, accountConfirmationToken, accountConfirmationCode, passwordResetToken, passwordResetExpiry, refreshToken, consent, lastLoginAt, trialStart, trialEnd, isTrialUsed, googleId, avatar, hasPassword, createdAt, updatedAt FROM users WHERE publicId = ?',
+            'SELECT id, publicId, firstName, lastName, email, phoneNumber, password, country, timezone, role, plan, preferences, onboardingDone, setBasicDetails, isAccountConfirmed, accountConfirmationToken, accountConfirmationCode, passwordResetToken, passwordResetExpiry, refreshToken, consent, lastLoginAt, trialStart, trialEnd, isTrialUsed, googleId, avatar, hasPassword, createdAt, updatedAt FROM users WHERE publicId = ?',
             [publicId]
         )
         const user = rows[0]
@@ -47,7 +47,7 @@ const userModel = {
 
     findByConfirmationTokenAndCode: async (token, code) => {
         const [rows] = await pool.query(
-            'SELECT id, publicId, firstName, lastName, email, phoneNumber, password, role, plan, preferences, onboardingDone, setBasicDetails, isAccountConfirmed, accountConfirmationToken, accountConfirmationCode, passwordResetToken, passwordResetExpiry, refreshToken, consent, lastLoginAt, trialStart, trialEnd, isTrialUsed, googleId, avatar, hasPassword, createdAt, updatedAt FROM users WHERE accountConfirmationToken = ? AND accountConfirmationCode = ?',
+            'SELECT id, publicId, firstName, lastName, email, phoneNumber, password, country, timezone, role, plan, preferences, onboardingDone, setBasicDetails, isAccountConfirmed, accountConfirmationToken, accountConfirmationCode, passwordResetToken, passwordResetExpiry, refreshToken, consent, lastLoginAt, trialStart, trialEnd, isTrialUsed, googleId, avatar, hasPassword, createdAt, updatedAt FROM users WHERE accountConfirmationToken = ? AND accountConfirmationCode = ?',
             [token, code]
         )
         return rows[0] || null
@@ -55,7 +55,7 @@ const userModel = {
 
     findByPasswordResetToken: async (token) => {
         const [rows] = await pool.query(
-            'SELECT id, publicId, firstName, lastName, email, phoneNumber, password, role, plan, preferences, onboardingDone, setBasicDetails, isAccountConfirmed, accountConfirmationToken, accountConfirmationCode, passwordResetToken, passwordResetExpiry, refreshToken, consent, lastLoginAt, trialStart, trialEnd, isTrialUsed, googleId, avatar, hasPassword, createdAt, updatedAt FROM users WHERE passwordResetToken = ?',
+            'SELECT id, publicId, firstName, lastName, email, phoneNumber, password, country, timezone, role, plan, preferences, onboardingDone, setBasicDetails, isAccountConfirmed, accountConfirmationToken, accountConfirmationCode, passwordResetToken, passwordResetExpiry, refreshToken, consent, lastLoginAt, trialStart, trialEnd, isTrialUsed, googleId, avatar, hasPassword, createdAt, updatedAt FROM users WHERE passwordResetToken = ?',
             [token]
         )
         return rows[0] || null
@@ -76,7 +76,7 @@ const userModel = {
 
     findByRefreshToken: async (token) => {
         const [rows] = await pool.query(
-            'SELECT id, publicId, firstName, lastName, email, phoneNumber, password, role, plan, preferences, onboardingDone, setBasicDetails, isAccountConfirmed, accountConfirmationToken, accountConfirmationCode, passwordResetToken, passwordResetExpiry, refreshToken, consent, lastLoginAt, trialStart, trialEnd, isTrialUsed, googleId, avatar, hasPassword, createdAt, updatedAt FROM users WHERE refreshToken = ?',
+            'SELECT id, publicId, firstName, lastName, email, phoneNumber, password, country, timezone, role, plan, preferences, onboardingDone, setBasicDetails, isAccountConfirmed, accountConfirmationToken, accountConfirmationCode, passwordResetToken, passwordResetExpiry, refreshToken, consent, lastLoginAt, trialStart, trialEnd, isTrialUsed, googleId, avatar, hasPassword, createdAt, updatedAt FROM users WHERE refreshToken = ?',
             [token]
         )
         return rows[0] || null

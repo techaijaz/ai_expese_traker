@@ -23,6 +23,9 @@ const ForgotPassword = lazy(() => import('@/features/auth/components/ForgotPassw
 const ResetPassword = lazy(() => import('@/features/auth/components/ResetPassword'));
 const EmailVerification = lazy(() => import('@/features/auth/components/EmailVerification'));
 
+const SplitDashboard = lazy(() => import('@/features/split/components/SplitDashboard'));
+const EventDetail = lazy(() => import('@/features/split/components/EventDetail'));
+
 const AdminDashboard = lazy(() => import('@/features/admin/components/AdminDashboard'));
 const AdminUserList = lazy(() => import('@/features/admin/components/AdminUserList'));
 const AdminPayments = lazy(() => import('@/features/admin/components/AdminPayments'));
@@ -74,6 +77,10 @@ export default function AppRoutes() {
           </Route>
           <Route path="/analysis" element={<MainLayout />}>
             <Route index element={<FinancialAnalysis />} />
+          </Route>
+          <Route path="/split" element={<MainLayout />}>
+            <Route index element={<SplitDashboard />} />
+            <Route path=":id" element={<EventDetail />} />
           </Route>
           <Route path="/onboarding" element={<Onboarding />} />
         </Route>

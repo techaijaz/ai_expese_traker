@@ -133,6 +133,7 @@ export default function SideMenu({ isOpen, setIsOpen }) {
           <NavItem to="/budget" icon={Wallet} label={t('common.budget')} />
           <NavItem to="/recurring" icon={RefreshCcw} label={t('common.recurring')} />
           <NavItem to="/loans" icon={Handshake} label={t('common.loans')} />
+          <NavItem to="/split" icon={Users} label="Bill Split" />
           <NavItem to="/net-worth" icon={TrendingUp} label={t('common.net_worth')} proOnly />
 
           <div className="nav-section px-2 mt-6 mb-2">{t('common.insights')}</div>
