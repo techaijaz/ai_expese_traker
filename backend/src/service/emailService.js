@@ -8,7 +8,6 @@ import logger from '../util/logger.js'
  */
 function createTransporter() {
     return nodemailer.createTransport({
-        service: 'gmail',
         host: 'smtp.gmail.com',
         port: 587,
         secure: false, // STARTTLS
@@ -18,7 +17,8 @@ function createTransporter() {
         },
         tls: {
             rejectUnauthorized: false
-        }
+        },
+        family: 4 // Force IPv4 to prevent ENETUNREACH errors on IPv6 networks
     })
 }
 
