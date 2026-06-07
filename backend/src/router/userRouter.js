@@ -9,7 +9,7 @@ const router = Router()
 
 router.route('/register').post(rateLimit(authRateLimiter), userController.register)
 router.route('/confirmation/:token').put(userController.confirmation)
-router.route('/login').post(rateLimit(authRateLimiter), userController.login)
+router.route('/login').post(rateLimit(authRateLimiter, 'Too many login attempts. Please try again in 15 minutes.'), userController.login)
 router.route('/google-login').post(rateLimit(authRateLimiter), userController.googleLogin)
 router.route('/self-identification').get(authentication, userController.selfIdentification)
 router.route('/logout').put(authentication, userController.logout)

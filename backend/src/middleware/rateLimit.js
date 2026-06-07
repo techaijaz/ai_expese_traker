@@ -4,7 +4,7 @@ import { rateLimiter as defaultLimiter } from '../config/rateLimiter.js'
 import httpError from '../util/httpError.js'
 import responseMessage from '../constant/responseMessage.js'
 
-export default (limiter = defaultLimiter) => {
+export default (limiter = defaultLimiter, customMessage = null) => {
     return (req, res, next) => {
         if (config.ENV === EApplicationEnvionment.DEVELOPMENT) {
             return next()
@@ -17,7 +17,8 @@ export default (limiter = defaultLimiter) => {
                     next()
                 })
                 .catch(() => {
-                    httpError(next, new Error(responseMessage.TOO_MANY_REQUEST), req, 429)
+                    const message = customMessage || responseMessage.TOO_MANY_REQUEST
+                    httpError(next, new Error(message), req, 429)
                 })
         } else {
             next()
