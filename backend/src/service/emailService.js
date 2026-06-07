@@ -2,25 +2,20 @@ import nodemailer from 'nodemailer'
 import config from '../config/config.js'
 import logger from '../util/logger.js'
 
-/**
- * Creates and returns a Nodemailer transporter using Gmail SMTP
- * App Password use karein (Google 2FA enable hone par)
- */
-function createTransporter() {
-    return nodemailer.createTransport({
-        host: 'smtp.gmail.com',
-        port: 587,
-        secure: false, // STARTTLS
-        auth: {
-            user: config.EMAIL_USER,
-            pass: config.EMAIL_PASS
-        },
-        tls: {
-            rejectUnauthorized: false
-        },
-        family: 4 // Force IPv4 to prevent ENETUNREACH errors on IPv6 networks
-    })
-}
+// Initialize transporter once at module level to reuse connection pooling
+const transporter = nodemailer.createTransport({
+    host: config.EMAIL_HOST,
+    port: Number(config.EMAIL_PORT),
+    secure: config.EMAIL_SECURE, // true for port 465, false for 587 (STARTTLS)
+    auth: {
+        user: config.EMAIL_USER,
+        pass: config.EMAIL_PASS
+    },
+    tls: {
+        rejectUnauthorized: false
+    },
+    family: 4 // Force IPv4 to prevent ENETUNREACH errors on IPv6 networks
+})
 
 export default {
     /**
@@ -31,8 +26,6 @@ export default {
      * @param {string}   [textBody] - Optional plain-text fallback
      */
     sendEmail: async (to, subject, htmlBody, textBody = null, attachments = []) => {
-        const transporter = createTransporter()
-
         const fromAddress = config.EMAIL_FROM ? `"AI Expenser" <${config.EMAIL_FROM}>` : `"AI Expenser" <${config.EMAIL_USER}>`
 
         const mailOptions = {
@@ -67,7 +60,6 @@ export default {
      */
     verifyConnection: async () => {
         try {
-            const transporter = createTransporter()
             await transporter.verify()
             logger.info('EMAIL_SERVICE', { meta: 'SMTP connection verified successfully' })
             return true
