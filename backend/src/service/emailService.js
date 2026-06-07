@@ -1,6 +1,10 @@
 import nodemailer from 'nodemailer'
 import config from '../config/config.js'
 import logger from '../util/logger.js'
+import dns from 'dns'
+
+// Force Node.js to prefer IPv4 DNS resolution globally
+dns.setDefaultResultOrder('ipv4first')
 
 // Initialize transporter once at module level to reuse connection pooling
 const transporter = nodemailer.createTransport({
