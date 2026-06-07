@@ -115,6 +115,7 @@ function SignUp() {
     register,
     handleSubmit,
     watch,
+    setError,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(authSchema.signUpSchema()),
@@ -136,13 +137,22 @@ function SignUp() {
       const response = await api.post('/users/register', data);
       if (response.success) {
         toast.success(response.message || 'Registration successful!');
-        navigate('/');
+        navigate('/verify-email', { state: { email: data.email } });
       }
     } catch (error) {
-      toast.error(
-        error.response?.data?.message ||
-          'An error occurred. Please try again later.',
-      );
+      const errorMessage = error.response?.data?.message || '';
+      
+      // Handle Email Uniqueness
+      if (error.response?.status === 422 && errorMessage.toLowerCase().includes('already exist')) {
+        setError('email', {
+          type: 'manual',
+          message: 'This email address is already registered.',
+        });
+      } else {
+        toast.error(
+          errorMessage || 'An error occurred. Please try again later.',
+        );
+      }
     } finally {
       setIsLoading(false);
     }

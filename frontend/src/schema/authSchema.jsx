@@ -13,13 +13,15 @@ export default {
         })
         .max(50, {
           message: 'First name must be at most 50 characters',
-        }),
+        })
+        .regex(/^[^<>]*$/, { message: 'Invalid characters in name.' }),
       lastName: z
         .string({ required_error: 'Last name is required' })
         .min(2, { message: 'Last name must be at least 2 characters' })
         .max(50, {
           message: 'Last name must be at most 50 characters',
-        }),
+        })
+        .regex(/^[^<>]*$/, { message: 'Invalid characters in name.' }),
       email: z
         .string({ required_error: 'Email is required' })
         .min(1, {

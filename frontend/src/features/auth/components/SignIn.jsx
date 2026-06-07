@@ -22,6 +22,7 @@ function SignIn() {
   const { accounts } = useSelector((state) => state.accounts);
   const [isLoading, setIsLoading] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
+  const [isLockedOut, setIsLockedOut] = useState(false);
 
   useEffect(() => {
     document.title = 'Sign In | aiexpenser';
@@ -76,10 +77,15 @@ function SignIn() {
         toast.error(response.data.message || 'Login failed. Please try again.');
       }
     } catch (error) {
-      toast.error(
-        error.response?.data?.message ||
-          'An error occurred. Please try again later.',
-      );
+      if (error.response?.status === 429) {
+        setIsLockedOut(true);
+        toast.error('Too many login attempts. Please try again in 15 minutes.');
+      } else {
+        toast.error(
+          error.response?.data?.message ||
+            'An error occurred. Please try again later.',
+        );
+      }
     } finally {
       setIsLoading(false);
     }
@@ -152,6 +158,17 @@ function SignIn() {
               </p>
             </header>
 
+            {isLockedOut && (
+              <div className="mb-4 p-3 bg-red/10 border border-red/20 rounded-xl flex items-start gap-3">
+                <span className="material-symbols-outlined text-red shrink-0 mt-0.5">
+                  lock_person
+                </span>
+                <p className="text-[11px] md:text-xs text-red font-medium">
+                  Too many login attempts. Please try again in 15 minutes.
+                </p>
+              </div>
+            )}
+
             <form autoComplete="off" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               {/* Email Field */}
               <div className="space-y-2">
@@ -216,7 +233,7 @@ function SignIn() {
               {/* Sign In Button */}
               <Button
                 type="submit"
-                disabled={isLoading}
+                disabled={isLoading || isLockedOut}
                 className="w-full font-bold py-2.5 md:py-3 text-[10px] md:text-[11px] uppercase tracking-[0.15em] shadow-lg shadow-accent/20 flex items-center justify-center gap-2.5 h-auto rounded-xl"
               >
                 {isLoading ? (

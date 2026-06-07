@@ -12,6 +12,7 @@ function ResetPassword() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
   const [isLoading, setIsLoading] = useState(false);
+  const [isExpired, setIsExpired] = useState(false);
 
   useEffect(() => {
     document.title = 'Reset Password | aiexpenser';
@@ -34,16 +35,24 @@ function ResetPassword() {
         newPassword: data.newPassword,
       });
       if (response.success) {
-        toast.success(response.message || 'Password reset successful!');
+        toast.success(response.message || 'Password updated successfully! Redirecting...');
         navigate('/signin');
       } else {
         toast.error(response.data.message || 'Failed to reset password.');
       }
     } catch (error) {
-      toast.error(
-        error.response?.data?.message ||
-          'An error occurred. Please try again later.',
-      );
+      if (
+        error.response?.status === 400 &&
+        error.response?.data?.message?.toLowerCase().includes('expired')
+      ) {
+        setIsExpired(true);
+        toast.error('Expired password reset link.');
+      } else {
+        toast.error(
+          error.response?.data?.message ||
+            'An error occurred. Please try again later.',
+        );
+      }
     } finally {
       setIsLoading(false);
     }
@@ -74,7 +83,29 @@ function ResetPassword() {
           </div>
 
           <div className="bg-surface-container rounded-2xl shadow-2xl p-8 transition-all duration-300 backdrop-blur-sm border border-surface/10">
-            <header className="mb-8 text-center uppercase tracking-tight">
+            {isExpired ? (
+              <div className="text-center space-y-6 py-4">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-error/10 text-error mb-2">
+                  <span className="material-symbols-outlined text-3xl">
+                    error
+                  </span>
+                </div>
+                <h2 className="text-2xl font-bold text-on-surface">
+                  Expired password reset link.
+                </h2>
+                <p className="text-on-surface-variant text-sm">
+                  Your password reset link has expired. Please request a new one.
+                </p>
+                <Link
+                  to="/forgot-password"
+                  className="inline-block w-full bg-surface-container-high text-on-surface font-bold py-3.5 rounded-xl text-[12px] uppercase tracking-[0.15em] hover:bg-surface-bright transition-all"
+                >
+                  Back to Forgot Password
+                </Link>
+              </div>
+            ) : (
+              <>
+                <header className="mb-8 text-center uppercase tracking-tight">
               <h1 className="font-headline text-2xl font-bold text-on-surface mb-2">
                 Reset Password
               </h1>
@@ -146,6 +177,8 @@ function ResetPassword() {
                 )}
               </Button>
             </form>
+            </>
+            )}
           </div>
         </div>
       </main>

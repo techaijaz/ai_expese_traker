@@ -2,6 +2,7 @@ import {
   useNavigate,
   useSearchParams,
   useParams,
+  useLocation,
   Link,
 } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
@@ -13,6 +14,7 @@ import { updateVerified } from '@/features/auth/state/authSlice';
 function EmailVerification() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const location = useLocation();
 
   // Support both patterns:
   // 1. /confirmation/:token?code=XXXXXX  (email link pattern)
@@ -25,18 +27,52 @@ function EmailVerification() {
   const token = pathToken || queryToken;
   const code = queryCode;
 
-  const [status, setStatus] = useState('verifying'); // verifying, success, error
+  const [status, setStatus] = useState('verifying'); // verifying, success, error, pending
   const [message, setMessage] = useState(
     'Please wait while we verify your email address.',
   );
+  const [resending, setResending] = useState(false);
+  const [lastResend, setLastResend] = useState(0);
+
+  const handleResend = async () => {
+    const now = Date.now();
+    if (now - lastResend < 45000) {
+      toast.error('Please wait 45 seconds before requesting another email.', {
+        className: 'bg-red-500 text-white',
+      });
+      return;
+    }
+
+    setResending(true);
+    try {
+      const response = await api.post('/users/resend-verification', {
+        email: location.state?.email,
+      });
+      if (response.success || response.data?.success) {
+        toast.success('A new verification link has been sent to your inbox.');
+        setLastResend(now);
+      }
+    } catch (err) {
+      toast.error(
+        err.response?.data?.message || 'Failed to resend verification.',
+      );
+    } finally {
+      setResending(false);
+    }
+  };
 
   useEffect(() => {
     document.title = 'Email Verification | AI Expenser';
 
     const verifyToken = async () => {
       if (!token) {
-        setStatus('error');
-        setMessage('Invalid or missing verification token.');
+        if (location.state?.email) {
+          setStatus('pending');
+          setMessage('A verification link has been sent to your email.');
+        } else {
+          setStatus('error');
+          setMessage('Invalid or missing verification token.');
+        }
         return;
       }
 
@@ -123,8 +159,37 @@ function EmailVerification() {
                       error
                     </span>
                   </div>
-                  <h2 className="text-3xl font-bold text-on-surface">Oops!</h2>
+                  <h2 className="text-3xl font-bold text-on-surface">
+                    Verification Link Expired
+                  </h2>
                   <p className="text-on-surface-variant mt-2">{message}</p>
+                  <Link
+                    to="/signin"
+                    className="mt-6 px-6 py-2 bg-surface-container-high text-on-surface font-bold rounded-lg hover:bg-surface-bright transition-all"
+                  >
+                    Request New Link
+                  </Link>
+                </div>
+              )}
+
+              {status === 'pending' && (
+                <div className="flex flex-col items-center">
+                  <div className="w-20 h-20 rounded-full bg-amber/10 text-amber flex items-center justify-center mb-6">
+                    <span className="material-symbols-outlined text-5xl">
+                      mail
+                    </span>
+                  </div>
+                  <h2 className="text-3xl font-bold text-on-surface">
+                    Check Your Email
+                  </h2>
+                  <p className="text-on-surface-variant mt-2">{message}</p>
+                  <button
+                    onClick={handleResend}
+                    disabled={resending}
+                    className="mt-6 px-6 py-2 bg-primary text-white font-bold rounded-lg hover:bg-primary-dark transition-all disabled:opacity-50"
+                  >
+                    {resending ? 'Sending...' : 'Resend Verification Email'}
+                  </button>
                 </div>
               )}
             </div>

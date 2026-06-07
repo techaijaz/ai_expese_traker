@@ -27,7 +27,7 @@ function ForgotPassword() {
       const response = await api.post('/users/forgot-password', data);
       if (response.success) {
         setIsSent(true);
-        toast.success(response.message || 'Reset link sent to your email!');
+        toast.success(response.message || 'Password reset instructions sent if email exists.');
       } else {
         toast.error(response.data.message || 'Failed to send reset link.');
       }
