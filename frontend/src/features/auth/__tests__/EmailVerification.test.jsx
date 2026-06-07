@@ -75,7 +75,7 @@ describe('EmailVerification Component', () => {
     renderComponent();
     
     await waitFor(() => {
-      expect(screen.getByText(/Oops!/i)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /Verification Link Expired/i })).toBeInTheDocument();
       expect(screen.getByText(/Invalid token/i)).toBeInTheDocument();
     });
   });
@@ -88,7 +88,7 @@ describe('EmailVerification Component', () => {
     renderComponent();
     
     await waitFor(() => {
-      expect(screen.getByText(/Oops!/i)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /Verification Link Expired/i })).toBeInTheDocument();
       expect(screen.getByText(/Verification link invalid or expired/i)).toBeInTheDocument();
     });
   });
