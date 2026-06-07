@@ -103,7 +103,7 @@ function SignIn() {
   };
 
   return (
-    <div className="min-h-screen bg-bg text-text font-body selection:bg-accent/30 relative overflow-hidden flex flex-col">
+    <div className="dark min-h-screen bg-bg text-text font-body selection:bg-accent/30 relative overflow-hidden flex flex-col">
       <style>{`
         .material-symbols-outlined {
           font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
@@ -142,7 +142,7 @@ function SignIn() {
           </div>
 
           {/* Sign In Card */}
-          <div className="w-full bg-bg2 rounded-2xl shadow-xl p-5 md:p-6 transition-all duration-300 backdrop-blur-sm border border-border">
+          <div className="w-full glass-panel rounded-2xl shadow-xl p-5 md:p-6 transition-all duration-300 backdrop-blur-md">
             <header className="mb-4 md:mb-5 text-center uppercase tracking-tight">
               <h1 className="font-headline text-xl md:text-2xl font-bold text-text mb-1">
                 Welcome Back
@@ -152,7 +152,7 @@ function SignIn() {
               </p>
             </header>
 
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <form autoComplete="off" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               {/* Email Field */}
               <div className="space-y-2">
                 <label
@@ -248,7 +248,6 @@ function SignIn() {
               <GoogleLogin
                 onSuccess={onGoogleSuccess}
                 onError={() => toast.error('Google Login Failed')}
-                useOneTap
                 theme="filled_black"
                 shape="pill"
                 size="large"

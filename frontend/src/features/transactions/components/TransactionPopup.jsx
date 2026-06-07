@@ -343,7 +343,7 @@ const TransactionPopup = ({
   const handleClose = () => setOpen(false);
 
   const formContent = (
-    <form id="txn-form" onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+    <form autoComplete="off" id="txn-form" onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       {/* ── Type Tabs ── */}
       {(() => {
         const activeIdx = TAB_KEYS.indexOf(transactionType);

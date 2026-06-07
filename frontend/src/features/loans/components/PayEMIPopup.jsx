@@ -148,7 +148,7 @@ export default function PayEMIPopup({ open, setOpen, loanId, onPaid }) {
   };
 
   const FormContent = (
-    <form id="pay-emi-form" onSubmit={handleSubmit(onSubmit)} className="space-y-6 py-2">
+    <form autoComplete="off" id="pay-emi-form" onSubmit={handleSubmit(onSubmit)} className="space-y-6 py-2">
       {fetching ? (
         <div className="flex flex-col items-center justify-center py-12 space-y-4">
           <Loader2 className="w-10 h-10 animate-spin text-primary" />

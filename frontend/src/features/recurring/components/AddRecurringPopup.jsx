@@ -576,7 +576,7 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
                 </div>
               </div>
             </DialogHeader>
-            <form
+            <form autoComplete="off"
               onSubmit={handleSubmit(onSubmit)}
               className="flex-1 overflow-hidden flex flex-col"
             >
@@ -623,7 +623,7 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
                 </div>
               </div>
             </DrawerHeader>
-            <form
+            <form autoComplete="off"
               onSubmit={handleSubmit(onSubmit)}
               className="flex-1 overflow-hidden flex flex-col"
             >

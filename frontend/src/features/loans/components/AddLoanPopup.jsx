@@ -235,7 +235,7 @@ export default function AddLoanPopup({
   const activeTabConfig = TAB_CONFIG[loanType];
 
   const FormContent = (
-    <form id="add-loan-form" onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form autoComplete="off" id="add-loan-form" onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       {/* Premium Sliding Tabs */}
       <div 
         className="relative flex p-1 bg-[var(--bg3)] rounded-2xl gap-1 overflow-hidden transition-all duration-500"

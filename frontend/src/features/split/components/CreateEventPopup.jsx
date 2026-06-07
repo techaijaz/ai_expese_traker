@@ -63,7 +63,7 @@ export default function CreateEventPopup({ open, onClose, onCreated }) {
   };
 
   const formContent = (
-    <form onSubmit={onSubmit} className="space-y-5 mt-4">
+    <form autoComplete="off" onSubmit={onSubmit} className="space-y-5 mt-4">
       <div className="space-y-1.5">
         <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400 ml-1">
           Event Name

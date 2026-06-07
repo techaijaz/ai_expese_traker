@@ -110,7 +110,7 @@ export default function AddSpendDialog({ open, onClose, onAdded, eventId }) {
   };
 
   const formContent = (
-    <form onSubmit={handleSubmit(onSubmit, onError)} className="space-y-5 mt-5" autoComplete="off">
+    <form autoComplete="off" onSubmit={handleSubmit(onSubmit, onError)} className="space-y-5 mt-5">
       {/* Amount Header visualizer */}
       <div>
         <div className={cn(

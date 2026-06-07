@@ -58,7 +58,7 @@ export default function InviteMemberDialog({ open, onClose, onInvited, eventId }
   };
 
   const formContent = (
-    <form onSubmit={onSubmit} className="space-y-5 mt-4">
+    <form autoComplete="off" onSubmit={onSubmit} className="space-y-5 mt-4">
       <div>
         <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1.5 flex items-center gap-1.5">
           <Mail className="w-3 h-3 text-indigo-400" /> Email Address

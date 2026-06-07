@@ -120,7 +120,7 @@ const AddBudgetPopup = ({ open, setOpen, onSuccess, editBudget = null }) => {
 
 
   const formContent = (
-    <form id="budget-form" onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form autoComplete="off" id="budget-form" onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       <div className="space-y-4">
         <div className="space-y-2">
           <Label className="text-[10px] font-bold uppercase tracking-widest text-text3">

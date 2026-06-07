@@ -39,7 +39,7 @@ function CategoryModal({ isOpen, onClose, onSave }) {
             Add New Category
           </DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form autoComplete="off" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
             <label className="text-[10px] uppercase font-bold tracking-widest text-on-surface-variant block mb-1">
               Category Name

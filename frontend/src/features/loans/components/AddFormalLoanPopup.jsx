@@ -174,7 +174,7 @@ export default function AddFormalLoanPopup({ open, setOpen, onSaved, editLoan = 
   };
 
   const FormContent = (
-    <form id="add-formal-loan-form" onSubmit={handleSubmit(onSubmit)} className="space-y-6 py-2">
+    <form autoComplete="off" id="add-formal-loan-form" onSubmit={handleSubmit(onSubmit)} className="space-y-6 py-2">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-4">
         {/* Bank Name */}
         <div className="space-y-2 sm:col-span-2">

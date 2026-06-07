@@ -87,7 +87,7 @@ function ExpenseModal() {
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form autoComplete="off" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {/* Account Selection */}
           <div>
             <Label className="uppercase tracking-widest text-on-surface-variant text-[10px] font-bold">

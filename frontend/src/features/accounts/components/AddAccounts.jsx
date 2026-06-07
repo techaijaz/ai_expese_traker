@@ -226,7 +226,7 @@ function AccountModal({
   };
 
   const formContent = (
-    <form
+    <form autoComplete="off"
       id="account-form"
       onSubmit={handleSubmit(onSubmit)}
       className="space-y-5"

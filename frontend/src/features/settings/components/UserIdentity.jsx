@@ -212,7 +212,7 @@ export default function UserIdentity() {
               : 'Change Password'}
           </Button>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 animate-in slide-in-from-top-4 duration-300 p-5 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
+          <form autoComplete="off" onSubmit={handleSubmit(onSubmit)} className="space-y-5 animate-in slide-in-from-top-4 duration-300 p-5 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
             {currentUser?.loginMethod !== 'google' && (
               <div className="space-y-2">
                 <Label htmlFor="current-password" className="text-xs font-bold text-slate-400 uppercase tracking-wider">Current Password</Label>

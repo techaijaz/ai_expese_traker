@@ -98,7 +98,7 @@ function ForgotPassword() {
                   </p>
                 </header>
 
-                <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+                <form autoComplete="off" onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                   <div className="space-y-2">
                     <label
                       className="block text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant ml-1"

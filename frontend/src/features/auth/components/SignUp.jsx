@@ -220,7 +220,7 @@ function SignUp() {
             </p>
           </header>
 
-          <form
+          <form autoComplete="off"
             onSubmit={handleSubmit(onSubmit)}
             className="space-y-5 relative z-10"
             id="signup-form"
@@ -382,7 +382,6 @@ function SignUp() {
                 <GoogleLogin
                   onSuccess={onGoogleSuccess}
                   onError={() => toast.error('Google Sign Up Failed')}
-                  useOneTap
                   theme="filled_black"
                   shape="pill"
                   size="large"

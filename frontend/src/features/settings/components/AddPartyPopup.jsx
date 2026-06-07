@@ -139,7 +139,7 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
   };
 
   const FormContent = (
-    <form id="add-party-form" onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form autoComplete="off" id="add-party-form" onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       {/* ── Type Tabs (Sliding Pill Style) ── */}
       <div className="space-y-2.5">
         <Label className="block text-[10px] font-bold text-text3 uppercase tracking-[0.2em] ml-1">

@@ -72,7 +72,7 @@ const AddMoneyPopup = ({ open, setOpen, accountId }) => {
   };
 
   const FormContent = (
-    <form id="add-money-form" onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form autoComplete="off" id="add-money-form" onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       <div className="space-y-2">
         <Label htmlFor="amount" className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--text3)] ml-1">
           Amount to Add

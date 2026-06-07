@@ -158,7 +158,7 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
   };
 
   const formContent = (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form autoComplete="off" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       {/* Current Market Value */}
       <div className="space-y-1.5">
         <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">Current Market Value</label>

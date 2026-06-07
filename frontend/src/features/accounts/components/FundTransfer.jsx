@@ -83,7 +83,7 @@ const FundTransfer = ({ open, setOpen, fromAccountId }) => {
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-6">
+        <form autoComplete="off" onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-6">
           {/* From Account Display */}
           <div className="bg-surface-container-low p-4 rounded-lg border border-secondary-container">
             <label className="text-[10px] uppercase tracking-widest text-on-surface-variant font-bold mb-1 block">
