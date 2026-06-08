@@ -22,7 +22,10 @@ const transporter = nodemailer.createTransport({
     tls: {
         rejectUnauthorized: false
     },
-    family: 4 // Force IPv4 to prevent ENETUNREACH errors on IPv6 networks
+    family: 4, // Force IPv4 to prevent ENETUNREACH errors on IPv6 networks
+    lookup: (hostname, options, callback) => {
+        return dns.lookup(hostname, { ...options, family: 4 }, callback)
+    }
 })
 
 export default {
