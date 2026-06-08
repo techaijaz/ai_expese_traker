@@ -25,7 +25,7 @@ function SignIn() {
   const [isLockedOut, setIsLockedOut] = useState(false);
 
   useEffect(() => {
-    document.title = 'Sign In | aiexpenser';
+    document.title = 'Sign In | Capistat';
     if (user?.id) {
       if (Number(user.onboardingDone) === 1) {
         navigate('/dashboard');
@@ -139,7 +139,7 @@ function SignIn() {
                 </span>
               </div>
               <h1 className="font-headline text-2xl md:text-3xl font-extrabold tracking-tighter text-text">
-                aiexpenser
+                capistat
               </h1>
             </div>
             <p className="font-body text-text3 tracking-wide text-[10px] md:text-xs">
@@ -300,7 +300,7 @@ function SignIn() {
       <footer className="hidden lg:flex fixed bottom-6 left-8 items-center justify-center pointer-events-none">
         <div className="flex flex-col gap-1 px-4 py-2 bg-surface-container/30 backdrop-blur-sm rounded-lg opacity-30">
           <span className="text-[9px] font-black uppercase tracking-[0.4em] text-text3">
-            Powered by aiexpenser
+            Powered by Capistat
           </span>
           <div className="h-0.5 w-6 bg-accent/20 rounded-full"></div>
         </div>

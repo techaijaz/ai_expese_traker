@@ -178,7 +178,7 @@ describe('Onboarding Wizard Component', () => {
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith('/onboarding/complete', expect.any(Object));
-      expect(toast.success).toHaveBeenCalledWith('Workspace ready! Welcome to aiexpenser.');
+      expect(toast.success).toHaveBeenCalledWith('Workspace ready! Welcome to Capistat.');
     });
   });
 });

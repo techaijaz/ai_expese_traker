@@ -107,10 +107,10 @@ export default function SideMenu({ isOpen, setIsOpen }) {
         {/* Logo */}
         <div className="sidebar-logo flex items-center justify-between">
           <div className="logo-wrap">
-            <div className="logo-box shadow-[0_0_20px_rgba(var(--accent-rgb),0.3)] bg-accent">ai</div>
+            <div className="logo-box shadow-[0_0_20px_rgba(var(--accent-rgb),0.3)] bg-accent">cs</div>
             <div>
-              <div className="logo-text">aiexpenser</div>
-              <div className="logo-sub">Smart Finance</div>
+              <div className="logo-text">capistat</div>
+              <div className="logo-sub">Capital Statistic</div>
             </div>
           </div>
           

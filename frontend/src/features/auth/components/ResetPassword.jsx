@@ -15,7 +15,7 @@ function ResetPassword() {
   const [isExpired, setIsExpired] = useState(false);
 
   useEffect(() => {
-    document.title = 'Reset Password | aiexpenser';
+    document.title = 'Reset Password | Capistat';
     if (!token) {
       toast.error('Invalid or missing reset token.');
       navigate('/signin');

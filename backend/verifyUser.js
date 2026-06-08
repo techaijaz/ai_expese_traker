@@ -5,7 +5,7 @@ import databaseService from './src/service/databaseService.js'
 
 async function updateTestUser() {
     try {
-        const user = await databaseService.findUserByEmail('testqa@aiexpenser.com')
+        const user = await databaseService.findUserByEmail('testqa@capistat.com')
         if (user) {
             await databaseService.updateUser(user.id, { isAccountConfirmed: 1, onboardingDone: 0 })
             console.log('User updated successfully')

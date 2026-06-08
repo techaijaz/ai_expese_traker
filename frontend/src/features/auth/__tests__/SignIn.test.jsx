@@ -61,7 +61,7 @@ describe('SignIn Component', () => {
 
     // Fill out the form
     fireEvent.change(screen.getByPlaceholderText('name@firm.com'), {
-      target: { value: 'testqa@aiexpenser.com' },
+      target: { value: 'testqa@capistat.com' },
     });
     fireEvent.change(screen.getByPlaceholderText('••••••••'), {
       target: { value: 'Password@123' },
@@ -73,7 +73,7 @@ describe('SignIn Component', () => {
     // Verify API was called correctly
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith('/users/login', {
-        email: 'testqa@aiexpenser.com',
+        email: 'testqa@capistat.com',
         password: 'Password@123',
       });
     });
@@ -93,7 +93,7 @@ describe('SignIn Component', () => {
       data: {
         user: {
           id: 'user-123',
-          email: 'testqa@aiexpenser.com',
+          email: 'testqa@capistat.com',
           firstName: 'John',
           onboardingDone: 0
         },
@@ -109,7 +109,7 @@ describe('SignIn Component', () => {
     renderWithProviders(<SignIn />);
     
     // Fill the form
-    fireEvent.change(screen.getByPlaceholderText('name@firm.com'), { target: { value: 'testqa@aiexpenser.com' } });
+    fireEvent.change(screen.getByPlaceholderText('name@firm.com'), { target: { value: 'testqa@capistat.com' } });
     fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'Password@123' } });
     
     // Submit the form
@@ -118,7 +118,7 @@ describe('SignIn Component', () => {
     await waitFor(() => {
       // Check API was called
       expect(api.post).toHaveBeenCalledWith('/users/login', {
-        email: 'testqa@aiexpenser.com',
+        email: 'testqa@capistat.com',
         password: 'Password@123'
       });
       

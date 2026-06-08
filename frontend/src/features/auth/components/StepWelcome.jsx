@@ -15,7 +15,7 @@ const StepWelcome = ({ onNext }) => {
         </div>
         <div>
           <h1 className="text-xl md:text-[26px] font-bold tracking-[-0.4px] leading-tight">
-            Welcome to aiexpenser!
+            Welcome to Capistat!
           </h1>
           <p className="text-xs md:text-sm text-text2 leading-relaxed">
             Let's get your workspace ready. It takes less than 2 minutes.

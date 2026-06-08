@@ -10,13 +10,13 @@ export function ThemeProvider({ children }) {
   const user = useSelector((state) => state.auth.user);
 
   const [theme, setTheme] = useState(() => {
-    const saved = localStorage.getItem('aiexpenser-theme');
+    const saved = localStorage.getItem('capistat-theme');
     if (saved) return saved;
     return 'system';
   });
   
   const [accentColor, setAccentColor] = useState(() => {
-    return localStorage.getItem('aiexpenser-accent') || 'lightblue';
+    return localStorage.getItem('capistat-accent') || 'lightblue';
   });
 
   const [language, setLanguage] = useState(() => {
@@ -64,12 +64,12 @@ export function ThemeProvider({ children }) {
 
   useEffect(() => {
     // Only save to localStorage when theme updates
-    localStorage.setItem('aiexpenser-theme', theme);
+    localStorage.setItem('capistat-theme', theme);
   }, [theme]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', accentColor);
-    localStorage.setItem('aiexpenser-accent', accentColor);
+    localStorage.setItem('capistat-accent', accentColor);
   }, [accentColor]);
 
   useEffect(() => {

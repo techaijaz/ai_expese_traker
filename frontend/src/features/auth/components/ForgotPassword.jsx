@@ -12,7 +12,7 @@ function ForgotPassword() {
   const [isSent, setIsSent] = useState(false);
 
   useEffect(() => {
-    document.title = 'Forgot Password | aiexpenser';
+    document.title = 'Forgot Password | Capistat';
   }, []);
 
   const {

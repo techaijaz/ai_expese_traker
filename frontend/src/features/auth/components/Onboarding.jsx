@@ -43,7 +43,7 @@ const Onboarding = () => {
   });
 
   useEffect(() => {
-    document.title = 'aiexpenser | Onboarding';
+    document.title = 'Capistat | Onboarding';
     // If onboarding is already done, redirect to dashboard
     if (Number(user?.onboardingDone) === 1) {
       navigate('/dashboard');
@@ -117,7 +117,7 @@ const Onboarding = () => {
           }
         }
 
-        toast.success('Workspace ready! Welcome to aiexpenser.');
+        toast.success('Workspace ready! Welcome to Capistat.');
 
         // Final Redirection
         setTimeout(() => {

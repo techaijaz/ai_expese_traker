@@ -75,12 +75,12 @@ describe('User Authentication API', () => {
 
             findUserSpy.mockResolvedValue({ 
                 id: 'unverified-id', 
-                email: 'testqa@aiexpenser.com', 
+                email: 'testqa@capistat.com', 
                 password: 'hashed-password', 
                 isAccountConfirmed: 0 
             })
 
-            const response = await request(app).post('/api/v1/users/login').send({ email: 'testqa@aiexpenser.com', password: 'Password@123' })
+            const response = await request(app).post('/api/v1/users/login').send({ email: 'testqa@capistat.com', password: 'Password@123' })
 
             expect(response.statusCode).toBe(403)
             expect(response.body.message).toContain('verify your email')
@@ -96,7 +96,7 @@ describe('User Authentication API', () => {
             findUserSpy.mockResolvedValue({ 
                 id: 'verified-new-id',
                 publicId: 'pub-id-123',
-                email: 'testqa@aiexpenser.com', 
+                email: 'testqa@capistat.com', 
                 password: 'hashed-password', 
                 isAccountConfirmed: 1,
                 onboardingDone: 0,
@@ -105,7 +105,7 @@ describe('User Authentication API', () => {
                 role: 'user'
             })
 
-            const response = await request(app).post('/api/v1/users/login').send({ email: 'testqa@aiexpenser.com', password: 'Password@123' })
+            const response = await request(app).post('/api/v1/users/login').send({ email: 'testqa@capistat.com', password: 'Password@123' })
 
             expect(response.statusCode).toBe(200)
             expect(response.body.success).toBe(true)

@@ -108,7 +108,7 @@ function SignUp() {
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    document.title = 'Sign Up | aiexpenser';
+    document.title = 'Sign Up | Capistat';
   }, []);
 
   const {
@@ -208,7 +208,7 @@ function SignUp() {
               </span>
             </div>
             <h1 className="font-headline text-3xl md:text-4xl font-extrabold tracking-tighter text-text">
-              aiexpenser
+              capistat
             </h1>
           </div>
           <p className="font-body text-text3 tracking-wide text-xs md:text-sm">
