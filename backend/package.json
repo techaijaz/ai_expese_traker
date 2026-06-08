@@ -13,7 +13,8 @@
         "format:check": "prettier . --check",
         "format:fix": "prettier . --write",
         "db:migrate": "node script/db-migrate.js up",
-        "db:rollback": "node script/db-migrate.js rollback"
+        "db:rollback": "node script/db-migrate.js rollback",
+        "db:delete-user": "node script/deleteUser.js"
     },
     "author": "",
     "license": "ISC",
