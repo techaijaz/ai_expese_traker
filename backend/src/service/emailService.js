@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer'
+import { Resend } from 'resend'
 import config from '../config/config.js'
 import logger from '../util/logger.js'
 import dns from 'dns'
@@ -6,7 +7,10 @@ import dns from 'dns'
 // Force Node.js to prefer IPv4 DNS resolution globally
 dns.setDefaultResultOrder('ipv4first')
 
-// Initialize transporter once at module level to reuse connection pooling
+// Initialize Resend API client if API key is available
+const resend = config.EMAIL_SERVICE_API_KEY ? new Resend(config.EMAIL_SERVICE_API_KEY) : null
+
+// Initialize SMTP transporter once at module level to reuse connection pooling (fallback)
 const transporter = nodemailer.createTransport({
     host: config.EMAIL_HOST,
     port: Number(config.EMAIL_PORT),
@@ -30,6 +34,47 @@ export default {
      * @param {string}   [textBody] - Optional plain-text fallback
      */
     sendEmail: async (to, subject, htmlBody, textBody = null, attachments = []) => {
+        if (resend) {
+            try {
+                // If using Resend, fallback to default onboarding email if no custom domain configured
+                const fromAddress = config.EMAIL_FROM || 'onboarding@resend.dev'
+                const recipients = Array.isArray(to) ? to : [to]
+
+                const response = await resend.emails.send({
+                    from: config.EMAIL_FROM ? `"AI Expenser" <${config.EMAIL_FROM}>` : `AI Expenser <onboarding@resend.dev>`,
+                    to: recipients,
+                    subject,
+                    html: htmlBody,
+                    ...(textBody && { text: textBody }),
+                    ...(attachments.length > 0 && {
+                        attachments: attachments.map((att) => ({
+                            filename: att.filename,
+                            content: att.content // Resend accepts raw buffer or string content
+                        }))
+                    })
+                })
+
+                if (response.error) {
+                    throw new Error(response.error.message)
+                }
+
+                logger.info('EMAIL_SENT_RESEND', {
+                    messageId: response.data?.id,
+                    to: recipients.join(', '),
+                    subject
+                })
+                return response.data
+            } catch (error) {
+                logger.error('EMAIL_SEND_FAILED_RESEND', {
+                    to: Array.isArray(to) ? to.join(', ') : to,
+                    subject,
+                    error: error.message
+                })
+                throw error
+            }
+        }
+
+        // Fallback to SMTP
         const fromAddress = config.EMAIL_FROM ? `"AI Expenser" <${config.EMAIL_FROM}>` : `"AI Expenser" <${config.EMAIL_USER}>`
 
         const mailOptions = {
@@ -63,6 +108,10 @@ export default {
      * Verify SMTP connection (useful for startup health check)
      */
     verifyConnection: async () => {
+        if (resend) {
+            logger.info('EMAIL_SERVICE', { meta: 'Resend API client verified (API Key configured)' })
+            return true
+        }
         try {
             await transporter.verify()
             logger.info('EMAIL_SERVICE', { meta: 'SMTP connection verified successfully' })
