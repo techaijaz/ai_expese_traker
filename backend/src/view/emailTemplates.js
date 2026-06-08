@@ -188,7 +188,7 @@ export function passwordResetTemplate(firstName, resetUrl) {
 
     <!-- BODY -->
     <div style="padding:36px 40px;">
-      <p style="color:#374151; font-size:16px; margin-bottom:16px;">Salam <strong>${firstName}</strong>,</p>
+      <p style="color:#374151; font-size:16px; margin-bottom:16px;">Hi <strong>${firstName}</strong>,</p>
       <p style="color:#6b7280; font-size:15px; line-height:1.7; margin-bottom:28px;">
         You have requested to reset your password. Please click the button below to reset your password.
         Your link will expire in <strong>1 hour</strong>.

@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import authSchema from '@/schema/authSchema';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import api from '@/utils/httpMethods';
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
@@ -9,8 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 function ResetPassword() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get('token');
+  const { token } = useParams();
   const [isLoading, setIsLoading] = useState(false);
   const [isExpired, setIsExpired] = useState(false);
 
@@ -31,7 +30,7 @@ function ResetPassword() {
   const onSubmit = async (data) => {
     setIsLoading(true);
     try {
-      const response = await api.post(`/users/reset-password?token=${token}`, {
+      const response = await api.post(`/users/reset-password/${token}`, {
         newPassword: data.newPassword,
       });
       if (response.success) {
