@@ -12,7 +12,7 @@ const resend = config.EMAIL_SERVICE_API_KEY ? new Resend(config.EMAIL_SERVICE_AP
 
 // Initialize SMTP transporter once at module level to reuse connection pooling (fallback)
 const transporter = nodemailer.createTransport({
-    host: config.EMAIL_HOST,
+    host: config.EMAIL_HOST === 'smtp.hostinger.com' ? '172.65.255.143' : config.EMAIL_HOST, // Use direct IPv4 for Hostinger to bypass IPv6 ENETUNREACH on Render
     port: Number(config.EMAIL_PORT),
     secure: config.EMAIL_SECURE, // true for port 465, false for 587 (STARTTLS)
     auth: {
@@ -20,11 +20,8 @@ const transporter = nodemailer.createTransport({
         pass: config.EMAIL_PASS
     },
     tls: {
-        rejectUnauthorized: false
-    },
-    family: 4, // Force IPv4 to prevent ENETUNREACH errors on IPv6 networks
-    lookup: (hostname, options, callback) => {
-        return dns.lookup(hostname, { ...options, family: 4 }, callback)
+        rejectUnauthorized: false,
+        servername: config.EMAIL_HOST // Ensure TLS certificate SNI matches the expected domain name
     }
 })
 
