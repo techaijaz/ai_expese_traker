@@ -21,7 +21,7 @@ function wrapInShell(content, year = new Date().getFullYear()) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Expenser</title>
+  <title>Capistat</title>
   ${BASE_STYLES}
 </head>
 <body style="background-color:#f1f5f9; padding:40px 16px; font-family:'Inter',Arial,sans-serif;">
@@ -31,7 +31,7 @@ function wrapInShell(content, year = new Date().getFullYear()) {
     <tr>
       <td style="text-align:center; padding-bottom:24px;">
         <div style="display:inline-block; background:linear-gradient(135deg,#6366f1,#8b5cf6); border-radius:16px; padding:12px 24px;">
-          <span style="color:#ffffff; font-size:22px; font-weight:700; letter-spacing:-0.5px;">💸 AI Expenser</span>
+          <span style="color:#ffffff; font-size:22px; font-weight:700; letter-spacing:-0.5px;">💸 Capistat</span>
         </div>
       </td>
     </tr>
@@ -46,8 +46,8 @@ function wrapInShell(content, year = new Date().getFullYear()) {
     <!-- FOOTER -->
     <tr>
       <td style="text-align:center; padding-top:24px; color:#94a3b8; font-size:12px; line-height:1.6;">
-        <p>© ${year} AI Expenser. All rights reserved.</p>
-        <p style="margin-top:4px;">This email is sent automatically by AI Expenser do not reply.</p>
+        <p>© ${year} Capistat. All rights reserved.</p>
+        <p style="margin-top:4px;">This email is sent automatically by Capistat do not reply.</p>
       </td>
     </tr>
 
@@ -78,7 +78,7 @@ export function accountVerificationTemplate(firstName, confirmationUrl, _otp) {
         Hello <strong>${firstName}</strong>,
       </p>
       <p style="color:#6b7280; font-size:15px; line-height:1.7; margin-bottom:28px;">
-        Welcome to AI Expenser! Please click the button below to verify your account and activate all premium features.
+        Welcome to Capistat! Please click the button below to verify your account and activate all premium features.
       </p>
 
       <!-- CTA BUTTON -->
@@ -98,7 +98,7 @@ export function accountVerificationTemplate(firstName, confirmationUrl, _otp) {
         </p>
       </div>
 
-      <p style="color:#9ca3af; font-size:13px;">— AI Expenser Team</p>
+      <p style="color:#9ca3af; font-size:13px;">— Capistat Team</p>
     </div>
   `
     return wrapInShell(content)
@@ -148,7 +148,7 @@ export function welcomeTemplate(firstName, dashboardUrl) {
     <!-- BODY -->
     <div style="padding:36px 40px;">
       <p style="color:#374151; font-size:15px; line-height:1.7; margin-bottom:28px;">
-        Welcome to AI Expenser family! now you can use these features:
+        Welcome to Capistat family! now you can use these features:
       </p>
 
       <!-- FEATURES -->
@@ -166,7 +166,7 @@ export function welcomeTemplate(firstName, dashboardUrl) {
         </a>
       </div>
 
-      <p style="color:#9ca3af; font-size:13px;">— AI Expenser Team</p>
+      <p style="color:#9ca3af; font-size:13px;">— Capistat Team</p>
     </div>
   `
     return wrapInShell(content)
@@ -209,7 +209,7 @@ export function passwordResetTemplate(firstName, resetUrl) {
         </p>
       </div>
 
-      <p style="color:#9ca3af; font-size:13px;">— AI Expenser Security Team</p>
+      <p style="color:#9ca3af; font-size:13px;">— Capistat Security Team</p>
     </div>
   `
     return wrapInShell(content)

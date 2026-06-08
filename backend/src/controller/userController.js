@@ -214,7 +214,7 @@ export default {
             // * send verification email (professional HTML template)
             const confirmationalURL = `${config.FRONTEND_URL}/confirmation/${token}?code=${code}`
             const to = [email]
-            const subject = '✅ Please verify your AI Expenser Account'
+            const subject = '✅ Please verify your Capistat Account'
             const htmlBody = accountVerificationTemplate(firstName, confirmationalURL, code)
 
             emailService.sendEmail(to, subject, htmlBody).catch((error) => logger.error('EMAIL_SERVICE', { meta: error }))
@@ -275,7 +275,7 @@ export default {
             logger.audit('USER_CONFIRMED', { userId: user.publicId, email: user.email })
             // * send welcome email after successful confirmation
             const to = [user.email]
-            const subject = '🎉 Welcome to AI Expenser! Your Account Has Been Verified'
+            const subject = '🎉 Welcome to Capistat! Your Account Has Been Verified'
             const dashboardUrl = `${config.FRONTEND_URL}/dashboard`
             const htmlBody = welcomeTemplate(user.firstName, dashboardUrl)
             emailService.sendEmail(to, subject, htmlBody).catch((error) => logger.error('EMAIL_SERVICE', { meta: error }))
@@ -772,7 +772,7 @@ export default {
             // * send password reset email (professional HTML template)
             const resetlURL = `${config.FRONTEND_URL}/reset-password/${token}`
             const to = [email]
-            const subject = '🔐 AI Expenser - Password Reset Request'
+            const subject = '🔐 Capistat - Password Reset Request'
             const htmlBody = passwordResetTemplate(user.firstName, resetlURL)
 
             emailService.sendEmail(to, subject, htmlBody).catch((error) => logger.error('EMAIL_SERVICE', { meta: error }))
@@ -967,7 +967,7 @@ export default {
 
             const confirmationalURL = `${config.FRONTEND_URL}/confirmation/${token}?code=${code}`
             const to = [email]
-            const subject = '✅ Please verify your AI Expenser Account'
+            const subject = '✅ Please verify your Capistat Account'
             const htmlBody = accountVerificationTemplate(user.firstName, confirmationalURL, code)
 
             emailService.sendEmail(to, subject, htmlBody).catch((error) => logger.error('EMAIL_SERVICE', { meta: error }))
@@ -1129,7 +1129,7 @@ export default {
                         
                         await emailService.sendEmail(
                             authenticatedUser.email,
-                            'Your Data Export from AI Expenser',
+                            'Your Data Export from Capistat',
                             `<p>Hello ${authenticatedUser.firstName || ''},</p><p>Please find attached your requested data export.</p>`,
                             null,
                             attachments

@@ -41,7 +41,7 @@ export default {
                 const recipients = Array.isArray(to) ? to : [to]
 
                 const response = await resend.emails.send({
-                    from: config.EMAIL_FROM ? `"AI Expenser" <${config.EMAIL_FROM}>` : `AI Expenser <onboarding@resend.dev>`,
+                    from: config.EMAIL_FROM ? `"Capistat" <${config.EMAIL_FROM}>` : `Capistat <onboarding@resend.dev>`,
                     to: recipients,
                     subject,
                     html: htmlBody,
@@ -75,7 +75,7 @@ export default {
         }
 
         // Fallback to SMTP
-        const fromAddress = config.EMAIL_FROM ? `"AI Expenser" <${config.EMAIL_FROM}>` : `"AI Expenser" <${config.EMAIL_USER}>`
+        const fromAddress = config.EMAIL_FROM ? `"Capistat" <${config.EMAIL_FROM}>` : `"Capistat" <${config.EMAIL_USER}>`
 
         const mailOptions = {
             from: fromAddress,

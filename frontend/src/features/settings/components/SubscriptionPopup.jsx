@@ -64,7 +64,7 @@ const SubscriptionPopup = ({ isOpen, onOpenChange }) => {
           key: razorpayKeyId,
           amount: order.amount,
           currency: order.currency,
-          name: "AI Expenser",
+          name: "Capistat",
           description: `Subscription: ${period}`,
           order_id: order.id,
           handler: async (response) => {

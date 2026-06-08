@@ -62,7 +62,7 @@ function EmailVerification() {
   };
 
   useEffect(() => {
-    document.title = 'Email Verification | AI Expenser';
+    document.title = 'Email Verification | Capistat';
 
     const verifyToken = async () => {
       if (!token) {
