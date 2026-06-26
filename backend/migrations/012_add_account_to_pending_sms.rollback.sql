@@ -1,0 +1,4 @@
+ALTER TABLE pending_sms_transactions
+DROP FOREIGN KEY pending_sms_transactions_ibfk_2;
+ALTER TABLE pending_sms_transactions
+DROP COLUMN matched_account_id;

@@ -19,6 +19,9 @@ import netWorthRouter from './netWorthRouter.js'
 import adminRouter from './adminRouter.js'
 import subscriptionRouter from './subscriptionRouter.js'
 import splitEventRouter from './splitEventRouter.js'
+import chatRouter from './chatRouter.js'
+import notificationRouter from './notificationRouter.js'
+import smsRouter from './smsRouter.js'
 
 const router = Router()
 
@@ -85,5 +88,14 @@ router.use('/subscription', subscriptionRouter)
 
 // Split Event Routes
 router.use('/split-events', splitEventRouter)
+
+// Chat Route
+router.use('/chat', chatRouter)
+
+// Notification Route
+router.use('/notifications', notificationRouter)
+
+// SMS Webhook & Management
+router.use('/sms', smsRouter)
 
 export default router

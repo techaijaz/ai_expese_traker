@@ -6,6 +6,7 @@ import categorySlice from '@/features/categories/state/categorySlice';
 import transactionSlice from '@/features/transactions/state/transactionSlice';
 import loanSlice from '@/features/loans/state/loanSlice';
 import dashboardSlice from '@/features/dashboard/state/dashboardSlice';
+import notificationSlice from '@/features/notifications/state/notificationSlice';
 
 const rootReducer = combineReducers({
   auth: authSlice,
@@ -15,6 +16,7 @@ const rootReducer = combineReducers({
   transactions: transactionSlice,
   loans: loanSlice,
   dashboard: dashboardSlice,
+  notifications: notificationSlice,
 });
 
 export default rootReducer;

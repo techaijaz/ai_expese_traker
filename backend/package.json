@@ -38,6 +38,7 @@
         ]
     },
     "dependencies": {
+        "@google/generative-ai": "^0.24.1",
         "ai-expense-tracker-monolith": "file:..",
         "archiver": "^8.0.0",
         "bcrypt": "^6.0.0",
@@ -63,6 +64,7 @@
         "pdfkit-table": "^0.2.11",
         "rate-limiter-flexible": "^5.0.4",
         "resend": "^4.0.1-alpha.0",
+        "socket.io": "^4.8.3",
         "swagger-jsdoc": "^6.2.8",
         "swagger-ui-express": "^5.0.1",
         "uuid": "^11.0.3",

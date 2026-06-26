@@ -1,0 +1,47 @@
+import pool from '../config/database.js'
+import { v4 as uuidv4 } from 'uuid'
+
+const smsModel = {
+    create: async (smsData) => {
+        const publicId = uuidv4()
+        const { userId, sender, smsContent, parsedAmount, parsedType, merchant, matchedAccountId } = smsData
+
+        const [result] = await pool.query(
+            `INSERT INTO pending_sms_transactions (publicId, user_id, sender, sms_content, parsed_amount, parsed_type, merchant, matched_account_id, status) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDING')`,
+            [publicId, userId, sender, smsContent, parsedAmount, parsedType, merchant, matchedAccountId]
+        )
+        return {
+            id: result.insertId,
+            publicId,
+            userId,
+            sender,
+            smsContent,
+            parsedAmount,
+            parsedType,
+            merchant,
+            matchedAccountId,
+            status: 'PENDING'
+        }
+    },
+
+    findById: async (publicId, userId) => {
+        const [rows] = await pool.query(
+            `SELECT id, publicId, user_id as userId, sender, sms_content as smsContent, parsed_amount as parsedAmount, parsed_type as parsedType, merchant, matched_account_id as matchedAccountId, status, created_at as createdAt 
+             FROM pending_sms_transactions 
+             WHERE publicId = ? AND user_id = ?`,
+            [publicId, userId]
+        )
+        return rows[0] || null
+    },
+
+    updateStatus: async (publicId, userId, status) => {
+        await pool.query(
+            `UPDATE pending_sms_transactions SET status = ? WHERE publicId = ? AND user_id = ?`,
+            [status, publicId, userId]
+        )
+        return true
+    }
+}
+
+export default smsModel

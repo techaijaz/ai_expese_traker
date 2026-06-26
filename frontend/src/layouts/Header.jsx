@@ -4,6 +4,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { DateRangePicker } from '@/components/common/DateRangePicker';
 import { setDateRange } from '@/features/dashboard/state/dashboardSlice';
 import AddAccounts from '@/features/accounts/components/AddAccounts';
+import NotificationDropdown from '@/components/common/NotificationDropdown';
 import { useTheme } from '@/context/ThemeContext';
 import { logout } from '@/features/auth/state/authSlice';
 import { persistor } from '@/redux/store';
@@ -171,6 +172,9 @@ export default function Header({ onMenuToggle, onNewTransaction }) {
           <span className="hidden sm:inline">{t('common.new_transaction')}</span>
           <span className="sm:hidden">New</span>
         </Button>
+
+        {/* Notifications */}
+        <NotificationDropdown />
 
         {/* Theme & Settings Dropdown */}
         <DropdownMenu>

@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom';
 import SideMenu from './SideMenu';
 import Header from './Header';
 import TransactionPopup from '@/features/transactions/components/TransactionPopup';
+import Chatbot from '@/components/chat/Chatbot';
 
 function MainLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -38,6 +39,9 @@ function MainLayout() {
         open={isTransactionOpen}
         setOpen={setIsTransactionOpen}
       />
+
+      {/* Global AI Chatbot */}
+      <Chatbot />
     </div>
   );
 }

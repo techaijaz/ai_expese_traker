@@ -1,0 +1,1 @@
+ALTER TABLE system_notifications MODIFY COLUMN type ENUM('INFO', 'WARNING', 'SUCCESS', 'ERROR') DEFAULT 'INFO';
