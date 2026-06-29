@@ -8,8 +8,10 @@ const pool = mysql.createPool({
     password: config.DB.PASSWORD,
     database: config.DB.NAME,
     waitForConnections: true,
-    connectionLimit: 10,
-    queueLimit: 0,
+    connectionLimit: 25,
+    queueLimit: 50,
+    connectTimeout: 20000,
+    acquireTimeout: 10000,
     ssl: config.DB.SSL ? { rejectUnauthorized: true } : false
 })
 

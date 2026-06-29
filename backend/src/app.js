@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url'
 import config from './config/config.js'
 import router from './router/apiRouter.js'
 import globalErrorHandler, { notFoundError } from './middleware/globalErrorHandler.js'
+import compression from 'compression'
 import helmet from 'helmet'
 import cors from 'cors'
 import cookieParser from 'cookie-parser'
@@ -16,6 +17,7 @@ const __dirname = path.dirname(__filename)
 const app = express()
 
 // Middlewares
+app.use(compression())
 app.use(helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" },
     crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },

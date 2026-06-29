@@ -118,9 +118,9 @@ const reportController = {
 
             const filters = { categoryId, accountId, type, partyId, search }
 
-            const [currentData, totalBalance] = await Promise.all([
+            const [currentData, { totalBalance }] = await Promise.all([
                 databaseService.getReportSummary(userId, current.start, current.end, filters),
-                databaseService.getTotalBalance(userId)
+                databaseService.getTotals(userId)
             ])
 
             let previousData = null

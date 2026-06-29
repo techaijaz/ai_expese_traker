@@ -354,25 +354,20 @@ const transactionModel = {
         return rows[0].count
     },
 
-    getTotalBalance: async (userId, connection = pool) => {
-        const [rows] = await connection.query('SELECT SUM(balance) as totalBalance FROM accounts WHERE userId = ? AND isDeleted = 0', [userId])
-        return Number(rows[0].totalBalance || 0)
-    },
-
-    getTotalIncome: async (userId, connection = pool) => {
+    getTotals: async (userId, connection = pool) => {
         const [rows] = await connection.query(
-            "SELECT SUM(amount) as totalIncome FROM transactions WHERE userId = ? AND type = 'income' AND isDeleted = 0",
-            [userId]
+            `SELECT
+                (SELECT SUM(balance) FROM accounts WHERE userId = ? AND isDeleted = 0) as totalBalance,
+                SUM(CASE WHEN type = 'income' AND isDeleted = 0 THEN amount ELSE 0 END) as totalIncome,
+                SUM(CASE WHEN type = 'expense' AND isDeleted = 0 THEN amount ELSE 0 END) as totalExpense
+             FROM transactions WHERE userId = ?`,
+            [userId, userId]
         )
-        return Number(rows[0].totalIncome || 0)
-    },
-
-    getTotalExpense: async (userId, connection = pool) => {
-        const [rows] = await connection.query(
-            "SELECT SUM(amount) as totalExpense FROM transactions WHERE userId = ? AND type = 'expense' AND isDeleted = 0",
-            [userId]
-        )
-        return Number(rows[0].totalExpense || 0)
+        return {
+            totalBalance: Number(rows[0].totalBalance || 0),
+            totalsIncome: Number(rows[0].totalIncome || 0),
+            totalsExpense: Number(rows[0].totalExpense || 0)
+        }
     },
 
     getMonthlySpentByCategory: async (userId, categoryId, startOfMonth, endOfMonth, connection = pool) => {

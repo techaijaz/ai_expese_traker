@@ -950,14 +950,8 @@ const databaseService = {
     },
 
     // Transaction Summary Methods
-    getTotalBalance: (userId) => {
-        return transactionModel.getTotalBalance(userId)
-    },
-    getTotalIncome: (userId) => {
-        return transactionModel.getTotalIncome(userId)
-    },
-    getTotalExpense: (userId) => {
-        return transactionModel.getTotalExpense(userId)
+    getTotals: (userId) => {
+        return transactionModel.getTotals(userId)
     },
     getPopulatedTransaction: async (id, userId) => {
         const filters = { pagination: { limit: 1, page: 1 } }

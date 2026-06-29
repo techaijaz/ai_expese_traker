@@ -132,7 +132,7 @@ export default {
             const parsedPage = Math.max(1, parseInt(page) || 1)
 
             // 1. History Limit Logic for Basic Users
-            const user = await databaseService.findUserById(userId)
+            const user = req.authenticatedUser
             const plan = user?.plan === 'pro' || user?.role === 'admin' ? 'pro' : 'basic'
 
             let finalDateFrom = dateFrom ? new Date(dateFrom) : null
@@ -187,9 +187,7 @@ export default {
     getTotals: async (req, res, next) => {
         try {
             const userId = req.authenticatedUser.id
-            const totalBalance = await databaseService.getTotalBalance(userId)
-            const totalsIncome = await databaseService.getTotalIncome(userId)
-            const totalsExpense = await databaseService.getTotalExpense(userId)
+            const { totalBalance, totalsIncome, totalsExpense } = await databaseService.getTotals(userId)
 
             const totals = {
                 totalBalance,
