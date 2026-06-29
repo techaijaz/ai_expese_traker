@@ -114,7 +114,10 @@ function AccountModal({
       statementDay: account?.statementDay || '',
       dueDay: account?.dueDay || '',
       investedAmount: account?.investedAmount ?? '',
-      currentAmount: account?.currentAmount ?? account?.balance ?? '',
+      currentAmount:
+        account?.type === 'INVESTMENT'
+          ? account?.currentAmount ?? account?.balance ?? ''
+          : '',
     },
   });
 
@@ -193,10 +196,10 @@ function AccountModal({
         accountNumber: needsAccNum ? data.accountNumber : '',
         statementDay:
           data.type === 'CREDIT_CARD'
-            ? Number(data.statementDay || null)
+            ? (data.statementDay ? Number(data.statementDay) : null)
             : null,
         dueDay:
-          data.type === 'CREDIT_CARD' ? Number(data.dueDay || null) : null,
+          data.type === 'CREDIT_CARD' ? (data.dueDay ? Number(data.dueDay) : null) : null,
         investedAmount:
           data.type === 'INVESTMENT' ? Number(data.investedAmount || 0) : 0,
         currentAmount:
@@ -225,10 +228,20 @@ function AccountModal({
     }
   };
 
+  const onSubmitError = (errors) => {
+    console.error('Form Validation Errors:', errors);
+    const firstError = Object.values(errors)[0];
+    if (firstError?.message) {
+      toast.error(`Validation Error: ${firstError.message}`);
+    } else {
+      toast.error('Please check all fields for errors.');
+    }
+  };
+
   const formContent = (
     <form autoComplete="off"
       id="account-form"
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit(onSubmit, onSubmitError)}
       className="space-y-5"
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -29,10 +29,47 @@ import { Input } from '@/components/ui/input';
 const { addCategorySchema } = catagorySchemaObj;
 
 const ICONS = [
-  '🍔', '🛒', '🏠', '🚗', '✈️', '💊', '🎮', '📚', '💡', '👕',
-  '💳', '💰', '📈', '🏋️', '🎵', '🎁', '☕', '🔧', '📱', '🐾',
-  '🍕', '🥦', '🍿', '🎬', '🎭', '🎨', '👔', '👠', '💄', '💍',
-  '⚽', '🏀', '🎾', '🏃', '🚲', '🩺', '🔬', '🔭', '🎸', '🎹',
+  { icon: '🍔', title: 'Food & Dining' },
+  { icon: '🛒', title: 'Groceries' },
+  { icon: '🏠', title: 'Housing & Rent' },
+  { icon: '🚗', title: 'Transportation' },
+  { icon: '✈️', title: 'Travel' },
+  { icon: '💊', title: 'Health & Medical' },
+  { icon: '🎮', title: 'Entertainment' },
+  { icon: '📚', title: 'Education' },
+  { icon: '💡', title: 'Utilities & Bills' },
+  { icon: '👕', title: 'Clothing' },
+  { icon: '💳', title: 'Credit Card & Debt' },
+  { icon: '💰', title: 'Salary & Income' },
+  { icon: '📈', title: 'Investments' },
+  { icon: '🏋️', title: 'Fitness & Gym' },
+  { icon: '🎵', title: 'Music & Subscriptions' },
+  { icon: '🎁', title: 'Gifts & Donations' },
+  { icon: '☕', title: 'Cafes & Snacks' },
+  { icon: '🔧', title: 'Maintenance & Repairs' },
+  { icon: '📱', title: 'Phone & Internet' },
+  { icon: '🐾', title: 'Pets' },
+  { icon: '👶', title: 'Childcare & Kids' },
+  { icon: '💄', title: 'Personal Care & Beauty' },
+  { icon: '🎬', title: 'Movies & Cinema' },
+  { icon: '💼', title: 'Business & Office' },
+  { icon: '🛡️', title: 'Insurance' },
+  { icon: '🏦', title: 'Banking & Fees' },
+  { icon: '🚕', title: 'Taxi & Rideshare' },
+  { icon: '⛽', title: 'Fuel & Gas' },
+  { icon: '🎉', title: 'Parties & Events' },
+  { icon: '🥩', title: 'Meat & Produce' },
+  { icon: '🍷', title: 'Alcohol & Bars' },
+  { icon: '💍', title: 'Jewelry & Accessories' },
+  { icon: '🧹', title: 'Cleaning & Household' },
+  { icon: '📦', title: 'Shipping & Post' },
+  { icon: '💻', title: 'Electronics & Gadgets' },
+  { icon: '📰', title: 'Newspapers & Magazines' },
+  { icon: '💸', title: 'Loans & Repayments' },
+  { icon: '🛍️', title: 'Shopping' },
+  { icon: '🏥', title: 'Hospital & Care' },
+  { icon: '✂️', title: 'Salon & Spa' },
+  { icon: '📌', title: 'Miscellaneous' }
 ];
 
 const TYPE_CONFIG = {
@@ -263,24 +300,25 @@ const AddCategoryPopup = ({
         </label>
         <div className="bg-bg3/50 border border-border p-3 rounded-2xl backdrop-blur-[2px]">
           <div className="grid grid-cols-6 sm:grid-cols-8 gap-2 max-h-[160px] overflow-y-auto pr-1 hide-scrollbar">
-            {ICONS.map((ic) => (
+            {ICONS.map(({ icon, title }) => (
               <button
-                key={ic}
+                key={icon}
                 type="button"
+                title={title}
                 disabled={limitReached}
                 onClick={() => {
-                  setSelectedIcon(ic);
-                  setValue('icon', ic);
+                  setSelectedIcon(icon);
+                  setValue('icon', icon);
                 }}
                 className={cn(
                   "aspect-square flex items-center justify-center text-xl rounded-xl cursor-pointer border-[1.5px] transition-all duration-200",
-                  selectedIcon === ic
+                  selectedIcon === icon
                     ? "bg-accent-glow border-accent shadow-sm scale-105"
                     : "bg-bg3 border-border hover:border-text3/30 hover:bg-bg4",
                   limitReached && "opacity-50 cursor-not-allowed"
                 )}
               >
-                {ic}
+                {icon}
               </button>
             ))}
           </div>

@@ -14,8 +14,18 @@ export default {
         .min(2, { message: 'Name must be at least 2 characters' })
         .max(50, { message: 'Name must be at most 50 characters' }),
       accountNumber: z.string().optional(),
-      isActive: z.preprocess((v) => (v === undefined || v === null ? 1 : Number(v)), z.number().int().min(0).max(1)).optional(),
-      isDefault: z.preprocess((v) => (v === undefined || v === null ? 0 : Number(v)), z.number().int().min(0).max(1)).optional(),
+      isActive: z
+        .preprocess(
+          (v) => (v === undefined || v === null ? 1 : Number(v)),
+          z.number().int().min(0).max(1),
+        )
+        .optional(),
+      isDefault: z
+        .preprocess(
+          (v) => (v === undefined || v === null ? 0 : Number(v)),
+          z.number().int().min(0).max(1),
+        )
+        .optional(),
       balance: z.preprocess(
         (v) => (v === '' || v === undefined || v === null ? 0 : Number(v)),
         z
@@ -38,19 +48,26 @@ export default {
           v === '' || v === undefined || v === null ? undefined : Number(v),
         z.number().min(1).max(31).optional(),
       ),
-      investedAmount: z.preprocess(
-        (v) => (v === '' || v === undefined || v === null ? 0 : Number(v)),
-        z
-          .number({ invalid_type_error: 'Invested amount must be a number' })
-          .min(0, { message: 'Invested amount cannot be negative' }),
-      ).optional(),
-      currentAmount: z.preprocess(
-        (v) => (v === '' || v === undefined || v === null ? 0 : Number(v)),
-        z
-          .number({ invalid_type_error: 'Current amount must be a number' })
-          .min(0, { message: 'Current amount cannot be negative' }),
-      ).optional(),
-      creditCardType: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['VISA', 'RUPAY', 'MASTERCARD']).optional().nullable()),
+      investedAmount: z
+        .preprocess(
+          (v) => (v === '' || v === undefined || v === null ? 0 : Number(v)),
+          z
+            .number({ invalid_type_error: 'Invested amount must be a number' })
+            .min(0, { message: 'Invested amount cannot be negative' }),
+        )
+        .optional(),
+      currentAmount: z
+        .preprocess(
+          (v) => (v === '' || v === undefined || v === null ? 0 : Number(v)),
+          z
+            .number({ invalid_type_error: 'Current amount must be a number' })
+            .min(0, { message: 'Current amount cannot be negative' }),
+        )
+        .optional(),
+      creditCardType: z.preprocess(
+        (v) => (v === '' ? undefined : v),
+        z.enum(['VISA', 'RUPAY', 'MASTERCARD']).optional().nullable(),
+      ),
     })
     .superRefine((data, ctx) => {
       // Account name cannot be cash for non-CASH accounts
@@ -96,9 +113,10 @@ export default {
 
       // Mutual dependency for statementDay and dueDay
       if (data.type === 'CREDIT_CARD') {
-        const hasStatementDay = data.statementDay !== undefined && data.statementDay !== null;
+        const hasStatementDay =
+          data.statementDay !== undefined && data.statementDay !== null;
         const hasDueDay = data.dueDay !== undefined && data.dueDay !== null;
-        
+
         if (hasStatementDay && !hasDueDay) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
@@ -141,7 +159,7 @@ export default {
       .min(1, 'Enter initial cost')
       .refine(
         (val) => !isNaN(parseFloat(val)) && parseFloat(val) >= 0,
-        'Enter a valid cost'
+        'Enter a valid cost',
       ),
     acquiredAt: z
       .date()

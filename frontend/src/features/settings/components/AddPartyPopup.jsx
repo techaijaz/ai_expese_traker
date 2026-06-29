@@ -118,7 +118,7 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
 
     setLoading(true);
     try {
-      const url = party ? `/parties/${party.id}` : '/parties';
+      const url = party ? `/parties/${party.publicId || party.id}` : '/parties';
       const method = party ? 'patch' : 'post';
       const res = await api[method](url, {
         name: data.name.trim(),

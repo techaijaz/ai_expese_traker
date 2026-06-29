@@ -10,13 +10,14 @@ import {
     updateEventStatus
 } from '../controller/splitEventController.js'
 import authentication from '../middleware/authentication.js'
+import { checkProFeature } from '../middleware/subscriptionMiddleware.js'
 
 const router = Router()
 
 router.use(authentication)
 
 // Event CRUD
-router.route('/').post(createEvent).get(listEvents)
+router.route('/').post(checkProFeature, createEvent).get(listEvents)
 
 // Static-looking routes MUST come before /:id
 router.route('/invites/:id/accept').post(acceptInvite)

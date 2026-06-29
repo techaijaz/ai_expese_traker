@@ -18,7 +18,9 @@ import {
 
 export default function Transactions() {
   const filters = useTransactionFilters();
+
   const data = useTransactionData(filters);
+
   const ui = useTransactionUI();
 
   return (
@@ -46,7 +48,7 @@ export default function Transactions() {
           </div>
         </div>
 
-        <Button 
+        <Button
           onClick={ui.handleNew}
           className="hidden md:flex h-12 px-8 rounded-2xl bg-slate-900 hover:bg-slate-800 dark:bg-primary dark:hover:bg-primary/90 text-white font-black uppercase tracking-widest text-[11px] shadow-2xl shadow-primary/20 transition-all active:scale-95 items-center gap-3 group border-none"
         >
@@ -130,9 +132,12 @@ export default function Transactions() {
       <Dialog open={ui.isDeleteOpen} onOpenChange={ui.setIsDeleteOpen}>
         <DialogContent className="max-w-[400px] p-6 bg-[var(--bg2)] border-[var(--border)] rounded-3xl shadow-2xl z-[1002]">
           <DialogHeader className="mb-4">
-            <DialogTitle className="text-xl font-bold text-[var(--text)]">Confirm Delete</DialogTitle>
+            <DialogTitle className="text-xl font-bold text-[var(--text)]">
+              Confirm Delete
+            </DialogTitle>
             <DialogDescription className="text-sm text-[var(--text3)] mt-2">
-              Are you sure you want to permanently remove this transaction? This action cannot be undone.
+              Are you sure you want to permanently remove this transaction? This
+              action cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-3 justify-end mt-4">
@@ -145,7 +150,11 @@ export default function Transactions() {
             </Button>
             <Button
               variant="destructive"
-              onClick={() => data.confirmDelete(ui.deletingId, () => ui.setIsDeleteOpen(false))}
+              onClick={() =>
+                data.confirmDelete(ui.deletingId, () =>
+                  ui.setIsDeleteOpen(false),
+                )
+              }
               disabled={data.isDeleting}
               className="rounded-xl"
             >

@@ -126,9 +126,9 @@ export default {
             const { error, value } = validateJoiSchema(validationTransactionQuery, req.query)
             if (error) return httpError(next, new Error(error), req, 422)
 
-            const { search, dateFrom, dateTo, categoryId, accountId, type, partyId, limit = 10, page = 1 } = value
+            const { search, dateFrom, dateTo, categoryId, accountId, type, partyId, limit = 20, page = 1 } = value
 
-            const parsedLimit = Math.max(1, Math.min(parseInt(limit) || 10, 100))
+            const parsedLimit = Math.max(1, Math.min(parseInt(limit) || 20, 100))
             const parsedPage = Math.max(1, parseInt(page) || 1)
 
             // 1. History Limit Logic for Basic Users
@@ -145,12 +145,14 @@ export default {
 
             const filters = {
                 search,
-                dateRange: { from: finalDateFrom, to: dateTo ? new Date(dateTo) : null },
+                dateFrom: finalDateFrom,
+                dateTo: dateTo ? new Date(dateTo) : null,
                 categoryId,
                 accountId,
                 type,
                 partyId,
-                pagination: { limit: parsedLimit, page: parsedPage }
+                limit: parsedLimit,
+                page: parsedPage
             }
 
             const transactions = await databaseService.getTransactionsByUserId(userId, filters)
@@ -232,7 +234,6 @@ export default {
                 return httpError(next, new Error(paramError), req, 422)
             }
 
-            console.log('--- UPDATE_TRANS_BODY ---', req.body);
             const { error, value } = validateJoiSchema(validationUpdateTransactionBody, req.body)
             if (error) {
                 return httpError(next, new Error(error), req, 422)

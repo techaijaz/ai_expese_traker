@@ -164,10 +164,10 @@ export default function Loans() {
     const pending = loans.filter((l) => l && (!l.status || l.status === 'PENDING'));
     const totalLent = pending
       .filter((l) => l.type === 'LENT')
-      .reduce((s, l) => s + l.amount, 0);
+      .reduce((s, l) => s + (Number(l.amount) || 0), 0);
     const totalBorrowed = pending
       .filter((l) => l.type === 'BORROWED')
-      .reduce((s, l) => s + l.amount, 0);
+      .reduce((s, l) => s + (Number(l.amount) || 0), 0);
     return {
       totalLent,
       totalBorrowed,

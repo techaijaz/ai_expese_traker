@@ -524,7 +524,7 @@ const TransactionPopup = ({
                   <SelectContent className="z-[4000]">
                     {filteredParties.map((p) => (
                       <SelectItem key={p.publicId || p.id} value={String(p.publicId || p.id)}>
-                        {p.name} ({p.relation})
+                        {p.name} ({[p.relation, `Bal: ${formatAmount(p.netDebt || 0)}`].filter(Boolean).join(' • ')})
                       </SelectItem>
                     ))}
                   </SelectContent>

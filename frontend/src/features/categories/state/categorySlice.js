@@ -31,9 +31,11 @@ const categorySlice = createSlice({
     },
     updateCategory: (state, action) => {
       const { id, type } = action.payload;
+      Object.keys(state.categories).forEach((key) => {
+        state.categories[key] = state.categories[key].filter((c) => c.id !== id);
+      });
       if (state.categories[type]) {
-        const idx = state.categories[type].findIndex((c) => c.id === id);
-        if (idx !== -1) state.categories[type][idx] = action.payload;
+        state.categories[type].unshift(action.payload);
       }
     },
   },

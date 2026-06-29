@@ -109,15 +109,17 @@ const reportController = {
                 return httpError(next, new Error(error), req, 422)
             }
 
-            const { period, startDate: customStart, endDate: customEnd, month, year } = value
+            const { period, startDate: customStart, endDate: customEnd, month, year, categoryId, accountId, type, partyId, search } = value
 
             const settings = await databaseService.getSettingsByUserId(userId)
             const fiscalYear = settings?.fiscalYear || 'APR-MAR'
 
             const { current, previous } = getDatesForPeriod(period, customStart, customEnd, fiscalYear, month, year)
 
+            const filters = { categoryId, accountId, type, partyId, search }
+
             const [currentData, totalBalance] = await Promise.all([
-                databaseService.getReportSummary(userId, current.start, current.end),
+                databaseService.getReportSummary(userId, current.start, current.end, filters),
                 databaseService.getTotalBalance(userId)
             ])
 
@@ -125,7 +127,7 @@ const reportController = {
             let comparison = { incomeChange: 0, expenseChange: 0, savingsChange: 0 }
 
             if (previous) {
-                previousData = await databaseService.getReportSummary(userId, previous.start, previous.end)
+                previousData = await databaseService.getReportSummary(userId, previous.start, previous.end, filters)
 
                 const calcGrowth = (curr, prev) => {
                     if (!prev || prev === 0) return curr > 0 ? 100 : 0

@@ -36,6 +36,8 @@ export default function Taxonomy() {
   const [editingCategory, setEditingCategory] = useState(null);
   const [deleteCatModal, setDeleteCatModal] = useState(null);
   const [deletingCat, setDeletingCat] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   const getCatTypeStyles = (type) =>
     ({
@@ -130,10 +132,17 @@ export default function Taxonomy() {
             </div>
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800/50">
-              {categories.slice(0, 10).map((cat) => {
-                const styles = getCatTypeStyles(cat.type);
+              {(() => {
+                const displayableCategories = categories.slice(0, isPro ? categories.length : 10);
+                const totalPages = Math.ceil(displayableCategories.length / itemsPerPage);
+                const paginatedCategories = displayableCategories.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+                
                 return (
-                  <div key={cat.id} className="group flex items-center justify-between p-3 hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-all duration-200">
+                  <>
+                    {paginatedCategories.map((cat) => {
+                      const styles = getCatTypeStyles(cat.type);
+                      return (
+                        <div key={cat.id} className="group flex items-center justify-between p-3 hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-all duration-200">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
                       <div className={cn(
                         "w-9 h-9 rounded-xl flex items-center justify-center text-lg shadow-sm",
@@ -175,17 +184,46 @@ export default function Taxonomy() {
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+                
+                {totalPages > 1 && (
+                  <div className="flex items-center justify-between p-3 bg-slate-50/50 dark:bg-slate-900/30">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-[10px] font-bold uppercase tracking-widest"
+                      disabled={currentPage === 1}
+                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    >
+                      Prev
+                    </Button>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                      Page {currentPage} of {totalPages}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-[10px] font-bold uppercase tracking-widest"
+                      disabled={currentPage === totalPages}
+                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                )}
+                {!isPro && categories.length > 10 && (
+                  <div className="p-3 text-center bg-slate-50/50 dark:bg-slate-900/30 border-t border-slate-100 dark:border-slate-800/50">
+                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                      + {categories.length - 10} more categories
                     </div>
                   </div>
-                );
-              })}
-              {categories.length > 10 && (
-                <div className="p-3 text-center bg-slate-50/50 dark:bg-slate-900/30">
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                    + {categories.length - 10} more categories
-                  </div>
-                </div>
-              )}
+                )}
+              </>
+            );
+          })()}
             </div>
           )}
         </div>

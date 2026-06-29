@@ -373,22 +373,6 @@ const NetWorth = () => {
         {/* Left: Summary Cards */}
         <div className="w-full lg:w-[380px] flex flex-col gap-4 shrink-0">
           <PremiumKpiCard
-            title="Total Assets"
-            value={formatAmount(overview.totalAssets, null, 0)}
-            subtitle="Total Portfolio Valuation"
-            icon={Landmark}
-            color="blue"
-            delay={100}
-          />
-          <PremiumKpiCard
-            title="Total Liabilities"
-            value={formatAmount(overview.totalLiabilities, null, 0)}
-            subtitle="Outstanding Obligations"
-            icon={TrendingDown}
-            color="red"
-            delay={200}
-          />
-          <PremiumKpiCard
             title="Net Worth Valuation"
             value={formatAmount(overview.netWorth, null, 0)}
             subtitle="Equity & Capital Base"
@@ -399,6 +383,22 @@ const NetWorth = () => {
                 ? { text: 'STABLE', variant: 'success' }
                 : { text: 'DEFICIT', variant: 'error' }
             }
+            delay={100}
+          />
+          <PremiumKpiCard
+            title="Total Assets"
+            value={formatAmount(overview.totalAssets, null, 0)}
+            subtitle="Gross Capital"
+            icon={TrendingUp}
+            color="blue"
+            delay={200}
+          />
+          <PremiumKpiCard
+            title="Total Liabilities"
+            value={formatAmount(overview.totalLiabilities, null, 0)}
+            subtitle="Outstanding Obligations"
+            icon={TrendingDown}
+            color="red"
             delay={300}
           />
         </div>

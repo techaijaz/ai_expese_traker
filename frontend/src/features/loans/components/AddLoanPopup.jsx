@@ -219,6 +219,21 @@ export default function AddLoanPopup({
         updatedAccounts.forEach((acc) => dispatch(updateAccount(acc)));
       }
 
+      const selectedParty = parties.find(p => (p.publicId || p.id) === data.party);
+      if (selectedParty) {
+        savedLoan.party = selectedParty;
+      }
+      
+      if (savedLoan.type === 'debt' && savedLoan.debtType) {
+        savedLoan.type = savedLoan.debtType;
+      }
+
+      if (editLoan) {
+        dispatch(updateLoanAction(savedLoan));
+      } else {
+        dispatch(addLoan(savedLoan));
+      }
+
       toast.success(editLoan ? 'Commitment updated!' : 'Commitment recorded!');
       if (onSaved) onSaved(savedLoan);
       setOpen(false);

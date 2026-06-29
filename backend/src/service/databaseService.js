@@ -1317,8 +1317,8 @@ const databaseService = {
             }
         ]
     },
-    getReportSummary: (userId, startDate, endDate) => {
-        return transactionModel.getReportSummary(userId, startDate, endDate)
+    getReportSummary: (userId, startDate, endDate, filters = {}) => {
+        return transactionModel.getReportSummary(userId, startDate, endDate, filters)
     },
     getReportByCategory: (userId, startDate, endDate, type) => {
         return transactionModel.getReportByCategory(userId, startDate, endDate, type)

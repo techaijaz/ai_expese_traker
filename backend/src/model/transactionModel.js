@@ -101,7 +101,7 @@ const transactionModel = {
             debtType: row.debtType,
             date: row.date,
             notes: row.notes,
-            tags: (typeof row.tags === 'string' && row.tags.startsWith('[')) ? JSON.parse(row.tags) : [],
+            tags: typeof row.tags === 'string' && row.tags.startsWith('[') ? JSON.parse(row.tags) : [],
             balanceSnapshot: row.balanceSnapshot,
             targetBalanceSnapshot: row.targetBalanceSnapshot,
             createdAt: row.createdAt,
@@ -208,7 +208,7 @@ const transactionModel = {
             debtType: row.debtType,
             date: row.date,
             notes: row.notes,
-            tags: (typeof row.tags === 'string' && row.tags.startsWith('[')) ? JSON.parse(row.tags) : [],
+            tags: typeof row.tags === 'string' && row.tags.startsWith('[') ? JSON.parse(row.tags) : [],
             balanceSnapshot: row.balanceSnapshot,
             targetBalanceSnapshot: row.targetBalanceSnapshot,
             createdAt: row.createdAt,
@@ -305,43 +305,49 @@ const transactionModel = {
     },
 
     countAll: async (userId, filters, connection = pool) => {
-        let query = 'SELECT COUNT(*) as count FROM transactions t WHERE t.userId = ? AND t.isDeleted = 0 AND t.amount > 0'
+        const { search, dateFrom, dateTo, categoryId, accountId, type, partyId, limit, page, id } = filters
+        let query = `
+            SELECT COUNT(*) as count 
+            FROM transactions t
+            LEFT JOIN categories c ON t.categoryId = c.id
+            LEFT JOIN accounts a ON t.accountId = a.id
+            LEFT JOIN accounts ta ON t.targetAccountId = ta.id
+            LEFT JOIN parties p ON t.partyId = p.id
+            WHERE t.userId = ? AND t.isDeleted = 0 AND t.amount > 0
+        `
         const params = [userId]
 
-        if (filters.accountId && filters.accountId !== 'all') {
-            query +=
-                ' AND (t.accountId = (SELECT id FROM accounts WHERE publicId = ?) OR t.targetAccountId = (SELECT id FROM accounts WHERE publicId = ?))'
-            params.push(filters.accountId, filters.accountId)
+        if (id) {
+            query += ' AND t.publicId = ?'
+            params.push(id)
         }
-
-        if (filters.categoryId && filters.categoryId !== 'all') {
-            query += ' AND t.categoryId = (SELECT id FROM categories WHERE publicId = ?)'
-            params.push(filters.categoryId)
-        }
-
-        if (filters.partyId && filters.partyId !== 'all') {
-            query += ' AND t.partyId = (SELECT id FROM parties WHERE publicId = ?)'
-            params.push(filters.partyId)
-        }
-
-        if (filters.type && filters.type !== 'all') {
-            query += ' AND t.type = ?'
-            params.push(filters.type.toLowerCase())
-        }
-
-        if (filters.search) {
+        if (search) {
             query += ' AND (t.title LIKE ? OR t.notes LIKE ?)'
-            params.push(`%${filters.search}%`, `%${filters.search}%`)
+            params.push(`%${search}%`, `%${search}%`)
         }
-
-        if (filters.dateRange?.from) {
+        if (dateFrom) {
             query += ' AND t.date >= ?'
-            params.push(filters.dateRange.from)
+            params.push(dateFrom)
         }
-
-        if (filters.dateRange?.to) {
+        if (dateTo) {
             query += ' AND t.date <= ?'
-            params.push(filters.dateRange.to)
+            params.push(dateTo)
+        }
+        if (categoryId && categoryId !== 'all') {
+            query += ' AND c.publicId = ?'
+            params.push(categoryId)
+        }
+        if (accountId && accountId !== 'all') {
+            query += ' AND (a.publicId = ? OR ta.publicId = ?)'
+            params.push(accountId, accountId)
+        }
+        if (type && type !== 'all') {
+            query += ' AND t.type = ?'
+            params.push(type)
+        }
+        if (partyId && partyId !== 'all') {
+            query += ' AND p.publicId = ?'
+            params.push(partyId)
         }
 
         const [rows] = await connection.query(query, params)
@@ -417,15 +423,43 @@ const transactionModel = {
         }))
     },
 
-    getReportSummary: async (userId, startDate, endDate, connection = pool) => {
-        const [rows] = await connection.query(
-            `SELECT 
-                SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END) as income,
-                SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END) as expense
-             FROM transactions 
-             WHERE userId = ? AND date >= ? AND date <= ? AND isDeleted = 0 AND amount > 0`,
-            [userId, startDate, endDate]
-        )
+    getReportSummary: async (userId, startDate, endDate, filters = {}, connection = pool) => {
+        const { categoryId, accountId, type, partyId, search } = filters
+        let query = `
+            SELECT 
+                SUM(CASE WHEN t.type IN ('income', 'INCOME') THEN t.amount ELSE 0 END) as income,
+                SUM(CASE WHEN t.type IN ('expense', 'EXPENSE') THEN t.amount ELSE 0 END) as expense
+            FROM transactions t
+            LEFT JOIN categories c ON t.categoryId = c.id
+            LEFT JOIN accounts a ON t.accountId = a.id
+            LEFT JOIN accounts ta ON t.targetAccountId = ta.id
+            LEFT JOIN parties p ON t.partyId = p.id
+            WHERE t.userId = ? AND t.date >= ? AND t.date <= ? AND t.isDeleted = 0 AND t.amount > 0
+        `
+        const params = [userId, startDate, endDate]
+
+        if (search) {
+            query += ' AND (t.title LIKE ? OR t.notes LIKE ?)'
+            params.push(`%${search}%`, `%${search}%`)
+        }
+        if (categoryId && categoryId !== 'all') {
+            query += ' AND c.publicId = ?'
+            params.push(categoryId)
+        }
+        if (accountId && accountId !== 'all') {
+            query += ' AND (a.publicId = ? OR ta.publicId = ?)'
+            params.push(accountId, accountId)
+        }
+        if (type && type !== 'all') {
+            query += ' AND t.type = ?'
+            params.push(type)
+        }
+        if (partyId && partyId !== 'all') {
+            query += ' AND p.publicId = ?'
+            params.push(partyId)
+        }
+
+        const [rows] = await connection.query(query, params)
         const income = Number(rows[0].income || 0)
         const expense = Number(rows[0].expense || 0)
         return { income, expense, savings: income - expense }

@@ -22,6 +22,8 @@ export default function Counterparties() {
   const [partyModal, setPartyModal] = useState(null); // null | 'new' | party object
   const [deletePartyModal, setDeletePartyModal] = useState(null);
   const [deletingParty, setDeletingParty] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   useEffect(() => {
     const fetchParties = async () => {
@@ -39,8 +41,8 @@ export default function Counterparties() {
     if (!deletePartyModal) return;
     setDeletingParty(true);
     try {
-      await api.delete(`/parties/${deletePartyModal.id}`);
-      setParties((p) => p.filter((x) => x.id !== deletePartyModal.id));
+      await api.delete(`/parties/${deletePartyModal.publicId || deletePartyModal.id}`);
+      setParties((p) => p.filter((x) => (x.publicId || x.id) !== (deletePartyModal.publicId || deletePartyModal.id)));
       toast.success('Counterparty deleted');
       window.dispatchEvent(new CustomEvent('refetch-system-metrics'));
       setDeletePartyModal(null);
@@ -56,7 +58,7 @@ export default function Counterparties() {
   const handlePartySaved = (savedParty, isEdit) => {
     if (isEdit)
       setParties((prev) =>
-        prev.map((p) => (p.id === savedParty.id ? savedParty : p)),
+        prev.map((p) => ((p.publicId || p.id) === (savedParty.publicId || savedParty.id) ? savedParty : p)),
       );
     else setParties((prev) => [savedParty, ...prev]);
   };
@@ -113,11 +115,18 @@ export default function Counterparties() {
             </div>
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800/50">
-              {parties.filter(Boolean).slice(0, isPro ? 50 : 5).map((party, index) => (
-                <div 
-                  key={party.publicId || party.id || index} 
-                  className="group flex items-center justify-between p-3 hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-all duration-200"
-                >
+              {(() => {
+                const displayableParties = parties.filter(Boolean).slice(0, isPro ? parties.length : 5);
+                const totalPages = Math.ceil(displayableParties.length / itemsPerPage);
+                const paginatedParties = displayableParties.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+                
+                return (
+                  <>
+                    {paginatedParties.map((party, index) => (
+                      <div 
+                        key={party.publicId || party.id || index} 
+                        className="group flex items-center justify-between p-3 hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-all duration-200"
+                      >
                   <div className="flex items-center gap-3 flex-1 min-w-0">
                     <div className="w-9 h-9 rounded-xl bg-indigo-500 flex items-center justify-center text-white font-black text-xs shadow-sm">
                       {party.name.charAt(0).toUpperCase()}
@@ -147,17 +156,46 @@ export default function Counterparties() {
                       onClick={() => setDeletePartyModal(party)}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+                
+                {totalPages > 1 && (
+                  <div className="flex items-center justify-between p-3 bg-slate-50/50 dark:bg-slate-900/30">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-[10px] font-bold uppercase tracking-widest"
+                      disabled={currentPage === 1}
+                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    >
+                      Prev
+                    </Button>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                      Page {currentPage} of {totalPages}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-[10px] font-bold uppercase tracking-widest"
+                      disabled={currentPage === totalPages}
+                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    >
+                      Next
                     </Button>
                   </div>
-                </div>
-              ))}
-              {!isPro && parties.length > 5 && (
-                <div className="p-3 text-center bg-slate-50/50 dark:bg-slate-900/30">
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                    + {parties.length - 5} more hidden (Basic Plan)
+                )}
+                {!isPro && parties.length > 5 && (
+                  <div className="p-3 text-center bg-slate-50/50 dark:bg-slate-900/30 border-t border-slate-100 dark:border-slate-800/50">
+                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                      + {parties.length - 5} more hidden (Basic Plan)
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </>
+            );
+          })()}
             </div>
           )}
         </div>

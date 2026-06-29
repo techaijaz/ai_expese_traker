@@ -74,17 +74,22 @@ export default function useTransactionData(filters) {
       const params = {
         startDate: dateRange?.from?.toISOString(),
         endDate: dateRange?.to?.toISOString(),
+        categoryId: category !== 'all' ? category : undefined,
+        accountId: account !== 'all' ? account : undefined,
+        type: type !== 'all' ? type : undefined,
+        partyId: party !== 'all' ? party : undefined,
+        search: debouncedSearch || undefined,
       };
-      const res = await api.get('/reports/overview', { params });
-      setOverview(res.data.data);
+      const res = await api.get('/reports/overview', params);
+      setOverview(res.data);
     } catch (e) {
       console.error('Failed to fetch overview');
     }
-  }, [dateRange]);
+  }, [dateRange, category, account, type, party, debouncedSearch]);
 
   useEffect(() => {
     fetchOverview();
-  }, [dateRange]);
+  }, [fetchOverview]);
 
   // Listen for system-wide refresh events
   useEffect(() => {
@@ -121,8 +126,8 @@ export default function useTransactionData(filters) {
 
   const netPrecision = inflow - outflow;
 
-  const totalRecords = data?.pagination?.total || (data?.transactions ? data.transactions.length : transactionsList.length);
-  const totalPages = Math.max(1, Math.ceil(totalRecords / limit));
+  const totalRecords = data?.pagination?.total ?? (data?.transactions ? data.transactions.length : transactionsList.length);
+  const totalPages = data?.pagination?.pages ?? Math.max(1, Math.ceil(totalRecords / limit));
   const startRecord = totalRecords > 0 ? (page - 1) * limit + 1 : 0;
   const endRecord = Math.min(page * limit, totalRecords);
 

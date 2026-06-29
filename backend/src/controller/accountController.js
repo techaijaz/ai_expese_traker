@@ -55,13 +55,7 @@ const accountController = {
                 }
             }
 
-            // Unique accountNumber check
-            if (value.accountNumber) {
-                const existing = await databaseService.findAccountByNumber(userId, value.accountNumber)
-                if (existing) {
-                    return httpError(next, new Error('An account with this account number already exists.'), req, 409)
-                }
-            }
+            // Account number uniqueness check removed to allow duplicate account numbers
 
             // Unset default accounts if needed
             if (Number(value.isDefault) === 1) {
@@ -122,7 +116,7 @@ const accountController = {
     getAllAccounts: async (req, res, next) => {
         try {
             const accounts = await databaseService.getAccountsByUserId(req.authenticatedUser.id)
-            const mappedAccounts = accounts.map(a => {
+            const mappedAccounts = accounts.map((a) => {
                 const { publicId, ...rest } = a
                 return { ...rest, id: publicId }
             })
@@ -169,7 +163,19 @@ const accountController = {
 
             const userId = req.authenticatedUser.id
             const accountId = req.params.id
-            const { isActive, isDefault, accountNumber, name, balance, creditLimit, creditCardType, statementDay, dueDay, investedAmount, currentAmount } = value
+            const {
+                isActive,
+                isDefault,
+                accountNumber,
+                name,
+                balance,
+                creditLimit,
+                creditCardType,
+                statementDay,
+                dueDay,
+                investedAmount,
+                currentAmount
+            } = value
 
             const current = await databaseService.findAccountById(accountId, userId)
             if (!current) return httpError(next, new Error('Account not found'), req, 404)
@@ -178,12 +184,7 @@ const accountController = {
                 return httpError(next, new Error('Cash account cannot be set to inactive.'), req, 400)
             }
 
-            if (accountNumber && accountNumber !== current.accountNumber) {
-                const existing = await databaseService.findAccountByNumber(userId, accountNumber)
-                if (existing) {
-                    return httpError(next, new Error('An account with this account number already exists.'), req, 409)
-                }
-            }
+            // Account number uniqueness check removed to allow duplicate account numbers
 
             const updateFields = {}
             if (isActive !== undefined) updateFields.isActive = Number(isActive)
@@ -337,7 +338,18 @@ const accountController = {
                 transaction = await databaseService.findTransactionByTitle(req.authenticatedUser.id, req.params.id, 'Initial Balance')
             }
 
-            if (!transaction) return httpResponse(req, res, 200, 'No opening balance found', { amount: 0 })
+            if (!transaction) {
+                const account = await databaseService.findAccountById(req.params.id, req.authenticatedUser.id)
+                if (account) {
+                    let fallbackAmount = account.balance
+                    if (account.type === 'CREDIT_CARD' && fallbackAmount < 0) {
+                        fallbackAmount = Math.abs(fallbackAmount)
+                    }
+                    return httpResponse(req, res, 200, 'Opening balance retrieved from current balance', { amount: fallbackAmount })
+                }
+                return httpResponse(req, res, 200, 'No opening balance found', { amount: 0 })
+            }
+
             httpResponse(req, res, 200, 'Opening balance retrieved', { amount: transaction.amount })
         } catch (error) {
             httpError(next, error, req, 500)

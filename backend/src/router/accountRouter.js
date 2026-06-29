@@ -1,10 +1,11 @@
 import { Router } from 'express'
 import accountController from '../controller/accountController.js'
 import authentication from '../middleware/authentication.js'
+import { checkAccountLimit } from '../middleware/subscriptionMiddleware.js'
 
 const router = Router()
 
-router.route('/').post(authentication, accountController.createAccount).get(authentication, accountController.getAllAccounts)
+router.route('/').post(authentication, checkAccountLimit, accountController.createAccount).get(authentication, accountController.getAllAccounts)
 
 router.route('/:id').patch(authentication, accountController.updateAccount).delete(authentication, accountController.deleteAccount)
 
