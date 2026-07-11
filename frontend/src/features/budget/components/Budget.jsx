@@ -1,5 +1,4 @@
 import { useEffect, useState, useMemo } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
 import { toast } from 'sonner';
 import { 
   TrendingDown, 
@@ -11,7 +10,6 @@ import {
   Package,
   ArrowUpRight,
   ChevronRight,
-  Lock,
   Trash2
 } from 'lucide-react';
 import {
@@ -22,7 +20,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import useApi from '@/hooks/useApi';
-import api from '@/utils/httpMethods';
 import AddBudgetPopup from './AddBudgetPopup';
 import useFormat from '@/hooks/useFormat';
 import { cn } from '@/utils/utils';
@@ -36,9 +33,6 @@ const Budget = () => {
   const [budgetToDelete, setBudgetToDelete] = useState(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const { user } = useSelector((state) => state.auth);
-  const userObj = user?.user || user;
-  const isPro = userObj?.role === 'admin' || userObj?.plan === 'pro';
 
   const { loading, makeRequest } = useApi();
   const { formatAmount } = useFormat();
@@ -98,17 +92,9 @@ const Budget = () => {
   };
 
   const handleAddNew = () => {
-    if (!isPro && budgets.length >= 1) {
-      toast.error(
-        'Basic plan limit reached (1 active budget). Upgrade to PRO to add more.',
-      );
-      return;
-    }
     setEditingBudget(null);
     setIsPopupOpen(true);
   };
-
-  const limitReached = !isPro && budgets.length >= 1;
 
   return (
     <div className="page-body p-4 md:p-6 min-h-screen bg-[var(--bg)] pb-24 md:pb-6">
@@ -162,7 +148,7 @@ const Budget = () => {
           onClick={handleAddNew}
           className="hidden md:flex h-11 items-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-white shadow-lg shadow-[var(--accent)]/20 transition-all hover:scale-[1.02] hover:opacity-95 active:scale-95"
         >
-          {limitReached ? <Lock className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+          <Plus className="h-4 w-4" />
           <span>Add Budget</span>
         </Button>
       </div>

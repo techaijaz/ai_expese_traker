@@ -131,21 +131,9 @@ export default {
             const parsedLimit = Math.max(1, Math.min(parseInt(limit) || 20, 100))
             const parsedPage = Math.max(1, parseInt(page) || 1)
 
-            // 1. History Limit Logic for Basic Users
-            const user = req.authenticatedUser
-            const plan = user?.plan === 'pro' || user?.role === 'admin' ? 'pro' : 'basic'
-
-            let finalDateFrom = dateFrom ? new Date(dateFrom) : null
-            if (plan === 'basic') {
-                const threeMonthsAgo = dayjs().subtract(3, 'months').toDate()
-                if (!finalDateFrom || finalDateFrom < threeMonthsAgo) {
-                    finalDateFrom = threeMonthsAgo
-                }
-            }
-
             const filters = {
                 search,
-                dateFrom: finalDateFrom,
+                dateFrom: dateFrom ? new Date(dateFrom) : null,
                 dateTo: dateTo ? new Date(dateTo) : null,
                 categoryId,
                 accountId,

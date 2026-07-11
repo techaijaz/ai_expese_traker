@@ -4,7 +4,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import settingsSchema from '@/schema/settingsSchema';
 const { partySchema } = settingsSchema;
-import { useSelector } from 'react-redux';
 import { UserPlus, User, Users, Briefcase, UserCheck, Loader2, X } from 'lucide-react';
 import api from '@/utils/httpMethods';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -70,11 +69,6 @@ const RELATION_KEYS = Object.keys(RELATION_CONFIG);
 export default function AddPartyPopup({ open, party, onClose, onSave, partyCount }) {
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const [loading, setLoading] = useState(false);
-  
-  const currentUser = useSelector((state) => state.auth.user);
-  const userObj = currentUser?.user || currentUser;
-  const isPro = userObj?.role === 'admin' || userObj?.plan === 'pro';
-  const isLimitReached = !party && !isPro && (partyCount || 0) >= 5;
 
   const {
     register,
@@ -111,11 +105,6 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
   }, [open, party, reset]);
 
   const onSubmit = async (data) => {
-    if (isLimitReached) {
-      toast.error('Basic plan limit reached (5 counterparties). Upgrade to PRO to add more.');
-      return;
-    }
-
     setLoading(true);
     try {
       const url = party ? `/parties/${party.publicId || party.id}` : '/parties';
@@ -220,8 +209,7 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
           <Input
             id="name"
             {...register('name')}
-            disabled={isLimitReached}
-            placeholder={isLimitReached ? "Limit reached..." : "Enter full name..."}
+            placeholder="Enter full name..."
             autoComplete="off"
             className="flex-1 bg-transparent border-none shadow-none focus-visible:ring-0 text-sm font-semibold text-text placeholder:text-text3/30 p-0 h-auto"
           />

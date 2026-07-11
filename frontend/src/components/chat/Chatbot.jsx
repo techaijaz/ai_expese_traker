@@ -139,7 +139,7 @@ export default function Chatbot() {
   };
 
   return (
-    <div className="chatbot-container fixed bottom-6 right-6 z-50 font-sans">
+    <div className="chatbot-container fixed bottom-6 left-4 md:left-auto md:right-6 z-50 font-sans">
       {/* Floating Action Button (FAB) */}
       {!isOpen && (
         <button
@@ -157,7 +157,7 @@ export default function Chatbot() {
       {/* Chat Window */}
       {isOpen && (
         <div 
-          className="flex flex-col w-96 max-w-[90vw] h-[550px] max-h-[80vh] rounded-2xl shadow-2xl border border-[var(--border)] bg-[var(--bg2)] overflow-hidden transition-all duration-300 transform scale-100 origin-bottom-right"
+          className="flex flex-col w-96 max-w-[90vw] h-[550px] max-h-[80vh] rounded-2xl shadow-2xl border border-[var(--border)] bg-[var(--bg2)] overflow-hidden transition-all duration-300 transform scale-100 origin-bottom-left md:origin-bottom-right"
         >
           {/* Header */}
           <div 

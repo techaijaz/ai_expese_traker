@@ -63,7 +63,7 @@ const processRecurringTransactions = async () => {
                         break
                 }
 
-                await databaseService.updateRecurring(task.id, task.userId, {
+                await databaseService.updateRecurringInternal(task.id, task.userId, {
                     lastProcessedAt: new Date(),
                     nextDueDate: nextDate.toDate()
                 })

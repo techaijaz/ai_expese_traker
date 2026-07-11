@@ -17,7 +17,7 @@ async function deleteUserByEmail() {
 
     try {
         console.log(`Searching for user with email: ${email}...`);
-        const [users] = await pool.query('SELECT id, publicId, firstName, lastName, email, role, plan FROM users WHERE email = ?', [email]);
+        const [users] = await pool.query('SELECT id, publicId, firstName, lastName, email, role FROM users WHERE email = ?', [email]);
 
         if (users.length === 0) {
             console.error(`Error: User with email "${email}" not found.`);
@@ -31,7 +31,6 @@ async function deleteUserByEmail() {
         console.log(`- Name: ${user.firstName} ${user.lastName}`);
         console.log(`- Email: ${user.email}`);
         console.log(`- Role: ${user.role}`);
-        console.log(`- Plan: ${user.plan}`);
 
         console.log('\nDeleting user from the database...');
         console.log('(Foreign keys with ON DELETE CASCADE will automatically delete all associated data like accounts, transactions, budgets, settings, etc.)');

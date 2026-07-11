@@ -65,7 +65,6 @@ function AccountModal({
   const { user } = useSelector((state) => state.auth);
   const { accounts } = useSelector((state) => state.accounts);
   const userObj = user?.user || user;
-  const isPro = userObj?.role === 'admin' || userObj?.plan === 'pro';
 
   const preferences = userObj?.preferences;
   const { currency = 'INR', decimalPlaces = 2 } = preferences || {};
@@ -169,15 +168,6 @@ function AccountModal({
     if (currentType === 'CASH' && !isEdit && typeCount >= 1) {
       toast.error('Only 1 Cash account is allowed.');
       return;
-    }
-
-    if (!isPro && !isEdit) {
-      if (typeCount >= 1 && currentType !== 'CASH') {
-        toast.error(
-          `Basic plan limit reached for ${ACCOUNT_TYPE_LABELS[currentType] || currentType}. Upgrade to Pro for unlimited accounts.`,
-        );
-        return;
-      }
     }
 
     setLoading(true);
@@ -643,30 +633,12 @@ export default function AddAccounts({
   type = null,
 }) {
   const dispatch = useDispatch();
-  const { user } = useSelector((state) => state.auth);
   const { accounts } = useSelector((state) => state.accounts);
   const [isOpen, setIsOpen] = useState(false);
-  const userObj = user?.user || user;
-  const isPro = userObj?.role === 'admin' || userObj?.plan === 'pro';
 
   const typeAccounts = accounts.filter((a) => a.type === type && !a.isDeleted);
   const isCashLimit = type === 'CASH' && typeAccounts.length >= 1;
-  const isPlanLimit = !isPro && typeAccounts.length >= 1 && type !== null;
-  const limitReached = isCashLimit || isPlanLimit;
-
-  const availableTypes = [
-    'BANK',
-    'CASH',
-    'INVESTMENT',
-    'CREDIT_CARD',
-    'WALLET',
-  ];
-  const reachedAllLimits =
-    !isPro &&
-    availableTypes.every((t) => {
-      const count = accounts.filter((a) => a.type === t && !a.isDeleted).length;
-      return count >= 1;
-    });
+  const limitReached = isCashLimit;
 
   const handleSaved = (acc) => {
     if (editAccount) {
@@ -694,17 +666,12 @@ export default function AddAccounts({
     );
   }
 
-  const isLocked = !isPro && reachedAllLimits;
-
   return (
     <>
       <div
         onClick={() => {
-          if (limitReached || (type === null && isLocked)) {
-            const msg = isCashLimit
-              ? 'Only 1 Cash account is allowed.'
-              : `Basic plan limit reached. Upgrade to PRO to add more accounts.`;
-            toast.error(msg);
+          if (limitReached) {
+            toast.error('Only 1 Cash account is allowed.');
             return;
           }
           setIsOpen(true);
@@ -713,7 +680,6 @@ export default function AddAccounts({
       >
         {customTrigger ?? (
           <Button className="h-auto font-bold text-sm">
-            {!isPro && '🔒 '}
             {btnLabel}
           </Button>
         )}

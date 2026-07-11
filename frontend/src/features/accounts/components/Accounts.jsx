@@ -8,7 +8,6 @@ import {
   removeAccount,
 } from '@/features/accounts/state/accountSlice';
 import AddAccounts from './AddAccounts';
-import SubscriptionPopup from '@/features/settings/components/SubscriptionPopup';
 import useFormat from '@/hooks/useFormat';
 import {
   Dialog,
@@ -206,19 +205,14 @@ const getBillingCycleDates = (statementDay, dueDay) => {
 export default function Accounts() {
   const dispatch = useDispatch();
   const { accounts } = useSelector((state) => state.accounts);
-  const { user } = useSelector((state) => state.auth);
   const { formatAmount } = useFormat();
   const [loading, setLoading] = useState(false);
   const [editingAccount, setEditingAccount] = useState(null);
   const [deletingAccount, setDeletingAccount] = useState(null);
-  const [isSubscriptionOpen, setIsSubscriptionOpen] = useState(false);
   const [openMenuId, setOpenMenuId] = useState(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [deleteInput, setDeleteInput] = useState('');
   const [expandedInsights, setExpandedInsights] = useState({});
-  const userObj = user?.user || user;
-  const isAdmin = userObj?.role === 'admin';
-  const plan = isAdmin || userObj?.plan === 'pro' ? 'pro' : 'basic';
 
   useEffect(() => {
     // Safety cleanup to prevent screen freeze from any stuck dialogs/drawers
@@ -228,14 +222,14 @@ export default function Accounts() {
       document.body.style.paddingRight = '';
     };
 
-    if (!deletingAccount && !editingAccount && !isSubscriptionOpen) {
+    if (!deletingAccount && !editingAccount) {
       // Delay safety cleanup to allow Radix UI transitions to finish and clean up themselves
       const timer = setTimeout(cleanup, 200);
       return () => clearTimeout(timer);
     }
 
     return cleanup;
-  }, [deletingAccount, editingAccount, isSubscriptionOpen]);
+  }, [deletingAccount, editingAccount]);
 
   // Fetch accounts
   useEffect(() => {
@@ -427,26 +421,6 @@ export default function Accounts() {
               );
             })}
           </div>
-        </div>
-      )}
-
-      {/* Plan Banner */}
-      {plan === 'basic' && (
-        <div className="flex items-center gap-3 p-3 mb-6 text-xs border rounded-[var(--r2)] bg-amber-500/10 border-amber-500/20 text-amber-500">
-          <span className="text-sm">⭐</span>
-          <p className="flex-1">
-            <b>Basic Plan:</b> You can have 1 account of each type.
-            <a
-              href="#"
-              className="ml-2 font-bold underline text-accent"
-              onClick={(e) => {
-                e.preventDefault();
-                setIsSubscriptionOpen(true);
-              }}
-            >
-              Upgrade to Pro for unlimited →
-            </a>
-          </p>
         </div>
       )}
 
@@ -727,12 +701,6 @@ export default function Accounts() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <SubscriptionPopup
-        isOpen={isSubscriptionOpen}
-        onOpenChange={setIsSubscriptionOpen}
-        currentPlan={plan}
-      />
 
       {/* Mobile Floating Action Button */}
       <div className="sm:hidden fixed bottom-8 right-6 z-50">

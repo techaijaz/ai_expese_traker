@@ -17,7 +17,6 @@ import reportRouter from './reportRouter.js'
 import onboardingRouter from './onboardingRouter.js'
 import netWorthRouter from './netWorthRouter.js'
 import adminRouter from './adminRouter.js'
-import subscriptionRouter from './subscriptionRouter.js'
 import splitEventRouter from './splitEventRouter.js'
 import chatRouter from './chatRouter.js'
 import notificationRouter from './notificationRouter.js'
@@ -82,9 +81,6 @@ router.use('/budget', budgetRouter)
 
 // Admin Routes
 router.use('/admin', authentication, adminRouter)
-
-// Subscription Routes
-router.use('/subscription', subscriptionRouter)
 
 // Split Event Routes
 router.use('/split-events', splitEventRouter)

@@ -28,8 +28,6 @@ const EventDetail = lazy(() => import('@/features/split/components/EventDetail')
 
 const AdminDashboard = lazy(() => import('@/features/admin/components/AdminDashboard'));
 const AdminUserList = lazy(() => import('@/features/admin/components/AdminUserList'));
-const AdminPayments = lazy(() => import('@/features/admin/components/AdminPayments'));
-const AdminSettings = lazy(() => import('@/features/admin/components/AdminSettings'));
 
 const PageLoader = () => (
   <div className="w-full h-screen flex items-center justify-center bg-background">
@@ -92,12 +90,6 @@ export default function AppRoutes() {
           </Route>
           <Route path="/admin/users" element={<MainLayout />}>
             <Route index element={<AdminUserList />} />
-          </Route>
-          <Route path="/admin/payments" element={<MainLayout />}>
-            <Route index element={<AdminPayments />} />
-          </Route>
-          <Route path="/admin/settings" element={<MainLayout />}>
-            <Route index element={<AdminSettings />} />
           </Route>
         </Route>
 

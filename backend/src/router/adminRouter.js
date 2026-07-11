@@ -20,15 +20,4 @@ router.route('/users/:userId/role').put(adminController.updateUserRole)
 // Route: /api/v1/admin/users/:userId/block
 router.route('/users/:userId/block').put(adminController.updateUserBlockStatus)
 
-// Route: /api/v1/admin/payments/pending
-router.route('/payments/pending').get(adminController.getPendingPayments)
-
-// Route: /api/v1/admin/payments/verify
-router.route('/payments/verify').post(adminController.verifyPayment)
-
-// Route: /api/v1/admin/settings
-router.route('/settings')
-    .get(adminController.getSystemSettings)
-    .patch(adminController.updateSystemSettings)
-
 export default router

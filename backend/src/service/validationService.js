@@ -254,8 +254,7 @@ export const validationOnboardingCompleteBody = Joi.object({
         balance: Joi.number().required().min(0)
     })
         .allow(null)
-        .optional(),
-    activateTrial: Joi.number().valid(0, 1).default(0)
+        .optional()
 }).unknown(false)
 
 export const validationOnboardingSkipBody = Joi.object({}).unknown(false)
@@ -294,12 +293,23 @@ export const validationUpdateBudgetBody = Joi.object({
     notes: Joi.string().max(250).allow(null, '').optional()
 }).unknown(false)
 
+const validateNotPastDate = (value, helpers) => {
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const date = new Date(value)
+    date.setHours(0, 0, 0, 0)
+    if (date < today) {
+        return helpers.message('Start date cannot be in the past')
+    }
+    return value
+}
+
 export const validationRecurringBody = Joi.object({
     title: Joi.string().required().min(3).max(100).trim(),
     amount: Joi.number().required().min(1),
     type: Joi.string().valid('INCOME', 'EXPENSE', 'TRANSFER').required(),
     frequency: Joi.string().valid('DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY').required(),
-    startDate: Joi.date().required(),
+    startDate: Joi.date().required().custom(validateNotPastDate),
     categoryId: Joi.string().uuid().optional().allow(null, ''),
     accountId: Joi.string().uuid().required(),
     toAccountId: Joi.string().uuid().optional().allow(null, ''),
@@ -342,10 +352,6 @@ export const validationUpdateAssetBody = Joi.object({
     associatedAccountId: Joi.alternatives().try(Joi.string(), Joi.number()).allow(null, '').optional()
 }).unknown(false)
 
-export const validationSubscriptionBody = Joi.object({
-    plan: Joi.string().valid('basic', 'pro').required(),
-    period: Joi.string().valid('monthly', 'yearly').allow(null).optional()
-}).unknown(false)
 
 export const validationFormalLoanEMIPayBody = Joi.object({
     scheduleId: Joi.string().uuid().required(),

@@ -31,10 +31,8 @@ const accountController = {
             if (error) return httpError(next, new Error(error), req, 422)
 
             const userId = req.authenticatedUser.id
-            const user = req.authenticatedUser
-            const plan = user.role === 'admin' || user.plan === 'pro' ? 'pro' : 'basic'
 
-            // Enforce Plan Limits
+            // Enforce account limits
             if (value.type === 'CASH') {
                 const cashCount = await databaseService.countAccountsByType(userId, 'CASH')
                 if (cashCount >= 1) {
@@ -44,14 +42,8 @@ const accountController = {
             } else {
                 value.isCash = 0
                 const otherCount = await databaseService.countOtherAccounts(userId)
-                if (plan === 'basic') {
-                    if (otherCount >= 1) {
-                        return httpError(next, new Error('Basic plan is limited to one non-cash account. Upgrade to PRO for more.'), req, 403)
-                    }
-                } else {
-                    if (otherCount >= 100) {
-                        return httpError(next, new Error('PRO plan account limit reached (100).'), req, 403)
-                    }
+                if (otherCount >= 100) {
+                    return httpError(next, new Error('Account limit reached (100).'), req, 403)
                 }
             }
 

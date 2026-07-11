@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="About CapiStat — Discover our mission to empower personal finance through intelligent AI and radical transparency.">
+    <title>About Us | CapiStat</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            bg: '#0b0f19', surface: '#121826', surfaceElevated: '#1e293b',
+                            border: '#1f2937', primary: '#10b981', primaryHover: '#059669',
+                            accent: '#14b8a6', text: '#f8fafc', muted: '#94a3b8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #0b0f19; color: #f8fafc; -webkit-font-smoothing: antialiased; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0b0f19; }
+        ::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+        .top-bar { height: 3px; background: linear-gradient(90deg,#10b981,#14b8a6,#6366f1,#10b981); background-size:200% 100%; animation: gs 4s linear infinite; }
+        @keyframes gs { 0%{background-position:0% 0%} 100%{background-position:200% 0%} }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+    <div class="top-bar"></div>
+
+    <!-- NAVBAR -->
+    <nav class="sticky top-0 z-50 bg-brand-bg/80 backdrop-blur-xl border-b border-brand-border">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <a href="index.html" class="flex items-center gap-2 group">
+                <svg class="h-6 w-6 text-brand-primary" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M4 4H10V10H4V4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M14 4H20V10H14V4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M4 14H10V20H4V14Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M14 14H20V20H14V14Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="12" cy="12" r="3" fill="#10b981"/>
+                </svg>
+                <span class="font-bold text-xl text-brand-text">Capi<span class="text-brand-primary">Stat</span></span>
+            </a>
+            <div class="flex items-center gap-4">
+                <a href="contact.html" class="text-sm text-brand-muted hover:text-brand-primary transition-colors">Contact</a>
+                <a href="index.html" class="text-sm px-4 py-2 bg-brand-primary/10 border border-brand-primary/30 text-brand-primary rounded-lg hover:bg-brand-primary/20 transition-colors">← Back to Home</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <header class="relative overflow-hidden py-24 px-4 flex-grow-0">
+        <div class="absolute top-0 right-1/4 w-96 h-96 bg-brand-primary/5 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="max-w-3xl mx-auto text-center relative z-10">
+            <h1 class="text-4xl sm:text-5xl font-extrabold text-brand-text mb-4 leading-tight">
+                About <span class="text-brand-primary">CapiStat</span>
+            </h1>
+            <p class="text-brand-muted text-lg max-w-xl mx-auto">
+                We're on a mission to bring clarity, intelligence, and control to your personal finances.
+            </p>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-24 flex-grow">
+        
+        <div class="space-y-12">
+            <!-- Section 1 -->
+            <div class="bg-brand-surface border border-brand-border rounded-2xl p-8 sm:p-10">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-10 h-10 rounded-lg bg-brand-primary/10 border border-brand-primary/30 flex items-center justify-center text-brand-primary">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                    </div>
+                    <h2 class="text-2xl font-bold text-brand-text">Our Mission</h2>
+                </div>
+                <p class="text-brand-muted leading-relaxed mb-4">
+                    At CapiStat, our mission is simple: <strong class="text-brand-text">Keep an eye on every single penny.</strong> We believe that financial freedom starts with complete visibility and intelligent insights. 
+                </p>
+                <p class="text-brand-muted leading-relaxed">
+                    By combining modern expense tracking with conversational AI, we're removing the complexity of spreadsheets and giving you a smart financial assistant that works for you 24/7.
+                </p>
+            </div>
+
+            <!-- Section 2 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-brand-surfaceElevated border border-brand-border rounded-2xl p-8">
+                    <h3 class="text-xl font-bold text-brand-text mb-3">The Problem</h3>
+                    <p class="text-brand-muted text-sm leading-relaxed">
+                        Managing money across multiple accounts, credit cards, and investments is overwhelming. Traditional tools are either too simple to be useful or too complex for daily use. People end up losing track of subscriptions, overspending on non-essentials, and missing their financial goals.
+                    </p>
+                </div>
+                <div class="bg-brand-surfaceElevated border border-brand-border rounded-2xl p-8">
+                    <h3 class="text-xl font-bold text-brand-text mb-3">Our Solution</h3>
+                    <p class="text-brand-muted text-sm leading-relaxed">
+                        CapiStat brings all your finances into one beautifully designed dashboard. With our integrated LLM AI assistant, you don't just see numbers—you get actionable advice, instant categorisation, and conversational querying of your own financial data.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Section 3 -->
+            <div class="bg-gradient-to-br from-brand-primary/10 to-brand-accent/5 border border-brand-primary/25 rounded-2xl p-8 sm:p-10 text-center">
+                <h2 class="text-2xl font-bold text-brand-text mb-4">Built by TechAiJaz</h2>
+                <p class="text-brand-muted leading-relaxed max-w-2xl mx-auto mb-6">
+                    We are a passionate team of developers and financial enthusiasts dedicated to building secure, scalable, and beautifully crafted software for modern professionals.
+                </p>
+                <a href="contact.html" class="inline-flex items-center justify-center px-6 py-3 bg-brand-primary text-white font-semibold rounded-lg hover:bg-brand-primaryHover transition-colors">
+                    Get in Touch
+                </a>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-brand-surfaceElevated border-t border-brand-border py-8 text-center text-xs text-brand-muted mt-auto">
+        <div class="flex items-center justify-center gap-2 mb-2">
+            <svg class="h-5 w-5 text-brand-primary" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 4H10V10H4V4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 4H20V10H14V4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 14H10V20H4V14Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 14H20V20H14V14Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="#10b981"/></svg>
+            <span class="font-bold text-brand-text">Capi<span class="text-brand-primary">Stat</span></span>
+        </div>
+        <p>© 2026 CapiStat by TechAiJaz. All rights reserved.</p>
+        <div class="flex items-center justify-center gap-4 mt-3">
+            <a href="index.html" class="hover:text-brand-primary transition-colors">Home</a>
+            <a href="privacy-policy.html" class="hover:text-brand-primary transition-colors">Privacy</a>
+            <a href="terms.html" class="hover:text-brand-primary transition-colors">Terms</a>
+        </div>
+    </footer>
+
+</body>
+</html>

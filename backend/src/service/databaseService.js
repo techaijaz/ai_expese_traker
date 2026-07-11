@@ -219,7 +219,7 @@ const databaseService = {
     },
 
     setupOnboardingData: async (userId, data) => {
-        const { preferences, account, activateTrial } = data
+        const { preferences, account } = data
 
         return await runInTransaction(async (connection) => {
             // 1. Initialize Categories and CASH Account (Standard Setup)
@@ -257,10 +257,6 @@ const databaseService = {
             const userUpdates = {
                 onboardingDone: 1,
                 setBasicDetails: 1
-            }
-
-            if (activateTrial) {
-                userUpdates.plan = 'pro' // Placeholder
             }
 
             await userModel.update(userId, userUpdates, connection)
@@ -808,6 +804,9 @@ const databaseService = {
         }
 
         return recurringModel.update(id, userId, payload)
+    },
+    updateRecurringInternal: (id, userId, data) => {
+        return recurringModel.updateInternal(id, userId, data)
     },
     deleteRecurring: (id, userId) => {
         return recurringModel.delete(id, userId)

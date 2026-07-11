@@ -39,7 +39,7 @@ const RecurringHistoryPopup = ({ open, setOpen, task }) => {
       const fetchHistory = async () => {
         setLoading(true);
         try {
-          const res = await api.get(`/recurring/${task.id}/history`);
+          const res = await api.get(`/recurring/${task.publicId || task.id}/history`);
           setHistory(res.data || []);
         } catch (error) {
           console.error('Failed to fetch history');

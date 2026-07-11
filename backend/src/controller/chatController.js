@@ -132,18 +132,17 @@ export default {
             const userId = req.authenticatedUser.id
             const { message, history = [] } = req.body
             const userRole = req.authenticatedUser.role || 'user'
-            const userPlan = req.authenticatedUser.plan || 'basic'
 
             if (!message) {
                 return httpError(next, new Error('Message is required'), req, 400)
             }
             
-            const limit = userPlan === 'pro' ? 500 : 50
+            const limit = 500
             const todayUsage = await aiUsageModel.getTodayUsage(userId)
             
             if (userRole !== 'admin' && todayUsage >= limit) {
                 return httpResponse(req, res, 200, 'success', {
-                    response: `You have reached your daily limit of ${limit} AI chat requests for the ${userPlan.toUpperCase()} plan. Upgrade or try again tomorrow!`
+                    response: `You have reached your daily limit of ${limit} AI chat requests. Please try again tomorrow!`
                 })
             }
 

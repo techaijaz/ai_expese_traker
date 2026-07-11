@@ -24,11 +24,6 @@ export default function useTransactionData(filters) {
   const { transactions } = useSelector((state) => state.transactions);
   const { categories: groupedCategories } = useSelector((state) => state.category);
   const { accounts = [] } = useSelector((state) => state.accounts);
-  const { user } = useSelector((state) => state.auth);
-  
-  const userObj = user?.user || user;
-  const isPro = userObj?.role === 'admin' || userObj?.plan === 'pro';
-  
   // API State
   const { data, makeRequest, loading } = useApi();
   const [parties, setParties] = useState([]);
@@ -158,7 +153,6 @@ export default function useTransactionData(filters) {
     parties,
     overview,
     loading,
-    isPro,
     inflow,
     outflow,
     netPrecision,

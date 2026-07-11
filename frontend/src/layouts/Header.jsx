@@ -119,9 +119,6 @@ export default function Header({ onMenuToggle, onNewTransaction }) {
     to: dateRange.to ? new Date(dateRange.to) : null,
   };
 
-  const userObj = user?.user || user;
-  const plan = (userObj?.role === 'admin' || userObj?.plan === 'pro') ? 'pro' : 'basic';
-
   return (
     <header className="topbar glass-topbar">
       {/* Mobile Toggle */}
@@ -155,7 +152,7 @@ export default function Header({ onMenuToggle, onNewTransaction }) {
                 <Button 
                   className="h-10 px-4 rounded-xl text-white font-black text-[10px] uppercase tracking-widest bg-gradient-to-r from-accent to-accent2 shadow-lg shadow-accent/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 border-none"
                 >
-                  {plan === 'basic' ? <span className="text-xs">🔒</span> : <Plus className="h-4 w-4 stroke-[3px]" />}
+                  <Plus className="h-4 w-4 stroke-[3px]" />
                   <span>Add Account</span>
                 </Button>
               }

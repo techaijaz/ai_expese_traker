@@ -98,7 +98,6 @@ export default function Transactions() {
         accounts={data.accounts}
         categoriesList={data.categoriesList}
         parties={data.parties}
-        isPro={data.isPro}
         resetFilters={filters.resetFilters}
         setPage={filters.setPage}
       />

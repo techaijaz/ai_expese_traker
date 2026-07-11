@@ -37,15 +37,6 @@ export default {
             if (error) return httpError(next, new Error(error), req, 422)
 
             const userId = req.authenticatedUser.id
-            const user = req.authenticatedUser
-            const plan = user.role === 'admin' || user.plan === 'pro' ? 'pro' : 'basic'
-
-            // Limit check
-            const count = await databaseService.countBudgets({ userId, isActive: 1 })
-            const limit = plan === 'basic' ? 1 : 100
-            if (count >= limit) {
-                return httpError(next, new Error(`${plan.toUpperCase()} plan limit reached for budgets (${limit}).`), req, 403)
-            }
 
             // Resolve public category ID to internal ID
             const category = await categoryModel.findByPublicIdInternal(value.categoryId, userId)

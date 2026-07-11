@@ -10,8 +10,8 @@ describe('Formal Loan API BOLA Checks', () => {
     let findUserSpy
     let verifyTokenSpy
 
-    const _mockUserA = { id: 'user-a', firstName: 'User', lastName: 'A', email: 'a@test.com', role: 'user', plan: 'pro' }
-    const mockUserB = { id: 'user-b', firstName: 'User', lastName: 'B', email: 'b@test.com', role: 'user', plan: 'pro' }
+    const _mockUserA = { id: 'user-a', firstName: 'User', lastName: 'A', email: 'a@test.com', role: 'user' }
+    const mockUserB = { id: 'user-b', firstName: 'User', lastName: 'B', email: 'b@test.com', role: 'user' }
 
     beforeEach(() => {
         jest.clearAllMocks()

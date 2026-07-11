@@ -12,8 +12,8 @@ describe('Loan API BOLA Checks', () => {
     let findUserSpy
     let verifyTokenSpy
 
-    const _mockUserA = { id: 'user-a', firstName: 'User', lastName: 'A', email: 'a@test.com', role: 'user', plan: 'pro' }
-    const mockUserB = { id: 'user-b', firstName: 'User', lastName: 'B', email: 'b@test.com', role: 'user', plan: 'pro' }
+    const _mockUserA = { id: 'user-a', firstName: 'User', lastName: 'A', email: 'a@test.com', role: 'user' }
+    const mockUserB = { id: 'user-b', firstName: 'User', lastName: 'B', email: 'b@test.com', role: 'user' }
     const validUUID = '550e8400-e29b-41d4-a716-446655440000'
     const loanId = validUUID
 

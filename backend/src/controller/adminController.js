@@ -30,7 +30,7 @@ export default {
             const limit = parseInt(req.query.limit) || 10
             const search = req.query.search || ''
 
-            const usersData = await adminModel.getUsers(page, limit, search)
+            const usersData = await adminModel.getUsers({ page, limit, search })
             
             httpResponse(req, res, 200, responseMessage.SUCCESS, usersData)
         } catch (error) {
@@ -127,73 +127,6 @@ export default {
             }
             
             httpResponse(req, res, 200, responseMessage.SUCCESS, { message: 'User deleted successfully' })
-        } catch (error) {
-            httpError(next, error, req, 500)
-        }
-    },
-
-    getPendingPayments: async (req, res, next) => {
-        try {
-            // Ensure the user is an admin
-            if (req.authenticatedUser.role !== 'admin') {
-                return httpError(next, new Error('Forbidden: Admin access required'), req, 403)
-            }
-
-            const paymentsData = await adminModel.getPendingPayments()
-            
-            httpResponse(req, res, 200, responseMessage.SUCCESS, paymentsData)
-        } catch (error) {
-            httpError(next, error, req, 500)
-        }
-    },
-
-    verifyPayment: async (req, res, next) => {
-        try {
-            // Ensure the user is an admin
-            if (req.authenticatedUser.role !== 'admin') {
-                return httpError(next, new Error('Forbidden: Admin access required'), req, 403)
-            }
-
-            const { paymentId, status, rejectionReason } = req.body
-
-            if (!paymentId || !status) {
-                return httpError(next, new Error('Missing paymentId or status'), req, 400)
-            }
-
-            await adminModel.verifyPayment(paymentId, status, rejectionReason)
-            
-            httpResponse(req, res, 200, responseMessage.SUCCESS, { message: 'Payment verification status updated' })
-        } catch (error) {
-            httpError(next, error, req, 500)
-        }
-    },
-
-    getSystemSettings: async (req, res, next) => {
-        try {
-            // Ensure the user is an admin
-            if (req.authenticatedUser.role !== 'admin') {
-                return httpError(next, new Error('Forbidden: Admin access required'), req, 403)
-            }
-
-            const settings = await adminModel.getSystemSettings()
-            
-            httpResponse(req, res, 200, responseMessage.SUCCESS, settings)
-        } catch (error) {
-            httpError(next, error, req, 500)
-        }
-    },
-
-    updateSystemSettings: async (req, res, next) => {
-        try {
-            // Ensure the user is an admin
-            if (req.authenticatedUser.role !== 'admin') {
-                return httpError(next, new Error('Forbidden: Admin access required'), req, 403)
-            }
-
-            const settings = req.body
-            await adminModel.updateSystemSettings(settings)
-            
-            httpResponse(req, res, 200, responseMessage.SUCCESS, { message: 'Settings updated successfully' })
         } catch (error) {
             httpError(next, error, req, 500)
         }

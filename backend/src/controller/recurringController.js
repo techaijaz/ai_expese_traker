@@ -61,15 +61,6 @@ export default {
                 return httpError(next, new Error(error), req, 422)
             }
 
-            const user = req.authenticatedUser
-            const plan = user.plan || 'basic'
-            const count = await databaseService.countRecurrings(userId)
-            const limit = plan === 'pro' ? 100 : 1
-
-            if (count >= limit) {
-                return httpError(next, new Error(`${plan.toUpperCase()} plan limit reached for recurring tasks (${limit}).`), req, 403)
-            }
-
             const payload = {
                 ...value,
                 userId,

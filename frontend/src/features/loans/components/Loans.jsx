@@ -15,7 +15,7 @@ import {
 import useFormat from '@/hooks/useFormat';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { Plus, Landmark, Users, Lock } from 'lucide-react';
+import { Plus, Landmark, Users } from 'lucide-react';
 import { cn } from '@/utils/utils';
 import {
   Dialog,
@@ -38,7 +38,6 @@ import LoanSchedulePopup from '@/features/loans/components/LoanSchedulePopup';
 export default function Loans() {
   const dispatch = useDispatch();
   const { loans } = useSelector((state) => state.loans);
-  const { user } = useSelector((state) => state.auth);
   const { accounts = [] } = useSelector((state) => state.accounts);
   const { formatAmount } = useFormat();
 
@@ -65,22 +64,6 @@ export default function Loans() {
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [parties, setParties] = useState([]);
   const [expandedParties, setExpandedParties] = useState(new Set());
-
-  // Plan logic
-  const userObj = user?.user || user;
-  const isPro = userObj?.plan === 'pro' || userObj?.role === 'admin';
-
-  const activePersonalParties = useMemo(() => {
-    const pending = loans.filter((l) => l && (!l.status || l.status === 'PENDING'));
-    const uniqueParties = new Set(
-      pending.map((l) => l.party?.id).filter((id) => id),
-    );
-    return uniqueParties.size;
-  }, [loans]);
-
-  const personalLimitReached = !isPro && activePersonalParties >= 5;
-  const formalLimitReached =
-    !isPro && formalLoans.filter((l) => l && l.status === 'ACTIVE').length >= 1;
 
   // Data Fetching
   const fetchFormalLoans = async () => {
@@ -285,24 +268,14 @@ export default function Loans() {
                 Personal
               </button>
               <button
-                onClick={() => {
-                  if (!isPro) {
-                    toast.error('Pro subscription required');
-                    return;
-                  }
-                  setActiveTab('FORMAL');
-                }}
+                onClick={() => setActiveTab('FORMAL')}
                 className={cn(
                   'relative z-10 flex-1 sm:w-44 py-3.5 rounded-[18px] flex items-center justify-center gap-3 text-[10px] font-black uppercase tracking-[0.2em] transition-colors duration-500',
                   activeTab === 'FORMAL'
                     ? 'text-white'
                     : 'text-muted-foreground/60 hover:text-foreground',
-                  !isPro && 'opacity-90',
                 )}
               >
-                {!isPro && (
-                  <Lock className="h-4 w-4 text-yellow-400 drop-shadow-[0_0_12px_rgba(250,204,21,0.4)] animate-pulse" />
-                )}
                 <Landmark
                   className={cn(
                     'h-4 w-4 transition-transform duration-500',
@@ -316,38 +289,18 @@ export default function Loans() {
             <div className="hidden sm:block">
               {activeTab === 'FORMAL' ? (
                 <Button
-                  onClick={() =>
-                    formalLimitReached
-                      ? toast.error(
-                          'Basic plan limit reached (1 active formal loan). Upgrade to PRO.',
-                        )
-                      : setIsFormalLoanOpen(true)
-                  }
+                  onClick={() => setIsFormalLoanOpen(true)}
                   className="h-14 px-10 gap-3 bg-gradient-to-r from-accent to-accent/80 hover:opacity-90 rounded-[22px] shadow-2xl shadow-accent/20 text-white font-black text-[11px] uppercase tracking-widest transition-all hover:scale-[1.03] active:scale-[0.97] border-none group"
                 >
-                  {formalLimitReached ? (
-                    <Lock className="h-4 w-4" />
-                  ) : (
-                    <Plus className="h-4 w-4 group-hover:rotate-90 transition-transform duration-300" />
-                  )}
+                  <Plus className="h-4 w-4 group-hover:rotate-90 transition-transform duration-300" />
                   New Protocol
                 </Button>
               ) : (
                 <Button
-                  onClick={() =>
-                    personalLimitReached
-                      ? toast.error(
-                          'Basic plan limit reached (5 active parties). Upgrade to PRO.',
-                        )
-                      : setIsDialogOpen(true)
-                  }
+                  onClick={() => setIsDialogOpen(true)}
                   className="h-14 px-10 gap-3 bg-gradient-to-r from-accent to-accent/80 hover:opacity-90 rounded-[22px] shadow-2xl shadow-accent/20 text-white font-black text-[11px] uppercase tracking-widest transition-all hover:scale-[1.03] active:scale-[0.97] border-none group"
                 >
-                  {personalLimitReached ? (
-                    <Lock className="h-4 w-4" />
-                  ) : (
-                    <Plus className="h-4 w-4 group-hover:rotate-90 transition-transform duration-300" />
-                  )}
+                  <Plus className="h-4 w-4 group-hover:rotate-90 transition-transform duration-300" />
                   New Commitment
                 </Button>
               )}
@@ -416,25 +369,11 @@ export default function Loans() {
           className="h-16 w-16 rounded-full shadow-2xl animate-in zoom-in duration-500 bg-accent hover:opacity-90 text-white shadow-accent/40 border-none"
           onClick={() =>
             activeTab === 'FORMAL'
-              ? formalLimitReached
-                ? toast.error('Limit reached')
-                : setIsFormalLoanOpen(true)
-              : personalLimitReached
-                ? toast.error('Limit reached')
-                : setIsDialogOpen(true)
+              ? setIsFormalLoanOpen(true)
+              : setIsDialogOpen(true)
           }
         >
-          {activeTab === 'FORMAL' ? (
-            formalLimitReached ? (
-              <Lock className="h-6 w-6" />
-            ) : (
-              <Plus className="h-6 w-6" />
-            )
-          ) : personalLimitReached ? (
-            <Lock className="h-6 w-6" />
-          ) : (
-            <Plus className="h-6 w-6" />
-          )}
+          <Plus className="h-6 w-6" />
         </Button>
       </div>
 

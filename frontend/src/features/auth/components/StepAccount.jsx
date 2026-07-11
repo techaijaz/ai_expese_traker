@@ -10,7 +10,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
-const StepAccount = ({ data, updateData, onNext, onBack, onSkip }) => {
+const StepAccount = ({ data, updateData, onComplete, onBack, onSkip, isLoading }) => {
   const { account } = data;
   const [errors, setErrors] = useState({});
   const nameRef = useRef(null);
@@ -37,13 +37,12 @@ const StepAccount = ({ data, updateData, onNext, onBack, onSkip }) => {
     }
 
     setErrors({});
-    onNext();
+    onComplete();
   };
 
   const handleSkipClick = () => {
-    // If they skip, we clear the account name to ensure handleComplete doesn't try to save it
     updateData({ account: { ...account, name: '' } });
-    onNext(); // Proceed to Step 4 (Trial)
+    onSkip();
   };
 
   return (
@@ -245,8 +244,9 @@ const StepAccount = ({ data, updateData, onNext, onBack, onSkip }) => {
         <Button 
           className="w-full md:flex-1 rounded-[10px] font-semibold text-[13px] flex items-center justify-center gap-1.5 h-auto py-2.5 md:py-[11px]"
           onClick={handleContinue}
+          disabled={isLoading}
         >
-          Add & Continue →
+          {isLoading ? 'Processing...' : 'Finish Setup →'}
         </Button>
       </div>
     </div>

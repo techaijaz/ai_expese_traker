@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import {
   Users,
-  TrendingUp,
   ShieldCheck,
   ArrowUpRight,
   ArrowDownRight,
-  Clock,
   Globe,
   PieChart as PieChartIcon,
   Activity,
@@ -24,12 +22,10 @@ import {
   Pie,
   Cell,
 } from 'recharts';
-import useFormat from '@/hooks/useFormat';
 
 const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
-  const { formatAmount } = useFormat();
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -87,13 +83,12 @@ const AdminDashboard = () => {
           Command Center
         </h1>
         <p className="text-text2 text-sm max-w-2xl">
-          Real-time surveillance of ecosystem health, user growth, and financial
-          throughput.
+          Real-time surveillance of ecosystem health and user growth.
         </p>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
         <PremiumKpiCard
           title="Total Users"
           value={stats.totalUsers.toLocaleString()}
@@ -104,39 +99,6 @@ const AdminDashboard = () => {
             direction: 'up',
           }}
           delay={100}
-        />
-
-        <PremiumKpiCard
-          title="Pro License Nodes"
-          value={stats.proUsers.toLocaleString()}
-          icon={ShieldCheck}
-          color="purple"
-          trend={{
-            value: '8% conversion',
-            direction: 'up',
-          }}
-          delay={200}
-        />
-
-        <PremiumKpiCard
-          title="System Revenue"
-          value={formatAmount(stats.totalRevenue)}
-          icon={TrendingUp}
-          color="green"
-          trend={{
-            value: '15% growth',
-            direction: 'up',
-          }}
-          delay={300}
-        />
-
-        <PremiumKpiCard
-          title="Pending Verifications"
-          value={stats.activePayments}
-          icon={Clock}
-          color="amber"
-          subtitle="Awaiting Review"
-          delay={400}
         />
       </div>
 

@@ -179,14 +179,6 @@ const options = {
                         description: { type: 'string', maxLength: 500, nullable: true }
                     }
                 },
-                Subscription: {
-                    type: 'object',
-                    required: ['plan'],
-                    properties: {
-                        plan: { type: 'string', enum: ['basic', 'pro'] },
-                        period: { type: 'string', enum: ['monthly', 'yearly'], nullable: true }
-                    }
-                },
                 OnboardingComplete: {
                     type: 'object',
                     required: ['preferences'],
@@ -213,8 +205,7 @@ const options = {
                                 accountNumber: { type: 'string' },
                                 balance: { type: 'number', minimum: 0 }
                             }
-                        },
-                        activateTrial: { type: 'boolean', default: false }
+                        }
                     }
                 },
 

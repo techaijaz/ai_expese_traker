@@ -7,24 +7,20 @@ import api from '@/utils/httpMethods';
 import {
   setOnboardingDone,
   updateSettings,
-  setAuthUser,
 } from '@/features/auth/state/authSlice';
-import { setAccounts } from '@/features/accounts/state/accountSlice';
 
 import StepWelcome from './StepWelcome';
 import StepPreferences from './StepPreferences';
 import StepAccount from './StepAccount';
-import StepTrial from './StepTrial';
 
 const Onboarding = () => {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const [step, setStep] = useState(1);
   const { user } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
 
-  // Consolidated Onboarding Data
   const [onboardingData, setOnboardingData] = useState({
     language: 'en',
     currency: 'INR',
@@ -39,12 +35,10 @@ const Onboarding = () => {
       lastDigits: '',
       balance: '0',
     },
-    activateTrial: 0,
   });
 
   useEffect(() => {
     document.title = 'Capistat | Onboarding';
-    // If onboarding is already done, redirect to dashboard
     if (Number(user?.onboardingDone) === 1) {
       navigate('/dashboard');
     }
@@ -53,7 +47,6 @@ const Onboarding = () => {
   const updateData = (newData) => {
     setOnboardingData((prev) => ({ ...prev, ...newData }));
 
-    // Sync language if updated
     if (newData.language) {
       i18n.changeLanguage(newData.language);
     }
@@ -62,18 +55,15 @@ const Onboarding = () => {
   const handleNext = () => setStep(step + 1);
   const handleBack = () => setStep(step - 1);
 
-  const handleComplete = async (activateTrialOverride = null) => {
+  const handleComplete = async () => {
     setIsLoading(true);
-    const isTrialRequested = activateTrialOverride !== null ? activateTrialOverride : onboardingData.activateTrial;
-    
+
     try {
-      // Map Fiscal Year string to backend enum
       const fiscalYearMap = {
         'April – March': 'APR-MAR',
         'January – December': 'JAN-DEC',
       };
 
-      // Map Account Type to backend enum
       const typeMap = {
         'Bank Account': 'BANK',
         'Credit Card': 'CREDIT_CARD',
@@ -99,27 +89,15 @@ const Onboarding = () => {
               balance: parseFloat(onboardingData.account.balance) || 0,
             }
           : null,
-        activateTrial: isTrialRequested ? 1 : 0,
       };
 
       const response = await api.post('/onboarding/complete', payload);
 
       if (response.success) {
-        // Update Redux state
         dispatch(setOnboardingDone(1));
         dispatch(updateSettings(payload.preferences));
-
-        if (Number(isTrialRequested) === 1) {
-          // Explicitly refresh from server to get accurate plan/dates
-          const selfResponse = await api.get('/users/self-identification');
-          if (selfResponse.success) {
-            dispatch(setAuthUser(selfResponse.data));
-          }
-        }
-
         toast.success('Workspace ready! Welcome to Capistat.');
 
-        // Final Redirection
         setTimeout(() => {
           navigate('/dashboard');
         }, 800);
@@ -152,7 +130,6 @@ const Onboarding = () => {
 
   return (
     <div className="min-h-screen bg-bg text-text font-body relative overflow-hidden flex items-center justify-center p-4">
-      {/* Background Glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] md:w-[600px] h-[300px] md:h-[600px] bg-[radial-gradient(circle,var(--accent-glow)_0%,transparent_70%)] pointer-events-none"></div>
 
       <style>{`
@@ -168,7 +145,6 @@ const Onboarding = () => {
         .prog-step.active { background: var(--accent); opacity: 0.6; }
       `}</style>
 
-      {/* Steps Rendering */}
       <div className="w-full max-w-[520px] z-10">
         {step === 1 && <StepWelcome onNext={handleNext} />}
         {step === 2 && (
@@ -183,17 +159,9 @@ const Onboarding = () => {
           <StepAccount
             data={onboardingData}
             updateData={updateData}
-            onNext={handleNext}
-            onBack={handleBack}
-            onSkip={handleSkip}
-          />
-        )}
-        {step === 4 && (
-          <StepTrial
-            data={onboardingData}
-            updateData={updateData}
             onComplete={handleComplete}
             onBack={handleBack}
+            onSkip={handleSkip}
             isLoading={isLoading}
           />
         )}

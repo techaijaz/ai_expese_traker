@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import transactionSchemaObj from '@/schema/transactionSchema';
 import { toast } from 'sonner';
 
 const { recurringSchema } = transactionSchemaObj;
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+import { setAccounts } from '@/features/accounts/state/accountSlice';
+import { setCategories } from '@/features/categories/state/categorySlice';
 import useFormat from '@/hooks/useFormat';
 import useApi from '@/hooks/useApi';
+import api from '@/utils/httpMethods';
 import {
   getCurrencySymbol,
   restrictDecimals,
@@ -49,8 +52,22 @@ import { Textarea } from '@/components/ui/textarea';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import AddCategoryPopup from '@/features/categories/components/AddCategoryPopup';
 
+const startOfToday = () => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
+
+const resolveEntityId = (entity) => {
+  if (!entity) return '';
+  if (typeof entity === 'object') {
+    return String(entity.publicId ?? entity.id ?? '');
+  }
+  return String(entity);
+};
 
 const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
+  const dispatch = useDispatch();
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const { categories: groupedCategories } = useSelector(
     (state) => state.category,
@@ -68,6 +85,20 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
   const { formatDate } = useFormat();
   const currencySymbol = getCurrencySymbol(currency);
 
+  const formSchema = useMemo(
+    () =>
+      editTask
+        ? recurringSchema
+        : recurringSchema.refine(
+            (data) => data.startDate >= startOfToday(),
+            {
+              message: 'Start date cannot be in the past',
+              path: ['startDate'],
+            },
+          ),
+    [editTask],
+  );
+
   const {
     register,
     handleSubmit,
@@ -77,7 +108,7 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
     control,
     formState: { errors },
   } = useForm({
-    resolver: zodResolver(recurringSchema),
+    resolver: zodResolver(formSchema),
     defaultValues: {
       title: '',
       amount: '',
@@ -96,9 +127,68 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
   const entryType = watch('entryType');
   const selectedAccountId = watch('accountId');
 
+  const hasCategories = useMemo(
+    () =>
+      (groupedCategories.INCOME?.length || 0) +
+        (groupedCategories.EXPENSE?.length || 0) +
+        (groupedCategories.TRANSFER?.length || 0) >
+      0,
+    [groupedCategories],
+  );
+
+  useEffect(() => {
+    if (!open) return;
+
+    const ensureContextData = async () => {
+      try {
+        if (accounts.length === 0) {
+          const res = await api.get('/accounts');
+          dispatch(setAccounts(res?.data || []));
+        }
+        if (!hasCategories) {
+          const res = await api.get('/categories');
+          dispatch(setCategories(res?.data?.grouped || res?.data || {}));
+        }
+      } catch {
+        // Context data is optional; edit values still restore once loaded.
+      }
+    };
+
+    ensureContextData();
+  }, [open, accounts.length, hasCategories, dispatch]);
+
   useEffect(() => {
     if (open) {
       if (editTask) {
+        let catId =
+          resolveEntityId(editTask.category) ||
+          resolveEntityId(editTask.categoryId);
+        const allCategories = [
+          ...(groupedCategories.INCOME || []),
+          ...(groupedCategories.EXPENSE || []),
+          ...(groupedCategories.TRANSFER || []),
+        ];
+        const matchedCategory = allCategories.find(
+          (c) => resolveEntityId(c) === catId,
+        );
+        if (matchedCategory) catId = resolveEntityId(matchedCategory);
+
+        let aId =
+          resolveEntityId(editTask.account) ||
+          resolveEntityId(editTask.accountId);
+        const matchedAccount = accounts.find(
+          (a) => resolveEntityId(a) === aId,
+        );
+        if (matchedAccount) aId = resolveEntityId(matchedAccount);
+
+        let toAId =
+          resolveEntityId(editTask.toAccount) ||
+          resolveEntityId(editTask.toAccountId);
+        const matchedToAccount = accounts.find(
+          (a) => resolveEntityId(a) === toAId,
+        );
+        if (matchedToAccount) toAId = resolveEntityId(matchedToAccount);
+
         reset({
           title: editTask.title,
           amount: editTask.amount,
@@ -107,9 +197,9 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
           startDate: editTask.startDate
             ? new Date(editTask.startDate)
             : new Date(),
-          categoryId: editTask.categoryId?.id || editTask.categoryId || '',
-          accountId: editTask.accountId?.id || editTask.accountId || '',
-          toAccountId: editTask.toAccountId?.id || editTask.toAccountId || '',
+          categoryId: catId,
+          accountId: aId,
+          toAccountId: toAId,
           entryType: editTask.entryType || 'auto',
           notes: editTask.notes || '',
         });
@@ -121,16 +211,18 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
           frequency: 'MONTHLY',
           startDate: new Date(),
           categoryId: '',
-          accountId: accounts.find((a) => a.isDefault)?.publicId || accounts.find((a) => a.isDefault)?.id || '',
+          accountId: resolveEntityId(accounts.find((a) => a.isDefault)) || '',
           toAccountId: '',
           entryType: 'auto',
           notes: '',
         });
       }
     }
-  }, [open, editTask, reset, accounts]);
+  }, [open, editTask, reset, accounts, groupedCategories]);
 
-  const selectedAccount = accounts.find((a) => (a.publicId || a.id) === selectedAccountId);
+  const selectedAccount = accounts.find(
+    (a) => resolveEntityId(a) === String(selectedAccountId || ''),
+  );
   const accountBalance = selectedAccount
     ? Number(selectedAccount.balance || 0)
     : 0;
@@ -152,8 +244,10 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
     }
 
     try {
-      const url = editTask ? `/recurring/${editTask.id}` : '/recurring';
-      const method = editTask ? 'put' : 'post';
+      const url = editTask
+        ? `/recurring/${editTask.publicId || editTask.id}`
+        : '/recurring';
+      const method = editTask ? 'patch' : 'post';
 
       const res = await makeRequest({
         url,
@@ -176,7 +270,7 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
   };
 
   const onCategorySave = (newCategoryId) => {
-    setValue('categoryId', newCategoryId);
+    setValue('categoryId', String(newCategoryId));
     setCatOpen(false);
   };
 
@@ -299,6 +393,7 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
                   <Calendar
                     mode="single"
                     selected={field.value}
+                    disabled={{ before: startOfToday() }}
                     onSelect={(date) => {
                       if (date) {
                         field.onChange(date);
@@ -332,15 +427,21 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
             name="categoryId"
             control={control}
             render={({ field }) => (
-              <Select onValueChange={field.onChange} value={field.value}>
+              <Select
+                key={`category-${selectedType}-${field.value || 'empty'}`}
+                onValueChange={field.onChange}
+                value={field.value ? String(field.value) : undefined}
+              >
                 <SelectTrigger className="h-12 bg-bg3 border-border rounded-2xl px-5 text-sm font-semibold text-text hover:border-accent/40 transition-all">
                   <SelectValue placeholder="Select category..." />
                 </SelectTrigger>
                 <SelectContent className="bg-bg2 border-border">
-                  {categoriesToDisplay.map((cat) => (
+                  {categoriesToDisplay.map((cat) => {
+                    const catId = resolveEntityId(cat);
+                    return (
                     <SelectItem
-                      key={cat.id}
-                      value={cat.id}
+                      key={catId}
+                      value={catId}
                       className="focus:bg-accent focus:text-white"
                     >
                       <div className="flex items-center gap-2">
@@ -348,7 +449,8 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
                         <span>{cat.name}</span>
                       </div>
                     </SelectItem>
-                  ))}
+                    );
+                  })}
                 </SelectContent>
               </Select>
             )}
@@ -368,13 +470,17 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
             name="accountId"
             control={control}
             render={({ field }) => (
-              <Select onValueChange={field.onChange} value={field.value}>
+              <Select
+                key={`account-${field.value || 'empty'}`}
+                onValueChange={field.onChange}
+                value={field.value ? String(field.value) : undefined}
+              >
                 <SelectTrigger className="h-12 bg-bg3 border-border rounded-2xl px-5 text-sm font-semibold text-text hover:border-accent/40 transition-all">
                   <SelectValue placeholder="Select account..." />
                 </SelectTrigger>
                 <SelectContent className="bg-bg2 border-border">
                   {accounts.map((acc) => {
-                    const accId = acc.publicId || acc.id;
+                    const accId = resolveEntityId(acc);
                     return (
                     <SelectItem
                       key={accId}
@@ -407,15 +513,22 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
               name="toAccountId"
               control={control}
               render={({ field }) => (
-                <Select onValueChange={field.onChange} value={field.value}>
+                <Select
+                  key={`to-account-${field.value || 'empty'}`}
+                  onValueChange={field.onChange}
+                  value={field.value ? String(field.value) : undefined}
+                >
                   <SelectTrigger className="h-12 bg-bg3 border-border rounded-2xl px-5 text-sm font-semibold text-text hover:border-accent/40 transition-all">
                     <SelectValue placeholder="Select target..." />
                   </SelectTrigger>
                   <SelectContent className="bg-bg2 border-border">
                     {accounts
-                      .filter((acc) => (acc.publicId || acc.id) !== selectedAccountId)
+                      .filter(
+                        (acc) =>
+                          resolveEntityId(acc) !== String(selectedAccountId || ''),
+                      )
                       .map((acc) => {
-                        const accId = acc.publicId || acc.id;
+                        const accId = resolveEntityId(acc);
                         return (
                         <SelectItem
                           key={accId}

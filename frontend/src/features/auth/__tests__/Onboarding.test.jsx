@@ -121,6 +121,8 @@ describe('Onboarding Wizard Component', () => {
   });
 
   it('verifies initial bank account creation validation on Step 3 (TC_ONB_02 & TC_ONB_06)', async () => {
+    api.post.mockResolvedValueOnce({ success: true, data: {} });
+
     renderWithProviders(<Onboarding />, {
       preloadedState: {
         auth: { user: { id: '1', onboardingDone: 0 }, isAuthenticated: true }
@@ -135,26 +137,21 @@ describe('Onboarding Wizard Component', () => {
     const nameInput = screen.getByPlaceholderText(/e.g. HDFC Savings/i);
     const digitsInput = screen.getByPlaceholderText(/1234/i);
     const balanceInput = screen.getByPlaceholderText(/₹ 0/i);
-    const nextBtn = screen.getByRole('button', { name: /Add & Continue/i });
+    const nextBtn = screen.getByRole('button', { name: /Finish Setup/i });
 
-    // TC_ONB_02: Fill invalid details
     fireEvent.change(nameInput, { target: { value: 'SBI' } });
     fireEvent.change(digitsInput, { target: { value: '1234' } });
     fireEvent.change(balanceInput, { target: { value: 'abc' } });
-
-    // In actual app, balance input type is number so 'abc' might not register or be empty
-    
-    // TC_ONB_06: Initial balance boundary limits
     fireEvent.change(balanceInput, { target: { value: '9999999999999.99' } });
     
-    // Click next to go to Step 4 (Trial)
     fireEvent.click(nextBtn);
-    expect(screen.getByText(/Try Pro free/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith('/onboarding/complete', expect.any(Object));
+    });
   });
 
   it('verifies successful onboarding configuration completes setup (TC_ONB_03)', async () => {
     api.post.mockResolvedValueOnce({ success: true, data: {} });
-    api.get.mockResolvedValueOnce({ success: true, data: { onboardingDone: 1 } });
 
     renderWithProviders(<Onboarding />, {
       preloadedState: {
@@ -162,19 +159,13 @@ describe('Onboarding Wizard Component', () => {
       }
     });
 
-    // Step 1
     fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
-    // Step 2
     fireEvent.click(screen.getByRole('button', { name: /Save & Continue/i }));
     
-    // Step 3
     fireEvent.change(screen.getByPlaceholderText(/e.g. HDFC Savings/i), { target: { value: 'HDFC Bank' } });
     fireEvent.change(screen.getByPlaceholderText(/1234/i), { target: { value: '4321' } });
     fireEvent.change(screen.getByPlaceholderText(/₹ 0/i), { target: { value: '45000' } });
-    fireEvent.click(screen.getByRole('button', { name: /Add & Continue/i }));
-
-    const finishBtn = screen.getByRole('button', { name: /Continue with Basic/i });
-    fireEvent.click(finishBtn);
+    fireEvent.click(screen.getByRole('button', { name: /Finish Setup/i }));
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith('/onboarding/complete', expect.any(Object));

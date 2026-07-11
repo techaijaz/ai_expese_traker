@@ -43,7 +43,7 @@ const onboardingController = {
             // 1. Setup everything atomically in databaseService
             await databaseService.setupOnboardingData(userId, value)
 
-            logger.audit('ONBOARDING_COMPLETED', { userId: req.authenticatedUser.publicId, activateTrial: value.activateTrial })
+            logger.audit('ONBOARDING_COMPLETED', { userId: req.authenticatedUser.publicId })
             httpResponse(req, res, 200, 'Onboarding completed successfully')
         } catch (error) {
             // Check for specific error message from databaseService

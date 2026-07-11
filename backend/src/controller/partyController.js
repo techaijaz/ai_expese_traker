@@ -34,14 +34,6 @@ export default {
             if (error) return httpError(next, new Error(error), req, 422)
 
             const userId = req.authenticatedUser.id
-            const user = await databaseService.findUserById(userId)
-            const plan = user?.plan === 'pro' || user?.role === 'admin' ? 'pro' : 'basic'
-            const count = await databaseService.countParties(userId)
-            const limit = plan === 'basic' ? 5 : 100
-
-            if (count >= limit) {
-                return httpError(next, new Error(`${plan.toUpperCase()} plan limit reached for parties (${limit}).`), req, 403)
-            }
 
             const party = await databaseService.createParty({
                 ...value,

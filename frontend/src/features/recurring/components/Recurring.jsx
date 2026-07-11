@@ -67,7 +67,7 @@ const Recurring = () => {
 
   const handleToggleStatus = async (task) => {
     try {
-      const res = await api.patch(`/recurring/${task.id}/toggle`);
+      const res = await api.patch(`/recurring/${task.publicId || task.id}/toggle`);
       if (res.data) {
         toast.success(
           `Rule ${Number(task.status) === 1 ? 'Paused' : 'Resumed'}`,
@@ -83,7 +83,7 @@ const Recurring = () => {
     if (!selectedTask) return;
     setIsDeleting(true);
     try {
-      await api.delete(`/recurring/${selectedTask.id}`);
+      await api.delete(`/recurring/${selectedTask.publicId || selectedTask.id}`);
       toast.success('Standing order terminated');
       fetchTasks();
       setIsDeleteOpen(false);
@@ -116,9 +116,10 @@ const Recurring = () => {
       return acc + t.amount * factor;
     }, 0);
 
-    const nextTasks = activeTasks.sort(
-      (a, b) => new Date(a.nextDueDate) - new Date(b.nextDueDate),
-    );
+    const today = dayjs().startOf('day');
+    const nextTasks = activeTasks
+      .filter((t) => !dayjs(t.nextDueDate).startOf('day').isBefore(today))
+      .sort((a, b) => new Date(a.nextDueDate) - new Date(b.nextDueDate));
     const nextDue = nextTasks[0]?.nextDueDate;
 
     return {
@@ -132,22 +133,12 @@ const Recurring = () => {
   const filteredTasks = tasks.filter(
     (t) =>
       (t.title?.toLowerCase() || '').includes(search.toLowerCase()) ||
-      (t.categoryId?.name?.toLowerCase() || '').includes(search.toLowerCase()),
+      (t.category?.name || t.categoryId?.name || '')
+        .toLowerCase()
+        .includes(search.toLowerCase()),
   );
 
-  const { user } = useSelector((state) => state.auth);
-  const userObj = user?.user || user;
-  const isPro = userObj?.role === 'admin' || userObj?.plan === 'pro';
-
-  const limitReached = !isPro && tasks.length >= 1;
-
   const handleAddNew = () => {
-    if (limitReached) {
-      toast.error(
-        'Basic plan limit reached (1 recurring rule). Upgrade to PRO to add more.',
-      );
-      return;
-    }
     setSelectedTask(null);
     setIsPopupOpen(true);
   };
@@ -183,7 +174,7 @@ const Recurring = () => {
               onClick={handleAddNew}
               className="h-12 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-accent to-accent2 px-6 text-[11px] font-black uppercase tracking-widest text-white shadow-xl shadow-accent/20 transition-all hover:scale-[1.02] active:scale-[0.98] border-none"
             >
-              <span className="text-sm">{limitReached ? '🔒' : '+'}</span>{' '}
+              <span className="text-sm">+</span>{' '}
               Establish Rule
             </Button>
           )}
@@ -242,22 +233,20 @@ const Recurring = () => {
           className="flex h-80 cursor-pointer flex-col items-center justify-center rounded-[40px] border-2 border-dashed border-border/40 bg-bg2/30 transition-all hover:bg-bg2/50 hover:border-accent/40 group"
         >
           <div className="mb-6 text-6xl group-hover:scale-110 transition-transform duration-500 grayscale opacity-40 group-hover:grayscale-0 group-hover:opacity-100">
-            {limitReached ? '🔒' : '🤖'}
+            🤖
           </div>
           <p className="text-lg font-black text-text tracking-tight">
             Zero automation rules found
           </p>
           <p className="mt-2 text-sm text-text3 font-medium max-w-[280px] text-center px-4">
-            {limitReached
-              ? 'Upgrade to PRO to unlock advanced automation protocols.'
-              : 'Deploy your first recurring protocol to automate your financial life.'}
+            Deploy your first recurring protocol to automate your financial life.
           </p>
         </div>
       ) : (
         <div className="flex flex-wrap gap-6">
           {filteredTasks.map((task) => (
             <RecurringCard
-              key={task.id}
+              key={task.publicId || task.id}
               task={task}
               currency={currency}
               onEdit={() => {
@@ -277,11 +266,10 @@ const Recurring = () => {
             />
           ))}
 
-          {!limitReached && (
-            <div
-              onClick={handleAddNew}
-              className="flex min-h-[220px] w-full sm:w-[calc(50%-12px)] xl:w-[calc(33.33%-16px)] cursor-pointer flex-col items-center justify-center rounded-[32px] border-2 border-dashed border-border/40 bg-bg2/20 transition-all hover:bg-bg2/40 hover:border-accent/40 group"
-            >
+          <div
+            onClick={handleAddNew}
+            className="flex min-h-[220px] w-full sm:w-[calc(50%-12px)] xl:w-[calc(33.33%-16px)] cursor-pointer flex-col items-center justify-center rounded-[32px] border-2 border-dashed border-border/40 bg-bg2/20 transition-all hover:bg-bg2/40 hover:border-accent/40 group"
+          >
               <div className="w-12 h-12 flex items-center justify-center rounded-2xl bg-bg3 text-2xl text-text3 group-hover:bg-accent group-hover:text-white transition-all duration-300 shadow-sm">
                 +
               </div>
@@ -291,14 +279,12 @@ const Recurring = () => {
               <div className="mt-1 text-[10px] font-medium text-text3">
                 Deploy automated ledger rule
               </div>
-            </div>
-          )}
+          </div>
         </div>
       )}
 
       {/* Mobile FAB */}
       {isMobile &&
-        !limitReached &&
         !isPopupOpen &&
         !isHistoryOpen &&
         !isDeleteOpen && (
@@ -384,7 +370,7 @@ const RecurringCard = ({
       <div className="mb-6 flex items-start justify-between gap-4">
         <div className="flex items-center gap-4 flex-1 overflow-hidden">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[20px] bg-gradient-to-br from-bg3 to-bg2 text-3xl group-hover:scale-110 group-hover:rotate-3 transition-transform duration-500 shadow-sm shadow-black/5">
-            {task.categoryId?.icon || (task.type === 'TRANSFER' ? '⇄' : '📝')}
+            {task.category?.icon || task.categoryId?.icon || (task.type === 'TRANSFER' ? '⇄' : '📝')}
           </div>
           <div className="flex-1 min-w-0">
             <h3 className="text-base font-bold text-text truncate mb-1.5 group-hover:text-accent transition-colors">
@@ -392,13 +378,13 @@ const RecurringCard = ({
             </h3>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold">
               <span className="text-text3 px-2 py-0.5 rounded-md bg-bg3/50 truncate max-w-[100px]">
-                {task.accountId?.name}
+                {task.account?.name || task.accountId?.name}
               </span>
-              {task.toAccountId && (
+              {(task.toAccount || task.toAccountId) && (
                 <>
                   <span className="text-text3/40">→</span>
                   <span className="text-accent px-2 py-0.5 rounded-md bg-accent/10 truncate max-w-[100px]">
-                    {task.toAccountId?.name}
+                    {task.toAccount?.name || task.toAccountId?.name}
                   </span>
                 </>
               )}

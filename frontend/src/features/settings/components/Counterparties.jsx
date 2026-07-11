@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useSelector } from 'react-redux';
 import { toast } from 'sonner';
-import { Users, UserPlus, Pencil, Trash2, ShieldCheck, ShieldAlert, Lock } from 'lucide-react';
+import { Users, UserPlus, Pencil, Trash2 } from 'lucide-react';
 import api from '@/utils/httpMethods';
 import { ConfirmModal } from '@/components/common/SharedComponents';
 import AddPartyPopup from '@/features/settings/components/AddPartyPopup';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/utils/utils';
 import {
   Dialog,
@@ -63,19 +61,7 @@ export default function Counterparties() {
     else setParties((prev) => [savedParty, ...prev]);
   };
 
-  const currentUser = useSelector((s) => s.auth.user);
-  const userObj = currentUser?.user || currentUser;
-  const isPro = userObj?.role === 'admin' || userObj?.plan === 'pro';
-
-  const limitReached = !isPro && parties.length >= 5;
-
   const handleAddParty = () => {
-    if (limitReached) {
-      toast.error(
-        'Basic plan limit reached (5 counterparties). Upgrade to PRO to add more.',
-      );
-      return;
-    }
     setPartyModal('new');
   };
 
@@ -94,16 +80,6 @@ export default function Counterparties() {
       </CardHeader>
 
       <CardContent className="p-6">
-        {!isPro && (
-          <div className="flex justify-end mb-4">
-            <Badge variant="outline" className={cn(
-              "text-[10px] font-bold uppercase tracking-wider px-3 py-1",
-              limitReached ? "bg-rose-500/10 text-rose-500 border-rose-500/20" : "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
-            )}>
-              {parties.length}/5 Used
-            </Badge>
-          </div>
-        )}
         <div className="p-1 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
           {parties.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
@@ -116,7 +92,7 @@ export default function Counterparties() {
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800/50">
               {(() => {
-                const displayableParties = parties.filter(Boolean).slice(0, isPro ? parties.length : 5);
+                const displayableParties = parties.filter(Boolean);
                 const totalPages = Math.ceil(displayableParties.length / itemsPerPage);
                 const paginatedParties = displayableParties.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
                 
@@ -186,13 +162,6 @@ export default function Counterparties() {
                     </Button>
                   </div>
                 )}
-                {!isPro && parties.length > 5 && (
-                  <div className="p-3 text-center bg-slate-50/50 dark:bg-slate-900/30 border-t border-slate-100 dark:border-slate-800/50">
-                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                      + {parties.length - 5} more hidden (Basic Plan)
-                    </div>
-                  </div>
-                )}
               </>
             );
           })()}
@@ -203,15 +172,10 @@ export default function Counterparties() {
         <Button
           onClick={handleAddParty}
           variant="outline"
-          className={cn(
-            "w-full mt-6 h-11 rounded-xl border-dashed border-2 hover:border-solid transition-all font-bold text-[11px] uppercase tracking-widest gap-2",
-            limitReached 
-              ? "border-rose-500/30 text-rose-500 hover:bg-rose-500/5 hover:border-rose-500" 
-              : "border-indigo-500/30 text-indigo-500 hover:bg-indigo-500/5 hover:border-indigo-500"
-          )}
+          className="w-full mt-6 h-11 rounded-xl border-dashed border-2 hover:border-solid transition-all font-bold text-[11px] uppercase tracking-widest gap-2 border-indigo-500/30 text-indigo-500 hover:bg-indigo-500/5 hover:border-indigo-500"
         >
-          {limitReached ? <Lock className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
-          {limitReached ? 'Limit Reached (Upgrade to PRO)' : 'Add Counterparty'}
+          <UserPlus className="w-4 h-4" />
+          Add Counterparty
         </Button>
       </CardContent>
 

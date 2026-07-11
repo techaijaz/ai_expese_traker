@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CapiStat Privacy Policy — How we collect, use, and protect your personal and financial data. Compliant with India's DPDP Act 2023 and IT Act 2000.">
+    <title>Privacy Policy | CapiStat</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            bg: '#0b0f19', surface: '#121826', surfaceElevated: '#1e293b',
+                            border: '#1f2937', primary: '#10b981', primaryHover: '#059669',
+                            accent: '#14b8a6', text: '#f8fafc', muted: '#94a3b8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #0b0f19; color: #f8fafc; -webkit-font-smoothing: antialiased; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0b0f19; }
+        ::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+        .top-bar { height: 3px; background: linear-gradient(90deg,#10b981,#14b8a6,#6366f1,#10b981); background-size:200% 100%; animation: gs 4s linear infinite; }
+        @keyframes gs { 0%{background-position:0% 0%} 100%{background-position:200% 0%} }
+        .toc-link.active { color: #10b981; border-left-color: #10b981; }
+        .section-card { opacity:0; transform:translateY(16px); transition:opacity .5s ease,transform .5s ease; }
+        .section-card.visible { opacity:1; transform:translateY(0); }
+        #read-progress { position:fixed; top:3px; left:0; height:3px; background:rgba(16,185,129,.6); z-index:100; transition:width .1s linear; }
+        #back-top { transition:opacity .3s,transform .3s; }
+        #back-top.hidden-btn { opacity:0; pointer-events:none; transform:translateY(10px); }
+    </style>
+</head>
+<body class="min-h-screen">
+    <div class="top-bar"></div>
+    <div id="read-progress" style="width:0%"></div>
+
+    <!-- NAVBAR -->
+    <nav class="sticky top-0 z-50 bg-brand-bg/80 backdrop-blur-xl border-b border-brand-border">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <a href="index.html" class="flex items-center gap-2">
+                <svg class="h-6 w-6 text-brand-primary" viewBox="0 0 24 24" fill="none"><path d="M4 4H10V10H4V4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 4H20V10H14V4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 14H10V20H4V14Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 14H20V20H14V14Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="#10b981"/></svg>
+                <span class="font-bold text-xl text-brand-text">Capi<span class="text-brand-primary">Stat</span></span>
+            </a>
+            <div class="flex items-center gap-4">
+                <a href="terms.html" class="text-sm text-brand-muted hover:text-brand-primary transition-colors">Terms &amp; Conditions</a>
+                <a href="index.html" class="text-sm px-4 py-2 bg-brand-primary/10 border border-brand-primary/30 text-brand-primary rounded-lg hover:bg-brand-primary/20 transition-colors">&#8592; Back to Home</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <header class="relative overflow-hidden py-20 px-4">
+        <div class="absolute top-0 left-1/4 w-96 h-96 bg-brand-primary/5 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute bottom-0 right-1/4 w-80 h-80 bg-brand-accent/5 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="max-w-3xl mx-auto text-center relative z-10">
+            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-primary/10 border border-brand-primary/30 text-brand-primary text-xs font-semibold mb-6">
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/></svg>
+                Legal &amp; Trust
+            </span>
+            <h1 class="text-4xl sm:text-5xl font-extrabold text-brand-text mb-4 leading-tight">Privacy <span class="text-brand-primary">Policy</span></h1>
+            <p class="text-brand-muted text-lg max-w-xl mx-auto">How CapiStat collects, uses, and protects your personal and financial data. We believe in radical transparency.</p>
+            <div class="flex flex-wrap items-center justify-center gap-4 mt-6 text-xs text-brand-muted">
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-brand-primary inline-block"></span>Effective: 1 July 2026</span>
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-brand-accent inline-block"></span>DPDP Act 2023 Compliant</span>
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-indigo-400 inline-block"></span>IT Act 2000 Compliant</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-24">
+        <div class="flex gap-10 items-start">
+
+            <!-- TOC -->
+            <aside class="hidden lg:block w-60 flex-shrink-0 sticky top-24 self-start">
+                <p class="text-xs font-semibold text-brand-muted uppercase tracking-widest mb-3">Contents</p>
+                <nav id="toc" class="space-y-1 text-sm">
+                    <a href="#who-we-are"     class="toc-link block pl-3 py-1 border-l-2 border-brand-border text-brand-muted hover:text-brand-primary hover:border-brand-primary transition-all">1. Who We Are</a>
+                    <a href="#legal-basis"     class="toc-link block pl-3 py-1 border-l-2 border-brand-border text-brand-muted hover:text-brand-primary hover:border-brand-primary transition-all">2. Legal Basis</a>
+                    <a href="#what-we-collect" class="toc-link block pl-3 py-1 border-l-2 border-brand-border text-brand-muted hover:text-brand-primary hover:border-brand-primary transition-all">3. What We Collect</a>
+                    <a href="#spdi"            class="toc-link block pl-3 py-1 border-l-2 border-brand-border text-brand-muted hover:text-brand-primary hover:border-brand-primary transition-all">4. Sensitive Data (SPDI)</a>
+                    <a href="#how-we-use"      class="toc-link block pl-3 py-1 border-l-2 border-brand-border text-brand-muted hover:text-brand-primary hover:border-brand-primary transition-all">5. How We Use Data</a>
+                    <a href="#sharing"         class="toc-link block pl-3 py-1 border-l-2 border-brand-border text-brand-muted hover:text-brand-primary hover:border-brand-primary transition-all">6. Sharing &amp; Disclosure</a>
+                    <a href="#retention"       class="toc-link block pl-3 py-1 border-l-2 border-brand-border text-brand-muted hover:text-brand-primary hover:border-brand-primary transition-all">7. Data Retention</a>
+                    <a href="#your-rights"     class="toc-link block pl-3 py-1 border-l-2 border-brand-border text-brand-muted hover:text-brand-primary hover:border-brand-primary transition-all">8. Your Rights</a>
+                    <a href="#cookies"         class="toc-link block pl-3 py-1 border-l-2 border-brand-border text-brand-muted hover:text-brand-primary hover:border-brand-primary transition-all">9. Cookies</a>
+                    <a href="#security"        class="toc-link block pl-3 py-1 border-l-2 border-brand-border text-brand-muted hover:text-brand-primary hover:border-brand-primary transition-all">10. Security</a>
+                    <a href="#children"        class="toc-link block pl-3 py-1 border-l-2 border-brand-border text-brand-muted hover:text-brand-primary hover:border-brand-primary transition-all">11. Children</a>
+                    <a href="#changes"         class="toc-link block pl-3 py-1 border-l-2 border-brand-border text-brand-muted hover:text-brand-primary hover:border-brand-primary transition-all">12. Changes</a>
+                    <a href="#grievance"       class="toc-link block pl-3 py-1 border-l-2 border-brand-border text-brand-muted hover:text-brand-primary hover:border-brand-primary transition-all">13. Grievance Officer</a>
+                </nav>
+            </aside>
+
+            <!-- CONTENT -->
+            <div class="flex-1 min-w-0 space-y-6">
+
+                <!-- TL;DR -->
+                <div class="section-card p-6 rounded-2xl" style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);">
+                    <h2 class="text-brand-primary font-bold text-lg mb-3 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        TL;DR Summary
+                    </h2>
+                    <ul class="space-y-2 text-sm text-brand-muted">
+                        <li class="flex items-start gap-2"><span class="text-brand-primary mt-0.5">&#10003;</span> We only collect data needed to run CapiStat. Nothing more.</li>
+                        <li class="flex items-start gap-2"><span class="text-brand-primary mt-0.5">&#10003;</span> We <strong class="text-brand-text">never sell</strong> your data to anyone.</li>
+                        <li class="flex items-start gap-2"><span class="text-brand-primary mt-0.5">&#10003;</span> Your financial data is encrypted at rest (AES-256) and in transit (TLS 1.3).</li>
+                        <li class="flex items-start gap-2"><span class="text-brand-primary mt-0.5">&#10003;</span> You can export or delete all your data at any time.</li>
+                        <li class="flex items-start gap-2"><span class="text-brand-primary mt-0.5">&#10003;</span> This policy complies with India's <strong class="text-brand-text">DPDP Act 2023</strong> and <strong class="text-brand-text">IT Act 2000</strong>.</li>
+                    </ul>
+                </div>
+
+                <!-- Section 1 -->
+                <section id="who-we-are" class="section-card bg-brand-surface border border-brand-border rounded-2xl p-8">
+                    <h2 class="text-brand-text font-bold text-xl mb-4 flex items-center gap-3">
+                        <span class="flex-shrink-0 w-8 h-8 rounded-lg bg-brand-primary/10 border border-brand-primary/30 flex items-center justify-center text-brand-primary text-sm font-bold">1</span>
+                        Who We Are
+                    </h2>
+                    <p class="text-brand-muted text-sm leading-7"><strong class="text-brand-text">CapiStat</strong> is a personal finance management platform operated by <strong class="text-brand-text">TechAiJaz</strong>. It is an expense tracking and AI-powered financial analytics tool. It does <em>not</em> hold, transfer, or process payments on your behalf and is therefore not a Payment Service Provider under RBI regulations.</p>
+                    <div class="mt-4 flex items-center gap-2 text-sm text-brand-muted">
+                        <svg class="w-4 h-4 text-brand-primary flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                        Contact: <a href="mailto:support@capistat.app" class="text-brand-primary hover:underline ml-1">support@capistat.app</a>
+                    </div>
+                </section>
+
+                <!-- Section 2 -->
+                <section id="legal-basis" class="section-card bg-brand-surface border border-brand-border rounded-2xl p-8">
+                    <h2 class="text-brand-text font-bold text-xl mb-4 flex items-center gap-3">
+                        <span class="flex-shrink-0 w-8 h-8 rounded-lg bg-brand-primary/10 border border-brand-primary/30 flex items-center justify-center text-brand-primary text-sm font-bold">2</span>
+                        Legal Basis for Processing (India)
+                    </h2>
+                    <p class="text-brand-muted text-sm leading-7 mb-4">This Privacy Policy is governed by:</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="bg-brand-surfaceElevated rounded-xl p-4 border border-brand-border">
+                            <p class="text-brand-text font-semibold text-sm mb-1">Digital Personal Data Protection Act, 2023</p>
+                            <p class="text-brand-muted text-xs">India's primary data protection law governing consent, processing, and individual rights.</p>
+                        </div>
+                        <div class="bg-brand-surfaceElevated rounded-xl p-4 border border-brand-border">
+                            <p class="text-brand-text font-semibold text-sm mb-1">Information Technology Act, 2000</p>
+                            <p class="text-brand-muted text-xs">Including IT (SPDI) Rules 2011 governing sensitive personal data handling.</p>
+                        </div>
+                    </div>
+                    <p class="text-brand-muted text-sm leading-7 mt-4">By creating an account and using CapiStat, you provide <strong class="text-brand-text">informed, free, specific, and unambiguous consent</strong> to the data processing described in this Policy.</p>
+                </section>
+
+                <!-- Section 3 -->
+                <section id="what-we-collect" class="section-card bg-brand-surface border border-brand-border rounded-2xl p-8">
+                    <h2 class="text-brand-text font-bold text-xl mb-4 flex items-center gap-3">
+                        <span class="flex-shrink-0 w-8 h-8 rounded-lg bg-brand-primary/10 border border-brand-primary/30 flex items-center justify-center text-brand-primary text-sm font-bold">3</span>
+                        Information We Collect
+                    </h2>
+                    <div class="space-y-3">
+                        <div class="flex gap-4 p-4 bg-brand-surfaceElevated rounded-xl border border-brand-border">
+                            <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-lg">&#128100;</div>
+                            <div><p class="text-brand-text font-semibold text-sm">Account Data</p><p class="text-brand-muted text-xs mt-0.5">Full name, email address, and hashed password (or OAuth token). We never store your raw password.</p></div>
+                        </div>
+                        <div class="flex gap-4 p-4 bg-brand-surfaceElevated rounded-xl border border-brand-border">
+                            <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-lg">&#128176;</div>
+                            <div><p class="text-brand-text font-semibold text-sm">Financial Data (User-Entered)</p><p class="text-brand-muted text-xs mt-0.5">Expense entries, categories, amounts, notes, tags, and budget targets you manually add.</p></div>
+                        </div>
+                        <div class="flex gap-4 p-4 bg-brand-surfaceElevated rounded-xl border border-brand-border">
+                            <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-lg">&#128196;</div>
+                            <div><p class="text-brand-text font-semibold text-sm">Bank Statement Imports <span class="text-xs font-normal text-brand-muted">(Optional)</span></p><p class="text-brand-muted text-xs mt-0.5">If you upload a bank statement (PDF/CSV), original files are deleted from our servers within <strong class="text-brand-text">24 hours</strong>.</p></div>
+                        </div>
+                        <div class="flex gap-4 p-4 bg-brand-surfaceElevated rounded-xl border border-brand-border">
+                            <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-lg">&#128187;</div>
+                            <div><p class="text-brand-text font-semibold text-sm">Device &amp; Usage Data</p><p class="text-brand-muted text-xs mt-0.5">Browser type, OS, IP address (anonymised after 30 days), pages visited, feature analytics.</p></div>
+                        </div>
+                        <div class="flex gap-4 p-4 bg-brand-surfaceElevated rounded-xl border border-brand-border">
+                            <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-lg">&#129302;</div>
+                            <div><p class="text-brand-text font-semibold text-sm">AI Interaction Data</p><p class="text-brand-muted text-xs mt-0.5">Prompts sent to the LLM assistant are not stored beyond the active session unless you explicitly save.</p></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 4 -->
+                <section id="spdi" class="section-card bg-brand-surface border border-brand-border rounded-2xl p-8">
+                    <h2 class="text-brand-text font-bold text-xl mb-4 flex items-center gap-3">
+                        <span class="flex-shrink-0 w-8 h-8 rounded-lg bg-brand-primary/10 border border-brand-primary/30 flex items-center justify-center text-brand-primary text-sm font-bold">4</span>
+                        Sensitive Personal Data (SPDI)
+                    </h2>
+                    <div class="p-4 text-yellow-300 text-sm mb-5 flex gap-3 rounded-xl" style="background:rgba(234,179,8,0.08);border:1px solid rgba(234,179,8,0.25);">
+                        <span class="text-xl flex-shrink-0">&#9888;&#65039;</span>
+                        <span>Under the IT (SPDI) Rules 2011, <strong>financial information constitutes Sensitive Personal Data</strong>. CapiStat applies heightened protection to all financial entries.</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="bg-brand-surfaceElevated rounded-xl p-4 border border-brand-border text-center"><div class="text-2xl mb-2">&#128274;</div><p class="text-brand-text font-semibold text-sm">AES-256</p><p class="text-brand-muted text-xs">Encryption at rest</p></div>
+                        <div class="bg-brand-surfaceElevated rounded-xl p-4 border border-brand-border text-center"><div class="text-2xl mb-2">&#128272;</div><p class="text-brand-text font-semibold text-sm">TLS 1.3</p><p class="text-brand-muted text-xs">Encryption in transit</p></div>
+                        <div class="bg-brand-surfaceElevated rounded-xl p-4 border border-brand-border text-center"><div class="text-2xl mb-2">&#128737;&#65039;</div><p class="text-brand-text font-semibold text-sm">RBAC</p><p class="text-brand-muted text-xs">Role-based access</p></div>
+                    </div>
+                </section>
+
+                <!-- Section 5 -->
+                <section id="how-we-use" class="section-card bg-brand-surface border border-brand-border rounded-2xl p-8">
+                    <h2 class="text-brand-text font-bold text-xl mb-4 flex items-center gap-3">
+                        <span class="flex-shrink-0 w-8 h-8 rounded-lg bg-brand-primary/10 border border-brand-primary/30 flex items-center justify-center text-brand-primary text-sm font-bold">5</span>
+                        How We Use Your Information
+                    </h2>
+                    <ul class="space-y-2 text-sm text-brand-muted">
+                        <li class="flex items-start gap-2"><span class="text-brand-primary mt-1">&#8594;</span> To provide, maintain, and improve the CapiStat service.</li>
+                        <li class="flex items-start gap-2"><span class="text-brand-primary mt-1">&#8594;</span> To generate AI-powered financial insights and personalised recommendations.</li>
+                        <li class="flex items-start gap-2"><span class="text-brand-primary mt-1">&#8594;</span> To send transactional emails (verification, password reset, payment receipts).</li>
+                        <li class="flex items-start gap-2"><span class="text-brand-primary mt-1">&#8594;</span> To send newsletters — <strong class="text-brand-text">only with your explicit opt-in</strong>. Unsubscribe anytime.</li>
+                        <li class="flex items-start gap-2"><span class="text-brand-primary mt-1">&#8594;</span> To detect fraud, abuse, and security incidents.</li>
+                        <li class="flex items-start gap-2"><span class="text-brand-primary mt-1">&#8594;</span> To comply with applicable Indian laws and legal obligations.</li>
+                    </ul>
+                    <div class="mt-5 rounded-xl p-4 text-sm flex items-center gap-3" style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);">
+                        <span class="text-red-400 text-xl flex-shrink-0">&#128683;</span>
+                        <span class="text-red-400">We <strong>never</strong> use your financial data for advertising or sell it to third parties. Period.</span>
+                    </div>
+                </section>
+
+                <!-- Section 6 -->
+                <section id="sharing" class="section-card bg-brand-surface border border-brand-border rounded-2xl p-8">
+                    <h2 class="text-brand-text font-bold text-xl mb-4 flex items-center gap-3">
+                        <span class="flex-shrink-0 w-8 h-8 rounded-lg bg-brand-primary/10 border border-brand-primary/30 flex items-center justify-center text-brand-primary text-sm font-bold">6</span>
+                        Data Sharing &amp; Disclosure
+                    </h2>
+                    <p class="text-brand-muted text-sm mb-4">We share your data only in these limited circumstances:</p>
+                    <div class="space-y-3 text-sm">
+                        <div class="border-l-2 border-brand-primary pl-4"><p class="text-brand-text font-semibold">Service Providers</p><p class="text-brand-muted text-xs mt-0.5">Cloud hosting (AWS/GCP), email (SendGrid), analytics (self-hosted Plausible) — bound by confidentiality agreements.</p></div>
+                        <div class="border-l-2 border-brand-accent pl-4"><p class="text-brand-text font-semibold">AI Inference</p><p class="text-brand-muted text-xs mt-0.5">Prompts may be processed by third-party LLM APIs. We strip or pseudonymise all PII before sending.</p></div>
+                        <div class="border-l-2 border-yellow-500 pl-4"><p class="text-brand-text font-semibold">Legal Requirements</p><p class="text-brand-muted text-xs mt-0.5">If required by Indian law or court order, we disclose data and notify you unless prohibited by law.</p></div>
+                        <div class="border-l-2 border-indigo-500 pl-4"><p class="text-brand-text font-semibold">Business Transfers</p><p class="text-brand-muted text-xs mt-0.5">In case of merger or acquisition, users will be notified at least 30 days in advance.</p></div>
+                    </div>
+                </section>
+
+                <!-- Section 7 -->
+                <section id="retention" class="section-card bg-brand-surface border border-brand-border rounded-2xl p-8">
+                    <h2 class="text-brand-text font-bold text-xl mb-4 flex items-center gap-3">
+                        <span class="flex-shrink-0 w-8 h-8 rounded-lg bg-brand-primary/10 border border-brand-primary/30 flex items-center justify-center text-brand-primary text-sm font-bold">7</span>
+                        Data Retention
+                    </h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead><tr class="border-b border-brand-border"><th class="text-left py-3 pr-4 text-brand-muted font-semibold">Data Type</th><th class="text-left py-3 text-brand-muted font-semibold">Retention Period</th></tr></thead>
+                            <tbody class="divide-y divide-brand-border">
+                                <tr><td class="py-3 pr-4 text-brand-text">Active account data</td><td class="py-3 text-brand-muted">Duration of account</td></tr>
+                                <tr><td class="py-3 pr-4 text-brand-text">Deleted account (production)</td><td class="py-3 text-brand-muted">Purged within 30 days</td></tr>
+                                <tr><td class="py-3 pr-4 text-brand-text">Deleted account (backups)</td><td class="py-3 text-brand-muted">Purged within 90 days</td></tr>
+                                <tr><td class="py-3 pr-4 text-brand-text">Uploaded bank statement files</td><td class="py-3 text-brand-muted">Deleted within 24 hours</td></tr>
+                                <tr><td class="py-3 pr-4 text-brand-text">Anonymised analytics</td><td class="py-3 text-brand-muted">Indefinitely (no PII)</td></tr>
+                                <tr><td class="py-3 pr-4 text-brand-text">Legal / compliance records</td><td class="py-3 text-brand-muted">7 years (Indian tax law)</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Section 8 -->
+                <section id="your-rights" class="section-card bg-brand-surface border border-brand-border rounded-2xl p-8">
+                    <h2 class="text-brand-text font-bold text-xl mb-4 flex items-center gap-3">
+                        <span class="flex-shrink-0 w-8 h-8 rounded-lg bg-brand-primary/10 border border-brand-primary/30 flex items-center justify-center text-brand-primary text-sm font-bold">8</span>
+                        Your Rights Under DPDP Act 2023
+                    </h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="bg-brand-surfaceElevated rounded-xl p-4 border border-brand-border"><p class="text-brand-primary font-semibold text-sm mb-1">Right to Access</p><p class="text-brand-muted text-xs">Request a copy of all personal data we hold about you.</p></div>
+                        <div class="bg-brand-surfaceElevated rounded-xl p-4 border border-brand-border"><p class="text-brand-primary font-semibold text-sm mb-1">Right to Correction</p><p class="text-brand-muted text-xs">Request correction of inaccurate or incomplete data.</p></div>
+                        <div class="bg-brand-surfaceElevated rounded-xl p-4 border border-brand-border"><p class="text-brand-primary font-semibold text-sm mb-1">Right to Erasure</p><p class="text-brand-muted text-xs">Request deletion of your data — the "Right to be Forgotten".</p></div>
+                        <div class="bg-brand-surfaceElevated rounded-xl p-4 border border-brand-border"><p class="text-brand-primary font-semibold text-sm mb-1">Right to Grievance Redressal</p><p class="text-brand-muted text-xs">Lodge a complaint with our Grievance Officer. Response within 30 days.</p></div>
+                        <div class="bg-brand-surfaceElevated rounded-xl p-4 border border-brand-border"><p class="text-brand-primary font-semibold text-sm mb-1">Right to Nominate</p><p class="text-brand-muted text-xs">Nominate someone to exercise your rights in case of death or incapacity.</p></div>
+                        <div class="bg-brand-surfaceElevated rounded-xl p-4 border border-brand-border"><p class="text-brand-primary font-semibold text-sm mb-1">Withdrawal of Consent</p><p class="text-brand-muted text-xs">Withdraw consent anytime by deleting your account. Does not affect prior processing.</p></div>
+                    </div>
+                    <p class="text-brand-muted text-sm mt-4">To exercise any right, email <a href="mailto:privacy@capistat.app" class="text-brand-primary hover:underline">privacy@capistat.app</a>. We respond within <strong class="text-brand-text">30 days</strong>.</p>
+                </section>
+
+                <!-- Section 9 -->
+                <section id="cookies" class="section-card bg-brand-surface border border-brand-border rounded-2xl p-8">
+                    <h2 class="text-brand-text font-bold text-xl mb-4 flex items-center gap-3">
+                        <span class="flex-shrink-0 w-8 h-8 rounded-lg bg-brand-primary/10 border border-brand-primary/30 flex items-center justify-center text-brand-primary text-sm font-bold">9</span>
+                        Cookies &amp; Tracking
+                    </h2>
+                    <p class="text-brand-muted text-sm leading-7">CapiStat uses <strong class="text-brand-text">strictly necessary cookies</strong> (session management, CSRF protection) and, with your explicit consent, optional analytics cookies via self-hosted Plausible. We do <strong class="text-brand-text">not</strong> use advertising or third-party tracking cookies. Manage preferences in Account Settings.</p>
+                </section>
+
+                <!-- Section 10 -->
+                <section id="security" class="section-card bg-brand-surface border border-brand-border rounded-2xl p-8">
+                    <h2 class="text-brand-text font-bold text-xl mb-4 flex items-center gap-3">
+                        <span class="flex-shrink-0 w-8 h-8 rounded-lg bg-brand-primary/10 border border-brand-primary/30 flex items-center justify-center text-brand-primary text-sm font-bold">10</span>
+                        Security
+                    </h2>
+                    <div class="flex flex-wrap gap-2 mb-4">
+                        <span class="px-3 py-1.5 bg-brand-surfaceElevated border border-brand-border rounded-lg text-xs text-brand-muted">AES-256 at rest</span>
+                        <span class="px-3 py-1.5 bg-brand-surfaceElevated border border-brand-border rounded-lg text-xs text-brand-muted">TLS 1.3 in transit</span>
+                        <span class="px-3 py-1.5 bg-brand-surfaceElevated border border-brand-border rounded-lg text-xs text-brand-muted">bcrypt password hashing</span>
+                        <span class="px-3 py-1.5 bg-brand-surfaceElevated border border-brand-border rounded-lg text-xs text-brand-muted">Role-based access control</span>
+                        <span class="px-3 py-1.5 bg-brand-surfaceElevated border border-brand-border rounded-lg text-xs text-brand-muted">Regular penetration testing</span>
+                        <span class="px-3 py-1.5 bg-brand-surfaceElevated border border-brand-border rounded-lg text-xs text-brand-muted">Automated vulnerability scanning</span>
+                    </div>
+                    <p class="text-brand-muted text-sm">Report vulnerabilities to <a href="mailto:security@capistat.app" class="text-brand-primary hover:underline">security@capistat.app</a>.</p>
+                </section>
+
+                <!-- Section 11 -->
+                <section id="children" class="section-card bg-brand-surface border border-brand-border rounded-2xl p-8">
+                    <h2 class="text-brand-text font-bold text-xl mb-4 flex items-center gap-3">
+                        <span class="flex-shrink-0 w-8 h-8 rounded-lg bg-brand-primary/10 border border-brand-primary/30 flex items-center justify-center text-brand-primary text-sm font-bold">11</span>
+                        Children's Privacy
+                    </h2>
+                    <p class="text-brand-muted text-sm leading-7">CapiStat is not directed to individuals under <strong class="text-brand-text">18 years</strong> of age. We do not knowingly collect data from minors. If we become aware, we will delete the data and terminate the account immediately.</p>
+                </section>
+
+                <!-- Section 12 -->
+                <section id="changes" class="section-card bg-brand-surface border border-brand-border rounded-2xl p-8">
+                    <h2 class="text-brand-text font-bold text-xl mb-4 flex items-center gap-3">
+                        <span class="flex-shrink-0 w-8 h-8 rounded-lg bg-brand-primary/10 border border-brand-primary/30 flex items-center justify-center text-brand-primary text-sm font-bold">12</span>
+                        Changes to This Policy
+                    </h2>
+                    <p class="text-brand-muted text-sm leading-7">We will notify you of material changes via email or in-app notification at least <strong class="text-brand-text">15 days</strong> before they take effect. Continued use after the effective date constitutes acceptance.</p>
+                </section>
+
+                <!-- Section 13 -->
+                <section id="grievance" class="section-card rounded-2xl p-8" style="background:linear-gradient(135deg,rgba(16,185,129,.1),rgba(20,184,166,.05));border:1px solid rgba(16,185,129,.25);">
+                    <h2 class="text-brand-text font-bold text-xl mb-4 flex items-center gap-3">
+                        <span class="flex-shrink-0 w-8 h-8 rounded-lg bg-brand-primary/20 border border-brand-primary/40 flex items-center justify-center text-brand-primary text-sm font-bold">13</span>
+                        Grievance Officer
+                    </h2>
+                    <p class="text-brand-muted text-sm mb-5">As required under the IT Act 2000 and DPDP Act 2023:</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-brand-surface/80 rounded-xl p-4 border border-brand-border"><p class="text-xs text-brand-muted mb-1">Name</p><p class="text-brand-text font-semibold text-sm">TechAiJaz Privacy Team</p></div>
+                        <div class="bg-brand-surface/80 rounded-xl p-4 border border-brand-border"><p class="text-xs text-brand-muted mb-1">Email</p><a href="mailto:privacy@capistat.app" class="text-brand-primary font-semibold text-sm hover:underline">privacy@capistat.app</a></div>
+                        <div class="bg-brand-surface/80 rounded-xl p-4 border border-brand-border"><p class="text-xs text-brand-muted mb-1">Response Time</p><p class="text-brand-text font-semibold text-sm">Within 30 days</p></div>
+                    </div>
+                </section>
+
+                <p class="text-center text-xs text-brand-muted/50 pt-4">Last updated: <strong class="text-brand-muted">1 July 2026</strong> &nbsp;&#183;&nbsp; <a href="terms.html" class="text-brand-primary hover:underline">View Terms &amp; Conditions &#8594;</a></p>
+            </div>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-brand-surfaceElevated border-t border-brand-border py-8 text-center text-xs text-brand-muted">
+        <div class="flex items-center justify-center gap-2 mb-2">
+            <svg class="h-5 w-5 text-brand-primary" viewBox="0 0 24 24" fill="none"><path d="M4 4H10V10H4V4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 4H20V10H14V4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 14H10V20H4V14Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 14H20V20H14V14Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="#10b981"/></svg>
+            <span class="font-bold text-brand-text">Capi<span class="text-brand-primary">Stat</span></span>
+        </div>
+        <p>&#169; 2026 CapiStat by TechAiJaz. All rights reserved.</p>
+        <div class="flex items-center justify-center gap-4 mt-3">
+            <a href="index.html" class="hover:text-brand-primary transition-colors">Home</a>
+            <a href="terms.html" class="hover:text-brand-primary transition-colors">Terms &amp; Conditions</a>
+            <a href="mailto:support@capistat.app" class="hover:text-brand-primary transition-colors">Contact</a>
+        </div>
+    </footer>
+
+    <button id="back-top" onclick="window.scrollTo({top:0,behavior:'smooth'})"
+        class="hidden-btn fixed bottom-8 right-8 w-11 h-11 bg-brand-primary rounded-full flex items-center justify-center shadow-lg hover:bg-brand-primaryHover transition-all z-50">
+        <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/></svg>
+    </button>
+
+    <script>
+        const progress = document.getElementById('read-progress');
+        const backTop  = document.getElementById('back-top');
+        window.addEventListener('scroll', () => {
+            const docH = document.documentElement.scrollHeight - window.innerHeight;
+            progress.style.width = (window.scrollY / docH * 100) + '%';
+            backTop.classList.toggle('hidden-btn', window.scrollY < 300);
+        });
+        const obs = new IntersectionObserver(e => e.forEach(x => { if (x.isIntersecting) x.target.classList.add('visible'); }), { threshold: 0.1 });
+        document.querySelectorAll('.section-card').forEach(el => obs.observe(el));
+        const sections = document.querySelectorAll('section[id]');
+        const tocLinks = document.querySelectorAll('.toc-link');
+        window.addEventListener('scroll', () => {
+            let cur = '';
+            sections.forEach(s => { if (window.scrollY >= s.offsetTop - 120) cur = s.id; });
+            tocLinks.forEach(l => { l.classList.remove('active','text-brand-primary'); if (l.getAttribute('href') === '#' + cur) l.classList.add('active','text-brand-primary'); });
+        });
+    </script>
+</body>
+</html>

@@ -1,8 +1,8 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import catagorySchemaObj from '@/schema/catagorySchema';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import useApi from '@/hooks/useApi';
 import { addCatagory, updateCategory } from '@/features/categories/state/categorySlice';
 import { toast } from 'sonner';
@@ -138,29 +138,7 @@ const AddCategoryPopup = ({
     }
   }, [editCategory, open, reset, setValue, defaultType]);
 
-  const { categories: groupedCategories } = useSelector(
-    (state) => state.category,
-  );
-  const categories = useMemo(() => {
-    const {
-      INCOME = [],
-      EXPENSE = [],
-      TRANSFER = [],
-    } = groupedCategories || {};
-    return [...INCOME, ...EXPENSE, ...TRANSFER];
-  }, [groupedCategories]);
-
-  const { user } = useSelector((state) => state.auth);
-  const userObj = user?.user || user;
-  const isPro = userObj?.role === 'admin' || userObj?.plan === 'pro';
-  const limitReached = !isPro && categories.length >= 10 && !editCategory;
-
-
   const onSubmit = async (formData) => {
-    if (limitReached) {
-      toast.error('Limit reached (12 categories). Upgrade to PRO.');
-      return;
-    }
     const payload = {
       name: formData.name,
       type: formData.type,
@@ -280,9 +258,8 @@ const AddCategoryPopup = ({
           <Input
             type="text"
             {...register('name')}
-            disabled={limitReached}
             autoComplete="off"
-            placeholder={limitReached ? 'Limit reached...' : 'e.g. Shopping, Bills, Salary…'}
+            placeholder="e.g. Shopping, Bills, Salary…"
             className="flex-1 bg-transparent border-none shadow-none focus-visible:ring-0 text-sm font-semibold text-text placeholder:text-text3/30 p-0 h-auto"
           />
         </div>
@@ -305,7 +282,6 @@ const AddCategoryPopup = ({
                 key={icon}
                 type="button"
                 title={title}
-                disabled={limitReached}
                 onClick={() => {
                   setSelectedIcon(icon);
                   setValue('icon', icon);
@@ -315,7 +291,6 @@ const AddCategoryPopup = ({
                   selectedIcon === icon
                     ? "bg-accent-glow border-accent shadow-sm scale-105"
                     : "bg-bg3 border-border hover:border-text3/30 hover:bg-bg4",
-                  limitReached && "opacity-50 cursor-not-allowed"
                 )}
               >
                 {icon}
@@ -338,10 +313,10 @@ const AddCategoryPopup = ({
           </DrawerClose>
           <Button
             type="submit"
-            disabled={loading || limitReached}
+            disabled={loading}
             className={cn(
               "flex-[2] h-14 rounded-2xl text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-accent/20 transition-all flex items-center justify-center gap-2",
-              loading || limitReached
+              loading
                 ? "bg-bg4 cursor-not-allowed text-text3"
                 : "bg-gradient-to-r from-accent to-accent2 hover:scale-[1.02] active:scale-[0.98]"
             )}
@@ -351,7 +326,7 @@ const AddCategoryPopup = ({
             ) : (
               <>
                 <span className="material-symbols-outlined text-base font-semibold">
-                  {limitReached ? 'lock' : editCategory ? 'published_with_changes' : 'add_task'}
+                  {editCategory ? 'published_with_changes' : 'add_task'}
                 </span>
                 {editCategory ? 'Update Category' : 'Create Category'}
               </>
@@ -374,10 +349,10 @@ const AddCategoryPopup = ({
       <Button
         form="category-form"
         type="submit"
-        disabled={loading || limitReached}
+        disabled={loading}
         className={cn(
           "h-11 px-10 rounded-xl text-white font-black text-[10px] uppercase tracking-widest shadow-xl shadow-accent/20 hover:scale-[1.02] active:scale-[0.98] transition-all min-w-[180px] flex items-center justify-center gap-2",
-          loading || limitReached
+          loading
             ? "bg-bg4 cursor-not-allowed text-text3 shadow-none"
             : "bg-gradient-to-r from-accent to-accent2"
         )}
@@ -387,7 +362,7 @@ const AddCategoryPopup = ({
         ) : (
           <>
              <span className="material-symbols-outlined text-[18px]">
-               {limitReached ? 'lock' : editCategory ? 'save' : 'add'}
+               {editCategory ? 'save' : 'add'}
              </span>
              {editCategory ? 'Update Category' : 'Create Category'}
           </>
@@ -417,12 +392,9 @@ const AddCategoryPopup = ({
                 <div>
                   <DialogTitle className="text-2xl font-black tracking-tight text-text flex items-center gap-2">
                     {editCategory ? 'Edit Classification' : 'New Classification'}
-                    {limitReached && <span className="text-red text-sm">🔒</span>}
                   </DialogTitle>
                   <DialogDescription className="text-xs text-text3 font-medium">
-                    {limitReached
-                      ? 'Basic plan limit reached (12 categories). Upgrade to PRO.'
-                      : 'Define how you want to track your financial flow.'}
+                    Define how you want to track your financial flow.
                   </DialogDescription>
                 </div>
               </div>
@@ -455,9 +427,7 @@ const AddCategoryPopup = ({
                     {editCategory ? 'Modify Category' : 'Create Category'}
                   </DrawerTitle>
                   <DrawerDescription className="text-[11px] text-text3 font-medium mt-1">
-                    {limitReached
-                      ? 'Basic plan limit reached (12 categories).'
-                      : 'Set up a new bucket for your transactions.'}
+                    Set up a new bucket for your transactions.
                   </DrawerDescription>
                 </div>
               </div>

@@ -27,14 +27,6 @@ const categoryController = {
             if (error) return httpError(next, new Error(error), req, 422)
 
             const userId = req.authenticatedUser.id
-            const user = req.authenticatedUser
-            const plan = user.role === 'admin' || user.plan === 'pro' ? 'pro' : 'basic'
-            const count = await databaseService.countCategories(userId)
-            const limit = plan === 'basic' ? 10 : 100
-
-            if (count >= limit) {
-                return httpError(next, new Error(`${plan.toUpperCase()} plan limit reached for categories (${limit}).`), req, 403)
-            }
 
             const category = await databaseService.createCategory({
                 ...value,

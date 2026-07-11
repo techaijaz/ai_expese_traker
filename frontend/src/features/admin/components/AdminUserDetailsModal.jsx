@@ -151,12 +151,6 @@ const AdminUserDetailsModal = ({ isOpen, onClose, userId, onUserUpdate, onUserDe
                       <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-black tracking-widest uppercase bg-primary/10 text-primary border border-primary/20">
                         {userDetails.role}
                       </span>
-                      <span className={cn(
-                        "inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-black tracking-widest uppercase border",
-                        userDetails.plan === 'pro' ? 'bg-indigo-500/10 text-indigo-500 border-indigo-500/20' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
-                      )}>
-                        {userDetails.plan} Plan
-                      </span>
                     </div>
                   </div>
 

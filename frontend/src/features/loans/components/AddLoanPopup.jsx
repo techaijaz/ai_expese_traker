@@ -92,10 +92,6 @@ export default function AddLoanPopup({
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const dispatch = useDispatch();
   const { accounts = [] } = useSelector((state) => state.accounts);
-  const { loans = [] } = useSelector((state) => state.loans);
-  const { user } = useSelector((state) => state.auth);
-  const userObj = user?.user || user;
-  const isPro = userObj?.role === 'admin' || userObj?.plan === 'pro';
 
   const { formatDate, decimalPlaces } = useFormat();
 
@@ -180,18 +176,6 @@ export default function AddLoanPopup({
   }, [open, reset, editLoan, parties, accounts]);
 
   const onSubmit = async (data) => {
-    // Plan limit check: 5 active parties for basic users
-    if (!isPro && !editLoan) {
-      const pendingLoans = loans.filter((l) => !l.status || l.status === 'PENDING');
-      const activePartyIds = new Set(pendingLoans.map(l => l.party?.publicId || l.party?.id || l.party).filter(id => id));
-      
-      // If adding a loan for a party that isn't already active, check the limit
-      if (!activePartyIds.has(data.party) && activePartyIds.size >= 5) {
-        toast.error('Basic plan limit reached (5 active parties). Upgrade to PRO to add more parties.');
-        return;
-      }
-    }
-
     // Balance validation for LENT
     if (data.type === 'LENT') {
       const account = accounts.find((a) => (a.publicId || a.id) === data.accountId);

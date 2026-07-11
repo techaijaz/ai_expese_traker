@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import UserIdentity from '@/features/settings/components/UserIdentity';
 import Taxonomy from '@/features/settings/components/Taxonomy';
-import SubscriptionManagement from '@/features/settings/components/SubscriptionManagement';
 import DataExport from '@/features/settings/components/DataExport';
 import Counterparties from '@/features/settings/components/Counterparties';
 import Appearance from '@/features/settings/components/Appearance';
@@ -103,7 +102,6 @@ export default function Settings() {
         {/* ── LEFT COLUMN ── */}
         <div className="space-y-6">
           <UserIdentity />
-          <SubscriptionManagement />
           <Appearance />
           <RegionalSpecs />
           <DataExport />

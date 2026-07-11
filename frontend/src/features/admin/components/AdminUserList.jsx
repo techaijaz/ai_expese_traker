@@ -141,16 +141,9 @@ const AdminUserList = () => {
         icon: <ShieldCheck className="w-3 h-3 mr-1" />
       };
     }
-    if (user.plan === 'pro') {
-      return {
-        badge: 'dark:bg-[#14162e] dark:text-[#7d88f4] bg-indigo-50 text-indigo-600 border-indigo-100 dark:border-[#7d88f4]/20 shadow-sm',
-        label: 'PRO NODE',
-        icon: <Shield className="w-3 h-3 mr-1" />
-      };
-    }
     return {
       badge: 'dark:bg-[#141b25] dark:text-[#5ba1f5] bg-sky-50 text-sky-600 border-sky-100 dark:border-[#5ba1f5]/20 shadow-sm',
-      label: 'BASIC NODE',
+      label: 'USER NODE',
       icon: <UserIcon className="w-3 h-3 mr-1" />
     };
   };

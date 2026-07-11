@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Contact CapiStat — Get in touch for support, billing queries, or legal matters.">
+    <title>Contact Us | CapiStat</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            bg: '#0b0f19', surface: '#121826', surfaceElevated: '#1e293b',
+                            border: '#1f2937', primary: '#10b981', primaryHover: '#059669',
+                            accent: '#14b8a6', text: '#f8fafc', muted: '#94a3b8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #0b0f19; color: #f8fafc; -webkit-font-smoothing: antialiased; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0b0f19; }
+        ::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+        .top-bar { height: 3px; background: linear-gradient(90deg,#10b981,#14b8a6,#6366f1,#10b981); background-size:200% 100%; animation: gs 4s linear infinite; }
+        @keyframes gs { 0%{background-position:0% 0%} 100%{background-position:200% 0%} }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+    <div class="top-bar"></div>
+
+    <!-- NAVBAR -->
+    <nav class="sticky top-0 z-50 bg-brand-bg/80 backdrop-blur-xl border-b border-brand-border">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <a href="index.html" class="flex items-center gap-2 group">
+                <svg class="h-6 w-6 text-brand-primary" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M4 4H10V10H4V4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M14 4H20V10H14V4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M4 14H10V20H4V14Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M14 14H20V20H14V14Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="12" cy="12" r="3" fill="#10b981"/>
+                </svg>
+                <span class="font-bold text-xl text-brand-text">Capi<span class="text-brand-primary">Stat</span></span>
+            </a>
+            <div class="flex items-center gap-4">
+                <a href="about.html" class="text-sm text-brand-muted hover:text-brand-primary transition-colors">About</a>
+                <a href="index.html" class="text-sm px-4 py-2 bg-brand-primary/10 border border-brand-primary/30 text-brand-primary rounded-lg hover:bg-brand-primary/20 transition-colors">← Back to Home</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <header class="relative overflow-hidden py-24 px-4 flex-grow-0">
+        <div class="absolute top-0 left-1/4 w-96 h-96 bg-brand-accent/5 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="max-w-3xl mx-auto text-center relative z-10">
+            <h1 class="text-4xl sm:text-5xl font-extrabold text-brand-text mb-4 leading-tight">
+                Contact <span class="text-brand-primary">Us</span>
+            </h1>
+            <p class="text-brand-muted text-lg max-w-xl mx-auto">
+                Have a question, feedback, or need support? We're here to help you take control of your finances.
+            </p>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-24 flex-grow w-full">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-10 items-start">
+            
+            <!-- Contact Information -->
+            <div class="space-y-8">
+                <div class="bg-brand-surface border border-brand-border rounded-2xl p-8">
+                    <h2 class="text-2xl font-bold text-brand-text mb-6">Get in Touch</h2>
+                    
+                    <div class="space-y-6">
+                        <!-- Support Email -->
+                        <div class="flex items-start gap-4">
+                            <div class="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center flex-shrink-0 text-emerald-400">
+                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="text-brand-text font-semibold">General Support</h3>
+                                <p class="text-brand-muted text-sm mt-1 mb-1">For help with your account or app usage.</p>
+                                <a href="mailto:support@capistat.app" class="text-brand-primary hover:underline text-sm font-medium">support@capistat.app</a>
+                            </div>
+                        </div>
+
+                        <!-- Billing Email -->
+                        <div class="flex items-start gap-4">
+                            <div class="w-10 h-10 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center flex-shrink-0 text-blue-400">
+                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="text-brand-text font-semibold">Billing Inquiries</h3>
+                                <p class="text-brand-muted text-sm mt-1 mb-1">For subscription, payment, and refund questions.</p>
+                                <a href="mailto:billing@capistat.app" class="text-brand-primary hover:underline text-sm font-medium">billing@capistat.app</a>
+                            </div>
+                        </div>
+
+                        <!-- Legal Email -->
+                        <div class="flex items-start gap-4">
+                            <div class="w-10 h-10 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center flex-shrink-0 text-purple-400">
+                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="text-brand-text font-semibold">Privacy & Legal</h3>
+                                <p class="text-brand-muted text-sm mt-1 mb-1">For data requests, privacy, and grievance officer.</p>
+                                <a href="mailto:privacy@capistat.app" class="text-brand-primary hover:underline text-sm font-medium">privacy@capistat.app</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Company Details -->
+                <div class="bg-brand-surfaceElevated border border-brand-border rounded-2xl p-8">
+                    <h3 class="text-lg font-bold text-brand-text mb-2">Company Details</h3>
+                    <p class="text-brand-muted text-sm mb-4">CapiStat is developed and maintained by TechAiJaz.</p>
+                    <div class="text-sm text-brand-muted space-y-2">
+                        <p><strong>Operating Hours:</strong> Monday - Friday, 9:00 AM - 6:00 PM (IST)</p>
+                        <p><strong>Response Time:</strong> We aim to reply to all queries within 24 hours.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contact Form -->
+            <div class="bg-brand-surface border border-brand-border rounded-2xl p-8">
+                <h3 class="text-xl font-bold text-brand-text mb-6">Send us a message</h3>
+                <form action="#" method="POST" class="space-y-5" onsubmit="event.preventDefault(); alert('Thanks for your message! This is a demo form. Please email us directly at support@capistat.app');">
+                    <div>
+                        <label for="name" class="block text-sm font-medium text-brand-muted mb-1.5">Full Name</label>
+                        <input type="text" id="name" required
+                            class="w-full bg-brand-surfaceElevated border border-brand-border rounded-lg px-4 py-2.5 text-brand-text focus:outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary transition-colors"
+                            placeholder="John Doe">
+                    </div>
+                    <div>
+                        <label for="email" class="block text-sm font-medium text-brand-muted mb-1.5">Email Address</label>
+                        <input type="email" id="email" required
+                            class="w-full bg-brand-surfaceElevated border border-brand-border rounded-lg px-4 py-2.5 text-brand-text focus:outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary transition-colors"
+                            placeholder="john@example.com">
+                    </div>
+                    <div>
+                        <label for="subject" class="block text-sm font-medium text-brand-muted mb-1.5">Subject</label>
+                        <select id="subject" 
+                            class="w-full bg-brand-surfaceElevated border border-brand-border rounded-lg px-4 py-2.5 text-brand-text focus:outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary transition-colors">
+                            <option>General Inquiry</option>
+                            <option>Account Support</option>
+                            <option>Billing Issue</option>
+                            <option>Feature Request</option>
+                            <option>Bug Report</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="message" class="block text-sm font-medium text-brand-muted mb-1.5">Message</label>
+                        <textarea id="message" rows="4" required
+                            class="w-full bg-brand-surfaceElevated border border-brand-border rounded-lg px-4 py-2.5 text-brand-text focus:outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary transition-colors resize-y"
+                            placeholder="How can we help you?"></textarea>
+                    </div>
+                    <button type="submit" 
+                        class="w-full bg-brand-primary hover:bg-brand-primaryHover text-white font-semibold py-3 px-4 rounded-lg transition-colors">
+                        Send Message
+                    </button>
+                </form>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-brand-surfaceElevated border-t border-brand-border py-8 text-center text-xs text-brand-muted mt-auto">
+        <div class="flex items-center justify-center gap-2 mb-2">
+            <svg class="h-5 w-5 text-brand-primary" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 4H10V10H4V4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 4H20V10H14V4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 14H10V20H4V14Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 14H20V20H14V14Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="#10b981"/></svg>
+            <span class="font-bold text-brand-text">Capi<span class="text-brand-primary">Stat</span></span>
+        </div>
+        <p>© 2026 CapiStat by TechAiJaz. All rights reserved.</p>
+        <div class="flex items-center justify-center gap-4 mt-3">
+            <a href="index.html" class="hover:text-brand-primary transition-colors">Home</a>
+            <a href="privacy-policy.html" class="hover:text-brand-primary transition-colors">Privacy</a>
+            <a href="terms.html" class="hover:text-brand-primary transition-colors">Terms</a>
+        </div>
+    </footer>
+
+</body>
+</html>

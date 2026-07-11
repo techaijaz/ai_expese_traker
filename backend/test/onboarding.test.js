@@ -41,7 +41,6 @@ describe('Onboarding API Integration', () => {
                 accountNumber: '1234',
                 balance: 1000
             },
-            activateTrial: 1
         }
 
         test('should complete onboarding successfully', async () => {

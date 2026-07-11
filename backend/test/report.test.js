@@ -16,7 +16,7 @@ describe('Reports API Integration', () => {
     let getTransactionsSpy
     let getTotalBalanceSpy
 
-    const mockUser = { id: 'user-1', firstName: 'Test', lastName: 'User', email: 'test@example.com', role: 'user', plan: 'pro' }
+    const mockUser = { id: 'user-1', firstName: 'Test', lastName: 'User', email: 'test@example.com', role: 'user' }
 
     beforeEach(() => {
         jest.clearAllMocks()

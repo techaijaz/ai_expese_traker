@@ -43,7 +43,6 @@ const Reports = () => {
   const { formatAmount } = useFormat();
   const { user } = useSelector((state) => state.auth);
   const userData = user?.user || user;
-  const isPro = userData?.role === 'admin' || userData?.plan === 'pro';
 
   const fyLabel =
     userData?.preferences?.fiscalYear === 'January-December'
@@ -162,19 +161,15 @@ const Reports = () => {
               align="end"
               className="bg-bg2 border-border text-text min-w-[160px]"
             >
-              {periods.map((p) => {
-                const locked = !isPro && p.id !== 'monthly';
-                return (
+              {periods.map((p) => (
                   <DropdownMenuItem
                     key={p.id}
-                    onClick={() => !locked && setPeriod(p.id)}
-                    className={`cursor-pointer gap-2 ${period === p.id ? 'text-accent font-bold bg-accent-glow' : 'text-text2'} ${locked ? 'opacity-50 grayscale' : ''}`}
+                    onClick={() => setPeriod(p.id)}
+                    className={`cursor-pointer gap-2 ${period === p.id ? 'text-accent font-bold bg-accent-glow' : 'text-text2'}`}
                   >
                     {p.label}
-                    {locked && <span className="text-[10px] ml-auto">🔒</span>}
                   </DropdownMenuItem>
-                );
-              })}
+                ))}
             </DropdownMenuContent>
           </DropdownMenu>
 

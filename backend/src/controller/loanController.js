@@ -34,14 +34,6 @@ export default {
             if (error) return httpError(next, new Error(error), req, 422)
 
             const userId = req.authenticatedUser.id
-            const user = await databaseService.findUserById(userId)
-            const plan = user?.role === 'admin' || user?.plan === 'pro' ? 'pro' : 'basic'
-            const count = await databaseService.countLoans(userId)
-            const limit = plan === 'basic' ? 5 : 100 // Adjusted limit based on project requirements
-
-            if (count >= limit) {
-                return httpError(next, new Error(`${plan.toUpperCase()} plan limit reached for personal debt records (${limit}).`), req, 403)
-            }
 
             // Create Transaction via databaseService to ensure ledger sync
             // The databaseService.createTransaction already handles creating the loan record

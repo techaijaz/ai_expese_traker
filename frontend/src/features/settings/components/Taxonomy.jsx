@@ -1,14 +1,13 @@
 import { useState, useMemo } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'sonner';
-import { Tag, Plus, Pencil, Trash2, Lock } from 'lucide-react';
+import { Tag, Plus, Pencil, Trash2 } from 'lucide-react';
 import api from '@/utils/httpMethods';
 import { removeCategory } from '@/features/categories/state/categorySlice';
 import { ConfirmModal } from '@/components/common/SharedComponents';
 import AddCategoryPopup from '@/features/categories/components/AddCategoryPopup';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/utils/utils';
 import {
   Dialog,
@@ -62,7 +61,6 @@ export default function Taxonomy() {
       bg: 'bg-slate-500/10',
     };
 
-  const currentUser = useSelector((s) => s.auth.user);
 
   const handleDeleteCategory = async () => {
     if (!deleteCatModal) return;
@@ -81,17 +79,7 @@ export default function Taxonomy() {
     }
   };
 
-  const isPro = currentUser?.role === 'admin' || currentUser?.plan === 'pro';
-  const limitReached = !isPro && categories.length >= 10;
-
-
   const handleAddCategory = () => {
-    if (limitReached) {
-      toast.error(
-        'Basic plan limit reached (10 categories). Upgrade to PRO to add more.',
-      );
-      return;
-    }
     setEditingCategory(null);
     setIsCategoryModalOpen(true);
   };
@@ -111,16 +99,6 @@ export default function Taxonomy() {
       </CardHeader>
 
       <CardContent className="p-6">
-        {!isPro && (
-          <div className="flex justify-end mb-4">
-            <Badge variant="outline" className={cn(
-              "text-[10px] font-bold uppercase tracking-wider px-3 py-1",
-              limitReached ? "bg-rose-500/10 text-rose-500 border-rose-500/20" : "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
-            )}>
-              {categories.length}/10 Used
-            </Badge>
-          </div>
-        )}
         <div className="p-1 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
           {categories.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
@@ -133,7 +111,7 @@ export default function Taxonomy() {
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800/50">
               {(() => {
-                const displayableCategories = categories.slice(0, isPro ? categories.length : 10);
+                const displayableCategories = categories;
                 const totalPages = Math.ceil(displayableCategories.length / itemsPerPage);
                 const paginatedCategories = displayableCategories.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
                 
@@ -214,13 +192,6 @@ export default function Taxonomy() {
                     </Button>
                   </div>
                 )}
-                {!isPro && categories.length > 10 && (
-                  <div className="p-3 text-center bg-slate-50/50 dark:bg-slate-900/30 border-t border-slate-100 dark:border-slate-800/50">
-                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                      + {categories.length - 10} more categories
-                    </div>
-                  </div>
-                )}
               </>
             );
           })()}
@@ -231,15 +202,10 @@ export default function Taxonomy() {
         <Button
           onClick={handleAddCategory}
           variant="outline"
-          className={cn(
-            "w-full mt-6 h-11 rounded-xl border-dashed border-2 hover:border-solid transition-all font-bold text-[11px] uppercase tracking-widest gap-2",
-            limitReached 
-              ? "border-rose-500/30 text-rose-500 hover:bg-rose-500/5 hover:border-rose-500" 
-              : "border-indigo-500/30 text-indigo-500 hover:bg-indigo-500/5 hover:border-indigo-500"
-          )}
+          className="w-full mt-6 h-11 rounded-xl border-dashed border-2 hover:border-solid transition-all font-bold text-[11px] uppercase tracking-widest gap-2 border-indigo-500/30 text-indigo-500 hover:bg-indigo-500/5 hover:border-indigo-500"
         >
-          {limitReached ? <Lock className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-          {limitReached ? 'Limit Reached (Upgrade to PRO)' : 'Add New Category'}
+          <Plus className="w-4 h-4" />
+          Add New Category
         </Button>
       </CardContent>
 
