@@ -4,7 +4,6 @@ import { setTransactions, deleteTransaction } from '@/features/transactions/stat
 import { updateAccount } from '@/features/accounts/state/accountSlice';
 import useApi from '@/hooks/useApi';
 import api from '@/utils/httpMethods';
-import { toast } from 'sonner';
 
 export default function useTransactionData(filters) {
   const {
@@ -37,7 +36,9 @@ export default function useTransactionData(filters) {
         const res = await api.get('/parties');
         setParties(res.data || []);
       } catch (e) {
-        console.error('Failed to fetch parties');
+        if (!e?.isNetworkError) {
+          console.error('Failed to fetch parties', e);
+        }
       }
     };
     fetchParties();
@@ -60,7 +61,7 @@ export default function useTransactionData(filters) {
   }, [page, limit, debouncedSearch, category, account, type, party, dateRange, makeRequest]);
 
   useEffect(() => {
-    fetchTransactions();
+    fetchTransactions().catch(() => {});
   }, [fetchTransactions]);
 
   // 3. Fetch Overview
@@ -78,7 +79,9 @@ export default function useTransactionData(filters) {
       const res = await api.get('/reports/overview', params);
       setOverview(res.data);
     } catch (e) {
-      console.error('Failed to fetch overview');
+      if (!e?.isNetworkError) {
+        console.error('Failed to fetch overview', e);
+      }
     }
   }, [dateRange, category, account, type, party, debouncedSearch]);
 

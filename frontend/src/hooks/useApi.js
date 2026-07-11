@@ -43,12 +43,15 @@ const useApi = () => {
       return response;
     } catch (err) {
       const msg =
+        err?.userMessage ||
         err?.response?.data?.message ||
         err?.response?.data?.data ||
         err?.message ||
         'Request failed';
       setError(msg);
-      console.error('API Error:', msg, err);
+      if (!err?.isNetworkError) {
+        console.error('API Error:', msg, err);
+      }
       throw err; // Re-throw so callers can handle the real error
     } finally {
       setLoading(false);

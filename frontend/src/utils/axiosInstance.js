@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { persistor } from '@/redux/store';
+import { isNetworkError, notifyNetworkErrorOnce, tagNetworkError } from '@/utils/networkError';
 
 const instance = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api/v1',
@@ -87,6 +88,11 @@ instance.interceptors.response.use(
 
     if (axios.isCancel(error)) {
       return new Promise(() => {});
+    }
+
+    if (isNetworkError(error)) {
+      notifyNetworkErrorOnce();
+      return Promise.reject(tagNetworkError(error));
     }
 
     if (error.response?.status === 401) {

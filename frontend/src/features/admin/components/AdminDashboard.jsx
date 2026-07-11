@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 import {
   Users,
   ShieldCheck,
@@ -7,9 +7,10 @@ import {
   Globe,
   PieChart as PieChartIcon,
   Activity,
-} from 'lucide-react';
-import PremiumKpiCard from '@/components/ui/PremiumKpiCard';
-import api from '@/utils/httpMethods';
+  Clock,
+} from "lucide-react";
+import PremiumKpiCard from "@/components/ui/PremiumKpiCard";
+import api from "@/utils/httpMethods";
 import {
   XAxis,
   YAxis,
@@ -21,7 +22,7 @@ import {
   PieChart,
   Pie,
   Cell,
-} from 'recharts';
+} from "recharts";
 
 const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
@@ -30,10 +31,10 @@ const AdminDashboard = () => {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const response = await api.get('/admin/stats');
+        const response = await api.get("/admin/stats");
         setStats(response.data);
       } catch (error) {
-        console.error('Error fetching admin stats:', error);
+        console.error("Error fetching admin stats:", error);
       } finally {
         setLoading(false);
       }
@@ -63,11 +64,11 @@ const AdminDashboard = () => {
     );
 
   const COLORS = [
-    'var(--accent)',
-    'var(--green)',
-    'var(--purple)',
-    'var(--amber)',
-    'var(--teal)',
+    "var(--accent)",
+    "var(--green)",
+    "var(--purple)",
+    "var(--amber)",
+    "var(--teal)",
   ];
 
   return (
@@ -95,8 +96,8 @@ const AdminDashboard = () => {
           icon={Users}
           color="blue"
           trend={{
-            value: '12% over baseline',
-            direction: 'up',
+            value: "12% over baseline",
+            direction: "up",
           }}
           delay={100}
         />
@@ -110,18 +111,31 @@ const AdminDashboard = () => {
               <h3 className="card-title uppercase tracking-widest text-[11px] text-accent">
                 Registration Pulse
               </h3>
-              <p className="card-sub text-xs text-text2 mt-1">Daily node creation over last 7 cycles</p>
+              <p className="card-sub text-xs text-text2 mt-1">
+                Daily node creation over last 7 cycles
+              </p>
             </div>
             <Activity className="text-accent opacity-20 shrink-0" size={20} />
           </div>
 
           <div className="h-[220px] sm:h-[280px] mt-6">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={stats.registrationTrend} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
+              <AreaChart
+                data={stats.registrationTrend}
+                margin={{ top: 10, right: 0, left: -20, bottom: 0 }}
+              >
                 <defs>
                   <linearGradient id="colorPulse" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--accent)" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="var(--accent)" stopOpacity={0} />
+                    <stop
+                      offset="5%"
+                      stopColor="var(--accent)"
+                      stopOpacity={0.3}
+                    />
+                    <stop
+                      offset="95%"
+                      stopColor="var(--accent)"
+                      stopOpacity={0}
+                    />
                   </linearGradient>
                 </defs>
                 <CartesianGrid
@@ -133,31 +147,31 @@ const AdminDashboard = () => {
                   dataKey="id"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: 'var(--text3)', fontSize: 10, fontWeight: 600 }}
+                  tick={{ fill: "var(--text3)", fontSize: 10, fontWeight: 600 }}
                   dy={10}
                 />
                 <YAxis
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: 'var(--text3)', fontSize: 10, fontWeight: 600 }}
+                  tick={{ fill: "var(--text3)", fontSize: 10, fontWeight: 600 }}
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: 'var(--bg2)',
-                    borderRadius: '12px',
-                    border: '1px solid var(--border)',
-                    boxShadow: '0 10px 40px rgba(0,0,0,0.5)',
+                    backgroundColor: "var(--bg2)",
+                    borderRadius: "12px",
+                    border: "1px solid var(--border)",
+                    boxShadow: "0 10px 40px rgba(0,0,0,0.5)",
                   }}
-                  itemStyle={{ color: 'var(--text)', fontSize: '12px' }}
+                  itemStyle={{ color: "var(--text)", fontSize: "12px" }}
                   labelStyle={{
-                    color: 'var(--accent)',
-                    fontWeight: '700',
-                    marginBottom: '4px',
+                    color: "var(--accent)",
+                    fontWeight: "700",
+                    marginBottom: "4px",
                   }}
                   cursor={{
-                    stroke: 'var(--accent)',
+                    stroke: "var(--accent)",
                     strokeWidth: 1,
-                    strokeDasharray: '4 4',
+                    strokeDasharray: "4 4",
                   }}
                 />
                 <Area
@@ -214,9 +228,9 @@ const AdminDashboard = () => {
                   </Pie>
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: 'var(--bg2)',
-                      borderRadius: '12px',
-                      border: '1px solid var(--border)',
+                      backgroundColor: "var(--bg2)",
+                      borderRadius: "12px",
+                      border: "1px solid var(--border)",
                     }}
                   />
                 </PieChart>
@@ -245,7 +259,7 @@ const AdminDashboard = () => {
                       style={{ backgroundColor: COLORS[index % COLORS.length] }}
                     ></div>
                     <span className="text-xs font-semibold text-text2 group-hover:text-text transition-colors">
-                      {item.id || 'Unknown Sector'}
+                      {item.id || "Unknown Sector"}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">

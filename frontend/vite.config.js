@@ -14,6 +14,9 @@ export default defineConfig({
         VitePWA({
             registerType: 'autoUpdate',
             injectRegister: 'auto',
+            workbox: {
+                navigateFallbackDenylist: [/^\/api\//],
+            },
             devOptions: {
                 enabled: true
             },
