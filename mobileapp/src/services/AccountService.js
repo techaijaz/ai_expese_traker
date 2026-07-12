@@ -6,8 +6,8 @@ import httpClient from '../api/httpClient';
 const AccountService = {
   getAll: async () => {
     try {
-      const { data } = await httpClient.get('/accounts');
-      return { success: true, data: data.data || [] };
+      const res = await httpClient.get('/accounts');
+      return { success: true, data: res?.data || [] };
     } catch (err) {
       return {
         success: false,
@@ -18,8 +18,8 @@ const AccountService = {
 
   create: async (accountData) => {
     try {
-      const { data } = await httpClient.post('/accounts', accountData);
-      return { success: true, data: data.data };
+      const res = await httpClient.post('/accounts', accountData);
+      return { success: true, data: res?.data };
     } catch (err) {
       return {
         success: false,
@@ -30,8 +30,8 @@ const AccountService = {
 
   update: async (id, accountData) => {
     try {
-      const { data } = await httpClient.patch(`/accounts/${id}`, accountData);
-      return { success: true, data: data.data };
+      const res = await httpClient.patch(`/accounts/${id}`, accountData);
+      return { success: true, data: res?.data };
     } catch (err) {
       return {
         success: false,
@@ -42,8 +42,8 @@ const AccountService = {
 
   delete: async (id) => {
     try {
-      const { data } = await httpClient.delete(`/accounts/${id}`);
-      return { success: true, message: data.message };
+      const res = await httpClient.delete(`/accounts/${id}`);
+      return { success: true, message: res?.message };
     } catch (err) {
       return {
         success: false,
@@ -52,10 +52,15 @@ const AccountService = {
     }
   },
 
-  transferFunds: async (transferData) => {
+  transferFunds: async ({ accountId, targetAccountId, amount, title }) => {
     try {
-      const { data } = await httpClient.post('/accounts/transfer-funds', transferData);
-      return { success: true, message: data.message };
+      const res = await httpClient.post('/accounts/transfer-funds', {
+        accountId,
+        targetAccountId,
+        amount,
+        title,
+      });
+      return { success: true, message: res?.message, data: res?.data };
     } catch (err) {
       return {
         success: false,

@@ -48,6 +48,7 @@ const getAccessToken = () => {
     const auth = JSON.parse(parsedRoot.auth);
     return auth.user?.accessToken;
   } catch (error) {
+    console.error('Error getting access token:', error);
     return null;
   }
 };
@@ -116,6 +117,11 @@ instance.interceptors.response.use(
         originalRequest.url === '/users/refresh-token' ||
         originalRequest._retry
       ) {
+        if (isNetworkError(error)) {
+          notifyNetworkErrorOnce();
+          return Promise.reject(tagNetworkError(error));
+        }
+
         localStorage.clear();
         window.location.href = '/';
         return Promise.reject(error);
@@ -150,6 +156,11 @@ instance.interceptors.response.use(
         return instance(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
+
+        if (isNetworkError(refreshError)) {
+          notifyNetworkErrorOnce();
+          return Promise.reject(tagNetworkError(refreshError));
+        }
 
         // Clear session and redirect to login if refresh fails
         persistor.pause();

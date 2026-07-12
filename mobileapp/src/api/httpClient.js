@@ -1,7 +1,9 @@
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
+import { tagNetworkError } from '../utils/networkError';
 
-const API_BASE_URL = 'http://192.168.1.8:8080/api/v1';
+const API_BASE_URL =
+  process.env.EXPO_PUBLIC_API_URL || 'http://192.168.1.16:8080/api/v1';
 
 /**
  * Centralized HTTP client (DIP).
@@ -62,7 +64,7 @@ httpClient.interceptors.response.use(
     const originalRequest = error.config;
 
     if (error.response?.status !== 401 || originalRequest._retry) {
-      return Promise.reject(error);
+      return Promise.reject(tagNetworkError(error));
     }
 
     // Skip refresh for auth routes

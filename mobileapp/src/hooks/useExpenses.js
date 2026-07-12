@@ -1,87 +1,212 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import ExpenseService from '../services/ExpenseService';
+import DashboardService from '../services/DashboardService';
+import PartyService from '../services/PartyService';
 
-/**
- * useExpenses — custom hook for expense list state & logic (SRP).
- * Manages fetching, adding, updating, deleting transactions.
- */
+const defaultDateRange = () => ({
+  from: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+  to: new Date(),
+});
+
 export default function useExpenses() {
   const [transactions, setTransactions] = useState([]);
-  const [totals, setTotals] = useState({ income: 0, expense: 0, net: 0 });
+  const [overview, setOverview] = useState(null);
+  const [parties, setParties] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState(null);
   const [page, setPage] = useState(1);
+  const [limit] = useState(20);
+  const [totalRecords, setTotalRecords] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [refreshKey, setRefreshKey] = useState(0);
 
-  const fetchTransactions = useCallback(async (params = {}) => {
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [type, setType] = useState('all');
+  const [category, setCategory] = useState('all');
+  const [account, setAccount] = useState('all');
+  const [party, setParty] = useState('all');
+  const [dateRange, setDateRange] = useState(defaultDateRange);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, type, category, account, party, dateRange]);
+
+  const buildParams = useCallback(() => {
+    const params = { page, limit };
+    if (debouncedSearch?.trim()) params.search = debouncedSearch.trim();
+    if (type && type !== 'all') params.type = type;
+    if (category && category !== 'all') params.categoryId = category;
+    if (account && account !== 'all') params.accountId = account;
+    if (party && party !== 'all') params.partyId = party;
+    if (dateRange?.from) params.dateFrom = dateRange.from.toISOString();
+    if (dateRange?.to) params.dateTo = dateRange.to.toISOString();
+    return params;
+  }, [page, limit, debouncedSearch, type, category, account, party, dateRange]);
+
+  const buildOverviewParams = useCallback(() => {
+    const params = {};
+    if (debouncedSearch?.trim()) params.search = debouncedSearch.trim();
+    if (type && type !== 'all') params.type = type;
+    if (category && category !== 'all') params.categoryId = category;
+    if (account && account !== 'all') params.accountId = account;
+    if (party && party !== 'all') params.partyId = party;
+    if (dateRange?.from) params.startDate = dateRange.from.toISOString();
+    if (dateRange?.to) params.endDate = dateRange.to.toISOString();
+    return params;
+  }, [debouncedSearch, type, category, account, party, dateRange]);
+
+  useEffect(() => {
+    PartyService.getAll()
+      .then((res) => {
+        if (res.success) setParties(res.data || []);
+      })
+      .catch(() => {});
+  }, []);
+
+  const fetchTransactions = useCallback(async () => {
     setIsLoading(true);
     setError(null);
+    const params = buildParams();
     try {
-      const [txRes, totalsRes] = await Promise.all([
-        ExpenseService.getAll({ page, limit: 20, ...params }),
-        ExpenseService.getTotals(params),
-      ]);
-
+      const txRes = await ExpenseService.getAll(params);
       if (txRes.success) {
         setTransactions(txRes.data?.transactions || []);
-        setTotalPages(txRes.data?.totalPages || 1);
-      }
-      if (totalsRes.success) {
-        setTotals({
-          income: totalsRes.data?.totalIncome || 0,
-          expense: totalsRes.data?.totalExpense || 0,
-          net: totalsRes.data?.netFlow || 0,
-        });
+        const pagination = txRes.data?.pagination;
+        setTotalRecords(pagination?.total ?? 0);
+        setTotalPages(pagination?.pages ?? 1);
+      } else {
+        setError(txRes.message || 'Failed to load transactions.');
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to load transactions.');
     } finally {
       setIsLoading(false);
     }
-  }, [page]);
+  }, [buildParams]);
+
+  const fetchOverview = useCallback(async () => {
+    try {
+      const res = await DashboardService.getOverview(buildOverviewParams());
+      if (res.success) setOverview(res.data);
+    } catch {
+      // non-blocking
+    }
+  }, [buildOverviewParams]);
 
   useEffect(() => {
     fetchTransactions();
-  }, [fetchTransactions, refreshKey]);
+    fetchOverview();
+  }, [fetchTransactions, fetchOverview]);
+
+  const transactionsList = useMemo(
+    () => (Array.isArray(transactions) ? transactions.filter(Boolean) : []),
+    [transactions],
+  );
+
+  const inflow =
+    overview?.currentMonth?.income ??
+    transactionsList
+      .filter((t) => ['INCOME', 'income'].includes(t.type))
+      .reduce((acc, curr) => acc + Number(curr.amount || 0), 0);
+
+  const outflow =
+    overview?.currentMonth?.expense ??
+    transactionsList
+      .filter((t) => ['EXPENSE', 'expense'].includes(t.type))
+      .reduce((acc, curr) => acc + Number(curr.amount || 0), 0);
+
+  const netPrecision = inflow - outflow;
+  const startRecord = totalRecords > 0 ? (page - 1) * limit + 1 : 0;
+  const endRecord = Math.min(page * limit, totalRecords);
+
+  const resetFilters = useCallback(() => {
+    setSearch('');
+    setDebouncedSearch('');
+    setType('all');
+    setCategory('all');
+    setAccount('all');
+    setParty('all');
+    setDateRange(defaultDateRange());
+    setPage(1);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    await Promise.all([fetchTransactions(), fetchOverview()]);
+  }, [fetchTransactions, fetchOverview]);
 
   const addTransaction = async (data) => {
     const response = await ExpenseService.add(data);
-    if (response.success) {
-      setRefreshKey((k) => k + 1);
-    }
+    if (response.success) await refresh();
     return response;
   };
 
   const updateTransaction = async (id, data) => {
     const response = await ExpenseService.update(id, data);
-    if (response.success) {
-      setRefreshKey((k) => k + 1);
-    }
+    if (response.success) await refresh();
     return response;
   };
 
   const deleteTransaction = async (id) => {
     const response = await ExpenseService.delete(id);
-    if (response.success) {
-      setRefreshKey((k) => k + 1);
-    }
+    if (response.success) await refresh();
     return response;
   };
 
-  const refresh = () => setRefreshKey((k) => k + 1);
+  const confirmDelete = async (id, onSuccess) => {
+    setIsDeleting(true);
+    try {
+      const res = await ExpenseService.delete(id);
+      if (res.success) {
+        await refresh();
+        onSuccess?.();
+      }
+      return res;
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   return {
-    transactions,
-    totals,
+    transactions: transactionsList,
+    overview,
+    parties,
+    inflow,
+    outflow,
+    netPrecision,
     isLoading,
+    isDeleting,
     error,
     page,
     setPage,
     totalPages,
+    totalRecords,
+    startRecord,
+    endRecord,
+    search,
+    setSearch,
+    type,
+    setType,
+    category,
+    setCategory,
+    account,
+    setAccount,
+    party,
+    setParty,
+    dateRange,
+    setDateRange,
+    resetFilters,
     addTransaction,
     updateTransaction,
     deleteTransaction,
+    confirmDelete,
     refresh,
   };
 }

@@ -1,19 +1,19 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import AuthService from '../services/AuthService';
-import { getStoredToken, clearTokens, storeTokens } from '../api/httpClient';
+import { getStoredToken, clearTokens } from '../api/httpClient';
 
 const AuthContext = createContext(null);
 
-/**
- * AuthProvider — manages global auth state (SRP).
- * Screens never touch auth logic directly; they consume via useAuth().
- */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  // Check for existing session on mount
+  const applyUser = useCallback((userData) => {
+    setUser(userData);
+    setIsAuthenticated(!!userData);
+  }, []);
+
   useEffect(() => {
     const bootstrap = async () => {
       try {
@@ -21,8 +21,7 @@ export function AuthProvider({ children }) {
         if (token) {
           const response = await AuthService.getSelf();
           if (response.success) {
-            setUser(response.data);
-            setIsAuthenticated(true);
+            applyUser(response.data);
           } else {
             await clearTokens();
           }
@@ -34,7 +33,7 @@ export function AuthProvider({ children }) {
       }
     };
     bootstrap();
-  }, []);
+  }, [applyUser]);
 
   const login = async (email, password) => {
     const response = await AuthService.login(email, password);
@@ -43,28 +42,53 @@ export function AuthProvider({ children }) {
         ...response.data.user,
         accessToken: response.data.accessToken,
       };
-      setUser(userData);
-      setIsAuthenticated(true);
+      applyUser(userData);
     }
     return response;
+  };
+
+  const googleLogin = async (credential) => {
+    const response = await AuthService.googleLogin(credential);
+    if (response.success) {
+      const userData = {
+        ...response.data.user,
+        accessToken: response.data.accessToken,
+      };
+      applyUser(userData);
+    }
+    return response;
+  };
+
+  const register = async (name, email, password) => {
+    return AuthService.register(name, email, password);
   };
 
   const logout = async () => {
     try {
       await AuthService.logout();
     } finally {
-      setUser(null);
-      setIsAuthenticated(false);
+      applyUser(null);
     }
+  };
+
+  const refreshUser = async () => {
+    const response = await AuthService.getSelf();
+    if (response.success) {
+      applyUser(response.data);
+    }
+    return response;
   };
 
   const value = {
     user,
-    setUser,
+    setUser: applyUser,
     isLoading,
     isAuthenticated,
     login,
+    googleLogin,
+    register,
     logout,
+    refreshUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

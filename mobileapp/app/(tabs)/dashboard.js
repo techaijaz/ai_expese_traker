@@ -12,10 +12,6 @@ import {
   Wallet,
   Landmark,
   Receipt,
-  Menu,
-  Plus,
-  Bell,
-  BarChart2,
   Calendar,
   TrendingUp,
   TrendingDown,
@@ -23,8 +19,12 @@ import {
 import useDashboard from '../../src/hooks/useDashboard';
 import KpiCard from '../../src/components/common/KpiCard';
 import TransactionCard from '../../src/components/common/TransactionCard';
-import SideMenu from '../../src/components/common/SideMenu';
 import PeriodSelectorModal from '../../src/components/common/PeriodSelectorModal';
+import AppHeader from '../../src/components/common/AppHeader';
+import TransactionModal from '../../src/components/transactions/TransactionModal';
+import SpendingDonut from '../../src/components/common/SpendingDonut';
+import CashFlowChart from '../../src/components/common/CashFlowChart';
+import Chatbot from '../../src/components/common/Chatbot';
 
 export default function DashboardScreen() {
   const router = useRouter();
@@ -42,7 +42,7 @@ export default function DashboardScreen() {
     refresh,
   } = useDashboard(period);
   const [refreshing, setRefreshing] = React.useState(false);
-  const [menuOpen, setMenuOpen] = React.useState(false);
+  const [txModalOpen, setTxModalOpen] = React.useState(false);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -73,39 +73,10 @@ export default function DashboardScreen() {
           />
         }
       >
-        {/* Header */}
-        <View className="flex-row items-center justify-between mb-6">
-          <View className="flex-row items-center gap-4">
-            <TouchableOpacity onPress={() => setMenuOpen(true)}>
-              <Menu size={24} color="#FFFFFF" />
-            </TouchableOpacity>
-            <View className="flex-row items-center gap-2">
-              <Text className="text-2xl font-black text-text tracking-tight">
-                Dashboard
-              </Text>
-              <TouchableOpacity
-                onPress={() => setPeriodModalVisible(true)}
-                className="w-8 h-8 rounded-full bg-accent/20 items-center justify-center"
-              >
-                <Calendar size={16} color="#7C5CFC" />
-              </TouchableOpacity>
-            </View>
-          </View>
-          <View className="flex-row items-center gap-4">
-            <View className="bg-blue-500 flex-row items-center px-3 py-1.5 rounded-lg gap-1">
-              <Plus size={16} color="#FFFFFF" strokeWidth={3} />
-              <Text className="text-white text-xs font-black uppercase tracking-widest">
-                New
-              </Text>
-            </View>
-            <Bell size={20} color="#6B6B80" />
-            <View className="w-8 h-8 rounded-full bg-accent items-center justify-center overflow-hidden">
-              <Text className="text-white text-xs font-black uppercase">
-                JD
-              </Text>
-            </View>
-          </View>
-        </View>
+        <AppHeader
+          title="Dashboard"
+          onCalendarPress={() => setPeriodModalVisible(true)}
+        />
 
         {/* 1. Total Balance */}
         <KpiCard
@@ -205,93 +176,12 @@ export default function DashboardScreen() {
           </View>
         </View>
 
-        {/* 4. Cash Flow Chart */}
-        <View className="mb-6">
-          <Text className="text-sm font-black text-text uppercase tracking-wider mb-3">
-            Cash Flow (This Month)
-          </Text>
-          <View className="bg-surface border border-border rounded-xl p-4 items-center justify-center overflow-hidden">
-            {trend && trend.length > 0 ? (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                className="w-full"
-              >
-                <View className="flex-row items-end gap-3 h-40 mt-2 px-1 pb-1">
-                  {trend.map((item, idx) => {
-                    const maxTrendValue = Math.max(
-                      ...trend.map((t) =>
-                        Math.max(t.income || 0, Math.abs(t.expense || 0)),
-                      ),
-                    );
-                    const safeMax = maxTrendValue > 0 ? maxTrendValue : 1;
-                    const incHeight = ((item.income || 0) / safeMax) * 100;
-                    const expHeight =
-                      (Math.abs(item.expense || 0) / safeMax) * 100;
-                    const dayLabel = item.label
-                      ? item.label.split('-').pop()
-                      : '';
-
-                    return (
-                      <View
-                        key={idx}
-                        className="items-center justify-end h-full"
-                      >
-                        <View className="flex-row items-end gap-[2px] h-full pb-6">
-                          <View
-                            className="w-3 bg-[#10B981] rounded-t-sm"
-                            style={{ height: `${Math.max(incHeight, 2)}%` }}
-                          />
-                          <View
-                            className="w-3 bg-[#EF4444] rounded-t-sm"
-                            style={{ height: `${Math.max(expHeight, 2)}%` }}
-                          />
-                        </View>
-                        <Text className="text-[10px] text-text3 font-bold absolute bottom-0">
-                          {dayLabel}
-                        </Text>
-                      </View>
-                    );
-                  })}
-                </View>
-              </ScrollView>
-            ) : (
-              <View className="h-40 items-center justify-center opacity-40">
-                <BarChart2 size={64} color="#6B6B80" />
-                <Text className="text-text3 mt-4 text-xs font-bold uppercase tracking-widest">
-                  No data available
-                </Text>
-              </View>
-            )}
-          </View>
-        </View>
-
-        {/* 5. Spending by Category */}
-        <View className="mb-6">
-          <Text className="text-sm font-black text-text uppercase tracking-wider mb-3">
-            Spending by Category
-          </Text>
-          <View className="bg-surface border border-border rounded-xl p-4 flex-row items-center gap-6">
-            <View className="w-24 h-24 rounded-full border-[12px] border-accent/20 border-t-accent items-center justify-center" />
-            <View className="flex-1">
-              {categories && categories.length > 0 ? (
-                categories.slice(0, 4).map((cat, idx) => {
-                  const colors = ['bg-accent', 'bg-blue-500', 'bg-green-500', 'bg-orange-500', 'bg-pink-500'];
-                  const dotColor = colors[idx % colors.length];
-                  return (
-                    <View key={cat.categoryId || idx} className="flex-row items-center gap-2 mb-2">
-                      <View className={`w-3 h-3 rounded-full ${dotColor}`} />
-                      <Text className="text-xs text-text flex-1" numberOfLines={1}>{cat.categoryName}</Text>
-                      <Text className="text-xs font-bold text-text">{cat.percentageOfTotal}%</Text>
-                    </View>
-                  );
-                })
-              ) : (
-                <Text className="text-text3 text-xs italic">No spending data</Text>
-              )}
-            </View>
-          </View>
-        </View>
+        <CashFlowChart data={trend} formatAmount={formatAmount} />
+        <SpendingDonut
+          data={(categories || []).map((c) => ({ label: c.categoryName, value: Number(c.totalAmount) || 0 }))}
+          total={(categories || []).reduce((s, c) => s + (Number(c.totalAmount) || 0), 0)}
+          formatAmount={formatAmount}
+        />
 
         {/* 6. Recent Transactions */}
         <View className="mb-6">
@@ -299,7 +189,7 @@ export default function DashboardScreen() {
             <Text className="text-sm font-black text-text uppercase tracking-wider">
               Recent Transactions
             </Text>
-            <TouchableOpacity onPress={() => router.push('/transactions')}>
+            <TouchableOpacity onPress={() => router.push('/(tabs)/transactions')}>
               <Text className="text-[10px] font-bold text-accent uppercase tracking-wider">
                 View All
               </Text>
@@ -317,7 +207,7 @@ export default function DashboardScreen() {
                   key={tx.id}
                   transaction={tx}
                   formatAmount={formatAmount}
-                  onPress={() => {}}
+                  onPress={() => router.push(`/transaction/${tx.id}`)}
                 />
               ))
           )}
@@ -405,10 +295,8 @@ export default function DashboardScreen() {
         </View>
       </ScrollView>
 
-      {/* Side Navigation Menu */}
-      <SideMenu isOpen={menuOpen} onClose={() => setMenuOpen(false)} />
-
-      {/* Period Selector Modal */}
+      <TransactionModal visible={txModalOpen} onClose={() => setTxModalOpen(false)} onSuccess={refresh} />
+      <Chatbot />
       <PeriodSelectorModal
         visible={periodModalVisible}
         onClose={() => setPeriodModalVisible(false)}

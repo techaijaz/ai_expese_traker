@@ -5,7 +5,10 @@ import CategoryService from '../services/CategoryService';
  * useCategories Custom Hook (SRP).
  * Manages category state and listing.
  */
+const EMPTY_GROUPED = { INCOME: [], EXPENSE: [], TRANSFER: [] };
+
 export default function useCategories() {
+  const [grouped, setGrouped] = useState(EMPTY_GROUPED);
   const [categories, setCategories] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -13,9 +16,19 @@ export default function useCategories() {
   const fetchCategories = useCallback(async () => {
     setIsLoading(true);
     setError(null);
-    const res = await CategoryService.getAll();
+    const res = await CategoryService.getGrouped();
     if (res.success) {
-      setCategories(res.data);
+      const g = res.data || EMPTY_GROUPED;
+      setGrouped({
+        INCOME: g.INCOME || [],
+        EXPENSE: g.EXPENSE || [],
+        TRANSFER: g.TRANSFER || [],
+      });
+      setCategories([
+        ...(g.INCOME || []),
+        ...(g.EXPENSE || []),
+        ...(g.TRANSFER || []),
+      ]);
     } else {
       setError(res.message);
     }
@@ -25,6 +38,14 @@ export default function useCategories() {
   const addCategory = async (categoryData) => {
     setIsLoading(true);
     const res = await CategoryService.create(categoryData);
+    if (res.success) await fetchCategories();
+    setIsLoading(false);
+    return res;
+  };
+
+  const updateCategory = async (id, categoryData) => {
+    setIsLoading(true);
+    const res = await CategoryService.update(id, categoryData);
     if (res.success) await fetchCategories();
     setIsLoading(false);
     return res;
@@ -44,10 +65,12 @@ export default function useCategories() {
 
   return {
     categories,
+    grouped,
     isLoading,
     error,
     refresh: fetchCategories,
     addCategory,
+    updateCategory,
     deleteCategory,
   };
 }

@@ -3,12 +3,8 @@ import { Redirect } from 'expo-router';
 import { View, ActivityIndicator } from 'react-native';
 import { useAuthContext } from '../src/context/AuthContext';
 
-/**
- * Index route — redirects to login or dashboard based on auth state.
- * Pure presentation: no business logic (SRP).
- */
 export default function Index() {
-  const { isAuthenticated, isLoading } = useAuthContext();
+  const { isAuthenticated, isLoading, user } = useAuthContext();
 
   if (isLoading) {
     return (
@@ -18,9 +14,7 @@ export default function Index() {
     );
   }
 
-  if (isAuthenticated) {
-    return <Redirect href="/(tabs)/dashboard" />;
-  }
-
-  return <Redirect href="/login" />;
+  if (!isAuthenticated) return <Redirect href="/login" />;
+  if (user && !user.onboardingDone) return <Redirect href="/onboarding" />;
+  return <Redirect href="/(tabs)/dashboard" />;
 }

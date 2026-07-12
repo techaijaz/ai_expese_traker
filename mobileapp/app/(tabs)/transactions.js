@@ -1,30 +1,69 @@
-import React from 'react';
-import { View, Text, FlatList, RefreshControl, ActivityIndicator, TouchableOpacity } from 'react-native';
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  FlatList,
+  RefreshControl,
+  ActivityIndicator,
+  TouchableOpacity,
+  Alert,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeftRight, Menu, Plus, Bell } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { Activity, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import useExpenses from '../../src/hooks/useExpenses';
-import TransactionCard from '../../src/components/common/TransactionCard';
-import Button from '../../src/components/common/Button';
-import SideMenu from '../../src/components/common/SideMenu';
+import useAccounts from '../../src/hooks/useAccounts';
+import useCategories from '../../src/hooks/useCategories';
+import TransactionSummary from '../../src/components/transactions/TransactionSummary';
+import TransactionFilters from '../../src/components/transactions/TransactionFilters';
+import TransactionListItem from '../../src/components/transactions/TransactionListItem';
+import TransactionModal from '../../src/components/transactions/TransactionModal';
+import AppHeader from '../../src/components/common/AppHeader';
+import Chatbot from '../../src/components/common/Chatbot';
+import { useTheme } from '../../src/context/ThemeContext';
 
-/**
- * TransactionsScreen — pure presentation (SRP).
- * Mirrors the web Transactions.jsx layout.
- * All data & logic from useExpenses hook.
- */
 export default function TransactionsScreen() {
-  const [menuOpen, setMenuOpen] = React.useState(false);
+  const router = useRouter();
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const { accounts } = useAccounts();
+  const { categories } = useCategories();
+  const [txModalOpen, setTxModalOpen] = useState(false);
+  const [editingTransaction, setEditingTransaction] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+
   const {
     transactions,
-    totals,
+    overview,
+    parties,
+    inflow,
+    outflow,
+    netPrecision,
     isLoading,
+    isDeleting,
     page,
     setPage,
     totalPages,
+    totalRecords,
+    startRecord,
+    endRecord,
     refresh,
+    confirmDelete,
+    search,
+    setSearch,
+    type,
+    setType,
+    account,
+    setAccount,
+    category,
+    setCategory,
+    party,
+    setParty,
+    dateRange,
+    setDateRange,
+    resetFilters,
   } = useExpenses();
-
-  const [refreshing, setRefreshing] = React.useState(false);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -32,140 +71,192 @@ export default function TransactionsScreen() {
     setRefreshing(false);
   };
 
-  const formatAmount = (val) => {
-    return new Intl.NumberFormat('en-IN', {
+  const formatAmount = (val) =>
+    new Intl.NumberFormat('en-IN', {
       style: 'currency',
       currency: 'INR',
-      minimumFractionDigits: 0,
       maximumFractionDigits: 0,
-    }).format(val);
+    }).format(val || 0);
+
+  const formatDate = (date) =>
+    date
+      ? new Date(date).toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        })
+      : '';
+
+  const handleEdit = (transaction) => {
+    setEditingTransaction(transaction);
+    setTxModalOpen(true);
+  };
+
+  const handleDeleteClick = (id) => {
+    Alert.alert(
+      'Confirm Delete',
+      'Are you sure you want to permanently remove this transaction? This action cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: isDeleting ? 'Deleting...' : 'Delete',
+          style: 'destructive',
+          onPress: () => confirmDelete(id),
+        },
+      ],
+    );
   };
 
   const renderHeader = () => (
-    <View>
-      {/* Top Header */}
-      <View className="flex-row items-center justify-between mb-6">
-        <View className="flex-row items-center gap-4">
-          <TouchableOpacity onPress={() => setMenuOpen(true)}>
-            <Menu size={24} color="#FFFFFF" />
-          </TouchableOpacity>
-          <Text className="text-2xl font-black text-text tracking-tight">
-            Transactions
-          </Text>
-        </View>
-        <View className="flex-row items-center gap-4">
-          <View className="bg-blue-500 flex-row items-center px-3 py-1.5 rounded-lg gap-1">
-            <Plus size={16} color="#FFFFFF" strokeWidth={3} />
-            <Text className="text-white text-xs font-black uppercase tracking-widest">
-              New
-            </Text>
-          </View>
-          <Bell size={20} color="#6B6B80" />
-          <View className="w-8 h-8 rounded-full bg-accent items-center justify-center overflow-hidden">
-            <Text className="text-white text-xs font-black uppercase">
-              JD
-            </Text>
-          </View>
-        </View>
-      </View>
+    <View className="px-4 pt-4">
+      <AppHeader title={t('common.transactions')} />
 
-      {/* Summary Cards */}
-      <View className="flex-row gap-3 mb-6">
-        <View className="flex-1 bg-green/10 border border-green/20 rounded-xl p-3">
-          <Text className="text-[9px] uppercase tracking-widest text-green font-bold mb-1">
-            Inflow
-          </Text>
-          <Text className="text-lg font-black text-green">
-            {formatAmount(totals.income)}
-          </Text>
-        </View>
-        <View className="flex-1 bg-red/10 border border-red/20 rounded-xl p-3">
-          <Text className="text-[9px] uppercase tracking-widest text-red font-bold mb-1">
-            Outflow
-          </Text>
-          <Text className="text-lg font-black text-red">
-            {formatAmount(totals.expense)}
-          </Text>
-        </View>
-      </View>
+      <TransactionSummary
+        inflow={inflow}
+        outflow={outflow}
+        netPrecision={netPrecision}
+        overview={overview}
+        formatAmount={formatAmount}
+      />
+
+      <TransactionFilters
+        search={search}
+        setSearch={setSearch}
+        dateRange={dateRange}
+        setDateRange={setDateRange}
+        type={type}
+        setType={setType}
+        account={account}
+        setAccount={setAccount}
+        category={category}
+        setCategory={setCategory}
+        party={party}
+        setParty={setParty}
+        accounts={accounts}
+        categoriesList={categories}
+        parties={parties}
+        resetFilters={resetFilters}
+        setPage={setPage}
+      />
     </View>
   );
 
   const renderFooter = () => {
-    if (isLoading && transactions.length > 0) {
-      return (
-        <View className="py-4 items-center">
-          <ActivityIndicator size="small" color="#7C5CFC" />
-        </View>
-      );
-    }
+    if (totalRecords === 0 && !isLoading) return null;
 
-    if (totalPages > 1) {
-      return (
-        <View className="flex-row justify-between items-center py-4">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onPress={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            Previous
-          </Button>
-          <Text className="text-text3 text-xs font-bold">
-            {page} / {totalPages}
-          </Text>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onPress={() => setPage((p) => p + 1)}
-          >
-            Next
-          </Button>
-        </View>
-      );
-    }
+    return (
+      <View
+        className="py-6 px-2 border-t gap-4"
+        style={{ borderColor: colors.border }}
+      >
+        <Text className="text-[11px] font-medium uppercase tracking-wider text-center" style={{ color: colors.text3 }}>
+          Showing{' '}
+          <Text style={{ color: colors.text, fontWeight: '700' }}>
+            {startRecord}-{endRecord}
+          </Text>{' '}
+          of{' '}
+          <Text style={{ color: colors.text, fontWeight: '700' }}>{totalRecords}</Text>{' '}
+          transactions
+        </Text>
 
-    return null;
+        {totalPages > 1 && (
+          <View className="flex-row items-center justify-center gap-2">
+            <TouchableOpacity
+              onPress={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page <= 1}
+              className="w-8 h-8 rounded-lg items-center justify-center"
+              style={{ opacity: page <= 1 ? 0.3 : 1 }}
+            >
+              <ChevronLeft size={18} color={colors.text3} />
+            </TouchableOpacity>
+            <Text className="text-[11px] font-bold px-3" style={{ color: colors.text }}>
+              {page} / {totalPages}
+            </Text>
+            <TouchableOpacity
+              onPress={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page >= totalPages}
+              className="w-8 h-8 rounded-lg items-center justify-center"
+              style={{ opacity: page >= totalPages ? 0.3 : 1 }}
+            >
+              <ChevronRight size={18} color={colors.text3} />
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {isLoading && transactions.length > 0 ? (
+          <ActivityIndicator size="small" color={colors.primary} />
+        ) : null}
+      </View>
+    );
   };
 
-  const renderEmpty = () => (
-    <View className="bg-surface border border-border rounded-xl p-8 items-center mt-4">
-      <Text className="text-text3 text-sm font-bold mb-1">No transactions yet</Text>
-      <Text className="text-text3 text-xs">
-        Add your first transaction to get started.
-      </Text>
-    </View>
-  );
+  const renderEmpty = () => {
+    if (isLoading) return null;
+    return (
+      <View className="h-64 items-center justify-center gap-4 py-8">
+        <Activity size={40} color={colors.text3} />
+        <Text className="text-sm font-bold uppercase tracking-wider" style={{ color: colors.text }}>
+          No Records Found
+        </Text>
+      </View>
+    );
+  };
 
   return (
     <SafeAreaView className="flex-1 bg-bg" edges={['top']}>
       <FlatList
         data={transactions}
         keyExtractor={(item) => String(item.id)}
-        renderItem={({ item }) => (
-          <TransactionCard
-            transaction={item}
-            formatAmount={formatAmount}
-            onPress={() => {}}
-          />
-        )}
         ListHeaderComponent={renderHeader}
         ListFooterComponent={renderFooter}
-        ListEmptyComponent={!isLoading ? renderEmpty : null}
-        contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+        ListEmptyComponent={
+          isLoading ? (
+            <View className="h-48 items-center justify-center gap-3 mx-4 rounded-2xl border" style={{ borderColor: colors.border, backgroundColor: `${colors.surface}CC` }}>
+              <ActivityIndicator size="small" color={colors.primary} />
+              <Text className="text-[10px] font-black uppercase tracking-widest" style={{ color: colors.text3 }}>
+                Syncing Ledger...
+              </Text>
+            </View>
+          ) : (
+            renderEmpty
+          )
+        }
+        renderItem={({ item, index }) => (
+          <View
+            className={`mx-4 px-4 ${index === 0 ? 'rounded-t-2xl border-t border-x' : ''} ${index === transactions.length - 1 ? 'rounded-b-2xl border-b border-x' : 'border-x'}`}
+            style={{ backgroundColor: `${colors.surface}CC`, borderColor: colors.border }}
+          >
+            <TransactionListItem
+              transaction={item}
+              formatAmount={formatAmount}
+              formatDate={formatDate}
+              onPress={() => router.push(`/transaction/${item.id}`)}
+              onEdit={handleEdit}
+              onDelete={handleDeleteClick}
+            />
+          </View>
+        )}
+        contentContainerStyle={{ paddingBottom: 32 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="#7C5CFC"
-            colors={['#7C5CFC']}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
           />
         }
       />
-      
-      {/* Side Navigation Menu */}
-      <SideMenu isOpen={menuOpen} onClose={() => setMenuOpen(false)} />
+
+      <TransactionModal
+        visible={txModalOpen}
+        onClose={() => {
+          setTxModalOpen(false);
+          setEditingTransaction(null);
+        }}
+        editTransaction={editingTransaction}
+        onSuccess={refresh}
+      />
+      <Chatbot />
     </SafeAreaView>
   );
 }

@@ -1,0 +1,63 @@
+{
+  "common": {
+    "add_expense": "Add Expense",
+    "total_balance": "Total Balance",
+    "dashboard": "Dashboard",
+    "transactions": "Transactions",
+    "accounts": "Accounts",
+    "categories": "Categories",
+    "settings": "Settings",
+    "loans": "Loans",
+    "budget": "Budget",
+    "recurring": "Recurring",
+    "net_worth": "Net Worth",
+    "reports": "Reports",
+    "more": "More",
+    "main": "Main",
+    "analysis": "Analysis",
+    "assets": "Assets",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "search": "Search",
+    "logout": "Logout",
+    "new_transaction": "New Transaction",
+    "export": "Export",
+    "finance": "Finance",
+    "insights": "Insights",
+    "bill_split": "Bill Split",
+    "admin": "Admin",
+    "retry": "Retry",
+    "loading": "Loading...",
+    "offline": "You are offline",
+    "offline_desc": "Check your connection and try again."
+  },
+  "auth": {
+    "sign_in": "Sign In",
+    "sign_up": "Sign Up",
+    "forgot_password": "Forgot Password?",
+    "reset_password": "Reset Password",
+    "verify_email": "Verify Email",
+    "continue_google": "Continue with Google",
+    "welcome_back": "Welcome Back"
+  },
+  "onboarding": {
+    "welcome": "Welcome to Capistat",
+    "preferences": "Setup Preferences",
+    "currency": "Select Currency",
+    "language": "Select Language",
+    "first_account": "Setup First Account",
+    "start_journey": "Start Your Journey"
+  },
+  "settings": {
+    "identity": "User Identity",
+    "appearance": "Appearance",
+    "regional": "Regional Specs",
+    "data_export": "Data Export",
+    "taxonomy": "Taxonomy",
+    "counterparties": "Counterparties",
+    "metrics": "System Metrics",
+    "subscription": "Subscription"
+  }
+}

@@ -5,315 +5,405 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
+  TextInput,
+  Modal,
+  Pressable,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, PlusCircle, ArrowLeftRight, Landmark, CreditCard, Wallet, Coins } from 'lucide-react-native';
+import { ArrowLeft, Plus, ArrowLeftRight } from 'lucide-react-native';
 import useAccounts from '../src/hooks/useAccounts';
+import AccountCard from '../src/components/accounts/AccountCard';
+import AddAccountModal from '../src/components/accounts/AddAccountModal';
+import FundTransferModal from '../src/components/accounts/FundTransferModal';
 import Button from '../src/components/common/Button';
-import Input from '../src/components/common/Input';
+import { useTheme } from '../src/context/ThemeContext';
+import { ACCOUNT_TYPE_CONFIG, ACCOUNT_TYPE_ORDER } from '../src/utils/accountTypes';
+
+function SkeletonCard({ colors }) {
+  return (
+    <View
+      className="rounded-2xl p-5 mb-3 border"
+      style={{ backgroundColor: colors.bg2, borderColor: colors.border }}
+    >
+      <View className="h-5 w-16 rounded-lg mb-3" style={{ backgroundColor: colors.bg3 }} />
+      <View className="h-4 w-32 rounded-lg mb-2" style={{ backgroundColor: colors.bg3 }} />
+      <View className="h-3 w-24 rounded-lg mb-4" style={{ backgroundColor: colors.bg3 }} />
+      <View className="h-8 w-28 rounded-lg" style={{ backgroundColor: colors.bg3 }} />
+    </View>
+  );
+}
+
+function DeleteDialog({ visible, account, onClose, onConfirm, colors }) {
+  const [input, setInput] = useState('');
+
+  const handleClose = () => {
+    setInput('');
+    onClose();
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={handleClose}>
+      <Pressable
+        className="flex-1 justify-center px-6"
+        style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}
+        onPress={handleClose}
+      >
+        <Pressable
+          className="rounded-2xl p-6"
+          style={{ backgroundColor: colors.bg2, borderWidth: 1, borderColor: colors.border }}
+          onPress={(e) => e.stopPropagation()}
+        >
+          <Text className="text-lg font-black mb-2" style={{ color: colors.text }}>
+            Delete Account
+          </Text>
+          <Text className="text-sm mb-4 leading-5" style={{ color: colors.text2 }}>
+            This will remove "{account?.name}" from your account lists. Related transactions will{' '}
+            <Text style={{ color: colors.accent, fontWeight: '700' }}>NOT</Text> be deleted.
+          </Text>
+
+          <View
+            className="p-4 rounded-xl mb-4 border"
+            style={{ backgroundColor: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.2)' }}
+          >
+            <Text className="text-[10px] font-bold uppercase tracking-widest mb-2" style={{ color: '#EF4444' }}>
+              Confirm Deletion
+            </Text>
+            <Text className="text-xs mb-3" style={{ color: colors.text2 }}>
+              Type <Text style={{ fontWeight: '700' }}>DELETE</Text> to confirm.
+            </Text>
+            <TextInput
+              value={input}
+              onChangeText={setInput}
+              placeholder="Type DELETE here..."
+              placeholderTextColor={colors.text3}
+              className="px-4 py-3 rounded-xl border text-sm"
+              style={{
+                backgroundColor: colors.bg3,
+                borderColor: 'rgba(239,68,68,0.3)',
+                color: colors.text,
+              }}
+              autoCapitalize="characters"
+            />
+          </View>
+
+          <View className="flex-row gap-3">
+            <Button variant="outline" className="flex-1" onPress={handleClose}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              className="flex-1"
+              onPress={() => {
+                if (input.toUpperCase() !== 'DELETE') return;
+                onConfirm();
+                setInput('');
+              }}
+              disabled={input.toUpperCase() !== 'DELETE'}
+            >
+              Confirm
+            </Button>
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
 
 export default function AccountsScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const {
     accounts,
-    totalBalance,
+    netLiquidity,
+    allocation,
     isLoading,
+    error,
+    refresh,
     addAccount,
+    updateAccount,
     deleteAccount,
     transferFunds,
   } = useAccounts();
 
-  // Forms Toggle State
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [showTransferForm, setShowTransferForm] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [showTransferModal, setShowTransferModal] = useState(false);
+  const [editingAccount, setEditingAccount] = useState(null);
+  const [deletingAccount, setDeletingAccount] = useState(null);
 
-  // Add Account form inputs
-  const [name, setName] = useState('');
-  const [type, setType] = useState('bank'); // bank, cash, credit-card, investment
-  const [balance, setBalance] = useState('');
-
-  // Transfer form inputs
-  const [fromAccountId, setFromAccountId] = useState('');
-  const [toAccountId, setToAccountId] = useState('');
-  const [transferAmount, setTransferAmount] = useState('');
-
-  const formatAmount = (val) => {
-    return new Intl.NumberFormat('en-IN', {
+  const formatAmount = (val) =>
+    new Intl.NumberFormat('en-IN', {
       style: 'currency',
       currency: 'INR',
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
-    }).format(val);
-  };
+    }).format(val || 0);
 
-  const getAccountIcon = (accType) => {
-    switch (accType) {
-      case 'credit-card':
-        return <CreditCard size={18} color="#EF4444" />;
-      case 'cash':
-        return <Coins size={18} color="#22C55E" />;
-      case 'investment':
-        return <Wallet size={18} color="#F59E0B" />;
-      default:
-        return <Landmark size={18} color="#7C5CFC" />;
-    }
-  };
+  const hasCashAccount = accounts.some((a) => a.type === 'CASH');
 
-  const handleAddAccount = async () => {
-    if (!name.trim() || !balance.trim()) {
-      Alert.alert('Validation', 'Please fill all fields');
-      return;
-    }
-    const res = await addAccount({
-      name: name.trim(),
-      type,
-      balance: Number(balance),
-    });
+  const handleSaveAccount = async (payload, id) => {
+    const res = id
+      ? await updateAccount(id, payload)
+      : await addAccount(payload);
+
     if (res.success) {
-      Alert.alert('Success', 'Account created!');
-      setName('');
-      setBalance('');
-      setShowAddForm(false);
+      Alert.alert('Success', id ? 'Account updated!' : 'Account created!');
+      setShowAddModal(false);
+      setEditingAccount(null);
     } else {
       Alert.alert('Error', res.message);
     }
   };
 
-  const handleTransfer = async () => {
-    if (!fromAccountId || !toAccountId || !transferAmount.trim()) {
-      Alert.alert('Validation', 'Please fill all fields');
+  const handleSetDefault = async (account) => {
+    if (account.type === 'CREDIT_CARD' && account.creditCardType !== 'RUPAY') {
+      Alert.alert('Error', 'Only Rupay credit cards can be set as default');
       return;
     }
-    if (fromAccountId === toAccountId) {
-      Alert.alert('Validation', 'Source and destination accounts must be different');
+    const res = await updateAccount(account.id, { isDefault: 1 });
+    if (res.success) {
+      Alert.alert('Success', `"${account.name}" is now your default account`);
+    } else {
+      Alert.alert('Error', res.message);
+    }
+  };
+
+  const handleToggleActive = async (account) => {
+    if (account.type === 'CASH' && Number(account.isActive) === 1) {
+      Alert.alert('Error', 'Cash account cannot be set to inactive');
       return;
     }
-    const res = await transferFunds({
-      fromAccountId: Number(fromAccountId),
-      toAccountId: Number(toAccountId),
-      amount: Number(transferAmount),
-    });
+    const newActive = Number(account.isActive) === 1 ? 0 : 1;
+    const res = await updateAccount(account.id, { isActive: newActive });
+    if (res.success) {
+      Alert.alert('Success', `"${account.name}" is now ${newActive === 1 ? 'Active' : 'Inactive'}`);
+    } else {
+      Alert.alert('Error', res.message);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deletingAccount) return;
+    const res = await deleteAccount(deletingAccount.id);
+    if (res.success) {
+      Alert.alert('Success', `"${deletingAccount.name}" has been deleted.`);
+      setDeletingAccount(null);
+    } else {
+      Alert.alert('Error', res.message);
+    }
+  };
+
+  const handleTransfer = async (data) => {
+    if (data.fromAccountId === data.toAccountId) {
+      Alert.alert('Validation', 'Source and destination must be different');
+      return;
+    }
+    const res = await transferFunds(data);
     if (res.success) {
       Alert.alert('Success', 'Transfer complete!');
-      setTransferAmount('');
-      setFromAccountId('');
-      setToAccountId('');
-      setShowTransferForm(false);
+      setShowTransferModal(false);
     } else {
       Alert.alert('Error', res.message);
     }
   };
 
-  const handleDelete = (id, accName) => {
-    Alert.alert('Delete Account', `Are you sure you want to delete ${accName}?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          const res = await deleteAccount(id);
-          if (!res.success) Alert.alert('Error', res.message);
-        },
-      },
-    ]);
-  };
+  const allocationRows = [
+    { label: 'Total Banking', value: allocation.banking, color: colors.accent },
+    { label: 'Investments', value: allocation.investments, color: '#A78BFA' },
+    { label: 'Liquid Cash', value: allocation.cash, color: colors.green },
+    { label: 'Other', value: allocation.other, color: colors.amber },
+  ];
 
   return (
     <SafeAreaView className="flex-1 bg-bg" edges={['top']}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        className="flex-1"
-      >
-        {/* Header */}
-        <View className="flex-row items-center justify-between px-4 py-3 border-b border-border">
-          <TouchableOpacity onPress={() => router.back()} className="p-1">
-            <ArrowLeft size={22} color="#FFFFFF" />
+      <View className="flex-row items-center justify-between px-4 py-3 border-b border-border">
+        <TouchableOpacity onPress={() => router.back()} className="p-1">
+          <ArrowLeft size={22} color={colors.text} />
+        </TouchableOpacity>
+        <Text className="text-lg font-black uppercase tracking-wider" style={{ color: colors.text }}>
+          Accounts
+        </Text>
+        <TouchableOpacity
+          onPress={() => setShowTransferModal(true)}
+          className="p-1"
+          disabled={accounts.length < 2}
+        >
+          <ArrowLeftRight size={20} color={accounts.length < 2 ? colors.text3 : colors.accent} />
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 100 }}>
+        {error && (
+          <TouchableOpacity
+            onPress={refresh}
+            className="mb-4 p-4 rounded-xl border"
+            style={{ backgroundColor: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.2)' }}
+          >
+            <Text className="text-sm font-semibold" style={{ color: '#EF4444' }}>
+              {error}
+            </Text>
+            <Text className="text-xs mt-1" style={{ color: colors.text3 }}>
+              Tap to retry
+            </Text>
           </TouchableOpacity>
-          <Text className="text-lg font-black text-text uppercase tracking-wider">
-            Accounts
-          </Text>
-          <View className="w-8" />
-        </View>
+        )}
 
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-          {/* Net Balance */}
-          <View className="bg-surface border border-border rounded-2xl p-5 mb-5 items-center">
-            <Text className="text-[10px] font-bold uppercase tracking-widest text-text3 mb-1">
-              Net Capital Balance
-            </Text>
-            <Text className="text-3xl font-black text-text">
-              {formatAmount(totalBalance)}
-            </Text>
-          </View>
-
-          {/* Quick Actions */}
-          <View className="flex-row gap-3 mb-5">
-            <Button
-              variant={showAddForm ? 'primary' : 'outline'}
-              size="sm"
-              className="flex-1"
-              onPress={() => {
-                setShowAddForm(!showAddForm);
-                setShowTransferForm(false);
-              }}
-              icon={<PlusCircle size={14} color="#FFF" />}
+        {isLoading && accounts.length === 0 ? (
+          <>
+            <SkeletonCard colors={colors} />
+            <SkeletonCard colors={colors} />
+            <SkeletonCard colors={colors} />
+          </>
+        ) : accounts.length > 0 ? (
+          <>
+            <View
+              className="rounded-2xl p-5 mb-6 border"
+              style={{ backgroundColor: colors.bg2, borderColor: colors.border }}
             >
-              Add Account
-            </Button>
-            <Button
-              variant={showTransferForm ? 'primary' : 'outline'}
-              size="sm"
-              className="flex-1"
-              onPress={() => {
-                setShowTransferForm(!showTransferForm);
-                setShowAddForm(false);
-              }}
-              icon={<ArrowLeftRight size={14} color="#FFF" />}
-            >
-              Transfer
-            </Button>
-          </View>
-
-          {/* Form: Add Account */}
-          {showAddForm && (
-            <View className="bg-surface border border-border rounded-2xl p-4 mb-5 animate-in fade-in duration-200">
-              <Text className="text-xs font-black text-text uppercase tracking-wider mb-4">
-                New Account Details
+              <Text className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ color: colors.text3 }}>
+                Net Liquidity
               </Text>
-              <Input
-                label="Account Name"
-                placeholder="HDFC Bank, Petty Cash etc."
-                value={name}
-                onChangeText={setName}
-              />
-              <Input
-                label="Initial Balance"
-                placeholder="0"
-                keyboardType="numeric"
-                value={balance}
-                onChangeText={setBalance}
-              />
-
-              {/* Type Picker Buttons */}
-              <Text className="text-[10px] font-bold uppercase tracking-widest text-text3 mb-2 ml-1">
-                Account Type
-              </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-4">
-                <View className="flex-row gap-2">
-                  {['bank', 'cash', 'credit-card', 'investment'].map((t) => (
-                    <Button
-                      key={t}
-                      variant={type === t ? 'primary' : 'outline'}
-                      size="sm"
-                      onPress={() => setType(t)}
-                    >
-                      {t.replace('-', ' ')}
-                    </Button>
-                  ))}
-                </View>
-              </ScrollView>
-
-              <Button onPress={handleAddAccount} loading={isLoading} size="md">
-                Create Account
-              </Button>
-            </View>
-          )}
-
-          {/* Form: Transfer Funds */}
-          {showTransferForm && (
-            <View className="bg-surface border border-border rounded-2xl p-4 mb-5 animate-in fade-in duration-200">
-              <Text className="text-xs font-black text-text uppercase tracking-wider mb-4">
-                Fund Transfer Details
-              </Text>
-
-              {/* From Account Picker */}
-              <Text className="text-[10px] font-bold uppercase tracking-widest text-text3 mb-2 ml-1">
-                Source Account
-              </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3">
-                <View className="flex-row gap-2">
-                  {accounts.map((acc) => (
-                    <Button
-                      key={`from-${acc.id}`}
-                      variant={String(acc.id) === fromAccountId ? 'primary' : 'outline'}
-                      size="sm"
-                      onPress={() => setFromAccountId(String(acc.id))}
-                    >
-                      {acc.name}
-                    </Button>
-                  ))}
-                </View>
-              </ScrollView>
-
-              {/* To Account Picker */}
-              <Text className="text-[10px] font-bold uppercase tracking-widest text-text3 mb-2 ml-1">
-                Destination Account
-              </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-4">
-                <View className="flex-row gap-2">
-                  {accounts.map((acc) => (
-                    <Button
-                      key={`to-${acc.id}`}
-                      variant={String(acc.id) === toAccountId ? 'primary' : 'outline'}
-                      size="sm"
-                      onPress={() => setToAccountId(String(acc.id))}
-                    >
-                      {acc.name}
-                    </Button>
-                  ))}
-                </View>
-              </ScrollView>
-
-              <Input
-                label="Transfer Amount"
-                placeholder="0"
-                keyboardType="numeric"
-                value={transferAmount}
-                onChangeText={setTransferAmount}
-              />
-
-              <Button onPress={handleTransfer} loading={isLoading} size="md">
-                Execute Transfer
-              </Button>
-            </View>
-          )}
-
-          {/* Account Lists */}
-          <Text className="text-xs font-black text-text3 uppercase tracking-widest mb-3 ml-1">
-            Account Ledger
-          </Text>
-          {accounts.length === 0 ? (
-            <View className="bg-surface border border-border rounded-xl p-8 items-center">
-              <Text className="text-text3 text-xs">No accounts found</Text>
-            </View>
-          ) : (
-            accounts.map((acc) => (
-              <TouchableOpacity
-                key={acc.id}
-                onLongPress={() => handleDelete(acc.id, acc.name)}
-                activeOpacity={0.8}
-                className="flex-row items-center bg-surface border border-border rounded-xl px-4 py-3 mb-2"
+              <Text
+                className="text-3xl font-black mb-1"
+                style={{ color: netLiquidity >= 0 ? colors.accent : colors.red }}
               >
-                <View className="w-10 h-10 rounded-xl bg-bg3 items-center justify-center mr-3">
-                  {getAccountIcon(acc.type)}
+                {formatAmount(netLiquidity)}
+              </Text>
+              <Text className="text-xs font-semibold mb-4" style={{ color: colors.green }}>
+                ↑ Active Portfolio
+              </Text>
+
+              <Text className="text-[10px] font-bold uppercase tracking-widest mb-3" style={{ color: colors.text3 }}>
+                Allocation Breakdown
+              </Text>
+              {allocationRows.map(({ label, value, color }) => {
+                const pct = ((value / allocation.total) * 100).toFixed(1);
+                return (
+                  <View key={label} className="flex-row items-center gap-3 mb-2">
+                    <Text className="w-24 text-[10px] font-medium" style={{ color: colors.text2 }} numberOfLines={1}>
+                      {label}
+                    </Text>
+                    <View className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: colors.bg3 }}>
+                      <View className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: color }} />
+                    </View>
+                    <Text className="w-10 text-right text-[10px] font-bold" style={{ color: colors.text }}>
+                      {pct}%
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+
+            {ACCOUNT_TYPE_ORDER.map((type) => {
+              const config = ACCOUNT_TYPE_CONFIG[type];
+              const typeAccounts = accounts.filter((acc) => acc.type === type);
+              if (typeAccounts.length === 0 && type !== 'BANK' && type !== 'CASH') return null;
+
+              return (
+                <View key={type} className="mb-6">
+                  <View
+                    className="flex-row items-center justify-between mb-3 pb-2 border-b"
+                    style={{ borderColor: colors.border }}
+                  >
+                    <Text className="text-sm font-bold uppercase tracking-wider" style={{ color: colors.text2 }}>
+                      {config.emoji} {config.label}s
+                    </Text>
+                    <View className="px-2 py-0.5 rounded-full" style={{ backgroundColor: colors.bg3 }}>
+                      <Text className="text-[9px] font-bold" style={{ color: colors.text3 }}>
+                        {typeAccounts.length} Account{typeAccounts.length !== 1 ? 's' : ''}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {typeAccounts.length === 0 ? (
+                    <Text className="text-xs py-2" style={{ color: colors.text3 }}>
+                      No {config.label.toLowerCase()} accounts yet
+                    </Text>
+                  ) : (
+                    typeAccounts.map((account) => (
+                      <AccountCard
+                        key={account.id}
+                        account={account}
+                        formatAmount={formatAmount}
+                        onSetDefault={() => handleSetDefault(account)}
+                        onToggleActive={() => handleToggleActive(account)}
+                        onEdit={() => setEditingAccount(account)}
+                        onDelete={() => setDeletingAccount(account)}
+                      />
+                    ))
+                  )}
                 </View>
-                <View className="flex-1">
-                  <Text className="text-sm font-bold text-text">{acc.name}</Text>
-                  <Text className="text-[9px] text-text3 uppercase mt-0.5">
-                    {acc.type.replace('-', ' ')}
-                  </Text>
-                </View>
-                <Text className="text-sm font-black text-text">
-                  {formatAmount(acc.balance)}
-                </Text>
-              </TouchableOpacity>
-            ))
-          )}
-        </ScrollView>
-      </KeyboardAvoidingView>
+              );
+            })}
+          </>
+        ) : (
+          <View
+            className="items-center justify-center py-16 px-6 rounded-2xl border-2 border-dashed"
+            style={{ borderColor: colors.border }}
+          >
+            <Text className="text-5xl mb-4">🏦</Text>
+            <Text className="text-base font-bold mb-2" style={{ color: colors.text2 }}>
+              No accounts in your ecosystem
+            </Text>
+            <Text className="text-sm text-center mb-5 leading-5" style={{ color: colors.text3 }}>
+              Initialize your first account to begin tracking your liquidity and cash flow.
+            </Text>
+            <Button onPress={() => setShowAddModal(true)}>+ Initialize First Account</Button>
+          </View>
+        )}
+      </ScrollView>
+
+      {accounts.length > 0 && (
+        <TouchableOpacity
+          onPress={() => setShowAddModal(true)}
+          className="absolute bottom-8 right-6 w-14 h-14 rounded-full items-center justify-center shadow-lg"
+          style={{ backgroundColor: colors.accent, borderWidth: 4, borderColor: colors.bg }}
+          activeOpacity={0.85}
+        >
+          <Plus size={28} color="#FFFFFF" strokeWidth={2.5} />
+        </TouchableOpacity>
+      )}
+
+      <AddAccountModal
+        visible={showAddModal || !!editingAccount}
+        onClose={() => {
+          setShowAddModal(false);
+          setEditingAccount(null);
+        }}
+        onSave={handleSaveAccount}
+        editAccount={editingAccount}
+        loading={isLoading}
+        hasCashAccount={hasCashAccount}
+      />
+
+      <FundTransferModal
+        visible={showTransferModal}
+        onClose={() => setShowTransferModal(false)}
+        onTransfer={handleTransfer}
+        accounts={accounts}
+        loading={isLoading}
+      />
+
+      <DeleteDialog
+        visible={!!deletingAccount}
+        account={deletingAccount}
+        onClose={() => setDeletingAccount(null)}
+        onConfirm={handleDelete}
+        colors={colors}
+      />
+
+      {isLoading && accounts.length > 0 && (
+        <View
+          className="absolute top-20 right-4 px-3 py-1.5 rounded-full flex-row items-center gap-2"
+          style={{ backgroundColor: colors.bg2, borderWidth: 1, borderColor: colors.border }}
+        >
+          <ActivityIndicator size="small" color={colors.accent} />
+          <Text className="text-[10px] font-bold" style={{ color: colors.text3 }}>
+            Syncing...
+          </Text>
+        </View>
+      )}
     </SafeAreaView>
   );
 }

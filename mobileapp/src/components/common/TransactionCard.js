@@ -36,10 +36,10 @@ export default function TransactionCard({ transaction, onPress, formatAmount }) 
       {/* Details */}
       <View className="flex-1">
         <Text className="text-sm font-bold text-text" numberOfLines={1}>
-          {transaction.description || 'Untitled'}
+          {transaction.title || transaction.description || 'Untitled'}
         </Text>
         <Text className="text-[10px] text-text3 uppercase tracking-wider mt-0.5">
-          {transaction.categoryName || 'Uncategorized'}
+          {transaction.categoryId?.name || transaction.categoryName || 'Uncategorized'}
         </Text>
       </View>
 

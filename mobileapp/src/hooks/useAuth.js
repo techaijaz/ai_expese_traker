@@ -1,12 +1,10 @@
 import { useState } from 'react';
 import { useAuthContext } from '../context/AuthContext';
+import AuthService from '../services/AuthService';
+import { getNetworkErrorMessage } from '../utils/networkError';
 
-/**
- * useAuth — custom hook for login screen business logic (SRP).
- * Decouples auth side effects from the LoginScreen presentation.
- */
 export default function useAuth() {
-  const { login, isAuthenticated, user, isLoading: authLoading, logout } = useAuthContext();
+  const { login, googleLogin, isAuthenticated, user, isLoading: authLoading, logout, refreshUser } = useAuthContext();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -16,14 +14,30 @@ export default function useAuth() {
     try {
       const response = await login(email, password);
       if (!response.success) {
-        setError(response.data?.message || 'Login failed. Please try again.');
+        setError(response.data?.message || response.message || 'Login failed.');
       }
       return response;
     } catch (err) {
       const message =
         err.response?.status === 429
           ? 'Too many login attempts. Please try again in 15 minutes.'
-          : err.response?.data?.message || 'An error occurred. Please try again.';
+          : getNetworkErrorMessage(err);
+      setError(message);
+      return { success: false, message };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async (credential) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await googleLogin(credential);
+      if (!response.success) setError(response.message || 'Google login failed.');
+      return response;
+    } catch (err) {
+      const message = getNetworkErrorMessage(err);
       setError(message);
       return { success: false, message };
     } finally {
@@ -48,6 +62,8 @@ export default function useAuth() {
     error,
     setError,
     handleLogin,
+    handleGoogleLogin,
     handleLogout,
+    refreshUser,
   };
 }

@@ -1,33 +1,78 @@
-import React, { Suspense, lazy } from 'react';
-import { Routes, Route } from 'react-router-dom';
-import ProtectedRoute from '@/routes/ProtectedRoute';
-import MainLayout from '@/layouts/MainLayout';
+import { Suspense } from "react";
+import { Routes, Route } from "react-router-dom";
+import ProtectedRoute from "@/routes/ProtectedRoute";
+import MainLayout from "@/layouts/MainLayout";
+import { lazyWithOfflineFallback } from "@/utils/lazyWithOfflineFallback";
 
 // Lazy load components
-const Dashboard = lazy(() => import('@/features/dashboard/components/Dashboard'));
-const SignIn = lazy(() => import('@/features/auth/components/SignIn'));
-const SignUp = lazy(() => import('@/features/auth/components/SignUp'));
-const Transactions = lazy(() => import('@/features/transactions/components/Transactions'));
-const Accounts = lazy(() => import('@/features/accounts/components/Accounts'));
-const Settings = lazy(() => import('@/features/settings/components/Settings'));
-const Loans = lazy(() => import('@/features/loans/components/Loans'));
-const Categories = lazy(() => import('@/features/categories/components/Categories'));
-const Reports = lazy(() => import('@/features/dashboard/components/Reports'));
-const Budget = lazy(() => import('@/features/budget/components/Budget'));
-const Recurring = lazy(() => import('@/features/recurring/components/Recurring'));
-const Onboarding = lazy(() => import('@/features/auth/components/Onboarding'));
-const NetWorth = lazy(() => import('@/features/dashboard/components/NetWorth'));
-const Assets = lazy(() => import('@/features/assets/components/Assets'));
-const FinancialAnalysis = lazy(() => import('@/features/dashboard/components/FinancialAnalysis'));
-const ForgotPassword = lazy(() => import('@/features/auth/components/ForgotPassword'));
-const ResetPassword = lazy(() => import('@/features/auth/components/ResetPassword'));
-const EmailVerification = lazy(() => import('@/features/auth/components/EmailVerification'));
+const Dashboard = lazyWithOfflineFallback(
+  () => import("@/features/dashboard/components/Dashboard"),
+);
+const SignIn = lazyWithOfflineFallback(
+  () => import("@/features/auth/components/SignIn"),
+);
+const SignUp = lazyWithOfflineFallback(
+  () => import("@/features/auth/components/SignUp"),
+);
+const Transactions = lazyWithOfflineFallback(
+  () => import("@/features/transactions/components/Transactions"),
+);
+const Accounts = lazyWithOfflineFallback(
+  () => import("@/features/accounts/components/Accounts"),
+);
+const Settings = lazyWithOfflineFallback(
+  () => import("@/features/settings/components/Settings"),
+);
+const Loans = lazyWithOfflineFallback(
+  () => import("@/features/loans/components/Loans"),
+);
+const Categories = lazyWithOfflineFallback(
+  () => import("@/features/categories/components/Categories"),
+);
+const Reports = lazyWithOfflineFallback(
+  () => import("@/features/dashboard/components/Reports"),
+);
+const Budget = lazyWithOfflineFallback(
+  () => import("@/features/budget/components/Budget"),
+);
+const Recurring = lazyWithOfflineFallback(
+  () => import("@/features/recurring/components/Recurring"),
+);
+const Onboarding = lazyWithOfflineFallback(
+  () => import("@/features/auth/components/Onboarding"),
+);
+const NetWorth = lazyWithOfflineFallback(
+  () => import("@/features/dashboard/components/NetWorth"),
+);
+const Assets = lazyWithOfflineFallback(
+  () => import("@/features/assets/components/Assets"),
+);
+const FinancialAnalysis = lazyWithOfflineFallback(
+  () => import("@/features/dashboard/components/FinancialAnalysis"),
+);
+const ForgotPassword = lazyWithOfflineFallback(
+  () => import("@/features/auth/components/ForgotPassword"),
+);
+const ResetPassword = lazyWithOfflineFallback(
+  () => import("@/features/auth/components/ResetPassword"),
+);
+const EmailVerification = lazyWithOfflineFallback(
+  () => import("@/features/auth/components/EmailVerification"),
+);
 
-const SplitDashboard = lazy(() => import('@/features/split/components/SplitDashboard'));
-const EventDetail = lazy(() => import('@/features/split/components/EventDetail'));
+const SplitDashboard = lazyWithOfflineFallback(
+  () => import("@/features/split/components/SplitDashboard"),
+);
+const EventDetail = lazyWithOfflineFallback(
+  () => import("@/features/split/components/EventDetail"),
+);
 
-const AdminDashboard = lazy(() => import('@/features/admin/components/AdminDashboard'));
-const AdminUserList = lazy(() => import('@/features/admin/components/AdminUserList'));
+const AdminDashboard = lazyWithOfflineFallback(
+  () => import("@/features/admin/components/AdminDashboard"),
+);
+const AdminUserList = lazyWithOfflineFallback(
+  () => import("@/features/admin/components/AdminUserList"),
+);
 
 const PageLoader = () => (
   <div className="w-full h-screen flex items-center justify-center bg-background">
@@ -98,10 +143,7 @@ export default function AppRoutes() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password/:token" element={<ResetPassword />} />
         <Route path="/verify-email" element={<EmailVerification />} />
-        <Route
-          path="/confirmation/:token"
-          element={<EmailVerification />}
-        />
+        <Route path="/confirmation/:token" element={<EmailVerification />} />
         <Route path="/" element={<SignIn />} />
       </Routes>
     </Suspense>
