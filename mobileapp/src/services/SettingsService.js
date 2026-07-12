@@ -1,6 +1,10 @@
 import api from '../api/httpClient';
 
 const SettingsService = {
+  getSettings: async () => {
+    return api.get('/user-settings');
+  },
+
   updatePreferences: async (preferences) => {
     return api.put('/user-settings', preferences);
   },

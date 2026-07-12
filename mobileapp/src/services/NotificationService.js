@@ -5,12 +5,12 @@ const NotificationService = {
     return api.get('/notifications');
   },
 
-  markRead: async (id) => {
-    return api.patch(`/notifications/${id}/read`);
+  markRead: async (publicId) => {
+    return api.patch(`/notifications/${publicId}`);
   },
 
   markAllRead: async () => {
-    return api.patch('/notifications/read-all');
+    return api.post('/notifications/mark-all-read');
   },
 };
 

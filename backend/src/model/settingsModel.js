@@ -4,7 +4,7 @@ import { v4 as uuidv4 } from 'uuid'
 const settingsModel = {
     findByUserId: async (userId, connection = pool) => {
         const [rows] = await connection.query(
-            'SELECT publicId, language, currency, dateFormat, decimalPlaces, theme, accentColor, fiscalYear, createdAt, updatedAt FROM settings WHERE userId = ?',
+            'SELECT publicId, language, currency, dateFormat, decimalPlaces, theme, accentColor, fiscalYear, smsParseMode, createdAt, updatedAt FROM settings WHERE userId = ?',
             [userId]
         )
         const settings = rows[0]
@@ -24,6 +24,7 @@ const settingsModel = {
             theme: 'dark',
             accentColor: 'lightblue',
             fiscalYear: 'APR-MAR',
+            smsParseMode: 'regex',
             createdAt: now,
             updatedAt: now
         }

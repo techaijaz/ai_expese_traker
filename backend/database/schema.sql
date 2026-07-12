@@ -390,6 +390,7 @@ CREATE TABLE `settings` (
   `theme` varchar(20) DEFAULT 'dark',
   `accentColor` varchar(50) DEFAULT 'lightblue',
   `fiscalYear` varchar(20) DEFAULT 'APR-MAR',
+  `smsParseMode` enum('regex','ai') NOT NULL DEFAULT 'regex',
   `createdAt` datetime NOT NULL DEFAULT current_timestamp(),
   `updatedAt` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),

@@ -4,6 +4,7 @@ import { Bell, Calendar } from 'lucide-react-native';
 import { useAuthContext } from '../../context/AuthContext';
 import { getUserInitials } from '../../hooks/useRequireAuth';
 import { useTheme } from '../../context/ThemeContext';
+import useNotifications from '../../hooks/useNotifications';
 import NotificationDropdown from './NotificationDropdown';
 import AvatarDropdown from './AvatarDropdown';
 import AppLogo from './AppLogo';
@@ -14,6 +15,7 @@ const ICON_SIZE = 24;
 export default function AppHeader({ title, onCalendarPress }) {
   const { user } = useAuthContext();
   const { colors } = useTheme();
+  const { unreadCount } = useNotifications();
   const [notifOpen, setNotifOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
 
@@ -45,6 +47,16 @@ export default function AppHeader({ title, onCalendarPress }) {
             }}
           >
             <Bell size={ICON_SIZE} color={colors.text3} strokeWidth={2.2} />
+            {unreadCount > 0 ? (
+              <View
+                className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] rounded-full items-center justify-center px-1"
+                style={{ backgroundColor: '#EF4444' }}
+              >
+                <Text className="text-[10px] font-black text-white">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </Text>
+              </View>
+            ) : null}
           </TouchableOpacity>
           <TouchableOpacity onPress={() => setAvatarOpen(true)}>
             <View

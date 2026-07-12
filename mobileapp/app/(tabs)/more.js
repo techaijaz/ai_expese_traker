@@ -1,11 +1,11 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
   LayoutDashboard, ArrowLeftRight, Building2, Tags, Wallet, RefreshCcw, Handshake, Users,
-  TrendingUp, FileText, BarChart3, Settings, ShieldCheck, LogOut, UserPlus,
+  TrendingUp, FileText, BarChart3, Settings, ShieldCheck, LogOut, UserPlus, MessageSquare,
 } from 'lucide-react-native';
 import { useAuthContext } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';
@@ -103,6 +103,9 @@ export default function MoreScreen() {
     { icon: FileText, label: t('common.reports'), route: '/(tabs)/analytics', color: '#6366F1' },
     { icon: BarChart3, label: t('common.analysis'), route: '/analysis', color: '#A855F7' },
     { icon: Settings, label: t('common.settings'), route: '/(tabs)/settings', color: '#64748B' },
+    ...(Platform.OS === 'android'
+      ? [{ icon: MessageSquare, label: t('sms.import_title'), route: '/settings/sms-import', color: '#10B981' }]
+      : []),
   ];
 
   const adminItems = user?.role === 'admin'

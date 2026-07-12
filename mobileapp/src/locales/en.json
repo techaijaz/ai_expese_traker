@@ -31,7 +31,8 @@
     "retry": "Retry",
     "loading": "Loading...",
     "offline": "You are offline",
-    "offline_desc": "Check your connection and try again."
+    "offline_desc": "Check your connection and try again.",
+    "error": "Error"
   },
   "auth": {
     "sign_in": "Sign In",
@@ -59,5 +60,31 @@
     "counterparties": "Counterparties",
     "metrics": "System Metrics",
     "subscription": "Subscription"
+  },
+  "sms": {
+    "import_title": "SMS Import",
+    "import_desc": "Auto-detect bank SMS and create pending entries",
+    "auto_import": "SMS auto-import",
+    "auto_import_desc": "Read new expense/income SMS and send for review",
+    "parse_mode": "Parsing mode",
+    "regex_parsing": "Regex",
+    "ai_parsing": "AI",
+    "regex_desc": "Fast local parsing, no API cost (recommended)",
+    "ai_desc": "Better for unusual SMS formats, uses Gemini API",
+    "ai_warning": "AI parsing needs server Gemini API key; falls back to regex if unavailable",
+    "permission_status": "SMS permission",
+    "permission_granted": "Granted",
+    "permission_not_granted": "Not granted",
+    "allow_sms": "Allow SMS access",
+    "permission_required": "Permission required",
+    "permission_denied": "SMS permission is required for auto-import",
+    "android_only": "SMS auto-import is only available on Android. Add transactions manually.",
+    "save_failed": "Could not save settings",
+    "notifications": "Notifications",
+    "mark_all_read": "Mark all read",
+    "no_notifications": "No notifications",
+    "confirm": "Confirm",
+    "discard": "Discard",
+    "via_account": "via {{account}}"
   }
 }

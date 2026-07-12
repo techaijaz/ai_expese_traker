@@ -233,6 +233,7 @@ export const validationSettingsBody = Joi.object({
     theme: Joi.string().valid('dark', 'light', 'system').optional(),
     accentColor: Joi.string().valid('lightblue', 'tomato', 'orange', 'mint', 'brown', 'purple', 'green', 'pink').optional(),
     fiscalYear: Joi.string().valid('APR-MAR', 'JAN-DEC').optional(),
+    smsParseMode: Joi.string().valid('regex', 'ai').optional(),
     timezone: Joi.string().optional(),
     country: Joi.string().optional()
 }).unknown(false)

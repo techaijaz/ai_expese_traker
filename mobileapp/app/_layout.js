@@ -16,6 +16,7 @@ import { AuthProvider, useAuthContext } from '../src/context/AuthContext';
 import { ThemeProvider, useTheme } from '../src/context/ThemeContext';
 import OfflineBanner from '../src/components/common/OfflineBanner';
 import ErrorBoundary from '../src/components/common/ErrorBoundary';
+import SmsImportRunner from '../src/hooks/useSmsImport';
 import '../global.css';
 import '../src/i18n';
 
@@ -109,6 +110,7 @@ function RootShell() {
       <StatusBar style={resolvedMode === 'light' ? 'dark' : 'light'} />
       <OfflineBanner />
       <AuthGate>
+        <SmsImportRunner />
         <Slot />
       </AuthGate>
     </View>

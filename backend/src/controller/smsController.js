@@ -1,4 +1,3 @@
-import { GoogleGenerativeAI } from '@google/generative-ai'
 import config from '../config/config.js'
 import smsModel from '../model/smsModel.js'
 import notificationModel from '../model/notificationModel.js'
@@ -6,6 +5,7 @@ import databaseService from '../service/databaseService.js'
 import accountModel from '../model/accountModel.js'
 import categoryModel from '../model/categoryModel.js'
 import socketService from '../service/socketService.js'
+import smsParseService from '../service/smsParseService.js'
 import httpError from '../util/httpError.js'
 import httpResponse from '../util/httpResponse.js'
 
@@ -19,53 +19,23 @@ export default {
                 return httpError(next, new Error('smsContent is required'), req, 400)
             }
 
-            const apiKey = config.GEMINI_API_KEY
-            let parsedAmount = null
-            let parsedType = null
-            let merchant = null
-            let bankName = null
-            
-            if (apiKey) {
-                const genAI = new GoogleGenerativeAI(apiKey)
-                const model = genAI.getGenerativeModel({ model: config.GEMINI_MODEL || 'gemini-1.5-flash' })
-                const prompt = `Extract the financial transaction details from the following SMS. 
-Return ONLY a valid JSON object (no markdown, no extra text) with the following structure:
-{
-  "amount": number (positive),
-  "type": "expense" or "income",
-  "merchant": "string (name of person or store or merchant)",
-  "bank_name": "string (name of the bank or card, e.g. HDFC, SBI)"
-}
-If it is not a financial transaction, return an empty object {}.
-SMS Content: "${smsContent}"`
-                
-                try {
-                    const result = await model.generateContent(prompt)
-                    const text = result.response.text().trim().replace(/```json/g, '').replace(/```/g, '')
-                    const parsed = JSON.parse(text)
-                    if (parsed.amount && parsed.type) {
-                        parsedAmount = parsed.amount
-                        parsedType = parsed.type
-                        merchant = parsed.merchant || sender || 'Unknown'
-                        bankName = parsed.bank_name || null
-                    }
-                } catch (e) {
-                    console.error("AI Parsing Error", e)
-                }
-            }
+            const settings = await databaseService.getSettingsByUserId(userId)
+            const parseMode = settings?.smsParseMode || 'regex'
 
-            if (!parsedAmount) {
+            const parsed = await smsParseService.parse(sender, smsContent, parseMode)
+
+            if (!parsed?.amount) {
                 return httpResponse(req, res, 200, 'SMS ignored (not parsed as transaction)')
             }
 
-            // Attempt to match the bank account
+            const { amount: parsedAmount, type: parsedType, merchant, bank_name: bankName } = parsed
+
             let matchedAccountId = null
             let matchedAccountName = null
             if (bankName) {
                 const accounts = await accountModel.findByUserId(userId)
                 if (accounts && accounts.length > 0) {
-                    // Simple partial match case-insensitive
-                    const match = accounts.find(a => a.name.toLowerCase().includes(bankName.toLowerCase()))
+                    const match = accounts.find((a) => a.name.toLowerCase().includes(bankName.toLowerCase()))
                     if (match) {
                         const internalAcc = await accountModel.findByPublicIdInternal(match.publicId, userId)
                         matchedAccountId = internalAcc.id
@@ -80,7 +50,7 @@ SMS Content: "${smsContent}"`
                 smsContent,
                 parsedAmount,
                 parsedType,
-                merchant,
+                merchant: merchant || sender || 'Unknown',
                 matchedAccountId
             })
 
@@ -88,9 +58,10 @@ SMS Content: "${smsContent}"`
                 pendingSmsId: smsRecord.publicId,
                 amount: parsedAmount,
                 type: parsedType,
-                merchant: merchant,
-                smsContent: smsContent,
-                accountName: matchedAccountName
+                merchant: merchant || sender || 'Unknown',
+                smsContent,
+                accountName: matchedAccountName,
+                parseMode,
             }
 
             const notificationData = await notificationModel.create({
@@ -131,7 +102,7 @@ SMS Content: "${smsContent}"`
                 const firstAccount = await accountModel.findByPublicIdInternal(accounts[0].publicId, userId)
                 internalAccountId = firstAccount.id
             }
-            
+
             let internalCategoryId = null
             if (categoryId) {
                 const category = await categoryModel.findByPublicIdInternal(categoryId, userId)
@@ -148,10 +119,10 @@ SMS Content: "${smsContent}"`
                 notes: 'Imported from SMS',
                 date: new Date()
             }
-            
+
             await databaseService.createTransaction(transactionData)
             await smsModel.updateStatus(publicId, userId, 'APPROVED')
-            
+
             httpResponse(req, res, 200, 'Transaction approved and created', null)
         } catch (error) {
             httpError(next, error, req, 500)
