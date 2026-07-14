@@ -34,7 +34,7 @@ export default function Chatbot() {
     try {
       const history = messages.map((m) => ({ role: m.role, content: m.content }));
       const res = await ChatService.sendMessage(userMessage, history);
-      const reply = res.data?.reply || res.data?.message || 'Done.';
+      const reply = res.data?.data?.response || res.data?.reply || res.data?.message || 'Sorry, I could not generate a response.';
       setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
     } catch (err) {
       setMessages((prev) => [...prev, { role: 'assistant', content: err.response?.data?.message || 'Failed to send message.' }]);

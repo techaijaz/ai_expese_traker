@@ -39,12 +39,12 @@ export default {
     // Refresh Token
     REFRESH_TOKEN: {
         SECRET: process.env.REFRESH_TOKEN_SECRET,
-        EXPIRY: 3600 * 24
+        EXPIRY: 3600 * 24*30
     },
     // Google Auth
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
 
     // Gemini API
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
-    GEMINI_MODEL: process.env.GEMINI_MODEL || 'gemma-4-26b-a4b-it'
+    GEMINI_MODEL: process.env.GEMINI_MODEL || 'gemini-2.0-flash'
 }

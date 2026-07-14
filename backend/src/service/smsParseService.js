@@ -8,7 +8,7 @@ async function geminiParse(smsContent) {
 
     try {
         const genAI = new GoogleGenerativeAI(apiKey)
-        const model = genAI.getGenerativeModel({ model: config.GEMINI_MODEL || 'gemini-1.5-flash' })
+        const model = genAI.getGenerativeModel({ model: config.GEMINI_MODEL || 'gemini-2.0-flash' })
         const prompt = `Extract the financial transaction details from the following SMS. 
 Return ONLY a valid JSON object (no markdown, no extra text) with the following structure:
 {
