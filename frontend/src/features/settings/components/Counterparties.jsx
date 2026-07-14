@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Users, UserPlus, Pencil, Trash2 } from 'lucide-react';
 import api from '@/utils/httpMethods';
+import useFormat from '@/hooks/useFormat';
 import { ConfirmModal } from '@/components/common/SharedComponents';
 import AddPartyPopup from '@/features/settings/components/AddPartyPopup';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,7 @@ import {
 } from '@/components/ui/dialog';
 
 export default function Counterparties() {
+  const { formatAmount } = useFormat();
   const [parties, setParties] = useState([]);
   const [partyModal, setPartyModal] = useState(null); // null | 'new' | party object
   const [deletePartyModal, setDeletePartyModal] = useState(null);
@@ -27,7 +29,7 @@ export default function Counterparties() {
     const fetchParties = async () => {
       try {
         const partyRes = await api.get('/parties');
-        setParties(partyRes?.data || []);
+        setParties(partyRes?.data?.data || partyRes?.data || []);
       } catch (e) {
         console.error('Failed to fetch parties');
       }
@@ -98,7 +100,16 @@ export default function Counterparties() {
                 
                 return (
                   <>
-                    {paginatedParties.map((party, index) => (
+                    {paginatedParties.map((party, index) => {
+                      const netDebt = Number(party.netDebt) || 0;
+                      const debtLabel =
+                        netDebt === 0
+                          ? 'Settled'
+                          : netDebt > 0
+                            ? `They owe ${formatAmount(netDebt)}`
+                            : `You owe ${formatAmount(Math.abs(netDebt))}`;
+
+                      return (
                       <div 
                         key={party.publicId || party.id || index} 
                         className="group flex items-center justify-between p-3 hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-all duration-200"
@@ -114,6 +125,20 @@ export default function Counterparties() {
                       <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest opacity-70">
                         {party.relation}
                       </div>
+                    </div>
+                  </div>
+                  <div className="text-right mr-2 shrink-0">
+                    <div
+                      className={cn(
+                        'text-xs font-black',
+                        netDebt > 0
+                          ? 'text-emerald-500'
+                          : netDebt < 0
+                            ? 'text-rose-500'
+                            : 'text-slate-400',
+                      )}
+                    >
+                      {debtLabel}
                     </div>
                   </div>
                   <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -135,7 +160,8 @@ export default function Counterparties() {
                       </Button>
                     </div>
                   </div>
-                ))}
+                      );
+                    })}
                 
                 {totalPages > 1 && (
                   <div className="flex items-center justify-between p-3 bg-slate-50/50 dark:bg-slate-900/30">

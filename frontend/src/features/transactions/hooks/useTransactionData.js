@@ -57,7 +57,7 @@ export default function useTransactionData(filters) {
       dateFrom: dateRange?.from?.toISOString(),
       dateTo: dateRange?.to?.toISOString(),
     };
-    makeRequest({ url: '/transactions', method: 'get', params });
+    return makeRequest({ url: '/transactions', method: 'get', params });
   }, [page, limit, debouncedSearch, category, account, type, party, dateRange, makeRequest]);
 
   useEffect(() => {

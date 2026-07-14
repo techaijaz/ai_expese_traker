@@ -114,9 +114,7 @@ export default function Loans() {
         await api.delete(`/loans/${loanToDelete}`);
         dispatch(removeLoan(loanToDelete));
         toast.success('Record deleted successfully');
-        api
-          .get('/accounts')
-          .then((res) => dispatch(setAccounts(res.data.data || res.data)));
+        fetchAllLoansData();
         setIsDeleteOpen(false);
       } catch (e) {
         toast.error(e?.response?.data?.message || 'Failed to delete record');
@@ -142,22 +140,28 @@ export default function Loans() {
     setExpandedParties(newExpanded);
   };
 
-  // Metrics Calculations
+  // Metrics from party netDebt (source of truth for imported + live debt)
   const metrics = useMemo(() => {
-    const pending = loans.filter((l) => l && (!l.status || l.status === 'PENDING'));
-    const totalLent = pending
-      .filter((l) => l.type === 'LENT')
-      .reduce((s, l) => s + (Number(l.amount) || 0), 0);
-    const totalBorrowed = pending
-      .filter((l) => l.type === 'BORROWED')
-      .reduce((s, l) => s + (Number(l.amount) || 0), 0);
+    let totalLent = 0;
+    let totalBorrowed = 0;
+    let activeCount = 0;
+    parties.forEach((party) => {
+      const netDebt = Number(party.netDebt) || 0;
+      if (netDebt > 0) {
+        totalLent += netDebt;
+        activeCount += 1;
+      } else if (netDebt < 0) {
+        totalBorrowed += Math.abs(netDebt);
+        activeCount += 1;
+      }
+    });
     return {
       totalLent,
       totalBorrowed,
       netPosition: totalLent - totalBorrowed,
-      activeCount: pending.length,
+      activeCount,
     };
-  }, [loans]);
+  }, [parties]);
 
   const formalMetrics = useMemo(() => {
     const active = formalLoans.filter((l) => l && l.status === 'ACTIVE');
@@ -174,49 +178,75 @@ export default function Loans() {
   }, [formalLoans]);
 
   const consolidatedLedger = useMemo(() => {
-    const partyGroups = loans.filter(Boolean).reduce((acc, loan) => {
+    const loanGroups = loans.filter(Boolean).reduce((acc, loan) => {
       const partyId = loan.party?.publicId || loan.party?.id || 'unknown';
-      const matchesParty = partyFilter === 'ALL' || partyId === partyFilter;
-      const matchesDate =
-        !dateFilter ||
-        dayjs(loan.date || loan.createdAt).format('YYYY-MM-DD') ===
-          dayjs(dateFilter).format('YYYY-MM-DD');
-
-      if (!matchesParty || !matchesDate) return acc;
-
       if (!acc[partyId]) {
         acc[partyId] = {
-          id: partyId,
           party: loan.party,
-          netBalance: 0,
-          totalLent: 0,
-          totalBorrowed: 0,
-          lastActivity: loan.date || loan.createdAt,
           loans: [],
+          lastActivity: loan.date || loan.createdAt,
         };
       }
-
-      const amt = Number(loan.amount) || 0;
-      if (loan.type === 'LENT') {
-        acc[partyId].netBalance += amt;
-        acc[partyId].totalLent += amt;
-      } else {
-        acc[partyId].netBalance -= amt;
-        acc[partyId].totalBorrowed += amt;
-      }
-
       acc[partyId].loans.push(loan);
       const loanDate = loan.date || loan.createdAt;
-      if (new Date(loanDate) > new Date(acc[partyId].lastActivity))
+      if (new Date(loanDate) > new Date(acc[partyId].lastActivity)) {
         acc[partyId].lastActivity = loanDate;
-
+      }
       return acc;
     }, {});
 
-    return Object.values(partyGroups).sort(
-      (a, b) => new Date(b.lastActivity) - new Date(a.lastActivity),
-    );
-  }, [loans, partyFilter, dateFilter]);
+    return parties
+      .filter((party) => {
+        const partyId = party.publicId || party.id;
+        if (partyFilter !== 'ALL' && partyId !== partyFilter) return false;
+
+        const netBalance = Number(party.netDebt) || 0;
+        const group = loanGroups[partyId];
+        const filteredLoans = dateFilter
+          ? (group?.loans || []).filter(
+              (loan) =>
+                dayjs(loan.date || loan.createdAt).format('YYYY-MM-DD') ===
+                dayjs(dateFilter).format('YYYY-MM-DD'),
+            )
+          : group?.loans || [];
+
+        if (dateFilter && filteredLoans.length === 0) return false;
+        return netBalance !== 0 || filteredLoans.length > 0;
+      })
+      .map((party) => {
+        const partyId = party.publicId || party.id;
+        const group = loanGroups[partyId];
+        const filteredLoans = dateFilter
+          ? (group?.loans || []).filter(
+              (loan) =>
+                dayjs(loan.date || loan.createdAt).format('YYYY-MM-DD') ===
+                dayjs(dateFilter).format('YYYY-MM-DD'),
+            )
+          : group?.loans || [];
+        const netBalance = Number(party.netDebt) || 0;
+
+        return {
+          id: partyId,
+          party,
+          netBalance,
+          totalLent:
+            netBalance > 0
+              ? netBalance
+              : filteredLoans
+                  .filter((l) => l.type === 'LENT')
+                  .reduce((s, l) => s + (Number(l.amount) || 0), 0),
+          totalBorrowed:
+            netBalance < 0
+              ? Math.abs(netBalance)
+              : filteredLoans
+                  .filter((l) => l.type === 'BORROWED')
+                  .reduce((s, l) => s + (Number(l.amount) || 0), 0),
+          lastActivity: group?.lastActivity || party.updatedAt,
+          loans: filteredLoans,
+        };
+      })
+      .sort((a, b) => new Date(b.lastActivity) - new Date(a.lastActivity));
+  }, [parties, loans, partyFilter, dateFilter]);
 
   return (
     <div className="page-body bg-[var(--bg)] min-h-screen pb-24 md:pb-12">
@@ -385,6 +415,7 @@ export default function Loans() {
           if (!v) setEditLoan(null);
         }}
         editLoan={editLoan}
+        onSaved={fetchAllLoansData}
       />
       <AddFormalLoanPopup
         open={isFormalLoanOpen}

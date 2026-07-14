@@ -4,10 +4,20 @@ import { Users, UserPlus, Pencil, Trash2, X } from 'lucide-react-native';
 import SettingsCard, { SettingsInnerBox } from '../SettingsCard';
 import Button from '../../common/Button';
 import { useTheme } from '../../../context/ThemeContext';
+import { useAuthContext } from '../../../context/AuthContext';
 import PartyService from '../../../services/PartyService';
 
 export default function CounterpartiesSection() {
   const { colors } = useTheme();
+  const { user } = useAuthContext();
+  const prefs = user?.settings || user?.preferences || {};
+  const formatAmount = (val) =>
+    new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: prefs.currency || 'INR',
+      minimumFractionDigits: prefs.decimalPlaces ?? 2,
+      maximumFractionDigits: prefs.decimalPlaces ?? 2,
+    }).format(val ?? 0);
   const [parties, setParties] = useState([]);
   const [page, setPage] = useState(1);
   const [showAdd, setShowAdd] = useState(false);
@@ -82,7 +92,17 @@ export default function CounterpartiesSection() {
           </View>
         ) : (
           <View>
-            {paginated.map((party, idx) => (
+            {paginated.map((party, idx) => {
+              const netDebt = Number(party.netDebt) || 0;
+              const debtColor = netDebt > 0 ? '#22C55E' : netDebt < 0 ? '#EF4444' : colors.text3;
+              const debtLabel =
+                netDebt === 0
+                  ? 'Settled'
+                  : netDebt > 0
+                    ? `+${formatAmount(netDebt)}`
+                    : formatAmount(netDebt);
+
+              return (
               <View
                 key={party.publicId || party.id || idx}
                 className="flex-row items-center justify-between p-3"
@@ -99,6 +119,9 @@ export default function CounterpartiesSection() {
                     </Text>
                   </View>
                 </View>
+                <Text className="text-xs font-black mr-2" style={{ color: debtColor }}>
+                  {debtLabel}
+                </Text>
                 <View className="flex-row items-center gap-1">
                   <TouchableOpacity className="w-8 h-8 rounded-lg items-center justify-center" onPress={() => Alert.alert('Edit', 'Counterparty editing coming soon.')}>
                     <Pencil size={14} color="#6366F1" />
@@ -108,7 +131,8 @@ export default function CounterpartiesSection() {
                   </TouchableOpacity>
                 </View>
               </View>
-            ))}
+              );
+            })}
             {totalPages > 1 ? (
               <View className="flex-row items-center justify-between p-3" style={{ backgroundColor: `${colors.bg3}80` }}>
                 <TouchableOpacity disabled={page === 1} onPress={() => setPage((p) => Math.max(1, p - 1))}>

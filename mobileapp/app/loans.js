@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, Handshake, Landmark, ArrowUpRight, ArrowDownLeft, Trash2, ShieldAlert, Sparkles, Check } from 'lucide-react-native';
 import useLoans from '../src/hooks/useLoans';
+import { useAuthContext } from '../src/context/AuthContext';
 import PartyService from '../src/services/PartyService';
 import AccountService from '../src/services/AccountService';
 import Button from '../src/components/common/Button';
@@ -33,6 +34,16 @@ export default function LoansScreen() {
     simulatePrepayment,
     deleteFormalLoan,
   } = useLoans();
+
+  const { user } = useAuthContext();
+  const prefs = user?.settings || user?.preferences || {};
+  const formatAmount = (val) =>
+    new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: prefs.currency || 'INR',
+      minimumFractionDigits: prefs.decimalPlaces ?? 2,
+      maximumFractionDigits: prefs.decimalPlaces ?? 2,
+    }).format(val ?? 0);
 
   const [activeTab, setActiveTab] = useState('personal'); // personal, formal
 
@@ -121,6 +132,7 @@ export default function LoansScreen() {
       setNewPartyName('');
       setDescription('');
       setShowAddPersonalForm(false);
+      await fetchMetadata();
     } else {
       Alert.alert('Error', res.message);
     }
@@ -207,23 +219,20 @@ export default function LoansScreen() {
     }
   };
 
-  const formatAmount = (val) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(val);
-  };
+  // Summaries from party netDebt (matches net worth calculation)
+  const totalBorrowed = parties.reduce((sum, party) => {
+    const netDebt = Number(party.netDebt) || 0;
+    return netDebt < 0 ? sum + Math.abs(netDebt) : sum;
+  }, 0);
 
-  // Calculations for summaries
-  const totalBorrowed = personalLoans
-    .filter((l) => l.type === 'borrow' && !l.isSettled)
-    .reduce((sum, curr) => sum + (Number(curr.amount) || 0), 0);
+  const totalLent = parties.reduce((sum, party) => {
+    const netDebt = Number(party.netDebt) || 0;
+    return netDebt > 0 ? sum + netDebt : sum;
+  }, 0);
 
-  const totalLent = personalLoans
-    .filter((l) => l.type === 'lend' && !l.isSettled)
-    .reduce((sum, curr) => sum + (Number(curr.amount) || 0), 0);
+  const partyLedger = parties
+    .filter((party) => Number(party.netDebt) !== 0)
+    .sort((a, b) => Math.abs(Number(b.netDebt)) - Math.abs(Number(a.netDebt)));
 
   return (
     <SafeAreaView className="flex-1 bg-bg" edges={['top']}>
@@ -385,66 +394,36 @@ export default function LoansScreen() {
               <Text className="text-xs font-black text-text3 uppercase tracking-widest mb-3 ml-1">
                 Active Debt Ledger
               </Text>
-              {personalLoans.length === 0 ? (
+              {partyLedger.length === 0 ? (
                 <View className="bg-surface border border-border rounded-xl p-8 items-center">
-                  <Text className="text-text3 text-xs">No debt entries found</Text>
+                  <Text className="text-text3 text-xs">No active party balances</Text>
                 </View>
               ) : (
-                personalLoans.map((loan) => {
-                  const isBorrow = loan.type === 'borrow';
+                partyLedger.map((party) => {
+                  const netDebt = Number(party.netDebt) || 0;
+                  const isReceivable = netDebt > 0;
                   return (
                     <View
-                      key={loan.id}
-                      style={{ opacity: loan.isSettled ? 0.5 : 1 }}
+                      key={party.publicId || party.id}
                       className="flex-row items-center bg-surface border border-border rounded-xl px-4 py-3 mb-2"
                     >
-                      <View className={`w-10 h-10 rounded-xl items-center justify-center mr-3 ${isBorrow ? 'bg-red/10' : 'bg-green/10'}`}>
-                        {isBorrow ? (
-                          <ArrowUpRight size={18} color="#EF4444" />
-                        ) : (
+                      <View className={`w-10 h-10 rounded-xl items-center justify-center mr-3 ${isReceivable ? 'bg-green/10' : 'bg-red/10'}`}>
+                        {isReceivable ? (
                           <ArrowDownLeft size={18} color="#22C55E" />
+                        ) : (
+                          <ArrowUpRight size={18} color="#EF4444" />
                         )}
                       </View>
                       <View className="flex-1 mr-2">
-                        <Text className="text-sm font-bold text-text">
-                          {loan.partyName || 'Unknown Contact'}
-                        </Text>
-                        <Text className="text-[9px] text-text3 uppercase tracking-wider mt-0.5" numberOfLines={1}>
-                          {loan.description || (isBorrow ? 'Borrowed' : 'Lent')}
+                        <Text className="text-sm font-bold text-text">{party.name}</Text>
+                        <Text className="text-[9px] text-text3 uppercase tracking-wider mt-0.5">
+                          {isReceivable ? 'Receivable' : 'Payable'}
                         </Text>
                       </View>
-                      <View className="items-end mr-3">
-                        <Text className={`text-sm font-black ${isBorrow ? 'text-red' : 'text-green'}`}>
-                          {isBorrow ? '-' : '+'}
-                          {formatAmount(loan.amount)}
-                        </Text>
-                        {loan.isSettled && (
-                          <Text className="text-[8px] uppercase tracking-wider text-green font-black mt-0.5">
-                            Settled
-                          </Text>
-                        )}
-                      </View>
-                      {!loan.isSettled && (
-                        <View className="flex-row items-center gap-2">
-                          <TouchableOpacity
-                            onPress={() => settlePersonalLoan(loan.id)}
-                            className="bg-green/10 border border-green/20 p-2 rounded-lg"
-                          >
-                            <Check size={14} color="#22C55E" />
-                          </TouchableOpacity>
-                          <TouchableOpacity
-                            onPress={() => {
-                              Alert.alert('Delete Debt', 'Delete this record permanent?', [
-                                { text: 'Cancel' },
-                                { text: 'Delete', style: 'destructive', onPress: () => deletePersonalLoan(loan.id) },
-                              ]);
-                            }}
-                            className="bg-red/10 border border-red/20 p-2 rounded-lg"
-                          >
-                            <Trash2 size={14} color="#EF4444" />
-                          </TouchableOpacity>
-                        </View>
-                      )}
+                      <Text className={`text-sm font-black ${isReceivable ? 'text-green' : 'text-red'}`}>
+                        {isReceivable ? '+' : '-'}
+                        {formatAmount(Math.abs(netDebt))}
+                      </Text>
                     </View>
                   );
                 })

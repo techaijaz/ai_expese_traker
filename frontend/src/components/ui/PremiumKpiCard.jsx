@@ -16,6 +16,7 @@ export default function PremiumKpiCard({
   trend, // { value: string|number, direction: 'up' | 'down' | 'neutral', label: string }
   badge, // { text: string, variant: 'default' | 'success' | 'error' | 'warning' | 'outline' }
   color = 'blue', // 'blue' | 'green' | 'red' | 'amber' | 'purple' | 'primary'
+  coloredValue = false,
   delay = 0,
   className,
 }) {
@@ -148,7 +149,12 @@ export default function PremiumKpiCard({
 
       <CardContent className="relative z-10 pt-1 p-4 md:p-6 md:pt-2">
         <div className="flex flex-col gap-1">
-          <div className="text-2xl md:text-4xl font-black text-foreground tracking-tighter tabular-nums leading-none mb-1 group-hover:translate-x-1 transition-transform duration-500">
+          <div
+            className={cn(
+              'text-2xl md:text-4xl font-black tracking-tighter tabular-nums leading-none mb-1 group-hover:translate-x-1 transition-transform duration-500',
+              coloredValue ? config.text : 'text-foreground',
+            )}
+          >
             {value}
           </div>
 

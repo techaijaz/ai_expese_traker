@@ -128,19 +128,19 @@ export default function AssetsScreen() {
                   </Text>
                   <View className="flex-row justify-between mb-1">
                     <Text className="text-[10px] text-text3">Bank Loans:</Text>
-                    <Text className="text-[10px] text-text font-bold">
+                    <Text className="text-[10px] text-red font-bold">
                       {formatAmount(netWorthData.breakdown.formalLoans)}
                     </Text>
                   </View>
                   <View className="flex-row justify-between mb-1">
                     <Text className="text-[10px] text-text3">Credit Cards:</Text>
-                    <Text className="text-[10px] text-text font-bold">
+                    <Text className="text-[10px] text-red font-bold">
                       {formatAmount(netWorthData.breakdown.creditCardDebt)}
                     </Text>
                   </View>
                   <View className="flex-row justify-between">
                     <Text className="text-[10px] text-text3">Informal Owed:</Text>
-                    <Text className="text-[10px] text-text font-bold">
+                    <Text className="text-[10px] text-red font-bold">
                       {formatAmount(netWorthData.breakdown.informalDebt)}
                     </Text>
                   </View>

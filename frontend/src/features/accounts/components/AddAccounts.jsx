@@ -115,7 +115,10 @@ function AccountModal({
       investedAmount: account?.investedAmount ?? '',
       currentAmount:
         account?.type === 'INVESTMENT'
-          ? account?.currentAmount ?? account?.balance ?? ''
+          ? (account?.currentAmount ??
+            account?.balance ??
+            account?.currentValue ??
+            '')
           : '',
     },
   });
@@ -145,7 +148,13 @@ function AccountModal({
               obRes?.data?.amount ?? account?.investedAmount ?? 0,
             );
             // Current amount is the current balance
-            setValue('currentAmount', account?.balance ?? 0);
+            setValue(
+              'currentAmount',
+              account?.balance ??
+                account?.currentAmount ??
+                account?.currentValue ??
+                0,
+            );
           } else {
             setValue('balance', obRes?.data?.amount ?? 0);
           }

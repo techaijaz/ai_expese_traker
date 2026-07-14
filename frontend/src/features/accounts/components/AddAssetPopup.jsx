@@ -138,7 +138,8 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
 
       let response;
       if (assetToEdit) {
-        response = await api.put(`/assets/${assetToEdit.id}`, payload);
+        const assetId = assetToEdit.id || assetToEdit.publicId;
+        response = await api.patch(`/assets/${assetId}`, payload);
       } else {
         response = await api.post('/assets', payload);
       }

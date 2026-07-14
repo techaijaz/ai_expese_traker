@@ -138,7 +138,14 @@ export default function DebtLedgerItem({
           </div>
 
           <div className="space-y-2.5">
-            {sortedLoans.map((loan) => {
+            {sortedLoans.length === 0 ? (
+              <div className="p-4 bg-card rounded-2xl border border-border/40 text-center">
+                <p className="text-xs text-muted-foreground font-medium">
+                  Opening balance from imported ledger. Add a new commitment to track individual transactions.
+                </p>
+              </div>
+            ) : (
+              sortedLoans.map((loan) => {
               const accId = loan.accountId?.publicId || loan.accountId?.id || loan.accountId;
               const matchedAccount = accounts?.find(a => (a.publicId || a.id) === accId);
               const accountName = matchedAccount?.name || loan.accountId?.name || 'Unknown Account';
@@ -198,7 +205,8 @@ export default function DebtLedgerItem({
                 </div>
               </div>
               );
-            })}
+            })
+            )}
           </div>
         </div>
       )}

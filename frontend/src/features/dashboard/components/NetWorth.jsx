@@ -210,7 +210,7 @@ const NetWorth = () => {
     try {
       const endpoint =
         deleteType === 'asset'
-          ? `/assets/${itemToDelete.id}`
+          ? `/assets/${itemToDelete.id || itemToDelete.publicId}`
           : `/accounts/${itemToDelete.id}`;
       const res = await api.delete(endpoint);
       if (res.success) {
@@ -240,15 +240,12 @@ const NetWorth = () => {
     return (accounts || [])
       .filter((acc) => acc.type === 'INVESTMENT')
       .map((acc) => ({
-        id: acc.id,
-        name: acc.name,
-        type: acc.type, // Preserving original 'INVESTMENT' type
-        currentValue: acc.balance,
+        ...acc,
+        currentValue: Number(acc.balance ?? acc.currentAmount ?? 0),
         description: acc.accountNumber
           ? `•••• ${acc.accountNumber.slice(-4)}`
           : 'Investment Account',
-        accountNumber: acc.accountNumber, // Preserving full account number for Edit
-        initialValue: acc.balance, // Default for accounts
+        initialValue: Number(acc.investedAmount ?? acc.balance ?? 0),
         acquiredAt: acc.createdAt,
         isAsset: false,
       }));
@@ -399,6 +396,7 @@ const NetWorth = () => {
             subtitle="Outstanding Obligations"
             icon={TrendingDown}
             color="red"
+            coloredValue
             delay={300}
           />
         </div>
@@ -557,13 +555,13 @@ const NetWorth = () => {
             <div className="w-8 h-8 rounded-lg bg-red-bg flex items-center justify-center text-red">
               <Landmark size={18} />
             </div>
-            <h3 className="text-xl font-bold text-text">
+            <h3 className="text-xl font-bold text-red">
               Outstanding Liabilities
             </h3>
           </div>
           <div className="text-[11px] font-bold text-text3 uppercase tracking-widest">
             Total Liability Pool:{' '}
-            <span className="text-text font-bold ml-2 font-mono">
+            <span className="text-red font-bold ml-2 font-mono">
               {formatAmount(overview.totalLiabilities, null, 0)}
             </span>
           </div>
@@ -583,7 +581,7 @@ const NetWorth = () => {
               label: 'CREDIT CARDS',
               val: overview.breakdown?.creditCardDebt,
               icon: CreditCard,
-              color: 'amber',
+              color: 'red',
               sub: `Due in ${Math.floor(Math.random() * 20) + 1} days`,
               badge: 'ACTIVE',
             },
@@ -591,7 +589,7 @@ const NetWorth = () => {
               label: 'PERSONAL DEBT',
               val: overview.breakdown?.informalDebt,
               icon: Handshake,
-              color: 'purple',
+              color: 'red',
               sub: 'Private Arrangement',
               badge: 'PRIVATE',
             },
@@ -603,7 +601,8 @@ const NetWorth = () => {
               subtitle={item.sub}
               icon={item.icon}
               color={item.color}
-              badge={{ text: item.badge, variant: item.color === 'red' ? 'error' : 'outline' }}
+              coloredValue
+              badge={{ text: item.badge, variant: 'error' }}
               delay={i * 100}
             />
           ))}
@@ -672,7 +671,16 @@ const NetWorth = () => {
                             className="w-48 bg-bg2 border-border shadow-2xl"
                           >
                             <DropdownMenuItem
-                              onSelect={() => setTimeout(() => setAccountToEdit(item), 100)}
+                              onSelect={() =>
+                                setTimeout(
+                                  () =>
+                                    setAccountToEdit(
+                                      accounts.find((a) => a.id === item.id) ||
+                                        item,
+                                    ),
+                                  100,
+                                )
+                              }
                               className="gap-2 cursor-pointer text-text2 focus:text-text focus:bg-bg3 px-3 py-2.5"
                             >
                               <Edit2 size={14} className="text-accent" />

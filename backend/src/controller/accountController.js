@@ -228,7 +228,14 @@ const accountController = {
                         notes: 'Initial balance at account creation',
                         balanceSnapshot: targetBalance
                     })
-                    updateFields.balance = Number(current.balance) + targetBalance
+
+                    const currentBal = Number(current.balance)
+                    if (Math.abs(currentBal) < 0.001) {
+                        updateFields.balance = targetBalance
+                    } else if (Math.abs(currentBal - targetBalance) >= 0.01) {
+                        updateFields.balance = currentBal + targetBalance
+                    }
+                    // If balance already matches target (e.g. CSV import), only backfill the opening-balance record.
                 }
             }
 

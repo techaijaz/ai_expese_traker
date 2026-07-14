@@ -4,6 +4,12 @@ import httpError from '../util/httpError.js'
 import httpResponse from '../util/httpResponse.js'
 import logger from '../util/logger.js'
 
+const mapAsset = (asset) => {
+    if (!asset) return asset
+    const { publicId, ...rest } = asset
+    return { ...rest, id: publicId }
+}
+
 export default {
     /**
      * @openapi
@@ -42,7 +48,7 @@ export default {
 
             logger.audit('ASSET_CREATED', { userId: req.authenticatedUser.publicId, assetId: asset.publicId, name: asset.name })
 
-            httpResponse(req, res, 201, 'Asset created successfully', asset)
+            httpResponse(req, res, 201, 'Asset created successfully', mapAsset(asset))
         } catch (error) {
             httpError(next, error, req, 500)
         }
@@ -65,7 +71,7 @@ export default {
         try {
             const userId = req.authenticatedUser.id
             const assets = await databaseService.getAssetsByUserId(userId)
-            httpResponse(req, res, 200, 'Assets retrieved successfully', assets)
+            httpResponse(req, res, 200, 'Assets retrieved successfully', assets.map(mapAsset))
         } catch (error) {
             httpError(next, error, req, 500)
         }
@@ -120,7 +126,7 @@ export default {
 
             logger.audit('ASSET_UPDATED', { userId: req.authenticatedUser.publicId, assetId: id, updatedFields: Object.keys(value) })
 
-            httpResponse(req, res, 200, 'Asset updated successfully', asset)
+            httpResponse(req, res, 200, 'Asset updated successfully', mapAsset(asset))
         } catch (error) {
             httpError(next, error, req, 500)
         }
