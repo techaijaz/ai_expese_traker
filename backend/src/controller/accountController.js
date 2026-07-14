@@ -217,25 +217,20 @@ const accountController = {
                 } else {
                     const category = await databaseService.getOrCreateOpeningBalanceCategory(userId)
 
-                    await databaseService.createTransaction({
-                        userId,
-                        accountId,
+                    await databaseService.backfillOpeningBalanceTransaction(userId, accountId, {
                         type: current.type === 'CREDIT_CARD' ? 'expense' : 'income',
                         amount: Math.abs(targetBalance),
-                        title: 'Opening Balance',
-                        date: new Date(),
-                        categoryId: category.id,
-                        notes: 'Initial balance at account creation',
-                        balanceSnapshot: targetBalance
+                        balanceSnapshot: targetBalance,
+                        categoryId: category.id
                     })
 
                     const currentBal = Number(current.balance)
                     if (Math.abs(currentBal) < 0.001) {
                         updateFields.balance = targetBalance
                     } else if (Math.abs(currentBal - targetBalance) >= 0.01) {
-                        updateFields.balance = currentBal + targetBalance
+                        updateFields.balance = targetBalance
                     }
-                    // If balance already matches target (e.g. CSV import), only backfill the opening-balance record.
+                    // If balance already matches target (e.g. CSV/SMS import), only backfill the opening-balance record.
                 }
             }
 

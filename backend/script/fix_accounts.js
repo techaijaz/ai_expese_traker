@@ -1,47 +1,96 @@
 import pool from '../src/config/database.js';
 
 const userId = 1;
+const DOUBLE_FIX_ACCOUNTS = ['KOTAK', 'UBI'];
+
+async function fixDoubledOpeningBalance(connection, accountName) {
+    const [accounts] = await connection.query(
+        'SELECT id, name, balance FROM accounts WHERE userId=? AND name=? AND isDeleted=0',
+        [userId, accountName]
+    );
+    if (!accounts.length) {
+        console.log(`  ${accountName}: account not found, skipping`);
+        return;
+    }
+
+    const account = accounts[0];
+    const [openingRows] = await connection.query(
+        `SELECT id, amount, balanceSnapshot
+         FROM transactions
+         WHERE userId=? AND accountId=? AND title='Opening Balance' AND isDeleted=0
+         ORDER BY id DESC LIMIT 1`,
+        [userId, account.id]
+    );
+
+    if (!openingRows.length) {
+        console.log(`  ${accountName}: no Opening Balance transaction, skipping`);
+        return;
+    }
+
+    const openingTxn = openingRows[0];
+    const currentBalance = Number(account.balance);
+    const openingAmount = Number(openingTxn.amount);
+    const doubledBalance = openingAmount * 2;
+
+    if (Math.abs(currentBalance - doubledBalance) >= 0.02) {
+        console.log(
+            `  ${accountName}: balance ₹${currentBalance} is not 2× opening (₹${openingAmount}), skipping`
+        );
+        return;
+    }
+
+    const correctedBalance = openingAmount;
+
+    await connection.query('UPDATE accounts SET balance=? WHERE id=? AND userId=?', [
+        correctedBalance,
+        account.id,
+        userId
+    ]);
+    await connection.query('UPDATE transactions SET balanceSnapshot=? WHERE id=? AND userId=?', [
+        correctedBalance,
+        openingTxn.id,
+        userId
+    ]);
+
+    console.log(
+        `  ${accountName}: fixed ₹${currentBalance} → ₹${correctedBalance} (removed duplicate opening balance credit)`
+    );
+}
 
 async function fixAccounts() {
-    // Fix KOTAK and UBI types
-    await pool.query("UPDATE accounts SET type='BANK' WHERE name IN ('KOTAK','UBI') AND userId=?", [userId]);
-    console.log('Fixed KOTAK and UBI account types');
+    const connection = await pool.getConnection();
+    try {
+        await connection.beginTransaction();
 
-    // Merge BOB CC into BOB (BOB CC is duplicate)
-    const [bobcc] = await pool.query('SELECT id FROM accounts WHERE name="BOB CC" AND userId=?', [userId]);
-    const [bob] = await pool.query('SELECT id FROM accounts WHERE name="BOB" AND userId=?', [userId]);
-    if (bobcc.length > 0 && bob.length > 0) {
-        await pool.query('UPDATE transactions SET accountId=? WHERE accountId=? AND userId=?', [bob[0].id, bobcc[0].id, userId]);
-        await pool.query('DELETE FROM accounts WHERE id=?', [bobcc[0].id]);
-        console.log('Merged BOB CC transactions into BOB, deleted BOB CC');
+        console.log('Fixing doubled balances for KOTAK and UBI...');
+        for (const name of DOUBLE_FIX_ACCOUNTS) {
+            await fixDoubledOpeningBalance(connection, name);
+        }
+
+        await connection.commit();
+    } catch (err) {
+        await connection.rollback();
+        throw err;
+    } finally {
+        connection.release();
     }
 
-    // Merge ICICI into ICICI CC (ICICI is duplicate alias)
-    const [icici] = await pool.query('SELECT id FROM accounts WHERE name="ICICI" AND userId=?', [userId]);
-    const [icicicc] = await pool.query('SELECT id FROM accounts WHERE name="ICICI CC" AND userId=?', [userId]);
-    if (icici.length > 0 && icicicc.length > 0) {
-        await pool.query('UPDATE transactions SET accountId=? WHERE accountId=? AND userId=?', [icicicc[0].id, icici[0].id, userId]);
-        await pool.query('DELETE FROM accounts WHERE id=?', [icici[0].id]);
-        console.log('Merged ICICI transactions into ICICI CC, deleted ICICI');
-    }
-
-    // Remove CASH account entry (created by income CSV, but already have CASH)
-    // Actually, let's check if CASH type is proper
-    await pool.query("UPDATE accounts SET isCash=1, type='CASH' WHERE name='CASH' AND userId=?", [userId]);
-
-    // Show final state
     const [accs] = await pool.query(
         'SELECT id, name, type, balance, creditLimit FROM accounts WHERE userId=? AND isDeleted=0 ORDER BY name',
         [userId]
     );
     console.log('\nFinal accounts:');
-    accs.forEach(a => {
+    accs.forEach((a) => {
         let line = `  [${a.id}] ${a.name} (${a.type}): balance=₹${Number(a.balance).toLocaleString('en-IN')}`;
         if (a.creditLimit) line += `, limit=₹${Number(a.creditLimit).toLocaleString('en-IN')}`;
         console.log(line);
     });
 
-    pool.end();
+    await pool.end();
 }
 
-fixAccounts().catch(err => { console.error(err); pool.end(); });
+fixAccounts().catch((err) => {
+    console.error(err);
+    pool.end();
+});
+

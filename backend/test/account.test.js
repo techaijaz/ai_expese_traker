@@ -76,6 +76,38 @@ describe('Account API Integration & BOLA Checks', () => {
     })
 
     describe('Account Lifecycle', () => {
+        test('should not double balance when backfilling opening balance on edit', async () => {
+            setupAuth(mockUserA)
+            const accountId = '550e8400-e29b-41d4-a716-446655440002'
+
+            findAccountSpy.mockResolvedValue({
+                publicId: accountId,
+                type: 'BANK',
+                name: 'KOTAK',
+                balance: 50000
+            })
+
+            jest.spyOn(databaseService, 'findTransactionByTitle').mockResolvedValue(null)
+            jest.spyOn(databaseService, 'getOrCreateOpeningBalanceCategory').mockResolvedValue({ id: 1 })
+            const backfillSpy = jest.spyOn(databaseService, 'backfillOpeningBalanceTransaction').mockResolvedValue({})
+            const createTransactionSpy = jest.spyOn(databaseService, 'createTransaction')
+
+            updateAccountSpy.mockImplementation((id, uid, fields) => {
+                expect(fields.balance).toBeUndefined()
+                return Promise.resolve({ publicId: accountId, balance: 50000, name: 'KOTAK', type: 'BANK' })
+            })
+
+            const response = await request(app)
+                .patch(`/api/v1/accounts/${accountId}`)
+                .set('Cookie', ['accessToken=mock-token'])
+                .send({ name: 'KOTAK', balance: 50000 })
+
+            expect(response.statusCode).toBe(200)
+            expect(backfillSpy).toHaveBeenCalled()
+            expect(createTransactionSpy).not.toHaveBeenCalled()
+            expect(updateAccountSpy).toHaveBeenCalled()
+        })
+
         test('should retrieve all accounts for authenticated user', async () => {
             setupAuth(mockUserA)
             const getAccountsSpy = jest.spyOn(databaseService, 'getAccountsByUserId').mockResolvedValue([{ publicId: 'acc-1', name: 'Savings' }])

@@ -450,6 +450,22 @@ const databaseService = {
     findTransactionByTitle: (userId, accountId, title) => {
         return transactionModel.findByTitle(userId, accountId, title)
     },
+    backfillOpeningBalanceTransaction: async (userId, accountPublicId, { type, amount, balanceSnapshot, categoryId }) => {
+        const account = await accountModel.findByPublicIdInternal(accountPublicId, userId)
+        if (!account) throw new Error('Account not found')
+
+        return transactionModel.create({
+            userId,
+            accountId: account.id,
+            type,
+            amount: Math.abs(amount),
+            title: 'Opening Balance',
+            date: new Date(),
+            categoryId,
+            notes: 'Initial balance at account creation',
+            balanceSnapshot
+        })
+    },
     getTransactionsByUserId: (userId, filters) => {
         return transactionModel.findAll(userId, filters)
     },
