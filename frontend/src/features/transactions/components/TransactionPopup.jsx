@@ -51,6 +51,16 @@ import { Textarea } from '@/components/ui/textarea';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { restrictDecimals } from '@/utils/format';
 import AddPartyPopup from '@/features/settings/components/AddPartyPopup';
+import {
+  buildEditFormValues,
+  findCategoryByName,
+  isOpeningBalanceTransaction,
+  mergeAccountOptions,
+  mergeCategoryOptions,
+  resolveEntityId,
+  selectFieldValue,
+} from '@/utils/transactionFormUtils';
+import { setCategories } from '@/features/categories/state/categorySlice';
 
 
 const TAB_CONFIG = {
@@ -82,6 +92,13 @@ const TAB_CONFIG = {
     border: 'var(--amber-border)',
     glow: 'rgba(245,158,11,0.18)',
   },
+  repayment: {
+    label: '↩ Repay',
+    activeColor: 'var(--purple)',
+    bg: 'rgba(168,85,247,0.12)',
+    border: 'rgba(168,85,247,0.35)',
+    glow: 'rgba(168,85,247,0.18)',
+  },
 };
 
 const TAB_KEYS = Object.keys(TAB_CONFIG);
@@ -95,7 +112,9 @@ const TransactionPopup = ({
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const dispatch = useDispatch();
   const { accounts = [] } = useSelector((state) => state.accounts);
-  const { categories = [] } = useSelector((state) => state.category);
+  const groupedCategories = useSelector(
+    (state) => state.category?.categories,
+  ) || { INCOME: [], EXPENSE: [], TRANSFER: [] };
   const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
   const [isAddPartyOpen, setIsAddPartyOpen] = useState(false);
   const [parties, setParties] = useState([]);
@@ -142,30 +161,37 @@ const TransactionPopup = ({
     [accounts]
   );
 
+  const accountOptions = useMemo(
+    () => mergeAccountOptions(accounts, editTransaction),
+    [accounts, editTransaction],
+  );
+
   const targetAccountOptions = useMemo(() => 
-    activeAccounts.filter((a) => String(a.publicId || a.id) !== String(selectedAccountId)),
-    [activeAccounts, selectedAccountId]
+    accountOptions.filter((a) => String(resolveEntityId(a)) !== String(selectedAccountId)),
+    [accountOptions, selectedAccountId]
   );
 
   const debtType = watch('debttype');
   const selectedPartyId = watch('partyId');
   const isTransfer = transactionType === 'transfer';
   const isDebt = transactionType === 'debt';
+  const isRepayment = transactionType === 'repayment';
+  const isPartyType = isDebt || isRepayment;
 
   const selectedParty = useMemo(
-    () => parties.find((p) => String(p.publicId || p.id) === String(selectedPartyId)),
+    () => parties.find((p) => String(resolveEntityId(p)) === String(selectedPartyId)),
     [parties, selectedPartyId],
   );
 
-  const filteredCategories = useMemo(() => {
-    const type = transactionType?.toUpperCase();
-    return categories[type] || [];
-  }, [categories, transactionType]);
+  const categoryOptions = useMemo(
+    () => mergeCategoryOptions(groupedCategories, transactionType, editTransaction),
+    [groupedCategories, transactionType, editTransaction],
+  );
 
   const filteredParties = useMemo(() => parties, [parties]);
 
-  const selectedAccount = activeAccounts.find(
-    (a) => String(a.publicId || a.id) === String(selectedAccountId),
+  const selectedAccount = accountOptions.find(
+    (a) => String(resolveEntityId(a)) === String(selectedAccountId),
   );
   const accountBalance = selectedAccount
     ? Number(selectedAccount.balance || 0)
@@ -187,58 +213,65 @@ const TransactionPopup = ({
   }, [accountBalance, editTransaction, selectedAccountId]);
 
   useEffect(() => {
-    if (open) {
-      if (editTransaction) {
-        reset({
-          type: editTransaction.type?.toLowerCase() || 'expense',
-          date: editTransaction.date
-            ? new Date(editTransaction.date)
-            : new Date(),
-          amount: editTransaction.amount,
-          account: String(
-            editTransaction.accountId?.publicId || editTransaction.accountId?.id || editTransaction.accountId || '',
+    if (!open) {
+      setShowAdvanced(false);
+      return;
+    }
+
+    if (editTransaction) {
+      const values = buildEditFormValues(editTransaction, groupedCategories);
+      if (values) {
+        reset(values);
+        setShowAdvanced(
+          Boolean(
+            values.notes ||
+              values.tags ||
+              Number(values.pendingStatus) === 1,
           ),
-          description: editTransaction.title || '',
-          notes: editTransaction.notes || '',
-          tags: (editTransaction.tags || []).join(', '),
-          pendingStatus: Number(editTransaction.pendingStatus) === 1 ? 1 : 0,
-          category: String(
-            editTransaction.categoryId?.publicId || editTransaction.categoryId?.id || editTransaction.categoryId || '',
-          ),
-          toaccount: String(
-            editTransaction.targetAccountId?.publicId ||
-              editTransaction.targetAccountId?.id ||
-              editTransaction.targetAccountId ||
-              '',
-          ),
-          // Normalize: repayment transactions from DB have REPAYMENT_IN/OUT — map back to 'repay' for the form
-          debttype: editTransaction.debtType || '',
-          partyId: String(
-            editTransaction.partyId?.publicId || editTransaction.partyId?.id || editTransaction.partyId || '',
-          ),
-        });
-      } else {
-        const defaultAccount = activeAccounts.find((a) => a.isDefault);
-        reset({
-          type: 'expense',
-          date: new Date(),
-          amount: '',
-          account: defaultAccount
-            ? String(defaultAccount.id)
-            : '',
-          description: '',
-          notes: '',
-          tags: '',
-          pendingStatus: 0,
-          category: '',
-          toaccount: '',
-          debttype: '',
-          partyId: '',
-        });
+        );
       }
+    } else {
+      const defaultAccount = activeAccounts.find((a) => a.isDefault);
+      reset({
+        type: 'expense',
+        date: new Date(),
+        amount: '',
+        account: defaultAccount
+          ? String(resolveEntityId(defaultAccount))
+          : '',
+        description: '',
+        notes: '',
+        tags: '',
+        pendingStatus: 0,
+        category: '',
+        toaccount: '',
+        debttype: '',
+        partyId: '',
+      });
+      setShowAdvanced(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, editTransaction]);
+  }, [open, editTransaction, parties.length, accounts.length, groupedCategories]);
+
+  useEffect(() => {
+    if (!open || !editTransaction) return;
+
+    const hasCategories =
+      (groupedCategories.INCOME?.length || 0) +
+        (groupedCategories.EXPENSE?.length || 0) +
+        (groupedCategories.TRANSFER?.length || 0) >
+      0;
+
+    if (!hasCategories) {
+      api
+        .get('/categories')
+        .then((res) => {
+          const grouped = res?.data?.grouped || res?.grouped || res?.data || {};
+          dispatch(setCategories(grouped));
+        })
+        .catch(() => {});
+    }
+  }, [open, editTransaction, groupedCategories, dispatch]);
 
   useEffect(() => {
     if (open) {
@@ -275,11 +308,11 @@ const TransactionPopup = ({
         : '/transactions';
       const method = editTransaction ? 'patch' : 'post';
 
-      const selectedCategory = filteredCategories.find(
-        (c) => String(c.publicId || c.id) === String(data.category),
+      const selectedCategory = categoryOptions.find(
+        (c) => String(resolveEntityId(c)) === String(data.category),
       );
       const selectedPartyName = parties.find(
-        (p) => String(p.publicId || p.id) === String(data.partyId),
+        (p) => String(resolveEntityId(p)) === String(data.partyId),
       )?.name;
 
       const defaultTitle =
@@ -304,18 +337,35 @@ const TransactionPopup = ({
         pendingStatus: Number(data.pendingStatus) === 1 ? 1 : 0,
       };
 
+      if (
+        isOpeningBalanceTransaction({ title: payload.title }) &&
+        !payload.categoryId
+      ) {
+        const openingCategory = findCategoryByName(
+          groupedCategories,
+          'Opening Balance',
+        );
+        if (openingCategory) {
+          payload.categoryId = resolveEntityId(openingCategory);
+        }
+      }
+
       if (payload.type === 'transfer') {
         payload.targetAccountId = data.toaccount || null;
       }
 
-      if (payload.type === 'debt') {
+      if (payload.type === 'debt' || payload.type === 'repayment') {
         payload.partyId = data.partyId || null;
         payload.debtType = data.debttype?.toUpperCase() || null;
+        payload.categoryId = null;
       }
 
       const res = await makeRequest({ url, method, data: payload });
 
-      const transactionData = res?.data?.transaction || res?.data?.data;
+      const transactionData =
+        res?.data?.transaction ||
+        res?.data?.data?.transaction ||
+        res?.data?.data;
       if (editTransaction) {
         dispatch(updateTransaction(transactionData));
       } else {
@@ -349,6 +399,7 @@ const TransactionPopup = ({
         const activeIdx = TAB_KEYS.indexOf(transactionType);
         const safeIdx = activeIdx === -1 ? 0 : activeIdx;
         const activeCfg = TAB_CONFIG[transactionType] || TAB_CONFIG.expense;
+        const tabWidthPct = 100 / TAB_KEYS.length;
         return (
           <div
             className="relative flex bg-bg3 p-1 rounded-2xl gap-1 overflow-hidden"
@@ -363,8 +414,8 @@ const TransactionPopup = ({
                 position: 'absolute',
                 top: 4,
                 bottom: 4,
-                left: `calc(${safeIdx * 25}% + 4px)`,
-                width: 'calc(25% - 8px)',
+                left: `calc(${safeIdx * tabWidthPct}% + 4px)`,
+                width: `calc(${tabWidthPct}% - 8px)`,
                 background: activeCfg.bg,
                 border: `1.5px solid ${activeCfg.border}`,
                 boxShadow: `0 0 16px 2px ${activeCfg.glow}`,
@@ -384,6 +435,7 @@ const TransactionPopup = ({
                     setValue('category', '');
                     setValue('toaccount', '');
                     if (type === 'debt') setValue('debttype', 'LENT');
+                    if (type === 'repayment') setValue('debttype', 'REPAY_IN');
                   }}
                   className="relative z-10 flex-1 py-2 md:py-2.5 px-1 min-w-[70px] text-[10px] md:text-[11px] font-bold uppercase tracking-wider rounded-[10px]"
                   style={{
@@ -491,27 +543,27 @@ const TransactionPopup = ({
         <div className="space-y-2">
           <div className="flex justify-between items-center px-1">
             <Label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-text3">
-              {isDebt ? 'Liable Party' : 'Classification'}
+              {isPartyType ? 'Liable Party' : 'Classification'}
             </Label>
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                isDebt ? setIsAddPartyOpen(true) : setIsAddCategoryOpen(true);
+                isPartyType ? setIsAddPartyOpen(true) : setIsAddCategoryOpen(true);
               }}
               className="text-[10px] text-accent font-black hover:underline uppercase tracking-wider"
             >
               + New
             </button>
           </div>
-          {isDebt ? (
+          {isPartyType ? (
             <Controller
               name="partyId"
               control={control}
               render={({ field }) => (
                 <Select
                   onValueChange={field.onChange}
-                  value={String(field.value)}
+                  value={selectFieldValue(field.value)}
                 >
                   <SelectTrigger
                     className={cn(
@@ -523,7 +575,7 @@ const TransactionPopup = ({
                   </SelectTrigger>
                   <SelectContent className="z-[4000]">
                     {filteredParties.map((p) => (
-                      <SelectItem key={p.publicId || p.id} value={String(p.publicId || p.id)}>
+                      <SelectItem key={resolveEntityId(p)} value={resolveEntityId(p)}>
                         {p.name} ({[p.relation, `Bal: ${formatAmount(p.netDebt || 0)}`].filter(Boolean).join(' • ')})
                       </SelectItem>
                     ))}
@@ -538,7 +590,7 @@ const TransactionPopup = ({
               render={({ field }) => (
                 <Select
                   onValueChange={field.onChange}
-                  value={String(field.value)}
+                  value={selectFieldValue(field.value)}
                 >
                   <SelectTrigger
                     className={cn(
@@ -549,10 +601,10 @@ const TransactionPopup = ({
                     <SelectValue placeholder="Select Category" />
                   </SelectTrigger>
                   <SelectContent className="z-[4000]">
-                    {filteredCategories.map((c) => (
+                    {categoryOptions.map((c) => (
                       <SelectItem
-                        key={String(c.publicId || c.id)}
-                        value={String(c.publicId || c.id)}
+                        key={resolveEntityId(c)}
+                        value={resolveEntityId(c)}
                       >
                         {c.name}
                       </SelectItem>
@@ -585,7 +637,7 @@ const TransactionPopup = ({
             render={({ field }) => (
               <Select
                 onValueChange={field.onChange}
-                value={String(field.value)}
+                value={selectFieldValue(field.value)}
               >
                 <SelectTrigger
                   className={cn(
@@ -596,13 +648,14 @@ const TransactionPopup = ({
                   <SelectValue placeholder="Select Account" />
                 </SelectTrigger>
                 <SelectContent className="z-[4000]">
-                  {activeAccounts.map((a) => (
+                  {accountOptions.map((a) => (
                     <SelectItem
-                      key={String(a.publicId || a.id)}
-                      value={String(a.publicId || a.id)}
+                      key={resolveEntityId(a)}
+                      value={resolveEntityId(a)}
                     >
                       {a.name}
                       {a.isDefault ? ' ★' : ''}
+                      {Number(a.isActive) !== 1 ? ' (inactive)' : ''}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -628,7 +681,7 @@ const TransactionPopup = ({
               render={({ field }) => (
                 <Select
                   onValueChange={field.onChange}
-                  value={String(field.value)}
+                  value={selectFieldValue(field.value)}
                 >
                   <SelectTrigger
                     className={cn(
@@ -641,10 +694,11 @@ const TransactionPopup = ({
                   <SelectContent className="z-[4000]">
                     {targetAccountOptions.map((a) => (
                       <SelectItem
-                        key={String(a.publicId || a.id)}
-                        value={String(a.publicId || a.id)}
+                        key={resolveEntityId(a)}
+                        value={resolveEntityId(a)}
                       >
                         {a.name}
+                        {Number(a.isActive) !== 1 ? ' (inactive)' : ''}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -660,17 +714,23 @@ const TransactionPopup = ({
         )}
       </div>
 
-      {/* ── Debt Direction: LENT / BORROWED ── */}
-      {isDebt && (
+      {/* ── Debt / Repayment Direction ── */}
+      {(isDebt || isRepayment) && (
         <div className="space-y-2">
           <Label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
             Direction
           </Label>
           <div className="grid grid-cols-2 gap-3">
-            {[
-              { value: 'LENT', label: '💸 Lent', hint: 'You gave' },
-              { value: 'BORROWED', label: '🤝 Borrow', hint: 'You took' },
-            ].map((opt) => (
+            {(isRepayment
+              ? [
+                  { value: 'REPAY_IN', label: '📥 Received', hint: 'They paid you' },
+                  { value: 'REPAY_OUT', label: '📤 Paid back', hint: 'You paid them' },
+                ]
+              : [
+                  { value: 'LENT', label: '💸 Lent', hint: 'You gave' },
+                  { value: 'BORROWED', label: '🤝 Borrow', hint: 'You took' },
+                ]
+            ).map((opt) => (
               <button
                 key={opt.value}
                 type="button"
@@ -702,7 +762,7 @@ const TransactionPopup = ({
       )}
 
       {/* ── Party Net Balance Info Card ── */}
-      {isDebt && selectedParty && (
+      {isPartyType && selectedParty && (
         <div
           className="flex items-center gap-3 px-4 py-3 rounded-2xl border animate-in fade-in slide-in-from-top-2 duration-300"
           style={{

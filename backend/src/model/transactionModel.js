@@ -76,7 +76,7 @@ const transactionModel = {
         const [rows] = await connection.query(
             `SELECT 
                 t.publicId, t.title, t.amount, t.type, t.debtType, t.date, t.notes, t.tags,
-                t.balanceSnapshot, t.targetBalanceSnapshot, t.createdAt, t.updatedAt,
+                t.pendingStatus, t.balanceSnapshot, t.targetBalanceSnapshot, t.createdAt, t.updatedAt,
                 c.publicId as cat_publicId, c.name as cat_name, c.icon as cat_icon,
                 a.publicId as acc_publicId, a.name as acc_name, a.type as acc_type,
                 ta.publicId as target_acc_publicId, ta.name as target_acc_name,
@@ -102,6 +102,7 @@ const transactionModel = {
             date: row.date,
             notes: row.notes,
             tags: typeof row.tags === 'string' && row.tags.startsWith('[') ? JSON.parse(row.tags) : [],
+            pendingStatus: Number(row.pendingStatus) === 1 ? 1 : 0,
             balanceSnapshot: row.balanceSnapshot,
             targetBalanceSnapshot: row.targetBalanceSnapshot,
             createdAt: row.createdAt,
@@ -140,7 +141,7 @@ const transactionModel = {
         let query = `
             SELECT 
                 t.publicId, t.title, t.amount, t.type, t.debtType, t.date, t.notes, t.tags,
-                t.balanceSnapshot, t.targetBalanceSnapshot, t.createdAt, t.updatedAt,
+                t.pendingStatus, t.balanceSnapshot, t.targetBalanceSnapshot, t.createdAt, t.updatedAt,
                 c.publicId as cat_publicId, c.name as cat_name, c.icon as cat_icon,
                 a.publicId as acc_publicId, a.name as acc_name, a.type as acc_type,
                 ta.publicId as target_acc_publicId, ta.name as target_acc_name,
@@ -209,6 +210,7 @@ const transactionModel = {
             date: row.date,
             notes: row.notes,
             tags: typeof row.tags === 'string' && row.tags.startsWith('[') ? JSON.parse(row.tags) : [],
+            pendingStatus: Number(row.pendingStatus) === 1 ? 1 : 0,
             balanceSnapshot: row.balanceSnapshot,
             targetBalanceSnapshot: row.targetBalanceSnapshot,
             createdAt: row.createdAt,

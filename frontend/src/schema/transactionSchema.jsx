@@ -37,7 +37,7 @@ export default {
   }),
   popupTransactionSchema: z
     .object({
-      type: z.enum(["expense", "income", "transfer", "debt"]),
+      type: z.enum(["expense", "income", "transfer", "debt", "repayment"]),
       account: z.string().min(1, "Account is required"),
       date: z.date({
         required_error: "Date is required",
@@ -55,8 +55,13 @@ export default {
       partyId: z.string().optional(),
     })
     .superRefine((data, ctx) => {
+      const description = (data.description || '').trim().toLowerCase();
+      const isOpeningBalance =
+        description === 'opening balance' || description === 'initial balance';
+
       if (
         ["expense", "income"].includes(data.type) &&
+        !isOpeningBalance &&
         (!data.category || data.category === "")
       ) {
         ctx.addIssue({
@@ -83,6 +88,20 @@ export default {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: "Please select Lent or Borrowed",
+          path: ["debttype"],
+        });
+      }
+      if (data.type === "repayment" && !data.partyId) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Party is required",
+          path: ["partyId"],
+        });
+      }
+      if (data.type === "repayment" && !data.debttype) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Please select repayment direction",
           path: ["debttype"],
         });
       }

@@ -21,6 +21,16 @@ import AddCategoryModal from '../categories/AddCategoryModal';
 import AddPartyModal from './AddPartyModal';
 import PartyService from '../../services/PartyService';
 import CategoryService from '../../services/CategoryService';
+import {
+  buildEditFormValues,
+  mergeAccountOptions,
+  mergeCategoryOptions,
+  normalizeDebtTypeForForm,
+  normalizeTransactionType,
+  resolveEntityId,
+  findCategoryByName,
+  isOpeningBalanceTransaction,
+} from '../../utils/transactionFormUtils';
 
 const TAB_CONFIG = {
   expense: {
@@ -125,17 +135,22 @@ export default function TransactionModal({
     [accounts],
   );
 
-  const targetAccountOptions = useMemo(
-    () => activeAccounts.filter((a) => idOf(a) !== String(accountId)),
-    [activeAccounts, accountId],
+  const accountOptions = useMemo(
+    () => mergeAccountOptions(accounts, editTransaction),
+    [accounts, editTransaction],
   );
 
-  const filteredCategories = useMemo(() => {
-    const key = type?.toUpperCase();
-    return grouped[key] || [];
-  }, [grouped, type]);
+  const targetAccountOptions = useMemo(
+    () => accountOptions.filter((a) => idOf(a) !== String(accountId)),
+    [accountOptions, accountId],
+  );
 
-  const selectedAccount = activeAccounts.find((a) => idOf(a) === String(accountId));
+  const categoryOptions = useMemo(
+    () => mergeCategoryOptions(grouped, type, editTransaction),
+    [grouped, type, editTransaction],
+  );
+
+  const selectedAccount = accountOptions.find((a) => idOf(a) === String(accountId));
   const accountBalance = selectedAccount ? Number(selectedAccount.balance || 0) : 0;
 
   const effectiveBalance = useMemo(() => {
@@ -161,6 +176,8 @@ export default function TransactionModal({
 
   const isTransfer = type === 'transfer';
   const isDebt = type === 'debt';
+  const isRepayment = type === 'repayment';
+  const isPartyType = isDebt || isRepayment;
 
   const resetForm = useCallback(() => {
     const defaultAccount = activeAccounts.find((a) => a.isDefault);
@@ -195,53 +212,28 @@ export default function TransactionModal({
     loadParties();
 
     if (editTransaction) {
-      setType(editTransaction.type?.toLowerCase() || 'expense');
-      setAmount(String(editTransaction.amount || ''));
-      setDescription(editTransaction.title || editTransaction.description || '');
-      setNotes(editTransaction.notes || '');
-      setTags((editTransaction.tags || []).join(', '));
-      setPendingStatus(Number(editTransaction.pendingStatus) === 1 ? 1 : 0);
-      setAccountId(
-        String(
-          editTransaction.accountId?.publicId ||
-            editTransaction.accountId?.id ||
-            editTransaction.accountId ||
-            '',
-        ),
-      );
-      setTargetAccountId(
-        String(
-          editTransaction.targetAccountId?.publicId ||
-            editTransaction.targetAccountId?.id ||
-            editTransaction.targetAccountId ||
-            '',
-        ),
-      );
-      setCategoryId(
-        String(
-          editTransaction.categoryId?.publicId ||
-            editTransaction.categoryId?.id ||
-            editTransaction.categoryId ||
-            '',
-        ),
-      );
-      setPartyId(
-        String(
-          editTransaction.partyId?.publicId ||
-            editTransaction.partyId?.id ||
-            editTransaction.partyId ||
-            '',
-        ),
-      );
-      setDebtType(editTransaction.debtType || '');
-      setDate(editTransaction.date ? new Date(editTransaction.date) : new Date());
+      const values = buildEditFormValues(editTransaction, grouped);
+      if (!values) return;
+
+      setType(values.type);
+      setAmount(values.amount);
+      setDescription(values.description);
+      setNotes(values.notes);
+      setTags(values.tags);
+      setPendingStatus(values.pendingStatus);
+      setAccountId(values.accountId);
+      setTargetAccountId(values.targetAccountId);
+      setCategoryId(values.categoryId);
+      setPartyId(values.partyId);
+      setDebtType(values.debtType);
+      setDate(values.date);
       setShowAdvanced(
-        Boolean(editTransaction.notes || (editTransaction.tags || []).length || editTransaction.pendingStatus),
+        Boolean(values.notes || values.tags || Number(values.pendingStatus) === 1),
       );
     } else {
       resetForm();
     }
-  }, [visible, editTransaction, resetForm, loadParties]);
+  }, [visible, editTransaction, resetForm, loadParties, accounts.length, grouped]);
 
   useEffect(() => {
     if (!visible || editTransaction || accountId || !activeAccounts.length) return;
@@ -270,7 +262,9 @@ export default function TransactionModal({
     }
     if (!accountId) return 'Account is required';
     if (['expense', 'income'].includes(type) && !categoryId) {
-      return 'Classification is required';
+      if (!isOpeningBalanceTransaction({ title: description })) {
+        return 'Classification is required';
+      }
     }
     if (type === 'transfer') {
       if (!targetAccountId) return 'Target account is required';
@@ -278,9 +272,13 @@ export default function TransactionModal({
         return 'Source and Target Account cannot be same';
       }
     }
-    if (type === 'debt') {
+    if (type === 'debt' || type === 'repayment') {
       if (!partyId) return 'Party is required';
-      if (!debtType) return 'Please select Lent or Borrowed';
+      if (!debtType) {
+        return type === 'repayment'
+          ? 'Please select repayment direction'
+          : 'Please select Lent or Borrowed';
+      }
     }
     if (type === 'expense' && parsedAmount > effectiveBalance) {
       return `Insufficient balance. Available: ${formatAmount(effectiveBalance)}`;
@@ -298,7 +296,7 @@ export default function TransactionModal({
     setLoading(true);
     setError('');
 
-    const selectedCategory = filteredCategories.find((c) => idOf(c) === String(categoryId));
+    const selectedCategory = categoryOptions.find((c) => idOf(c) === String(categoryId));
     const selectedPartyName = parties.find((p) => idOf(p) === String(partyId))?.name;
     const defaultTitle =
       selectedCategory?.name ||
@@ -323,9 +321,17 @@ export default function TransactionModal({
     };
 
     if (type === 'transfer') payload.targetAccountId = targetAccountId || null;
-    if (type === 'debt') {
+    if (type === 'debt' || type === 'repayment') {
       payload.partyId = partyId || null;
       payload.debtType = debtType?.toUpperCase() || null;
+      payload.categoryId = null;
+    }
+
+    if (isOpeningBalanceTransaction({ title: payload.title })) {
+      const openingCategory = findCategoryByName(grouped, 'Opening Balance');
+      if (openingCategory) {
+        payload.categoryId = resolveEntityId(openingCategory);
+      }
     }
 
     try {
@@ -386,11 +392,11 @@ export default function TransactionModal({
   const activeCfg = TAB_CONFIG[type] || TAB_CONFIG.expense;
   const activeIdx = TAB_KEYS.indexOf(type);
   const accountLabel =
-    activeAccounts.find((a) => idOf(a) === String(accountId))?.name || 'Select Account';
+    accountOptions.find((a) => idOf(a) === String(accountId))?.name || 'Select Account';
   const targetLabel =
     targetAccountOptions.find((a) => idOf(a) === String(targetAccountId))?.name || 'Select Target';
   const categoryLabel =
-    filteredCategories.find((c) => idOf(c) === String(categoryId))?.name || 'Select Category';
+    categoryOptions.find((c) => idOf(c) === String(categoryId))?.name || 'Select Category';
   const partyLabel =
     parties.find((p) => idOf(p) === String(partyId))?.name || 'Select Party';
 
@@ -532,7 +538,7 @@ export default function TransactionModal({
                       right={
                         <TouchableOpacity
                           onPress={() =>
-                            isDebt ? setIsAddPartyOpen(true) : setIsAddCategoryOpen(true)
+                            isPartyType ? setIsAddPartyOpen(true) : setIsAddCategoryOpen(true)
                           }
                         >
                           <Text className="text-[10px] font-black uppercase" style={{ color: colors.primary }}>
@@ -541,9 +547,9 @@ export default function TransactionModal({
                         </TouchableOpacity>
                       }
                     >
-                      {isDebt ? 'Liable Party' : 'Classification'}
+                      {isPartyType ? 'Liable Party' : 'Classification'}
                     </FieldLabel>
-                    {isDebt ? (
+                    {isPartyType ? (
                       <SettingsSelectTrigger
                         label="Select Party"
                         value={partyLabel}
@@ -592,14 +598,20 @@ export default function TransactionModal({
                 )}
 
                 {/* Debt direction */}
-                {isDebt && (
+                {(isDebt || isRepayment) && (
                   <View className="mb-4">
                     <FieldLabel>Direction</FieldLabel>
                     <View className="flex-row gap-3">
-                      {[
-                        { value: 'LENT', label: '💸 Lent', hint: 'You gave' },
-                        { value: 'BORROWED', label: '🤝 Borrow', hint: 'You took' },
-                      ].map((opt) => (
+                      {(isRepayment
+                        ? [
+                            { value: 'REPAY_IN', label: '📥 Received', hint: 'They paid you' },
+                            { value: 'REPAY_OUT', label: '📤 Paid back', hint: 'You paid them' },
+                          ]
+                        : [
+                            { value: 'LENT', label: '💸 Lent', hint: 'You gave' },
+                            { value: 'BORROWED', label: '🤝 Borrow', hint: 'You took' },
+                          ]
+                      ).map((opt) => (
                         <TouchableOpacity
                           key={opt.value}
                           onPress={() => setDebtType(opt.value)}
@@ -625,7 +637,7 @@ export default function TransactionModal({
                 )}
 
                 {/* Party balance card */}
-                {isDebt && selectedParty && (
+                {isPartyType && selectedParty && (
                   <View
                     className="flex-row items-center gap-3 px-4 py-3 rounded-2xl border mb-4"
                     style={{
@@ -776,9 +788,9 @@ export default function TransactionModal({
         visible={accountModalOpen}
         onClose={() => setAccountModalOpen(false)}
         title="Source Account"
-        options={activeAccounts.map((a) => ({
+        options={accountOptions.map((a) => ({
           value: idOf(a),
-          label: `${a.name}${a.isDefault ? ' ★' : ''}`,
+          label: `${a.name}${a.isDefault ? ' ★' : ''}${Number(a.isActive) !== 1 ? ' (inactive)' : ''}`,
         }))}
         selectedValue={accountId}
         onSelect={setAccountId}
@@ -800,7 +812,7 @@ export default function TransactionModal({
         visible={categoryModalOpen}
         onClose={() => setCategoryModalOpen(false)}
         title="Classification"
-        options={filteredCategories.map((c) => ({
+        options={categoryOptions.map((c) => ({
           value: idOf(c),
           label: c.name,
         }))}
