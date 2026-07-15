@@ -9,6 +9,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { logout } from '@/features/auth/state/authSlice';
 import { persistor } from '@/redux/store';
 import api from '@/utils/httpMethods';
+import { getBackendOrigin } from '@/utils/backendOrigin';
 import { toast } from 'sonner';
 import { 
   Menu, 
@@ -82,7 +83,7 @@ export default function Header({ onMenuToggle, onNewTransaction }) {
       ).toUpperCase() || 'JD'
     : 'JD';
 
-  const backendBase = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || 'http://localhost:5000';
+  const backendBase = getBackendOrigin();
   const avatarUrl = user?.avatar 
     ? (user.avatar.startsWith('http') ? user.avatar : `${backendBase.replace(/\/$/, '')}/${user.avatar.replace(/^\//, '')}`)
     : null;

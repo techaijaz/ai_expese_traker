@@ -15,10 +15,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
 import { User, Lock, Camera, Loader2, ShieldCheck, Activity } from 'lucide-react';
 import { cn } from '@/utils/utils';
+import { getBackendOrigin } from '@/utils/backendOrigin';
 
-const BACKEND_URL =
-  import.meta.env.VITE_API_URL?.replace('/api/v1', '') ||
-  'http://localhost:5000';
+const BACKEND_URL = getBackendOrigin();
 
 
 

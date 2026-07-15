@@ -1,10 +1,11 @@
 import { io } from 'socket.io-client';
+import { getBackendOrigin } from '@/utils/backendOrigin';
 
 let socket = null;
 
 export const initSocket = (token) => {
   if (!socket) {
-    socket = io(import.meta.env.VITE_API_URL || 'http://localhost:5000', {
+    socket = io(getBackendOrigin(), {
       auth: {
         token: `Bearer ${token}`
       }

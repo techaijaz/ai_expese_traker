@@ -4,10 +4,15 @@ import SideMenu from './SideMenu';
 import Header from './Header';
 import TransactionPopup from '@/features/transactions/components/TransactionPopup';
 import Chatbot from '@/components/chat/Chatbot';
+import { useSessionBootstrap } from '@/hooks/useSessionBootstrap';
+import { useAppResume } from '@/hooks/useAppResume';
 
 function MainLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isTransactionOpen, setIsTransactionOpen] = useState(false);
+
+  useSessionBootstrap();
+  useAppResume();
 
   return (
     <div className="app-layout h-screen overflow-hidden bg-bg">

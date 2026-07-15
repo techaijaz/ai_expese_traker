@@ -13,7 +13,7 @@ const NotificationDropdown = () => {
   const { notifications, unreadCount, loading } = useSelector((state) => state.notifications);
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
-  const token = useSelector((state) => state.auth.token);
+  const token = useSelector((state) => state.auth.user?.accessToken);
 
   useEffect(() => {
     dispatch(fetchNotifications());

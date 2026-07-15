@@ -8,12 +8,24 @@ import { PersistGate } from 'redux-persist/integration/react';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import './i18n';
 import { registerSW } from 'virtual:pwa-register';
+import { toast } from 'sonner';
 import OfflineBanner from '@/components/common/OfflineBanner';
 import ErrorBoundary from '@/components/common/ErrorBoundary';
 import AppBootLoader from '@/components/common/AppBootLoader';
 
-// Register PWA Service Worker
-registerSW({ immediate: true });
+registerSW({
+  immediate: true,
+  onNeedRefresh() {
+    toast('A new version is available', {
+      description: 'Reload to get the latest updates.',
+      action: {
+        label: 'Reload',
+        onClick: () => window.location.reload(),
+      },
+      duration: Infinity,
+    });
+  },
+});
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
