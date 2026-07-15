@@ -14,7 +14,10 @@
         "format:fix": "prettier . --write",
         "db:migrate": "node script/db-migrate.js up",
         "db:rollback": "node script/db-migrate.js rollback",
-        "db:delete-user": "node script/deleteUser.js"
+        "db:delete-user": "node script/deleteUser.js",
+        "db:sync-prod": "node script/sync_user_to_prod.js",
+        "db:compare-prod": "node script/sync_user_to_prod.js --compare-only",
+        "db:migrate-prod": "node script/migrate_user_to_prod.js"
     },
     "author": "",
     "license": "ISC",

@@ -120,5 +120,18 @@ describe('Account API Integration & BOLA Checks', () => {
             expect(response.body.data[0]).toHaveProperty('publicId') // Should have publicId
             expect(getAccountsSpy).toHaveBeenCalledWith(mockUserA.id)
         })
+
+        test('should preserve usage-weighted account order from service', async () => {
+            setupAuth(mockUserA)
+            jest.spyOn(databaseService, 'getAccountsByUserId').mockResolvedValue([
+                { publicId: 'acc-kotak', name: 'Kotak' },
+                { publicId: 'acc-cash', name: 'CASH' }
+            ])
+
+            const response = await request(app).get('/api/v1/accounts').set('Cookie', ['accessToken=mock-token'])
+
+            expect(response.statusCode).toBe(200)
+            expect(response.body.data.map((a) => a.name)).toEqual(['Kotak', 'CASH'])
+        })
     })
 })

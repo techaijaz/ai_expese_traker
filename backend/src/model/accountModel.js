@@ -43,8 +43,28 @@ const accountModel = {
 
     findByUserId: async (userId, connection = pool) => {
         const [rows] = await connection.query(
-            'SELECT publicId, name, type, isCash, accountNumber, balance, creditLimit, creditCardType, investedAmount, currentAmount, statementDay, dueDay, currency, isActive, isDefault, icon, lastSyncAt, createdAt, updatedAt FROM accounts WHERE userId = ? AND isDeleted = 0 ORDER BY isDefault DESC, createdAt DESC',
-            [userId]
+            `SELECT a.publicId, a.name, a.type, a.isCash, a.accountNumber, a.balance, a.creditLimit,
+                    a.creditCardType, a.investedAmount, a.currentAmount, a.statementDay, a.dueDay,
+                    a.currency, a.isActive, a.isDefault, a.icon, a.lastSyncAt, a.createdAt, a.updatedAt
+             FROM accounts a
+             LEFT JOIN (
+                 SELECT acc_id, SUM(cnt) AS usageCount
+                 FROM (
+                     SELECT accountId AS acc_id, COUNT(*) AS cnt
+                     FROM transactions
+                     WHERE userId = ? AND isDeleted = 0
+                     GROUP BY accountId
+                     UNION ALL
+                     SELECT targetAccountId AS acc_id, COUNT(*) AS cnt
+                     FROM transactions
+                     WHERE userId = ? AND isDeleted = 0 AND targetAccountId IS NOT NULL
+                     GROUP BY targetAccountId
+                 ) AS usage_parts
+                 GROUP BY acc_id
+             ) AS usage_stats ON usage_stats.acc_id = a.id
+             WHERE a.userId = ? AND a.isDeleted = 0
+             ORDER BY COALESCE(usage_stats.usageCount, 0) DESC, a.name ASC, a.createdAt DESC`,
+            [userId, userId, userId]
         )
         return rows
     },

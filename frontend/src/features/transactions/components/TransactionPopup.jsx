@@ -366,10 +366,12 @@ const TransactionPopup = ({
         res?.data?.transaction ||
         res?.data?.data?.transaction ||
         res?.data?.data;
-      if (editTransaction) {
-        dispatch(updateTransaction(transactionData));
-      } else {
-        dispatch(addTransaction(transactionData));
+      if (transactionData) {
+        if (editTransaction) {
+          dispatch(updateTransaction(transactionData));
+        } else {
+          dispatch(addTransaction(transactionData));
+        }
       }
 
       if (res?.data?.updatedAccounts) {
@@ -380,7 +382,7 @@ const TransactionPopup = ({
         editTransaction ? 'Updated successfully!' : 'Transaction saved!',
       );
       window.dispatchEvent(new CustomEvent('refetch-system-metrics'));
-      onSuccess?.();
+      await onSuccess?.();
       setOpen(false);
     } catch (error) {
       toast.error(

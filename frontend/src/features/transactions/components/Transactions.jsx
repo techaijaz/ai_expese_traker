@@ -122,7 +122,13 @@ export default function Transactions() {
           open={ui.isEditOpen}
           setOpen={ui.setIsEditOpen}
           editTransaction={ui.editingTransaction}
-          onSuccess={() => {
+          onSuccess={async () => {
+            if (!ui.editingTransaction) {
+              filters.setPage(1);
+              await data.refreshAfterMutation();
+            } else {
+              await data.refreshList();
+            }
             ui.setIsEditOpen(false);
           }}
         />

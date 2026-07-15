@@ -114,9 +114,15 @@ const categoryModel = {
                     p.publicId as parent_publicId, p.name as parent_name 
              FROM categories c
              LEFT JOIN categories p ON c.parentId = p.id
+             LEFT JOIN (
+                 SELECT categoryId, COUNT(*) AS usageCount
+                 FROM transactions
+                 WHERE userId = ? AND isDeleted = 0 AND categoryId IS NOT NULL
+                 GROUP BY categoryId
+             ) AS usage_stats ON usage_stats.categoryId = c.id
              WHERE c.userId = ? AND c.isDeleted = 0 
-             ORDER BY c.createdAt DESC`,
-            [userId]
+             ORDER BY COALESCE(usage_stats.usageCount, 0) DESC, c.name ASC, c.createdAt DESC`,
+            [userId, userId]
         )
         return rows.map((row) => ({
             publicId: row.publicId,

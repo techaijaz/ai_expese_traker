@@ -1,8 +1,8 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { toast } from 'sonner';
 import { setTransactions, deleteTransaction } from '@/features/transactions/state/transactionSlice';
 import { updateAccount } from '@/features/accounts/state/accountSlice';
-import useApi from '@/hooks/useApi';
 import api from '@/utils/httpMethods';
 
 export default function useTransactionData(filters) {
@@ -23,11 +23,12 @@ export default function useTransactionData(filters) {
   const { transactions } = useSelector((state) => state.transactions);
   const { categories: groupedCategories } = useSelector((state) => state.category);
   const { accounts = [] } = useSelector((state) => state.accounts);
-  // API State
-  const { data, makeRequest, loading } = useApi();
+  const [listData, setListData] = useState(null);
+  const [loading, setLoading] = useState(false);
   const [parties, setParties] = useState([]);
   const [overview, setOverview] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const fetchGenerationRef = useRef(0);
   
   // 1. Fetch Parties
   useEffect(() => {
@@ -44,9 +45,8 @@ export default function useTransactionData(filters) {
     fetchParties();
   }, []);
   
-  // 2. Fetch Transactions
-  const fetchTransactions = useCallback(() => {
-    const params = {
+  const buildTransactionParams = useCallback(
+    (overrides = {}) => ({
       page,
       limit,
       search: debouncedSearch || undefined,
@@ -56,9 +56,38 @@ export default function useTransactionData(filters) {
       partyId: party !== 'all' ? party : undefined,
       dateFrom: dateRange?.from?.toISOString(),
       dateTo: dateRange?.to?.toISOString(),
-    };
-    return makeRequest({ url: '/transactions', method: 'get', params });
-  }, [page, limit, debouncedSearch, category, account, type, party, dateRange, makeRequest]);
+      ...overrides,
+    }),
+    [page, limit, debouncedSearch, category, account, type, party, dateRange],
+  );
+
+  // 2. Fetch Transactions
+  const fetchTransactions = useCallback(
+    async (overrides = {}) => {
+      const generation = ++fetchGenerationRef.current;
+      const params = buildTransactionParams(overrides);
+      setLoading(true);
+
+      try {
+        const res = await api.get('/transactions', params);
+        if (generation !== fetchGenerationRef.current) return;
+
+        const payload = res?.data ?? res;
+        setListData(payload);
+        dispatch(setTransactions(payload?.transactions || []));
+      } catch (e) {
+        if (generation !== fetchGenerationRef.current) return;
+        if (!e?.isNetworkError) {
+          console.error('Failed to fetch transactions', e);
+        }
+      } finally {
+        if (generation === fetchGenerationRef.current) {
+          setLoading(false);
+        }
+      }
+    },
+    [buildTransactionParams, dispatch],
+  );
 
   useEffect(() => {
     fetchTransactions().catch(() => {});
@@ -89,24 +118,24 @@ export default function useTransactionData(filters) {
     fetchOverview();
   }, [fetchOverview]);
 
+  const refreshList = useCallback(async () => {
+    await Promise.all([fetchTransactions(), fetchOverview()]);
+  }, [fetchTransactions, fetchOverview]);
+
+  const refreshAfterMutation = useCallback(async () => {
+    await Promise.all([fetchTransactions({ page: 1 }), fetchOverview()]);
+  }, [fetchTransactions, fetchOverview]);
+
   // Listen for system-wide refresh events
   useEffect(() => {
     const handleRefetch = () => {
-      fetchTransactions();
-      fetchOverview();
+      refreshList().catch(() => {});
     };
     window.addEventListener('refetch-system-metrics', handleRefetch);
     return () => window.removeEventListener('refetch-system-metrics', handleRefetch);
-  }, [fetchTransactions, fetchOverview]);
+  }, [refreshList]);
 
-  // 4. Sync fetched data with Redux
-  useEffect(() => {
-    if (data) {
-      dispatch(setTransactions(data?.data || data?.transactions || data));
-    }
-  }, [data, dispatch]);
-
-  // 5. Derived Data
+  // 4. Derived Data
   const transactionsList = useMemo(() => (Array.isArray(transactions) ? transactions : []), [transactions]);
 
   const categoriesList = useMemo(() => {
@@ -124,8 +153,10 @@ export default function useTransactionData(filters) {
 
   const netPrecision = inflow - outflow;
 
-  const totalRecords = data?.pagination?.total ?? (data?.transactions ? data.transactions.length : transactionsList.length);
-  const totalPages = data?.pagination?.pages ?? Math.max(1, Math.ceil(totalRecords / limit));
+  const totalRecords =
+    listData?.pagination?.total ?? transactionsList.length;
+  const totalPages =
+    listData?.pagination?.pages ?? Math.max(1, Math.ceil(totalRecords / limit));
   const startRecord = totalRecords > 0 ? (page - 1) * limit + 1 : 0;
   const endRecord = Math.min(page * limit, totalRecords);
 
@@ -166,7 +197,8 @@ export default function useTransactionData(filters) {
     isDeleting,
     // Actions
     fetchTransactions,
+    refreshList,
+    refreshAfterMutation,
     confirmDelete,
-    data,
   };
 }
