@@ -168,6 +168,10 @@ export default function useTransactionData(filters) {
       dispatch(deleteTransaction(deletingId));
       if (res?.data?.updatedAccounts) {
         res.data.updatedAccounts.forEach((acc) => dispatch(updateAccount(acc)));
+      } else if (res?.data?.data?.updatedAccounts) {
+        res.data.data.updatedAccounts.forEach((acc) =>
+          dispatch(updateAccount(acc)),
+        );
       }
       toast.success('Transaction deleted');
       window.dispatchEvent(new CustomEvent('refetch-system-metrics'));

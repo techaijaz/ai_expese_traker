@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import dayjs from 'dayjs';
 import axiosInstance from '@/utils/axiosInstance';
 import useFormat from '@/hooks/useFormat';
 
@@ -66,11 +67,11 @@ function Dashboard() {
           await Promise.all([
             axiosInstance.get('/reports/overview', { params }),
             axiosInstance.get('/reports/categories', { params }),
+            // Cash Flow is always month-wise for the last 6 months (not tied to KPI date range)
             axiosInstance.get('/reports/trend', {
               params: {
-                ...params,
+                period: 'last6months',
                 groupBy: 'month',
-                period: params.startDate ? undefined : 'last6months',
               },
             }),
             axiosInstance.get('/reports/recent'),
@@ -125,11 +126,34 @@ function Dashboard() {
     0,
   ) : 0;
 
-  const cashFlowData = Array.isArray(trend) ? trend.map((t) => ({
-    month: t.month,
-    income: t.income,
-    expense: t.expense,
-  })) : [];
+  const cashFlowData = (() => {
+    if (!Array.isArray(trend)) return [];
+
+    const byLabel = Object.fromEntries(
+      trend.map((t) => [
+        t.month || t.label,
+        {
+          income: Number(t.income) || 0,
+          expense: Number(t.expense) || 0,
+        },
+      ]),
+    );
+
+    // Always show last 6 calendar months (fill gaps with 0)
+    const months = [];
+    const cursor = dayjs().startOf('month').subtract(5, 'month');
+    for (let i = 0; i < 6; i += 1) {
+      const m = cursor.add(i, 'month');
+      const key = m.format('YYYY-MM');
+      const point = byLabel[key] || { income: 0, expense: 0 };
+      months.push({
+        month: m.format('MMM'),
+        income: point.income,
+        expense: point.expense,
+      });
+    }
+    return months;
+  })();
 
   const displayBudgets = Array.isArray(budgets) ? budgets.map((b) => ({
     categoryName: b.categoryName || b.category?.name || 'Unknown',

@@ -7,6 +7,21 @@ export const resolveEntityId = (ref) => {
   return String(ref);
 };
 
+/**
+ * Amount available to spend (expense / outbound transfer).
+ * Credit cards store used amount as negative balance; available = creditLimit + balance.
+ */
+export const getAvailableToSpend = (account, balance) => {
+  const bal =
+    balance !== undefined && balance !== null
+      ? Number(balance)
+      : Number(account?.balance || 0);
+  if (account?.type === 'CREDIT_CARD') {
+    return Number(account.creditLimit || 0) + bal;
+  }
+  return bal;
+};
+
 /** Radix Select needs undefined (not "") when nothing is selected. */
 export const selectFieldValue = (value) => {
   const id = value == null || value === '' ? '' : String(value);

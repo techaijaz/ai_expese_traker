@@ -20,19 +20,38 @@ const accountsSlice = createSlice({
       state.accounts.unshift(action.payload);
     },
     updateAccount: (state, action) => {
-      const updated = action.payload;
+      let updated = action.payload;
+      // Legacy callers: { id, updatedAccount }
+      if (updated?.updatedAccount) {
+        updated = {
+          publicId: updated.id,
+          id: updated.id,
+          ...updated.updatedAccount,
+        };
+      }
+      if (!updated) return;
+
       // If updated account is now default, clear default from all others
       if (Number(updated.isDefault) === 1) {
-        state.accounts.forEach(a => { a.isDefault = 0; });
+        state.accounts.forEach((a) => {
+          a.isDefault = 0;
+        });
       }
-      const index = state.accounts.findIndex(a => a.id === updated.id);
+      const key = updated.publicId || updated.id;
+      if (!key) return;
+      const index = state.accounts.findIndex(
+        (a) => (a.publicId || a.id) === key,
+      );
       if (index !== -1) {
         state.accounts[index] = { ...state.accounts[index], ...updated };
       }
     },
     removeAccount: (state, action) => {
-      // action.payload = account id
-      state.accounts = state.accounts.filter(a => a.id !== action.payload);
+      // action.payload = account publicId or id
+      const key = action.payload;
+      state.accounts = state.accounts.filter(
+        (a) => (a.publicId || a.id) !== key,
+      );
     },
   },
 });

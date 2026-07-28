@@ -29,6 +29,7 @@ import {
   normalizeTransactionType,
   resolveEntityId,
   findCategoryByName,
+  getAvailableToSpend,
   isOpeningBalanceTransaction,
 } from '../../utils/transactionFormUtils';
 
@@ -169,6 +170,16 @@ export default function TransactionModal({
     return balance;
   }, [accountBalance, editTransaction, accountId]);
 
+  const availableToSpend = useMemo(
+    () => getAvailableToSpend(selectedAccount, effectiveBalance),
+    [selectedAccount, effectiveBalance],
+  );
+
+  const displayAvailable = useMemo(
+    () => getAvailableToSpend(selectedAccount, accountBalance),
+    [selectedAccount, accountBalance],
+  );
+
   const selectedParty = useMemo(
     () => parties.find((p) => idOf(p) === String(partyId)),
     [parties, partyId],
@@ -280,8 +291,11 @@ export default function TransactionModal({
           : 'Please select Lent or Borrowed';
       }
     }
-    if (type === 'expense' && parsedAmount > effectiveBalance) {
-      return `Insufficient balance. Available: ${formatAmount(effectiveBalance)}`;
+    if (type === 'expense' && parsedAmount > availableToSpend) {
+      const isCreditCard = selectedAccount?.type === 'CREDIT_CARD';
+      return isCreditCard
+        ? `Insufficient credit limit. Available: ${formatAmount(availableToSpend)}`
+        : `Insufficient balance. Available: ${formatAmount(availableToSpend)}`;
     }
     return '';
   };
@@ -570,7 +584,8 @@ export default function TransactionModal({
                   right={
                     selectedAccount ? (
                       <Text className="text-[10px] font-bold" style={{ color: colors.primary }}>
-                        Bal: {formatAmount(accountBalance)}
+                        {selectedAccount.type === 'CREDIT_CARD' ? 'Avail' : 'Bal'}:{' '}
+                        {formatAmount(displayAvailable)}
                       </Text>
                     ) : null
                   }

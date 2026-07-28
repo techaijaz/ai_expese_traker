@@ -51,6 +51,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import AddCategoryPopup from '@/features/categories/components/AddCategoryPopup';
+import { getAvailableToSpend } from '@/utils/transactionFormUtils';
 
 const startOfToday = () => {
   const d = new Date();
@@ -226,14 +227,18 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
   const accountBalance = selectedAccount
     ? Number(selectedAccount.balance || 0)
     : 0;
+  const availableToSpend = getAvailableToSpend(selectedAccount, accountBalance);
 
   const onSubmit = async (data) => {
     if (
       (data.type === 'EXPENSE' || data.type === 'TRANSFER') &&
-      data.amount > accountBalance
+      data.amount > availableToSpend
     ) {
+      const isCreditCard = selectedAccount?.type === 'CREDIT_CARD';
       toast.error(
-        `Insufficient balance. Available: ${formatAmount(accountBalance, currency)}`,
+        isCreditCard
+          ? `Insufficient credit limit. Available: ${formatAmount(availableToSpend, currency)}`
+          : `Insufficient balance. Available: ${formatAmount(availableToSpend, currency)}`,
       );
       return;
     }

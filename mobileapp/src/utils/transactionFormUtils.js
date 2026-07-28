@@ -6,6 +6,21 @@ export const resolveEntityId = (ref) => {
   return String(ref);
 };
 
+/**
+ * Amount available to spend (expense / outbound transfer).
+ * Credit cards store used amount as negative balance; available = creditLimit + balance.
+ */
+export const getAvailableToSpend = (account, balance) => {
+  const bal =
+    balance !== undefined && balance !== null
+      ? Number(balance)
+      : Number(account?.balance || 0);
+  if (account?.type === 'CREDIT_CARD') {
+    return Number(account.creditLimit || 0) + bal;
+  }
+  return bal;
+};
+
 export const isOpeningBalanceTransaction = (transaction) => {
   const title = (transaction?.title || transaction?.description || '')
     .trim()

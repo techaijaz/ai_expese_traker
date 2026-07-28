@@ -54,6 +54,7 @@ import AddPartyPopup from '@/features/settings/components/AddPartyPopup';
 import {
   buildEditFormValues,
   findCategoryByName,
+  getAvailableToSpend,
   isOpeningBalanceTransaction,
   mergeAccountOptions,
   mergeCategoryOptions,
@@ -212,6 +213,16 @@ const TransactionPopup = ({
     return balance;
   }, [accountBalance, editTransaction, selectedAccountId]);
 
+  const availableToSpend = useMemo(
+    () => getAvailableToSpend(selectedAccount, effectiveBalance),
+    [selectedAccount, effectiveBalance],
+  );
+
+  const displayAvailable = useMemo(
+    () => getAvailableToSpend(selectedAccount, accountBalance),
+    [selectedAccount, accountBalance],
+  );
+
   useEffect(() => {
     if (!open) {
       setShowAdvanced(false);
@@ -288,9 +299,12 @@ const TransactionPopup = ({
   }, [open]);
 
   const onSubmit = async (data) => {
-    if (data.type === 'expense' && data.amount > effectiveBalance) {
+    if (data.type === 'expense' && data.amount > availableToSpend) {
+      const isCreditCard = selectedAccount?.type === 'CREDIT_CARD';
       toast.error(
-        `Insufficient balance. Available: ${formatAmount(effectiveBalance)}`,
+        isCreditCard
+          ? `Insufficient credit limit. Available: ${formatAmount(availableToSpend)}`
+          : `Insufficient balance. Available: ${formatAmount(availableToSpend)}`,
       );
       return;
     }
@@ -374,9 +388,11 @@ const TransactionPopup = ({
         }
       }
 
-      if (res?.data?.updatedAccounts) {
-        res.data.updatedAccounts.forEach((acc) => dispatch(updateAccount(acc)));
-      }
+      const updatedAccounts =
+        res?.data?.updatedAccounts ||
+        res?.data?.data?.updatedAccounts ||
+        [];
+      updatedAccounts.forEach((acc) => dispatch(updateAccount(acc)));
 
       toast.success(
         editTransaction ? 'Updated successfully!' : 'Transaction saved!',
@@ -629,7 +645,8 @@ const TransactionPopup = ({
             Source Account
             {selectedAccount && (
               <span className="text-accent normal-case font-bold tracking-tight">
-                Bal: {formatAmount(accountBalance)}
+                {selectedAccount.type === 'CREDIT_CARD' ? 'Avail' : 'Bal'}:{' '}
+                {formatAmount(displayAvailable)}
               </span>
             )}
           </Label>

@@ -92,7 +92,12 @@ describe('Security Hardening Tests', () => {
         const mockAccount = { id: 1, publicId: 'acc-123', balance: 1000 }
         const findAccountSpy = jest.spyOn(accountModel, 'findByPublicIdInternal').mockResolvedValue(mockAccount)
         const _findCategorySpy = jest.spyOn(categoryModel, 'findByPublicIdInternal').mockResolvedValue({ id: 1 })
-        const updateBalanceSpy = jest.spyOn(accountModel, 'updateBalanceInternal').mockResolvedValue(900)
+        const updateBalanceSpy = jest.spyOn(accountModel, 'updateBalanceInternal').mockResolvedValue({
+            balance: 900,
+            investedAmount: 0,
+            currentAmount: 0,
+            type: 'BANK'
+        })
 
         // Mock transaction creation to FAIL
         const createTransactionSpy = jest.spyOn(transactionModel, 'create').mockRejectedValue(new Error('DB Insert Failed'))

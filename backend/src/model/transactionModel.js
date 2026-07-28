@@ -432,6 +432,7 @@ const transactionModel = {
             LEFT JOIN accounts ta ON t.targetAccountId = ta.id
             LEFT JOIN parties p ON t.partyId = p.id
             WHERE t.userId = ? AND t.date >= ? AND t.date <= ? AND t.isDeleted = 0 AND t.amount > 0
+              AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance')
         `
         const params = [userId, startDate, endDate]
 
@@ -466,11 +467,12 @@ const transactionModel = {
         const [rows] = await connection.query(
             `SELECT 
                 c.publicId as categoryId,
-                c.name as categoryName,
+                COALESCE(c.name, 'Uncategorized') as categoryName,
                 SUM(t.amount) as totalAmount
              FROM transactions t
-             JOIN categories c ON t.categoryId = c.id
+             LEFT JOIN categories c ON t.categoryId = c.id
              WHERE t.userId = ? AND t.date >= ? AND t.date <= ? AND t.type = ? AND t.isDeleted = 0 AND t.amount > 0
+               AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance')
              GROUP BY c.id, c.name, c.publicId
              ORDER BY totalAmount DESC`,
             [userId, startDate, endDate, type]
@@ -497,6 +499,7 @@ const transactionModel = {
                 SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END) as expense
              FROM transactions 
              WHERE userId = ? AND date >= ? AND date <= ? AND isDeleted = 0 AND amount > 0
+               AND LOWER(TRIM(title)) NOT IN ('opening balance', 'initial balance')
              GROUP BY label
              ORDER BY label ASC`,
             [dateFormat, userId, startDate, endDate]

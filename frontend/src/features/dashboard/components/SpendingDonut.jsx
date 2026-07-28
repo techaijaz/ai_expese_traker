@@ -40,6 +40,16 @@ export const SpendingDonut = ({ data, total }) => {
   const { formatAmount } = useFormat();
   const hasData = data && data.length > 0;
 
+  const legendEntries = (() => {
+    if (!hasData) return [];
+    const top = data.slice(0, 4);
+    if (data.length <= 4) return top;
+    const topSum = top.reduce((sum, entry) => sum + (Number(entry.value) || 0), 0);
+    const others = (Number(total) || 0) - topSum;
+    if (others <= 0.009) return top;
+    return [...top, { name: 'Others', value: others }];
+  })();
+
   return (
     <div className="card">
       <div className="card-header">
@@ -133,11 +143,16 @@ export const SpendingDonut = ({ data, total }) => {
 
         {/* Legend with amounts */}
         <div className="donut-legend" style={{ width: '100%' }}>
-          {(hasData ? data : []).slice(0, 4).map((entry, index) => (
+          {legendEntries.map((entry, index) => (
             <div key={index} className="legend-item">
               <div
                 className="legend-dot"
-                style={{ background: COLORS[index % COLORS.length] }}
+                style={{
+                  background:
+                    entry.name === 'Others'
+                      ? 'var(--text3)'
+                      : COLORS[index % COLORS.length],
+                }}
               />
               <span style={{ flex: 1, fontSize: 12 }}>{entry.name}</span>
               <span

@@ -30,6 +30,22 @@ const runInTransaction = async (callback) => {
     }
 }
 
+/** Normalize updateBalanceInternal return (row object or legacy number). */
+const balanceOf = (snap) =>
+    snap != null && typeof snap === 'object' ? Number(snap.balance) : Number(snap)
+
+const toUpdatedAccount = (account, snap) => {
+    const payload = {
+        publicId: account.publicId,
+        balance: balanceOf(snap)
+    }
+    if (account.type === 'INVESTMENT' || snap?.type === 'INVESTMENT') {
+        payload.investedAmount = Number(snap?.investedAmount ?? account.investedAmount ?? 0)
+        payload.currentAmount = Number(snap?.currentAmount ?? account.currentAmount ?? 0)
+    }
+    return payload
+}
+
 const databaseService = {
     connect: async () => {
         try {
@@ -168,7 +184,10 @@ const databaseService = {
             // For investments, we want the account balance to reflect currentAmount,
             // but the transaction ledger to reflect investedAmount.
             const finalBalance = accountData.type === 'INVESTMENT' ? Number(accountData.balance || 0) : initialBalance
-            await accountModel.updateBalanceInternal(account.id, userId, finalBalance, connection)
+            // Do not bump investedAmount here — it was set on create; this only applies market/current balance.
+            await accountModel.updateBalanceInternal(account.id, userId, finalBalance, connection, {
+                adjustInvested: false
+            })
             account.balance = finalBalance
 
             return account
@@ -346,11 +365,13 @@ const databaseService = {
                 } else if (Number(account.balance) < Number(amount)) {
                     throw new Error('Insufficient balance')
                 }
-                balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -amount, connection)
-                updatedAccounts.push({ publicId: account.publicId, balance: balanceSnapshot })
+                const snap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -amount, connection)
+                balanceSnapshot = balanceOf(snap)
+                updatedAccounts.push(toUpdatedAccount(account, snap))
             } else if (type === 'income') {
-                balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, amount, connection)
-                updatedAccounts.push({ publicId: account.publicId, balance: balanceSnapshot })
+                const snap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, amount, connection)
+                balanceSnapshot = balanceOf(snap)
+                updatedAccounts.push(toUpdatedAccount(account, snap))
             } else if (type === 'transfer') {
                 if (!internalPayload.targetAccountId) throw new Error('Target account required for transfer')
                 if (account.type === 'CREDIT_CARD') {
@@ -359,12 +380,14 @@ const databaseService = {
                     throw new Error('Insufficient balance')
                 }
 
-                balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -amount, connection)
-                targetBalanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.targetAccountId, userId, amount, connection)
+                const sourceSnap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -amount, connection)
+                const targetSnap = await accountModel.updateBalanceInternal(internalPayload.targetAccountId, userId, amount, connection)
+                balanceSnapshot = balanceOf(sourceSnap)
+                targetBalanceSnapshot = balanceOf(targetSnap)
 
                 updatedAccounts.push(
-                    { publicId: account.publicId, balance: balanceSnapshot },
-                    { publicId: targetAccount.publicId, balance: targetBalanceSnapshot }
+                    toUpdatedAccount(account, sourceSnap),
+                    toUpdatedAccount(targetAccount, targetSnap)
                 )
             } else if (type === 'debt') {
                 const isLending = debtType === 'LENT'
@@ -377,8 +400,9 @@ const databaseService = {
                 }
 
                 const balanceChange = isLending ? -amount : amount
-                balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, balanceChange, connection)
-                updatedAccounts.push({ publicId: account.publicId, balance: balanceSnapshot })
+                const snap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, balanceChange, connection)
+                balanceSnapshot = balanceOf(snap)
+                updatedAccounts.push(toUpdatedAccount(account, snap))
 
                 if (internalPayload.partyId) {
                     const debtChange = isLending ? amount : -amount
@@ -395,8 +419,9 @@ const databaseService = {
                 }
 
                 const balanceChange = isRepayOut ? -amount : amount
-                balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, balanceChange, connection)
-                updatedAccounts.push({ publicId: account.publicId, balance: balanceSnapshot })
+                const snap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, balanceChange, connection)
+                balanceSnapshot = balanceOf(snap)
+                updatedAccounts.push(toUpdatedAccount(account, snap))
 
                 if (internalPayload.partyId) {
                     const isRepayIn = debtType === 'REPAY_IN' || debtType === 'REPAYMENT_IN'
@@ -569,29 +594,34 @@ const databaseService = {
                 } else if (Number(currentAccount.balance) < Number(internalPayload.amount)) {
                     throw new Error('Insufficient balance')
                 }
-                balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -internalPayload.amount, connection)
-                updatedAccounts.push({ publicId: account.publicId, balance: balanceSnapshot })
+                const snap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -internalPayload.amount, connection)
+                balanceSnapshot = balanceOf(snap)
+                updatedAccounts.push(toUpdatedAccount(account, snap))
             } else if (internalPayload.type === 'income') {
-                balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, internalPayload.amount, connection)
-                updatedAccounts.push({ publicId: account.publicId, balance: balanceSnapshot })
+                const snap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, internalPayload.amount, connection)
+                balanceSnapshot = balanceOf(snap)
+                updatedAccounts.push(toUpdatedAccount(account, snap))
             } else if (internalPayload.type === 'transfer') {
                 if (!internalPayload.targetAccountId) throw new Error('Target account required for transfer')
-                balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -internalPayload.amount, connection)
-                targetBalanceSnapshot = await accountModel.updateBalanceInternal(
+                const sourceSnap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -internalPayload.amount, connection)
+                const targetSnap = await accountModel.updateBalanceInternal(
                     internalPayload.targetAccountId,
                     userId,
                     internalPayload.amount,
                     connection
                 )
+                balanceSnapshot = balanceOf(sourceSnap)
+                targetBalanceSnapshot = balanceOf(targetSnap)
                 updatedAccounts.push(
-                    { publicId: account.publicId, balance: balanceSnapshot },
-                    { publicId: targetAccount.publicId, balance: targetBalanceSnapshot }
+                    toUpdatedAccount(account, sourceSnap),
+                    toUpdatedAccount(targetAccount, targetSnap)
                 )
             } else if (internalPayload.type === 'debt') {
                 const isLending = internalPayload.debtType === 'LENT'
                 const balanceChange = isLending ? -internalPayload.amount : internalPayload.amount
-                balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, balanceChange, connection)
-                updatedAccounts.push({ publicId: account.publicId, balance: balanceSnapshot })
+                const snap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, balanceChange, connection)
+                balanceSnapshot = balanceOf(snap)
+                updatedAccounts.push(toUpdatedAccount(account, snap))
                 if (internalPayload.partyId) {
                     const debtChange = isLending ? internalPayload.amount : -internalPayload.amount
                     await partyModel.updateNetDebtInternal(internalPayload.partyId, userId, debtChange, connection)
@@ -599,8 +629,9 @@ const databaseService = {
             } else if (internalPayload.type === 'repayment') {
                 const isRepayOut = internalPayload.debtType === 'REPAY_OUT' || internalPayload.debtType === 'REPAYMENT_OUT'
                 const balanceChange = isRepayOut ? -internalPayload.amount : internalPayload.amount
-                balanceSnapshot = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, balanceChange, connection)
-                updatedAccounts.push({ publicId: account.publicId, balance: balanceSnapshot })
+                const snap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, balanceChange, connection)
+                balanceSnapshot = balanceOf(snap)
+                updatedAccounts.push(toUpdatedAccount(account, snap))
                 if (internalPayload.partyId) {
                     const isRepayIn = internalPayload.debtType === 'REPAY_IN' || internalPayload.debtType === 'REPAYMENT_IN'
                     const debtChange = isRepayIn ? -internalPayload.amount : internalPayload.amount
@@ -612,13 +643,13 @@ const databaseService = {
             if (oldTransaction.accountId !== internalPayload.accountId) {
                 const oldAcc = await accountModel.findByIdInternal(oldTransaction.accountId, userId, connection)
                 if (oldAcc) {
-                    updatedAccounts.push({ publicId: oldAcc.publicId, balance: oldAcc.balance })
+                    updatedAccounts.push(toUpdatedAccount(oldAcc, oldAcc))
                 }
             }
             if (oldTransaction.targetAccountId && oldTransaction.targetAccountId !== internalPayload.targetAccountId) {
                 const oldTargetAcc = await accountModel.findByIdInternal(oldTransaction.targetAccountId, userId, connection)
                 if (oldTargetAcc) {
-                    updatedAccounts.push({ publicId: oldTargetAcc.publicId, balance: oldTargetAcc.balance })
+                    updatedAccounts.push(toUpdatedAccount(oldTargetAcc, oldTargetAcc))
                 }
             }
 

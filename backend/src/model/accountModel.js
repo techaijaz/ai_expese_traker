@@ -146,17 +146,44 @@ const accountModel = {
         await connection.query('UPDATE accounts SET isDefault = 0 WHERE userId = ? AND isDeleted = 0', [userId])
     },
 
-    updateBalanceInternal: async (id, userId, amount, connection = pool) => {
+    /**
+     * Adjust account balance by delta.
+     *
+     * INVESTMENT cash-flow rule (add/withdraw):
+     * - balance, investedAmount, and currentAmount all move by the same delta
+     * - each is floored at 0 (full exit with prior gain → invested clamps to 0, current→0)
+     * Market mark-to-market: edit currentAmount only via account update (not this path).
+     *
+     * Pass { adjustInvested: false } when setting balance without a cash-flow
+     * (e.g. account creation applying opening current/market value).
+     */
+    updateBalanceInternal: async (id, userId, amount, connection = pool, options = {}) => {
+        const { adjustInvested = true } = options
         const now = new Date()
-        const [result] = await connection.query(
-            'UPDATE accounts SET balance = balance + ?, updatedAt = ? WHERE id = ? AND userId = ? AND isDeleted = 0',
-            [amount, now, id, userId]
-        )
+        const delta = Number(amount)
+
+        const sql = adjustInvested
+            ? `UPDATE accounts SET
+                 balance = IF(type = 'INVESTMENT', GREATEST(0, balance + ?), balance + ?),
+                 investedAmount = IF(type = 'INVESTMENT', GREATEST(0, investedAmount + ?), investedAmount),
+                 currentAmount = IF(type = 'INVESTMENT', GREATEST(0, currentAmount + ?), currentAmount),
+                 updatedAt = ?
+               WHERE id = ? AND userId = ? AND isDeleted = 0`
+            : `UPDATE accounts SET balance = balance + ?, updatedAt = ?
+               WHERE id = ? AND userId = ? AND isDeleted = 0`
+
+        const params = adjustInvested
+            ? [delta, delta, delta, delta, now, id, userId]
+            : [delta, now, id, userId]
+
+        const [result] = await connection.query(sql, params)
         if (result.affectedRows === 0) throw new Error('Account not found or unauthorized')
 
-        // Return updated balance
-        const [rows] = await connection.query('SELECT balance FROM accounts WHERE id = ?', [id])
-        return rows[0].balance
+        const [rows] = await connection.query(
+            'SELECT balance, investedAmount, currentAmount, type FROM accounts WHERE id = ?',
+            [id]
+        )
+        return rows[0]
     },
 
     updateBalance: async (publicId, userId, amount, connection = pool) => {
