@@ -2,6 +2,11 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import ExpenseService from '../services/ExpenseService';
 import DashboardService from '../services/DashboardService';
 import PartyService from '../services/PartyService';
+import {
+  toLocalDateStartParam,
+  toLocalDateEndParam,
+  toLocalDateOnlyParam,
+} from '../utils/dateRangeParams';
 
 const defaultDateRange = () => ({
   from: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
@@ -46,20 +51,24 @@ export default function useExpenses() {
     if (category && category !== 'all') params.categoryId = category;
     if (account && account !== 'all') params.accountId = account;
     if (party && party !== 'all') params.partyId = party;
-    if (dateRange?.from) params.dateFrom = dateRange.from.toISOString();
-    if (dateRange?.to) params.dateTo = dateRange.to.toISOString();
+    if (dateRange?.from) params.dateFrom = toLocalDateStartParam(dateRange.from);
+    if (dateRange?.from || dateRange?.to) {
+      params.dateTo = toLocalDateEndParam(dateRange.to || dateRange.from);
+    }
     return params;
   }, [page, limit, debouncedSearch, type, category, account, party, dateRange]);
 
   const buildOverviewParams = useCallback(() => {
-    const params = {};
+    const params = { period: 'custom' };
     if (debouncedSearch?.trim()) params.search = debouncedSearch.trim();
     if (type && type !== 'all') params.type = type;
     if (category && category !== 'all') params.categoryId = category;
     if (account && account !== 'all') params.accountId = account;
     if (party && party !== 'all') params.partyId = party;
-    if (dateRange?.from) params.startDate = dateRange.from.toISOString();
-    if (dateRange?.to) params.endDate = dateRange.to.toISOString();
+    if (dateRange?.from) params.startDate = toLocalDateOnlyParam(dateRange.from);
+    if (dateRange?.from || dateRange?.to) {
+      params.endDate = toLocalDateOnlyParam(dateRange.to || dateRange.from);
+    }
     return params;
   }, [debouncedSearch, type, category, account, party, dateRange]);
 

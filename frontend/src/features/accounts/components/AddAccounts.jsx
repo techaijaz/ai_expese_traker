@@ -137,26 +137,28 @@ function AccountModal({
     if (isEdit) {
       const fetchAccountDetails = async () => {
         try {
-          // Fetch opening balance
           const accountId = account.publicId || account.id;
-          const obRes = await api.get(`/accounts/${accountId}/opening-balance`);
 
           if (accountType === 'INVESTMENT') {
-            // For investments, opening balance transaction represents the invested amount
+            // Invested / Current come from account fields (cash-flow tracked).
+            // Do NOT overwrite Invested with opening-balance txn — that was
+            // the original seed only and diverges after add/withdraw.
             setValue(
               'investedAmount',
-              obRes?.data?.amount ?? account?.investedAmount ?? 0,
+              account?.investedAmount ?? account?.invested ?? 0,
             );
-            // Current amount is the current balance
             setValue(
               'currentAmount',
-              account?.balance ??
-                account?.currentAmount ??
+              account?.currentAmount ??
+                account?.balance ??
                 account?.currentValue ??
                 0,
             );
           } else {
-            setValue('balance', obRes?.data?.amount ?? 0);
+            const obRes = await api.get(
+              `/accounts/${accountId}/opening-balance`,
+            );
+            setValue('balance', obRes?.data?.amount ?? account?.balance ?? 0);
           }
         } catch (err) {
           console.error('Failed to fetch account details', err);

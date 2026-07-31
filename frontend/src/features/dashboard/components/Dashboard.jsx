@@ -129,15 +129,15 @@ function Dashboard() {
   const cashFlowData = (() => {
     if (!Array.isArray(trend)) return [];
 
-    const byLabel = Object.fromEntries(
-      trend.map((t) => [
-        t.month || t.label,
-        {
-          income: Number(t.income) || 0,
-          expense: Number(t.expense) || 0,
-        },
-      ]),
-    );
+    const byLabel = {};
+    for (const t of trend) {
+      const key = String(t.month || t.label || '').slice(0, 7); // YYYY-MM
+      if (!/^\d{4}-\d{2}$/.test(key)) continue;
+      byLabel[key] = {
+        income: Number(t.income) || 0,
+        expense: Number(t.expense) || 0,
+      };
+    }
 
     // Always show last 6 calendar months (fill gaps with 0)
     const months = [];

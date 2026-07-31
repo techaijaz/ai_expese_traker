@@ -76,7 +76,7 @@ export const CashFlowChart = ({ data }) => {
       <div className="card-header">
         <div>
           <div className="card-title">Cash Flow</div>
-          <div className="card-sub">Income vs Expenses · Last 6 months</div>
+          <div className="card-sub">Income vs Expenses · Last 6 months · liquid accounts</div>
         </div>
         <div
           style={{

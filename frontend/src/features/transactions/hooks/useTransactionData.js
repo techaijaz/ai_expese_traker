@@ -4,6 +4,11 @@ import { toast } from 'sonner';
 import { setTransactions, deleteTransaction } from '@/features/transactions/state/transactionSlice';
 import { updateAccount } from '@/features/accounts/state/accountSlice';
 import api from '@/utils/httpMethods';
+import {
+  toLocalDateStartParam,
+  toLocalDateEndParam,
+  toLocalDateOnlyParam,
+} from '@/utils/dateRangeParams';
 
 export default function useTransactionData(filters) {
   const {
@@ -54,8 +59,9 @@ export default function useTransactionData(filters) {
       accountId: account !== 'all' ? account : undefined,
       type: type !== 'all' ? type : undefined,
       partyId: party !== 'all' ? party : undefined,
-      dateFrom: dateRange?.from?.toISOString(),
-      dateTo: dateRange?.to?.toISOString(),
+      dateFrom: toLocalDateStartParam(dateRange?.from),
+      // Inclusive end day — critical for single-date filters
+      dateTo: toLocalDateEndParam(dateRange?.to || dateRange?.from),
       ...overrides,
     }),
     [page, limit, debouncedSearch, category, account, type, party, dateRange],
@@ -97,8 +103,9 @@ export default function useTransactionData(filters) {
   const fetchOverview = useCallback(async () => {
     try {
       const params = {
-        startDate: dateRange?.from?.toISOString(),
-        endDate: dateRange?.to?.toISOString(),
+        period: 'custom',
+        startDate: toLocalDateOnlyParam(dateRange?.from),
+        endDate: toLocalDateOnlyParam(dateRange?.to || dateRange?.from),
         categoryId: category !== 'all' ? category : undefined,
         accountId: account !== 'all' ? account : undefined,
         type: type !== 'all' ? type : undefined,

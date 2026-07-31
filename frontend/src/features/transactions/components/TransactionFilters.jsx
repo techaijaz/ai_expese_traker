@@ -46,7 +46,7 @@ export default function TransactionFilters({
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 group-focus-within:text-primary transition-all duration-300" />
             <Input
               className="pl-10 h-11 bg-white dark:bg-slate-950 border-slate-900/30 dark:border-slate-800 focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-bold text-sm rounded-xl shadow-sm"
-              placeholder="Filter by title, category…"
+              placeholder="Filter by title, amount…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />

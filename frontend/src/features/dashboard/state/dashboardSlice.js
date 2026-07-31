@@ -5,8 +5,9 @@ const dashboardSlice = createSlice({
   name: 'dashboard',
   initialState: {
     dateRange: {
-      from: dayjs().startOf('month').toISOString(),
-      to: dayjs().endOf('month').toISOString(),
+      // Local calendar bounds — avoid UTC day-shift from toISOString()
+      from: dayjs().startOf('month').format('YYYY-MM-DDTHH:mm:ss'),
+      to: dayjs().endOf('month').format('YYYY-MM-DDTHH:mm:ss'),
     },
   },
   reducers: {

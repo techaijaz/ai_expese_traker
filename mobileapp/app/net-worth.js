@@ -36,6 +36,17 @@ export default function NetWorthScreen() {
           <KpiCard label="Total Liabilities" value={fmt(overview.totalLiabilities)} icon="landmark" color="#EF4444" />
           <KpiCard label="Net Worth" value={fmt(overview.netWorth)} icon="trending" color="#7C5CFC" />
         </View>
+        {(overview.breakdown?.receivables != null || overview.receivables != null) && (
+          <View className="bg-surface border border-border rounded-xl p-4 mb-4">
+            <Text className="text-text3 text-[10px] font-bold uppercase tracking-widest mb-2">Personal (Parties)</Text>
+            <Text className="text-text font-bold text-lg mb-1">
+              Net {fmt(overview.breakdown?.personalNet ?? (overview.breakdown?.receivables ?? overview.receivables ?? 0) - (overview.breakdown?.informalDebt ?? 0))}
+            </Text>
+            <Text className="text-text2 text-sm">
+              Given {fmt(overview.breakdown?.receivables ?? overview.receivables)} · Taken {fmt(overview.breakdown?.informalDebt)}
+            </Text>
+          </View>
+        )}
         <TouchableOpacity onPress={() => router.push('/assets')} className="bg-surface border border-border rounded-xl p-4 mb-4 flex-row justify-between items-center">
           <Text className="text-text font-bold">{t('common.assets')} ({assets?.length || 0})</Text>
           <Text className="text-accent font-bold">View →</Text>

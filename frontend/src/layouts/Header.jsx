@@ -10,6 +10,7 @@ import { logout } from '@/features/auth/state/authSlice';
 import { persistor } from '@/redux/store';
 import api from '@/utils/httpMethods';
 import { getBackendOrigin } from '@/utils/backendOrigin';
+import { toLocalDateStartParam, toLocalDateEndParam } from '@/utils/dateRangeParams';
 import { toast } from 'sonner';
 import { 
   Menu, 
@@ -90,8 +91,12 @@ export default function Header({ onMenuToggle, onNewTransaction }) {
 
   const handleDateChange = (range) => {
     dispatch(setDateRange({
-      from: range?.from ? range.from.toISOString() : null,
-      to: range?.to ? range.to.toISOString() : null,
+      from: range?.from ? toLocalDateStartParam(range.from) : null,
+      to: range?.to
+        ? toLocalDateEndParam(range.to)
+        : range?.from
+          ? toLocalDateEndParam(range.from)
+          : null,
     }));
   };
 

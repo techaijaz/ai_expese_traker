@@ -63,6 +63,48 @@ const useTypewriter = (text, speed = 30, delay = 0) => {
   return { text: displayedText, complete };
 };
 
+const buildStabilityAdvice = (overview) => {
+  if (!overview) return 'Initializing neural insights...';
+  const { netWorth, totalLiabilities, breakdown } = overview;
+  if ((breakdown?.creditCardDebt || 0) > 0) {
+    return 'Credit card balances detected. Prioritize high-APR card debt to protect cash flow and credit health.';
+  }
+  if (!totalLiabilities) {
+    return 'Your architectural foundation is exceptional. Zero structural liabilities detected.';
+  }
+  if (netWorth / totalLiabilities > 5) {
+    return 'Strong equity cushion relative to liabilities. Maintain trajectory and keep leverage in check.';
+  }
+  return 'Balanced architecture. Maintain trajectory and monitor debt-to-asset ratio.';
+};
+
+const buildMarketInsight = (overview) => {
+  if (!overview) return 'Initializing portfolio insight...';
+  const {
+    totalLiabilities = 0,
+    totalAssets = 0,
+    netWorth = 0,
+    receivables = 0,
+    breakdown = {},
+  } = overview;
+  const cc = breakdown.creditCardDebt || 0;
+  const ratio = totalAssets > 0 ? totalLiabilities / totalAssets : 0;
+
+  if (cc > 0) {
+    return `High-cost credit card exposure of about ₹${Math.round(cc).toLocaleString('en-IN')} is the primary drag. Clearing cards first improves net worth faster than most other moves.`;
+  }
+  if (totalLiabilities === 0) {
+    return 'Zero-liability status detected. Your net worth structure is positioned for compound growth—consider directing surplus into diversified investments.';
+  }
+  if (ratio > 0.5) {
+    return `Leverage is elevated at ${ratio.toFixed(2)}x liabilities-to-assets. Focus on consolidating Taken balances and formal debt while protecting liquid reserves.`;
+  }
+  if (receivables > totalLiabilities) {
+    return `Party receivables exceed liabilities. Collecting Given balances (~₹${Math.round(receivables).toLocaleString('en-IN')}) would further strengthen net worth of ₹${Math.round(netWorth).toLocaleString('en-IN')}.`;
+  }
+  return `Portfolio remains constructive with net worth around ₹${Math.round(netWorth).toLocaleString('en-IN')}. Keep monitoring leverage and reinvest surplus liquid capital.`;
+};
+
 const FinancialAnalysis = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
@@ -75,17 +117,13 @@ const FinancialAnalysis = () => {
 
   // Typewriter instances for specific content (MOVED ABOVE CONDITIONAL RETURNS)
   const stabilityAdvice = useTypewriter(
-    data.overview
-      ? data.overview.netWorth / (data.overview.totalLiabilities || 1) > 5
-        ? 'Your architectural foundation is exceptional. Zero structural vulnerabilities detected.'
-        : 'Balanced architecture. Maintain trajectory and monitor debt-to-equity ratio.'
-      : 'Initializing neural insights...',
+    buildStabilityAdvice(data.overview),
     30,
     800,
   );
 
   const marketInsight = useTypewriter(
-    'Based on current acquisition velocity and zero-liability status, your net worth structure is poised for high-magnitude expansion.',
+    buildMarketInsight(data.overview),
     25,
     1500,
   );
@@ -180,12 +218,13 @@ const FinancialAnalysis = () => {
   if (!overview) return null;
 
   const {
-    liquidAssets,
-    investments,
-    physicalAssets,
-    totalAssets,
-    totalLiabilities,
-    breakdown,
+    liquidAssets = 0,
+    investments = 0,
+    physicalAssets = 0,
+    totalAssets = 0,
+    totalLiabilities = 0,
+    netWorth = 0,
+    breakdown = {},
   } = overview;
 
   // 1. Calculate Health Score (0-100)
@@ -196,7 +235,7 @@ const FinancialAnalysis = () => {
     else if (ratio < 0.1) score += 10;
     else if (ratio > 0.4) score -= 30;
     else if (ratio > 0.2) score -= 10;
-    if (breakdown?.creditCardDebt > 0) score -= 15;
+    if ((breakdown?.creditCardDebt || 0) > 0) score -= 15;
     const liquidityRatio = totalAssets > 0 ? liquidAssets / totalAssets : 0;
     if (liquidityRatio > 0.1) score += 10;
     return Math.min(100, Math.max(0, score));
@@ -207,13 +246,15 @@ const FinancialAnalysis = () => {
     totalAssets > 0 ? (totalLiabilities / totalAssets).toFixed(2) : '0.00';
 
   const allocationData = [
-    { name: 'Liquid', value: liquidAssets, color: '#00C2FF' },
-    { name: 'Investments', value: investments, color: '#5B8DEF' },
-    { name: 'Physical', value: physicalAssets, color: '#FCD34D' },
+    { name: 'Liquid', value: Number(liquidAssets) || 0, color: '#00C2FF' },
+    { name: 'Investments', value: Number(investments) || 0, color: '#5B8DEF' },
+    { name: 'Physical', value: Number(physicalAssets) || 0, color: '#FCD34D' },
   ].filter((d) => d.value > 0);
 
   const getGrowthPrediction = () => {
-    if (!history || history.length < 3) return totalAssets * 1.02;
+    if (!history || history.length < 3) {
+      return (Number(netWorth) || Number(totalAssets) || 0) * 1.02;
+    }
     const currentHist = history[history.length - 1].netWorth;
     const prevHist = history[history.length - 3].netWorth;
     const avgMonthlyGrowth = (currentHist - prevHist) / 2;
@@ -221,6 +262,11 @@ const FinancialAnalysis = () => {
   };
 
   const forecastedNW = getGrowthPrediction();
+  const liquidityCoverage = totalLiabilities > 0
+    ? ((liquidAssets / totalLiabilities) * 100).toFixed(0)
+    : liquidAssets > 0
+      ? '∞'
+      : '0';
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
@@ -399,10 +445,11 @@ const FinancialAnalysis = () => {
                 Liquidity Coverage
               </div>
               <div className="text-5xl font-bold text-white font-mono tracking-tighter">
-                {((liquidAssets / (totalLiabilities || 1)) * 100).toFixed(0)}%
+                {liquidityCoverage}
+                {liquidityCoverage !== '∞' ? '%' : ''}
               </div>
               <p className="text-[10px] text-text3 mt-4 leading-relaxed italic opacity-60 font-medium">
-                Emergency liability coverage capacity
+                Liquid assets vs outstanding liabilities
               </p>
             </div>
           </div>
@@ -420,35 +467,47 @@ const FinancialAnalysis = () => {
               </h4>
             </div>
             <div className="h-[240px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={allocationData}
-                    innerRadius={60}
-                    outerRadius={90}
-                    paddingAngle={8}
-                    dataKey="value"
-                    stroke="none"
-                  >
-                    {allocationData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#0f172a',
-                      border: 'none',
-                      borderRadius: '16px',
-                      boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
-                    }}
-                    itemStyle={{
-                      color: '#fff',
-                      fontSize: '12px',
-                      fontWeight: 'bold',
-                    }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
+              {allocationData.length === 0 ? (
+                <div className="h-full flex flex-col items-center justify-center text-center px-4">
+                  <p className="text-sm text-text3 font-medium">
+                    No assets to allocate yet
+                  </p>
+                  <p className="text-[10px] text-text3 mt-2 uppercase tracking-widest">
+                    Add accounts or physical holdings
+                  </p>
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={allocationData}
+                      innerRadius={60}
+                      outerRadius={90}
+                      paddingAngle={8}
+                      dataKey="value"
+                      stroke="none"
+                    >
+                      {allocationData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#0f172a',
+                        border: 'none',
+                        borderRadius: '16px',
+                        boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
+                      }}
+                      itemStyle={{
+                        color: '#fff',
+                        fontSize: '12px',
+                        fontWeight: 'bold',
+                      }}
+                      formatter={(value) => formatCurrency(value)}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
             </div>
             <div className="grid grid-cols-1 gap-3 mt-8">
               {allocationData.map((d, i) => (
@@ -465,9 +524,17 @@ const FinancialAnalysis = () => {
                       {d.name}
                     </span>
                   </div>
-                  <span className="text-sm font-bold text-white">
-                    {((d.value / totalAssets) * 100).toFixed(0)}%
-                  </span>
+                  <div className="text-right">
+                    <span className="text-sm font-bold text-white block">
+                      {totalAssets > 0
+                        ? ((d.value / totalAssets) * 100).toFixed(0)
+                        : 0}
+                      %
+                    </span>
+                    <span className="text-[10px] text-text3 font-mono">
+                      {formatCurrency(d.value)}
+                    </span>
+                  </div>
                 </div>
               ))}
             </div>
@@ -497,25 +564,27 @@ const FinancialAnalysis = () => {
                 {
                   label: 'Credit Cards',
                   val: breakdown?.creditCardDebt,
-                  rate: '36-42%',
+                  rate: '36-42% APR',
                   color: 'border-accent',
                 },
                 {
                   label: 'Formal Loans',
                   val: breakdown?.formalLoans,
-                  rate: '8-12%',
+                  rate: '8-12% APR',
                   color: 'border-white/5',
                 },
                 {
-                  label: 'Private Debt',
+                  label: 'Taken (Parties)',
                   val: breakdown?.informalDebt,
-                  rate: '0-18%',
+                  rate: 'Money you owe',
                   color: 'border-white/5',
                 },
               ].map((debt, i) => (
                 <div
                   key={i}
-                  className={`p-6 bg-white/[0.02] rounded-[24px] border ${debt.color} flex flex-col justify-between min-h-[140px] opacity-${debt.val > 0 ? '100' : '40 grayscale'}`}
+                  className={`p-6 bg-white/[0.02] rounded-[24px] border ${debt.color} flex flex-col justify-between min-h-[140px] ${
+                    debt.val > 0 ? 'opacity-100' : 'opacity-40 grayscale'
+                  }`}
                   style={{ flex: '1 1 200px' }}
                 >
                   <div>
@@ -523,7 +592,7 @@ const FinancialAnalysis = () => {
                       {debt.label}
                     </div>
                     <div className="text-[9px] text-text3 font-black uppercase tracking-widest">
-                      {debt.rate} APR
+                      {debt.rate}
                     </div>
                   </div>
                   <div className="text-xl font-bold text-white font-mono">
@@ -533,7 +602,13 @@ const FinancialAnalysis = () => {
               ))}
             </div>
 
-            {totalLiabilities === 0 ? (
+            {(breakdown?.creditCardDebt || 0) > 0 ? (
+              <div className="flex items-center gap-3 p-4 bg-red/5 border border-red/10 rounded-2xl text-[11px] text-red font-medium">
+                <Info size={14} />
+                Strategic recommendation: Prioritize credit card balances
+                (typically 36–42% APR) before lower-cost debt.
+              </div>
+            ) : totalLiabilities === 0 ? (
               <div className="p-10 bg-green/5 border border-green/10 rounded-3xl flex flex-col items-center justify-center text-center">
                 <div className="w-16 h-16 rounded-full bg-green text-black flex items-center justify-center mb-6 shadow-lg shadow-green/20">
                   <ShieldCheck size={32} />
@@ -548,10 +623,10 @@ const FinancialAnalysis = () => {
                 </p>
               </div>
             ) : (
-              <div className="flex items-center gap-3 p-4 bg-red/5 border border-red/10 rounded-2xl text-[11px] text-red font-medium">
+              <div className="flex items-center gap-3 p-4 bg-amber/5 border border-amber/10 rounded-2xl text-[11px] text-amber font-medium">
                 <Info size={14} />
-                Strategic recommendation: Prioritize the liquidation of
-                instruments with APR {`>`} 1.5% to improve efficiency.
+                No high-APR card debt. Keep Taken and formal loan EMIs on
+                schedule while growing liquid reserves.
               </div>
             )}
           </div>

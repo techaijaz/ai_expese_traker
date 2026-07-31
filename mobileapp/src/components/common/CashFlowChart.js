@@ -36,7 +36,7 @@ export default function CashFlowChart({ data, formatAmount }) {
             Cash Flow
           </Text>
           <Text className="text-[10px] text-text3 font-medium uppercase mt-0.5">
-            Income vs Expenses · Last 6 months
+            Income vs Expenses · Last 6 months · liquid
           </Text>
         </View>
         <View className="flex-row items-center gap-2">

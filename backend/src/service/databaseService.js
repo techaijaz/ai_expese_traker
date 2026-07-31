@@ -1293,57 +1293,72 @@ const databaseService = {
     // Reporting Methods
     getNetWorthOverview: async (userId) => {
         const assets = await assetModel.findAll(userId)
-        let totalAssets = 0
+        let physicalAssets = 0
         assets.forEach((a) => {
-            totalAssets += Number(a.currentValue)
+            physicalAssets += Number(a.currentValue) || 0
         })
 
         const accounts = await accountModel.findByUserId(userId)
+        let liquidAssets = 0
+        let investments = 0
         let creditCardDebt = 0
-        
+
         accounts.forEach((acc) => {
-            const bal = Number(acc.balance)
+            const bal = Number(acc.balance) || 0
             if (acc.type === 'CREDIT_CARD') {
                 if (bal < 0) {
                     creditCardDebt += Math.abs(bal)
-                } else {
-                    totalAssets += bal
+                } else if (bal > 0) {
+                    liquidAssets += bal
                 }
-            } else {
-                if (bal > 0) {
-                    totalAssets += bal
-                }
+            } else if (acc.type === 'INVESTMENT') {
+                if (bal > 0) investments += bal
+            } else if (bal > 0) {
+                // BANK, CASH, WALLET, BUSINESS, etc.
+                liquidAssets += bal
             }
         })
+
+        const totalAssets = physicalAssets + liquidAssets + investments
 
         const formalLoans = await formalLoanModel.findAll(userId)
         let formalLoansDebt = 0
         formalLoans.forEach((l) => {
-            formalLoansDebt += Number(l.outstandingBalance)
+            formalLoansDebt += Number(l.outstandingBalance) || 0
         })
 
+        // Parties: netDebt > 0 = Given (receivables); netDebt < 0 = Taken (informalDebt).
+        // Receivables are NOT mixed into totalAssets.
         const parties = await partyModel.findByUserId(userId)
         let informalDebt = 0
+        let receivables = 0
         parties.forEach((p) => {
-            const nd = Number(p.netDebt)
+            const nd = Number(p.netDebt) || 0
             if (nd < 0) {
                 informalDebt += Math.abs(nd)
             } else if (nd > 0) {
-                totalAssets += nd
+                receivables += nd
             }
         })
 
         const totalLiabilities = formalLoansDebt + creditCardDebt + informalDebt
-        const netWorth = totalAssets - totalLiabilities
+        const personalNet = receivables - informalDebt
+        const netWorth = totalAssets + receivables - totalLiabilities
 
         return {
             totalAssets,
+            liquidAssets,
+            investments,
+            physicalAssets,
+            receivables,
             totalLiabilities,
             netWorth,
             breakdown: {
                 formalLoans: formalLoansDebt,
                 creditCardDebt,
-                informalDebt
+                informalDebt,
+                receivables,
+                personalNet
             }
         }
     },

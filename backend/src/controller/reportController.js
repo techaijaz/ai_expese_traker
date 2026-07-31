@@ -14,6 +14,12 @@ const getDatesForPeriod = (period, customStart, customEnd, fiscalYear = 'APR-MAR
     const today = dayjs().endOf('day')
     let startDate, endDate, prevStartDate, prevEndDate
 
+    const bound = (start, end) => ({
+        start: start.startOf('day').format('YYYY-MM-DD HH:mm:ss'),
+        // Inclusive end: DATE-only 'YYYY-MM-DD' becomes 00:00:00 in MySQL and drops the rest of the day
+        end: end.endOf('day').format('YYYY-MM-DD HH:mm:ss')
+    })
+
     // If month and year are provided, override period to custom/monthly for that month
     if (month !== null && year !== null) {
         startDate = dayjs().year(year).month(month).startOf('month')
@@ -22,8 +28,8 @@ const getDatesForPeriod = (period, customStart, customEnd, fiscalYear = 'APR-MAR
         prevEndDate = startDate.subtract(1, 'day')
 
         return {
-            current: { start: startDate.format('YYYY-MM-DD'), end: endDate.format('YYYY-MM-DD') },
-            previous: { start: prevStartDate.format('YYYY-MM-DD'), end: prevEndDate.format('YYYY-MM-DD') }
+            current: bound(startDate, endDate),
+            previous: bound(prevStartDate, prevEndDate)
         }
     }
 
@@ -93,8 +99,8 @@ const getDatesForPeriod = (period, customStart, customEnd, fiscalYear = 'APR-MAR
     }
 
     return {
-        current: { start: startDate.format('YYYY-MM-DD'), end: endDate.format('YYYY-MM-DD') },
-        previous: prevStartDate ? { start: prevStartDate.format('YYYY-MM-DD'), end: prevEndDate.format('YYYY-MM-DD') } : null
+        current: bound(startDate, endDate),
+        previous: prevStartDate ? bound(prevStartDate, prevEndDate) : null
     }
 }
 

@@ -115,7 +115,7 @@ export default function TransactionFilters({
             <TextInput
               value={search}
               onChangeText={setSearch}
-              placeholder="Filter by title, category…"
+              placeholder="Filter by title, amount…"
               placeholderTextColor={colors.text3}
               className="flex-1 ml-2 text-sm font-bold"
               style={{ color: colors.text }}

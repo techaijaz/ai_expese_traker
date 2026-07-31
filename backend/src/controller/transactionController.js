@@ -15,6 +15,16 @@ import utc from 'dayjs/plugin/utc.js'
 
 dayjs.extend(utc)
 
+/** Inclusive end bound: if client sent midnight (or date-only), cover the full calendar day. */
+const endOfFilterDay = (date) => {
+    if (!date || Number.isNaN(date.getTime())) return null
+    const d = dayjs(date)
+    if (d.hour() === 0 && d.minute() === 0 && d.second() === 0) {
+        return d.endOf('day').toDate()
+    }
+    return date
+}
+
 /**
  * @openapi
  * tags:
@@ -134,7 +144,7 @@ export default {
             const filters = {
                 search,
                 dateFrom: dateFrom ? new Date(dateFrom) : null,
-                dateTo: dateTo ? new Date(dateTo) : null,
+                dateTo: dateTo ? endOfFilterDay(new Date(dateTo)) : null,
                 categoryId,
                 accountId,
                 type,

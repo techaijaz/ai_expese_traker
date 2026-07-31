@@ -21,17 +21,14 @@ export default function useDashboard(period = 'monthly') {
     setError(null);
     try {
       const params = { period };
-      
-      let trendGroupBy = 'day';
-      if (['yearly', 'fy', 'last6months', 'all'].includes(period)) {
-        trendGroupBy = 'month';
-      }
 
+      // Cash Flow chart is always last 6 calendar months (month bars),
+      // independent of the KPI period selector.
       const [overviewRes, categoriesRes, trendRes, recentRes, upcomingRes, budgetsRes] =
         await Promise.all([
           DashboardService.getOverview(params),
           DashboardService.getCategories(params),
-          DashboardService.getTrend({ ...params, groupBy: trendGroupBy }),
+          DashboardService.getTrend({ period: 'last6months', groupBy: 'month' }),
           DashboardService.getRecent(),
           DashboardService.getUpcoming(),
           DashboardService.getBudgetPerformance(),
@@ -47,7 +44,31 @@ export default function useDashboard(period = 'monthly') {
       ) {
         setOverview(overviewRes.data || null);
         setCategories(Array.isArray(categoriesRes.data?.categories) ? categoriesRes.data.categories : []);
-        setTrend(Array.isArray(trendRes.data) ? trendRes.data : []);
+
+        // Normalize to { month: 'MMM', income, expense } for last 6 months
+        const rawTrend = Array.isArray(trendRes.data) ? trendRes.data : [];
+        const byLabel = {};
+        for (const t of rawTrend) {
+          const key = String(t.month || t.label || '').slice(0, 7);
+          if (!/^\d{4}-\d{2}$/.test(key)) continue;
+          byLabel[key] = {
+            income: Number(t.income) || 0,
+            expense: Number(t.expense) || 0,
+          };
+        }
+        const months = [];
+        const now = new Date();
+        for (let i = 5; i >= 0; i -= 1) {
+          const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          const point = byLabel[key] || { income: 0, expense: 0 };
+          months.push({
+            month: d.toLocaleString('en', { month: 'short' }),
+            income: point.income,
+            expense: point.expense,
+          });
+        }
+        setTrend(months);
         setRecent(Array.isArray(recentRes.data) ? recentRes.data : []);
         setUpcoming(Array.isArray(upcomingRes.data) ? upcomingRes.data : []);
         setBudgets(Array.isArray(budgetsRes.data) ? budgetsRes.data : []);

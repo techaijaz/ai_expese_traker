@@ -1,6 +1,27 @@
 import pool from '../config/database.js'
 import { v4 as uuidv4 } from 'uuid'
 
+/**
+ * Match title/notes and amount (supports "1500", "1,500", "1500.50").
+ * Mutates query/params in place.
+ */
+const applySearchFilter = (search, queryRef) => {
+    if (!search) return
+    const raw = String(search).trim()
+    if (!raw) return
+
+    const cleaned = raw.replace(/,/g, '')
+    let clause = '(t.title LIKE ? OR t.notes LIKE ? OR CAST(t.amount AS CHAR) LIKE ?'
+    queryRef.params.push(`%${raw}%`, `%${raw}%`, `%${cleaned}%`)
+
+    if (/^-?\d+(\.\d+)?$/.test(cleaned)) {
+        clause += ' OR t.amount = ?'
+        queryRef.params.push(Number(cleaned))
+    }
+    clause += ')'
+    queryRef.query += ` AND ${clause}`
+}
+
 const transactionModel = {
     create: async (transactionData, connection = pool) => {
         const publicId = uuidv4()
@@ -160,8 +181,9 @@ const transactionModel = {
             params.push(id)
         }
         if (search) {
-            query += ' AND (t.title LIKE ? OR t.notes LIKE ?)'
-            params.push(`%${search}%`, `%${search}%`)
+            const q = { query, params }
+            applySearchFilter(search, q)
+            query = q.query
         }
         if (dateFrom) {
             query += ' AND t.date >= ?'
@@ -324,8 +346,9 @@ const transactionModel = {
             params.push(id)
         }
         if (search) {
-            query += ' AND (t.title LIKE ? OR t.notes LIKE ?)'
-            params.push(`%${search}%`, `%${search}%`)
+            const q = { query, params }
+            applySearchFilter(search, q)
+            query = q.query
         }
         if (dateFrom) {
             query += ' AND t.date >= ?'
@@ -437,8 +460,9 @@ const transactionModel = {
         const params = [userId, startDate, endDate]
 
         if (search) {
-            query += ' AND (t.title LIKE ? OR t.notes LIKE ?)'
-            params.push(`%${search}%`, `%${search}%`)
+            const q = { query, params }
+            applySearchFilter(search, q)
+            query = q.query
         }
         if (categoryId && categoryId !== 'all') {
             query += ' AND c.publicId = ?'
@@ -492,14 +516,27 @@ const transactionModel = {
             dateFormat = '%Y-%m'
         }
 
+        // Cash-flow view: only liquid accounts (BANK/CASH/WALLET).
+        // CREDIT_CARD "income" is usually bill pay / balance transfer (not real income);
+        // CC spends are liability, not cash outflow until paid from a liquid account.
         const [rows] = await connection.query(
             `SELECT 
-                DATE_FORMAT(date, ?) as label,
-                SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END) as income,
-                SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END) as expense
-             FROM transactions 
-             WHERE userId = ? AND date >= ? AND date <= ? AND isDeleted = 0 AND amount > 0
-               AND LOWER(TRIM(title)) NOT IN ('opening balance', 'initial balance')
+                DATE_FORMAT(t.date, ?) as label,
+                SUM(CASE 
+                    WHEN t.type = 'income' THEN t.amount
+                    WHEN t.type = 'debt' AND t.debtType IN ('BORROWED', 'REPAY_IN', 'REPAYMENT_IN') THEN t.amount
+                    ELSE 0 
+                END) as income,
+                SUM(CASE 
+                    WHEN t.type = 'expense' THEN t.amount
+                    WHEN t.type = 'debt' AND t.debtType IN ('LENT', 'REPAY_OUT', 'REPAYMENT_OUT') THEN t.amount
+                    ELSE 0 
+                END) as expense
+             FROM transactions t
+             INNER JOIN accounts a ON a.id = t.accountId AND a.isDeleted = 0
+             WHERE t.userId = ? AND t.date >= ? AND t.date <= ? AND t.isDeleted = 0 AND t.amount > 0
+               AND a.type IN ('BANK', 'CASH', 'WALLET')
+               AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance')
              GROUP BY label
              ORDER BY label ASC`,
             [dateFormat, userId, startDate, endDate]

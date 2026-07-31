@@ -385,7 +385,7 @@ const NetWorth = () => {
           <PremiumKpiCard
             title="Total Assets"
             value={formatAmount(overview.totalAssets, null, 0)}
-            subtitle="Gross Capital"
+            subtitle="Accounts & physical holdings"
             icon={TrendingUp}
             color="blue"
             delay={200}
@@ -568,44 +568,49 @@ const NetWorth = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {[
-            {
-              label: 'FORMAL LOANS',
-              val: overview.breakdown?.formalLoans,
-              icon: Landmark,
-              color: 'red',
-              sub: 'Auto-syncing from HDFC Bank',
-              badge: 'HIGH PRIORITY',
-            },
-            {
-              label: 'CREDIT CARDS',
-              val: overview.breakdown?.creditCardDebt,
-              icon: CreditCard,
-              color: 'red',
-              sub: `Due in ${Math.floor(Math.random() * 20) + 1} days`,
-              badge: 'ACTIVE',
-            },
-            {
-              label: 'PERSONAL DEBT',
-              val: overview.breakdown?.informalDebt,
-              icon: Handshake,
-              color: 'red',
-              sub: 'Private Arrangement',
-              badge: 'PRIVATE',
-            },
-          ].map((item, i) => (
-            <PremiumKpiCard
-              key={i}
-              title={item.label}
-              value={formatAmount(item.val, null, 0)}
-              subtitle={item.sub}
-              icon={item.icon}
-              color={item.color}
-              coloredValue
-              badge={{ text: item.badge, variant: 'error' }}
-              delay={i * 100}
-            />
-          ))}
+          <PremiumKpiCard
+            title="FORMAL LOANS"
+            value={formatAmount(overview.breakdown?.formalLoans, null, 0)}
+            subtitle="Bank & institutional loans"
+            icon={Landmark}
+            color="red"
+            coloredValue
+            badge={{ text: 'HIGH PRIORITY', variant: 'error' }}
+            delay={0}
+          />
+          <PremiumKpiCard
+            title="CREDIT CARDS"
+            value={formatAmount(overview.breakdown?.creditCardDebt, null, 0)}
+            subtitle="Outstanding card balances"
+            icon={CreditCard}
+            color="red"
+            coloredValue
+            badge={{ text: 'ACTIVE', variant: 'error' }}
+            delay={100}
+          />
+          {(() => {
+            const lena =
+              overview.breakdown?.receivables ?? overview.receivables ?? 0;
+            const dena = overview.breakdown?.informalDebt ?? 0;
+            const personalNet =
+              overview.breakdown?.personalNet ?? lena - dena;
+            const isCredit = personalNet >= 0;
+            return (
+              <PremiumKpiCard
+                title="PERSONAL"
+                value={formatAmount(personalNet, null, 0)}
+                subtitle={`Given ${formatAmount(lena, null, 0)} · Taken ${formatAmount(dena, null, 0)}`}
+                icon={Handshake}
+                color={isCredit ? 'green' : 'red'}
+                coloredValue
+                badge={{
+                  text: isCredit ? 'NET CREDIT' : 'NET DEBT',
+                  variant: isCredit ? 'success' : 'error',
+                }}
+                delay={200}
+              />
+            );
+          })()}
         </div>
       </div>
 
