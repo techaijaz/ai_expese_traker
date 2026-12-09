@@ -110,12 +110,13 @@
 .au-input:focus-visible { border-color: var(--o2); box-shadow: 0 0 0 4px rgba(255,140,60,.25); }
 .au-input.bad { border-color: var(--err); }
 .au-err { color: var(--err); font-size: 12.5px; margin-top: 6px; }
+/* centred on the input itself, so it holds at every input height */
+.au-ctl { position: relative; }
 .au-eye {
-  position: absolute; right: 8px; top: 36px; width: 40px; height: 40px; border: 0; background: none;
+  position: absolute; right: 8px; top: 50%; translate: 0 -50%; width: 40px; height: 36px; border: 0; background: none;
   color: var(--mute); cursor: pointer; border-radius: 10px; display: grid; place-items: center;
 }
-.au-card.wide .au-eye { top: 32px; }
-.au-eye:hover { color: var(--ink); }
+.au-eye:hover, .au-eye:focus-visible { color: var(--link); background: #fff1e4; }
 
 .au-btn {
   position: relative; overflow: hidden; width: 100%; height: 54px; border: 0; border-radius: 999px; cursor: pointer; margin-top: 6px;
@@ -205,7 +206,6 @@ a.au-btn { text-decoration: none; }
   .au-field, .au-card.wide .au-field { margin-bottom: 10px; }
   .au-label { margin-bottom: 6px; }
   .au-input, .au-card.wide .au-input { height: 44px; }
-  .au-eye, .au-card.wide .au-eye { top: 28px; height: 36px; }
   .au-btn { height: 48px; }
   .au-or, .au-card.wide .au-or { margin: 12px 0; }
   .au-foot, .au-card.wide .au-foot { margin-top: 14px; }

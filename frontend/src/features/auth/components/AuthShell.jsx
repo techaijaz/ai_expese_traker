@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import { GoogleLogin } from '@react-oauth/google';
 import { Link } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -64,14 +65,14 @@ export const Field = forwardRef(function Field({ id, label, error, extra, childr
   return (
     <div className="au-field">
       <Label className="au-label" htmlFor={id}>{label}{extra}</Label>
-      <Input id={id} ref={ref} type={isPw && shown ? 'text' : type} className={`au-input${error ? ' bad' : ''}`} {...rest} />
-      {isPw && (
-        <Button type="button" variant="ghost" size="icon" className="au-eye" aria-label={shown ? 'Hide password' : 'Show password'} onClick={() => setShown(!shown)}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
-          </svg>
-        </Button>
-      )}
+      <div className="au-ctl">
+        <Input id={id} ref={ref} type={isPw && shown ? 'text' : type} className={`au-input${error ? ' bad' : ''}`} {...rest} />
+        {isPw && (
+          <Button type="button" variant="ghost" size="icon" className="au-eye" aria-label={shown ? 'Hide password' : 'Show password'} aria-pressed={shown} onClick={() => setShown(!shown)}>
+            {shown ? <EyeOff size={20} /> : <Eye size={20} />}
+          </Button>
+        )}
+      </div>
       {children}
       {error && <p className="au-err">{error}</p>}
     </div>
