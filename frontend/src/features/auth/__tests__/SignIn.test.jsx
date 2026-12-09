@@ -129,4 +129,25 @@ describe('SignIn Component', () => {
       // We are just validating that the API acts correctly and the success toast runs.
     });
   });
+
+  it('toggles password visibility with the eye button', () => {
+    renderWithProviders(<SignIn />);
+    const input = screen.getByPlaceholderText('Enter your password');
+    expect(input.type).toBe('password');
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(input.type).toBe('text');
+    fireEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(input.type).toBe('password');
+  });
+
+  it('locks the form after too many attempts (429)', async () => {
+    api.post.mockRejectedValueOnce({ response: { status: 429 } });
+    renderWithProviders(<SignIn />);
+    fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: 'a@b.com' } });
+    fireEvent.change(screen.getByPlaceholderText('Enter your password'), { target: { value: 'Password@123' } });
+    fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
+
+    expect(await screen.findByText(/Too many login attempts/i)).toBeDefined();
+    expect(screen.getByRole('button', { name: /Sign In/i }).disabled).toBe(true);
+  });
 });
