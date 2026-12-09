@@ -1,23 +1,11 @@
-#Using Lightweight Docker image for Node.js
-FROM node:20-alpine as base
-
-#Setting up working directory
-WORKDIR /user/src/backent-app
-
-#Copying packege.json and package-lock.json
+FROM node:20-alpine
+WORKDIR /app
 COPY package*.json ./
-
-#Installing dependencies
-RUN npm ci --only=production
-
-#Copying source files
-COPY . .
-
-# Build TypeScript Project
-RUN npm run build
-
-#Exposing port
+RUN npm ci --omit=dev
+COPY src ./src
+COPY script ./script
+COPY database ./database
+COPY migrations ./migrations
 EXPOSE 8080
-
-#Running the app
-CMD [ "npm", "run", "start" ]
+# Create/upgrade the schema, then start. Migrations are idempotent (tracked in migrations_log).
+CMD ["sh", "-c", "node script/db-migrate.js up && npm start"]

@@ -15,6 +15,8 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
 const app = express()
+// Behind nginx the real client IP is in X-Forwarded-For; the rate limiter keys on req.ip.
+app.set('trust proxy', Number(process.env.TRUST_PROXY) || 0)
 
 // Middlewares
 app.use(compression())
