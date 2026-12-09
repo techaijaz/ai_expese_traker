@@ -30,6 +30,16 @@ const runInTransaction = async (callback) => {
     }
 }
 
+/** Run callback with a pooled connection and always release it (no transaction). */
+const executeQuery = async (callback) => {
+    const connection = await pool.getConnection()
+    try {
+        return await callback(connection)
+    } finally {
+        connection.release()
+    }
+}
+
 /** Normalize updateBalanceInternal return (row object or legacy number). */
 const balanceOf = (snap) =>
     snap != null && typeof snap === 'object' ? Number(snap.balance) : Number(snap)
