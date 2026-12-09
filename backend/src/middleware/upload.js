@@ -1,7 +1,6 @@
 import multer from 'multer'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import AppError from '../util/AppError.js'
 import httpError from '../util/httpError.js'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -26,7 +25,7 @@ const imageFilter = (req, file, cb) => {
     if (allowed.includes(file.mimetype)) {
         cb(null, true)
     } else {
-        cb(new AppError('Only JPEG, PNG, WebP, or GIF images are allowed', 400), false)
+        httpError(cb, new Error('Only JPEG, PNG, WebP, or GIF images are allowed'), req, 400)
     }
 }
 

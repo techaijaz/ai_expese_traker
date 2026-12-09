@@ -36,8 +36,6 @@ export default {
     sendEmail: async (to, subject, htmlBody, textBody = null, attachments = []) => {
         if (resend) {
             try {
-                // If using Resend, fallback to default onboarding email if no custom domain configured
-                const fromAddress = config.EMAIL_FROM || 'onboarding@resend.dev'
                 const recipients = Array.isArray(to) ? to : [to]
 
                 const response = await resend.emails.send({

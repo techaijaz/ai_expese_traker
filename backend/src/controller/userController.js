@@ -1,6 +1,6 @@
 import httpResponse from '../util/httpResponse.js'
 import { ZipArchive } from 'archiver'
-import { Parser } from 'json2csv'
+import toCsv from '../util/toCsv.js'
 import { PassThrough } from 'stream'
 import responseMessage from '../constant/responseMessage.js'
 import httpError from '../util/httpError.js'
@@ -1136,9 +1136,7 @@ export default {
                     if (format === 'csv') {
                         for (const [key, rows] of Object.entries(data)) {
                             if (rows && rows.length > 0) {
-                                const parser = new Parser()
-                                const csvData = parser.parse(rows)
-                                archive.append(csvData, { name: `${key}.csv` })
+                                archive.append(toCsv(rows), { name: `${key}.csv` })
                             } else {
                                 archive.append('', { name: `${key}.csv` })
                             }

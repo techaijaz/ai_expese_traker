@@ -5,7 +5,7 @@ import databaseService from '../service/databaseService.js'
 import accountModel from '../model/accountModel.js'
 import categoryModel from '../model/categoryModel.js'
 import socketService from '../service/socketService.js'
-import smsParseService from '../service/smsParseService.js'
+import smsParserService from '../service/smsParserService.js'
 import httpError from '../util/httpError.js'
 import httpResponse from '../util/httpResponse.js'
 
@@ -22,7 +22,7 @@ export default {
             const settings = await databaseService.getSettingsByUserId(userId)
             const parseMode = settings?.smsParseMode || 'regex'
 
-            const parsed = await smsParseService.parse(sender, smsContent, parseMode)
+            const parsed = await smsParserService.parse(sender, smsContent, parseMode)
 
             if (!parsed?.amount) {
                 return httpResponse(req, res, 200, 'SMS ignored (not parsed as transaction)')
