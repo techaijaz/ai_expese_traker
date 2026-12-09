@@ -5,7 +5,7 @@ import { useNavigate, useParams, Link } from 'react-router-dom';
 import api from '@/utils/httpMethods';
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
-import AuthShell, { Field, Notice, Submit } from './AuthShell';
+import AuthShell, { AuLink, Field, Notice, Submit } from './AuthShell';
 function ResetPassword() {
   const navigate = useNavigate();
   const { token } = useParams();
@@ -60,7 +60,7 @@ function ResetPassword() {
     return (
       <AuthShell center title="Link expired" subtitle="Your password reset link has expired. Request a new one to continue.">
         <Notice tone="err">!</Notice>
-        <Link to="/forgot-password" className="au-btn">Request a new link</Link>
+        <AuLink to="/forgot-password">Request a new link</AuLink>
       </AuthShell>
     );
   }

@@ -1,5 +1,9 @@
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import { GoogleLogin } from '@react-oauth/google';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import './auth.css';
 
 // Chips and amounts that rise from the bottom and fade out (position, class, text).
@@ -50,20 +54,23 @@ export default function AuthShell({ wide, center, title, subtitle, children }) {
   );
 }
 
+// shadcn Button carries uppercase/tracking/scale defaults; the auth look (auth.css) replaces them.
+const BTN = 'au-btn h-auto rounded-full normal-case tracking-normal shadow-none hover:scale-100 active:scale-100';
+
 // Label + input + error (+ show/hide eye for passwords). Spread react-hook-form's register() on it.
 export const Field = forwardRef(function Field({ id, label, error, extra, children, type = 'text', ...rest }, ref) {
   const [shown, setShown] = useState(false);
   const isPw = type === 'password';
   return (
     <div className="au-field">
-      <label className="au-label" htmlFor={id}>{label}{extra}</label>
-      <input id={id} ref={ref} type={isPw && shown ? 'text' : type} className={`au-input${error ? ' bad' : ''}`} {...rest} />
+      <Label className="au-label" htmlFor={id}>{label}{extra}</Label>
+      <Input id={id} ref={ref} type={isPw && shown ? 'text' : type} className={`au-input${error ? ' bad' : ''}`} {...rest} />
       {isPw && (
-        <button type="button" className="au-eye" aria-label={shown ? 'Hide password' : 'Show password'} onClick={() => setShown(!shown)}>
+        <Button type="button" variant="ghost" size="icon" className="au-eye" aria-label={shown ? 'Hide password' : 'Show password'} onClick={() => setShown(!shown)}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
           </svg>
-        </button>
+        </Button>
       )}
       {children}
       {error && <p className="au-err">{error}</p>}
@@ -79,11 +86,17 @@ export const Notice = ({ tone, children }) => (
 );
 
 export const Submit = ({ loading, busyText, children, ...rest }) => (
-  <button type="submit" className="au-btn" disabled={loading} {...rest}>
+  <Button type="submit" className={BTN} disabled={loading} {...rest}>
     {loading && <span className="au-spin" />}
     {loading ? busyText : children}
-  </button>
+  </Button>
 );
+
+// Primary-button look for a router link or a plain action.
+export const AuLink = ({ to, children }) => (
+  <Button asChild className={BTN}><Link to={to}>{children}</Link></Button>
+);
+export const AuButton = (props) => <Button type="button" className={BTN} {...props} />;
 
 // The Google widget is an iframe that only takes a pixel width, so measure the card once.
 export function GoogleButton({ onSuccess, onError }) {

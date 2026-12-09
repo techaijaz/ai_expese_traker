@@ -7,6 +7,8 @@ import api from '@/utils/httpMethods';
 import { toast } from 'sonner';
 import { useState, useEffect } from 'react';
 import AuthShell, { Field, GoogleButton, Submit } from './AuthShell';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useDispatch } from 'react-redux';
 import { setAuthUser } from '@/features/auth/state/authSlice';
 import { setAccounts } from '@/features/accounts/state/accountSlice';
@@ -123,10 +125,10 @@ function SignUp() {
         <div className="au-row split">
           <Field id="email" label="Email" type="email" placeholder="you@example.com" error={errors.email?.message} {...register('email')} />
           <div className="au-field">
-            <label className="au-label" htmlFor="phone">Phone (optional)</label>
+            <Label className="au-label" htmlFor="phone">Phone (optional)</Label>
             <div className="au-phone">
               <div className="cc">+91</div>
-              <input id="phone" type="tel" inputMode="numeric" maxLength={10} placeholder="98765 43210" className={`au-input${errors.phone ? ' bad' : ''}`} {...register('phone')} />
+              <Input id="phone" type="tel" inputMode="numeric" maxLength={10} placeholder="98765 43210" className={`au-input${errors.phone ? ' bad' : ''}`} {...register('phone')} />
             </div>
             {errors.phone && <p className="au-err">{errors.phone.message}</p>}
           </div>

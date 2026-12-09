@@ -3,14 +3,13 @@ import {
   useSearchParams,
   useParams,
   useLocation,
-  Link,
 } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import api from '@/utils/httpMethods';
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import { updateVerified } from '@/features/auth/state/authSlice';
-import AuthShell, { Notice } from './AuthShell';
+import AuthShell, { AuButton, AuLink, Notice } from './AuthShell';
 
 function EmailVerification() {
   const navigate = useNavigate();
@@ -128,14 +127,14 @@ function EmailVerification() {
       <Notice tone={tone}>{icon}</Notice>
       {status === 'success' && <p className="au-sub">Redirecting to sign in in 3 seconds...</p>}
       {status === 'pending' && (
-        <button type="button" className="au-btn" onClick={handleResend} disabled={resending}>
+        <AuButton onClick={handleResend} disabled={resending}>
           {resending ? 'Sending...' : 'Resend email'}
-        </button>
+        </AuButton>
       )}
       {status !== 'verifying' && (
-        <Link to="/signin" className="au-btn">
+        <AuLink to="/signin">
           {status === 'success' ? 'Continue to sign in' : 'Back to sign in'}
-        </Link>
+        </AuLink>
       )}
     </AuthShell>
   );

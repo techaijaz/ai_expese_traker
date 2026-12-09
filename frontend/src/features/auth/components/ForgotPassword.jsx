@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import api from '@/utils/httpMethods';
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
-import AuthShell, { Field, Notice, Submit } from './AuthShell';
+import AuthShell, { AuLink, Field, Notice, Submit } from './AuthShell';
 function ForgotPassword() {
   const [isLoading, setIsLoading] = useState(false);
   const [sentTo, setSentTo] = useState('');
@@ -48,7 +48,7 @@ function ForgotPassword() {
         subtitle={`If an account exists for ${sentTo}, we've sent a password reset link. It expires in 15 minutes.`}
       >
         <Notice tone="mail">✉</Notice>
-        <Link to="/signin" className="au-btn">Back to sign in</Link>
+        <AuLink to="/signin">Back to sign in</AuLink>
       </AuthShell>
     );
   }
