@@ -2,7 +2,9 @@
 import Base from '../layouts/Base.astro'
 import Faq from '../components/Faq.astro'
 import CtaBand from '../components/CtaBand.astro'
-import { links, modules, tagline, description, APP_URL } from '../config/site'
+import HeroDemo from '../components/HeroDemo.astro'
+import FeatureTabs from '../components/FeatureTabs.astro'
+import { links, tagline, description, APP_URL } from '../config/site'
 ---
 <Base title="Capistat" description={description}>
   <script slot="head" type="application/ld+json" set:html={JSON.stringify({
@@ -18,72 +20,104 @@ import { links, modules, tagline, description, APP_URL } from '../config/site'
 
   <section class="hero">
     <div class="wrap">
-      <div>
-        <h1>{tagline}</h1>
-        <p class="lead">Capistat keeps your spending, budgets, loans and net worth in one place, and answers questions about your money in English or Hindi.</p>
-        <div class="cta">
-          <a class="btn big" href={links.signup}>Start free</a>
-          <a class="btn big ghost" href="/features">See what it does</a>
+      <div class="stage">
+        <div class="stage-copy">
+          <h1>Know where every <em>rupee</em> went.</h1>
+          <p class="lead">Spending, budgets, loans and net worth in one place. Ask about your money in English or Hindi and get a straight answer.</p>
+          <div class="cta">
+            <a class="btn big" href={links.signup}>Start free</a>
+            <a class="btn big glass" href="/features">See what it does</a>
+          </div>
+          <p class="fine">Free to start. No bank login. Works on your phone and your computer.</p>
         </div>
-        <p class="fine">Free to start. No bank login. Works on your phone and your computer.</p>
-      </div>
-
-      <div class="mock" role="img" aria-label="Capistat dashboard showing net worth, category budgets and recent transactions">
-        <div class="row"><small>Net worth</small><span class="up">+2.4% this month</span></div>
-        <div class="big">₹4,82,950</div>
-        <svg class="spark" viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50 C30 46 50 30 80 36 S130 54 160 34 S220 18 250 22 S285 8 300 6" /></svg>
-        <div class="bars">
-          <div class="bar-row"><div class="top"><span>Food</span><span>₹7,100 of ₹10,000</span></div><div class="track"><i style="width:71%"></i></div></div>
-          <div class="bar-row"><div class="top"><span>Bills</span><span>₹11,000 of ₹12,000</span></div><div class="track"><i class="hot" style="width:92%"></i></div></div>
-          <div class="bar-row"><div class="top"><span>Travel</span><span>₹2,000 of ₹5,000</span></div><div class="track"><i style="width:40%"></i></div></div>
-        </div>
-        <div class="tx">
-          <div><span><span class="chip">Food</span>Lunch</span><span class="neg">-₹450</span></div>
-          <div><span><span class="chip">Rent</span>Monthly rent</span><span class="neg">-₹18,000</span></div>
-          <div><span><span class="chip">Salary</span>Credited</span><span class="pos">+₹85,000</span></div>
+        <div class="stage-cards">
+          <div class="gcard side">
+            <small>Net worth</small>
+            <b class="bignum">₹4,82,950</b>
+            <span class="pos">+2.4% this month</span>
+            <svg viewBox="0 0 220 70" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f58a38" stop-opacity=".45" /><stop offset="1" stop-color="#f58a38" stop-opacity="0" /></linearGradient></defs><path d="M0 56 C25 52 40 40 65 44 S110 58 135 38 S180 22 220 10 L220 70 L0 70Z" fill="url(#hg)" /><path d="M0 56 C25 52 40 40 65 44 S110 58 135 38 S180 22 220 10" fill="none" stroke="#f58a38" stroke-width="3" stroke-linecap="round" /></svg>
+          </div>
+          <HeroDemo />
+          <div class="gcard side">
+            <small>Home loan EMI</small>
+            <b class="bignum">₹12,400</b>
+            <span class="warn">Due in 3 days</span>
+            <div class="ring" style="--p:92" role="img" aria-label="Bills budget 92 percent used"><span>92%</span><small>of Bills budget</small></div>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="section" id="features">
+  <section class="band">
     <div class="wrap">
-      <div class="head">
-        <h2>Everything about your money, in one place</h2>
-        <p>Not a spreadsheet, and not a pile of apps. One account that shows what came in, what went out, and what you are worth.</p>
-      </div>
-      <div class="mods">
-        {modules.filter((m) => m.id !== 'assistant').map((m) => (
-          <div class="mod"><h3>{m.title}</h3><p>{m.lead}</p></div>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="assistant" style="background:var(--tint)">
-    <div class="wrap split">
-      <div>
-        <h2>Ask your money a question</h2>
-        <p class="muted">Type what happened the way you would say it. Capistat files it under the right category, and you can ask who owes you, how much is left in your food budget, or where last month went. It speaks English and Hindi.</p>
-        <a class="btn" href={links.signup}>Try it free</a>
-      </div>
-      <div class="chat" aria-label="Example conversation with the Capistat assistant">
-        <p class="me">Paid ₹450 for lunch from my savings account</p>
-        <p class="ai">Logged ₹450 under Food from Savings. Your Food budget has ₹2,900 left this month.</p>
-        <p class="me">इस महीने किराये पर कितना खर्च हुआ?</p>
-        <p class="ai">इस महीने किराये पर ₹18,000 खर्च हुए।</p>
+      <div class="stage dark">
+        <div class="stage-copy">
+          <h2>Your whole money picture, <em>at a glance</em></h2>
+          <p class="lead">Accounts, savings, loans and what friends owe you roll up into one number that updates as you log.</p>
+        </div>
+        <div class="gcard wide">
+          <div class="vhead"><b>Net worth, last 6 months</b><span class="pos">+₹38,200</span></div>
+          <svg viewBox="0 0 640 180" preserveAspectRatio="none" class="area big" aria-hidden="true"><defs><linearGradient id="dg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffbb7a" stop-opacity=".55" /><stop offset="1" stop-color="#ffbb7a" stop-opacity="0" /></linearGradient></defs><path d="M0 140 C60 130 90 110 150 118 S250 150 320 100 S440 60 520 52 S600 30 640 20 L640 180 L0 180Z" fill="url(#dg)" /><path d="M0 140 C60 130 90 110 150 118 S250 150 320 100 S440 60 520 52 S600 30 640 20" fill="none" stroke="#ffbb7a" stroke-width="4" stroke-linecap="round" /></svg>
+          <div class="three"><div><small>Assets</small><b>₹7,10,000</b></div><div><small>Loans and dues</small><b>₹2,27,050</b></div><div><small>Owed to you</small><b>₹4,000</b></div></div>
+        </div>
       </div>
     </div>
   </section>
 
-  <section class="section">
+  <section class="band">
     <div class="wrap">
-      <div class="head"><h2>Up and running in a few minutes</h2></div>
-      <ol class="steps">
-        <li><h3>Add your accounts</h3><p>Bank accounts, cards, wallets and cash, with the balance you have today.</p></li>
-        <li><h3>Log as you spend</h3><p>Add a transaction in seconds, or just tell the assistant what you spent.</p></li>
-        <li><h3>See the full picture</h3><p>Budgets, loans and net worth update on their own as you go.</p></li>
-      </ol>
+      <div class="stage rose">
+        <div class="stage-copy">
+          <h2>Your money is probably in <em>five places</em></h2>
+          <p class="lead">That is why the answer to "where did it go?" takes an evening.</p>
+        </div>
+        <div class="vs">
+          <div class="before">
+            <h3>Today</h3>
+            <ul><li>Payments in a UPI app</li><li>Who owes you, in a notes app</li><li>Budgets in a spreadsheet you stopped updating</li><li>Loan dates in your head</li></ul>
+          </div>
+          <div class="after">
+            <h3>With Capistat</h3>
+            <ul><li>Every account, card and wallet in one list</li><li>Who owes whom, with the amounts</li><li>Budgets that fill as you spend</li><li>EMI dates before they arrive</li></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="stage sand">
+        <div class="stage-copy"><h2>Set up in the time it takes to make <em>chai</em></h2></div>
+        <ol class="steps">
+          <li><h3>Add your accounts</h3><p>Bank accounts, cards, wallets and cash, with the balance you have today.</p></li>
+          <li><h3>Say what happened</h3><p>Type "paid 450 for lunch" to the assistant, or add the entry yourself.</p></li>
+          <li><h3>Read the picture</h3><p>Budgets, loans and net worth update on their own as you go.</p></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <FeatureTabs />
+
+  <section class="band">
+    <div class="wrap">
+      <div class="stage rose">
+      <div class="stage-copy"><h2>Why not a spreadsheet or a <em>bank app</em>?</h2><p class="lead">They are good at one slice. Capistat keeps the slices together.</p></div>
+      <div class="table-scroll">
+        <table class="cmp">
+          <thead><tr><th></th><th>Capistat</th><th>Spreadsheet</th><th>Bank app</th><th>Notes app</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Every bank and wallet together</th><td>Yes</td><td>By hand</td><td>One bank only</td><td>By hand</td></tr>
+            <tr><th scope="row">Budgets that fill as you spend</th><td>Yes</td><td>By hand</td><td>Sometimes</td><td>No</td></tr>
+            <tr><th scope="row">EMI schedule with due dates</th><td>Yes</td><td>By hand</td><td>Own loans only</td><td>No</td></tr>
+            <tr><th scope="row">Who owes whom, split bills</th><td>Yes</td><td>By hand</td><td>No</td><td>By hand</td></tr>
+            <tr><th scope="row">Ask in English or Hindi</th><td>Yes</td><td>No</td><td>No</td><td>No</td></tr>
+          </tbody>
+        </table>
+      </div>
+      </div>
     </div>
   </section>
 

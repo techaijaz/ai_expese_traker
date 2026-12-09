@@ -1,0 +1,68 @@
+---
+// Live "ask your money" demo: three questions, each with the answer Capistat would give.
+const demos = [
+  { tab: 'Paid ₹450 for lunch', ask: 'Paid ₹450 for lunch from my savings account', reply: 'Logged. Your Food budget has ₹2,900 left this month.' },
+  { tab: 'Who owes me?', ask: 'Who owes me money right now?', reply: 'Two people owe you ₹4,000 in total.' },
+  { tab: 'Food budget left?', ask: 'कितना खाने का बजट बचा है?', reply: 'इस महीने खाने के लिए ₹2,900 बचे हैं, और 12 दिन बाकी हैं।' }
+]
+---
+<div class="demo" data-demo>
+  <div class="demo-tabs" role="tablist" aria-label="Example questions">
+    {demos.map((d, i) => <button role="tab" aria-selected={i === 0} data-i={i}>{d.tab}</button>)}
+  </div>
+
+  <div class="demo-body">
+    {demos.map((d, i) => (
+      <div class="demo-pane" data-i={i} hidden={i !== 0}>
+        <p class="bubble me">{d.ask}</p>
+        <p class="bubble ai">{d.reply}</p>
+
+        {i === 0 && (
+          <div class="card-row">
+            <div class="mini">
+              <span class="chip">Food</span><b>-₹450</b>
+              <small>Savings account · Today</small>
+            </div>
+            <div class="mini">
+              <small>Food budget</small>
+              <div class="track"><i style="width:71%"></i></div>
+              <small>₹7,100 of ₹10,000</small>
+            </div>
+          </div>
+        )}
+        {i === 1 && (
+          <div class="ledger">
+            <div><span>Rohan</span><small>Goa trip</small><b class="pos">₹3,200</b></div>
+            <div><span>Meera</span><small>Dinner</small><b class="pos">₹800</b></div>
+          </div>
+        )}
+        {i === 2 && (
+          <div class="mini wide">
+            <div class="top"><span>Food</span><b>₹2,900 left</b></div>
+            <div class="track"><i style="width:71%"></i></div>
+            <small>₹7,100 of ₹10,000 · 12 days to go</small>
+          </div>
+        )}
+      </div>
+    ))}
+  </div>
+  <p class="demo-note">Example conversation with sample numbers.</p>
+</div>
+
+<script>
+  const root = document.querySelector('[data-demo]')
+  if (root) {
+    const tabs = [...root.querySelectorAll('[role=tab]')]
+    const panes = [...root.querySelectorAll('.demo-pane')]
+    let timer: number | undefined
+    const show = (i: number) => {
+      tabs.forEach((t, k) => t.setAttribute('aria-selected', String(k === i)))
+      panes.forEach((p, k) => (p.hidden = k !== i))
+    }
+    tabs.forEach((t, i) => t.addEventListener('click', () => { clearInterval(timer); show(i) }))
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      let n = 0
+      timer = window.setInterval(() => show((n = (n + 1) % tabs.length)), 5200)
+    }
+  }
+</script>

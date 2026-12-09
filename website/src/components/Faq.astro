@@ -1,9 +1,10 @@
 ---
 import { faqs } from '../config/site'
 ---
-<section id="faq" class="section">
-  <div class="wrap narrow">
-    <h2>Questions people ask</h2>
+<section id="faq" class="band">
+  <div class="wrap">
+   <div class="stage sand">
+    <div class="stage-copy"><h2>Questions people <em>ask</em></h2></div>
     <div class="faq">
       {faqs.map((f) => (
         <details>
@@ -12,6 +13,7 @@ import { faqs } from '../config/site'
         </details>
       ))}
     </div>
+   </div>
   </div>
   <script type="application/ld+json" set:html={JSON.stringify({
     '@context': 'https://schema.org',
