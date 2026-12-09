@@ -3,7 +3,7 @@
 name: capistat
 services:
   mysql:
-    image: mysql:8.4
+    image: mariadb:10.11  # the schema and migrations are MariaDB (ADD COLUMN IF NOT EXISTS); MySQL 8 rejects them
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
@@ -13,7 +13,7 @@ services:
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${MYSQL_ROOT_PASSWORD}"]
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
       timeout: 5s
       retries: 10
