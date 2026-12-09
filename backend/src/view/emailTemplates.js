@@ -1,216 +1,108 @@
 /**
- * Professional HTML Email Templates
- * Responsive, branded email templates for transactional emails
+ * Transactional email templates. Same look and wording as the app's auth screens:
+ * white card, orange accent, wallet mark, sentence-case copy.
  */
+import config from '../config/config.js'
 
-const BASE_STYLES = `
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Inter', Arial, sans-serif; background-color: #f1f5f9; }
-  </style>
-`
+const INK = '#2b1608'
+const MUTE = '#86664f'
+const ORANGE = '#f07a28'
+
+const esc = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
 /**
- * Wraps content in a professional branded email shell
+ * One layout for every email.
+ * @param {object} o
+ * @param {string} o.title   - Heading
+ * @param {string} o.name    - User's first name
+ * @param {string} o.intro   - Paragraph under the greeting (trusted HTML)
+ * @param {string} [o.extra] - Extra HTML between the paragraph and the button
+ * @param {string} o.cta     - Button label
+ * @param {string} o.url     - Button link
+ * @param {string} o.note    - Small print under the button
  */
-function wrapInShell(content, year = new Date().getFullYear()) {
-    return `
-<!DOCTYPE html>
+function layout({ title, name, intro, extra = '', cta, url, note }) {
+    return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Capistat</title>
-  ${BASE_STYLES}
+  <title>${esc(title)} | Capistat</title>
 </head>
-<body style="background-color:#f1f5f9; padding:40px 16px; font-family:'Inter',Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px; margin:0 auto;">
-
-    <!-- HEADER -->
+<body style="margin:0; padding:32px 16px; background:#ffffff; font-family:'DM Sans',Arial,sans-serif; color:${INK};">
+  <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:480px; margin:0 auto;">
     <tr>
-      <td style="text-align:center; padding-bottom:24px;">
-        <div style="display:inline-block; background:linear-gradient(135deg,#6366f1,#8b5cf6); border-radius:16px; padding:12px 24px;">
-          <span style="color:#ffffff; font-size:22px; font-weight:700; letter-spacing:-0.5px;">💸 Capistat</span>
-        </div>
+      <td style="padding:32px 28px; border:1px solid #ececec; border-radius:24px; box-shadow:0 10px 24px -12px rgba(0,0,0,0.18);">
+        <table cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom:24px;">
+          <tr>
+            <td><img src="${config.FRONTEND_URL}/logo-mark.png" width="40" height="40" alt="" style="display:block; border-radius:12px;" /></td>
+            <td style="padding-left:12px; font-size:20px; font-weight:600;">Capistat</td>
+          </tr>
+        </table>
+        <h1 style="margin:0 0 12px; font-size:28px; line-height:1.15; font-weight:700;">${esc(title)}</h1>
+        <p style="margin:0 0 8px; font-size:16px;">Hi ${esc(name)},</p>
+        <p style="margin:0 0 24px; font-size:16px; line-height:1.6; color:${MUTE};">${intro}</p>
+        ${extra}
+        <a href="${url}" style="display:block; text-align:center; background:${ORANGE}; color:#ffffff; text-decoration:none; font-size:16px; font-weight:600; padding:16px 24px; border-radius:999px;">${esc(cta)}</a>
+        <p style="margin:24px 0 0; font-size:14px; line-height:1.6; color:${MUTE};">${note}</p>
       </td>
     </tr>
-
-    <!-- CARD -->
     <tr>
-      <td style="background:#ffffff; border-radius:20px; overflow:hidden; box-shadow:0 4px 24px rgba(0,0,0,0.08);">
-        ${content}
+      <td style="padding-top:20px; text-align:center; font-size:12px; color:#a8907d;">
+        &copy; ${new Date().getFullYear()} Capistat. This is an automated email, please don't reply.
       </td>
     </tr>
-
-    <!-- FOOTER -->
-    <tr>
-      <td style="text-align:center; padding-top:24px; color:#94a3b8; font-size:12px; line-height:1.6;">
-        <p>© ${year} Capistat. All rights reserved.</p>
-        <p style="margin-top:4px;">This email is sent automatically by Capistat do not reply.</p>
-      </td>
-    </tr>
-
   </table>
 </body>
 </html>`
 }
 
-/**
- * Account Verification / Signup Confirmation Email
- * @param {string} firstName - User's first name
- * @param {string} confirmationUrl - Full verification URL
- * @param {string} otp - 6-digit OTP code
- */
-export function accountVerificationTemplate(firstName, confirmationUrl, _otp) {
-    const content = `
-    <!-- TOP BANNER -->
-    <div style="background:linear-gradient(135deg,#6366f1 0%,#8b5cf6 100%); padding:40px 40px 32px; text-align:center;">
-      <div style="font-size:56px; margin-bottom:12px;">✉️</div>
-      <h1 style="color:#ffffff; font-size:26px; font-weight:700; margin-bottom:8px;">Verify Your Account</h1>
-      <p style="color:#e0e7ff; font-size:15px;">Please complete these steps to activate your account.</p>
-    </div>
+export const accountVerificationTemplate = (firstName, confirmationUrl) =>
+    layout({
+        title: 'Verify your email',
+        name: firstName,
+        intro: 'Thanks for signing up. Confirm your email to start tracking your money.',
+        cta: 'Verify email',
+        url: confirmationUrl,
+        note: "If you didn't create this account, you can ignore this email."
+    })
 
-    <!-- BODY -->
-    <div style="padding:36px 40px;">
+const FEATURES = [
+    ['Smart dashboard', 'See all your expenses and income in one place.'],
+    ['AI insights', 'Get personalized advice on your spending.'],
+    ['Budget planning', 'Set monthly budgets and track them.']
+]
 
-      <p style="color:#374151; font-size:16px; margin-bottom:20px;">
-        Hello <strong>${firstName}</strong>,
-      </p>
-      <p style="color:#6b7280; font-size:15px; line-height:1.7; margin-bottom:28px;">
-        Welcome to Capistat! Please click the button below to verify your account and activate all premium features.
-      </p>
+export const welcomeTemplate = (firstName, dashboardUrl) =>
+    layout({
+        title: 'Your email is verified',
+        name: firstName,
+        intro: "You're all set. Here's what you can do with Capistat:",
+        extra: `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom:24px;">${FEATURES.map(
+            ([heading, text]) =>
+                `<tr><td style="padding:10px 0; border-top:1px solid #f3ece5; font-size:15px;"><strong>${heading}</strong><br /><span style="color:${MUTE};">${text}</span></td></tr>`
+        ).join('')}</table>`,
+        cta: 'Open dashboard',
+        url: dashboardUrl,
+        note: 'Glad to have you with us.'
+    })
 
-      <!-- CTA BUTTON -->
-      <div style="text-align:center; margin-bottom:32px;">
-        <a href="${confirmationUrl}"
-           style="display:inline-block; background:linear-gradient(135deg,#6366f1,#8b5cf6);
-                  color:#ffffff; text-decoration:none; font-size:16px; font-weight:600;
-                  padding:14px 40px; border-radius:12px; letter-spacing:0.3px;">
-          ✅ Verify Your Account
-        </a>
-      </div>
+export const passwordResetTemplate = (firstName, resetUrl) =>
+    layout({
+        title: 'Reset your password',
+        name: firstName,
+        intro: 'We got a request to reset your password. This link expires in 15 minutes.',
+        cta: 'Reset password',
+        url: resetUrl,
+        note: "If you didn't ask for this, you can ignore this email. Your password won't change."
+    })
 
-      <!-- WARNING -->
-      <div style="background:#fffbeb; border-left:4px solid #f59e0b; border-radius:8px; padding:14px 16px; margin-bottom:24px;">
-        <p style="color:#92400e; font-size:13px; line-height:1.6;">
-          ⚠️ <strong>Note:</strong> If you did not create this account, please ignore this email. The link will expire in 24 hours.
-        </p>
-      </div>
-
-      <p style="color:#9ca3af; font-size:13px;">— Capistat Team</p>
-    </div>
-  `
-    return wrapInShell(content)
-}
-
-/**
- * Welcome Email (sent after successful verification)
- * @param {string} firstName - User's first name
- * @param {string} dashboardUrl - Link to user's dashboard
- */
-export function welcomeTemplate(firstName, dashboardUrl) {
-    const features = [
-        { icon: '📊', title: 'Smart Dashboard', desc: 'See all your expenses and income in one place' },
-        { icon: '🤖', title: 'AI Insights', desc: 'Get personalized financial advice and recommendations' },
-        { icon: '📅', title: 'Budget Planning', desc: 'Set monthly budgets and track your spending against them' }
-    ]
-
-    const featureRows = features
-        .map(
-            (f) => `
-      <tr>
-        <td style="padding:12px 0; border-bottom:1px solid #f1f5f9;">
-          <table width="100%" cellpadding="0" cellspacing="0">
-            <tr>
-              <td style="width:48px; vertical-align:top;">
-                <div style="background:#f0f0ff; border-radius:10px; width:40px; height:40px; text-align:center; line-height:40px; font-size:20px;">${f.icon}</div>
-              </td>
-              <td style="padding-left:12px; vertical-align:top;">
-                <p style="color:#1e293b; font-size:14px; font-weight:600; margin-bottom:2px;">${f.title}</p>
-                <p style="color:#94a3b8; font-size:13px;">${f.desc}</p>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>`
-        )
-        .join('')
-
-    const content = `
-    <!-- TOP BANNER -->
-    <div style="background:linear-gradient(135deg,#10b981 0%,#059669 100%); padding:40px 40px 32px; text-align:center;">
-      <div style="font-size:56px; margin-bottom:12px;">🎉</div>
-      <h1 style="color:#ffffff; font-size:26px; font-weight:700; margin-bottom:8px;">Welcome, ${firstName}!</h1>
-      <p style="color:#d1fae5; font-size:15px;">Aapka account successfully verify ho gaya hai</p>
-    </div>
-
-    <!-- BODY -->
-    <div style="padding:36px 40px;">
-      <p style="color:#374151; font-size:15px; line-height:1.7; margin-bottom:28px;">
-        Welcome to Capistat family! now you can use these features:
-      </p>
-
-      <!-- FEATURES -->
-      <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:32px;">
-        ${featureRows}
-      </table>
-
-      <!-- CTA -->
-      <div style="text-align:center; margin-bottom:24px;">
-        <a href="${dashboardUrl}"
-           style="display:inline-block; background:linear-gradient(135deg,#10b981,#059669);
-                  color:#ffffff; text-decoration:none; font-size:16px; font-weight:600;
-                  padding:14px 40px; border-radius:12px;">
-          🚀 Open Dashboard
-        </a>
-      </div>
-
-      <p style="color:#9ca3af; font-size:13px;">— Capistat Team</p>
-    </div>
-  `
-    return wrapInShell(content)
-}
-
-/**
- * Password Reset Email
- * @param {string} firstName
- * @param {string} resetUrl
- */
-export function passwordResetTemplate(firstName, resetUrl) {
-    const content = `
-    <!-- TOP BANNER -->
-    <div style="background:linear-gradient(135deg,#f59e0b 0%,#d97706 100%); padding:40px 40px 32px; text-align:center;">
-      <div style="font-size:56px; margin-bottom:12px;">🔐</div>
-      <h1 style="color:#ffffff; font-size:26px; font-weight:700; margin-bottom:8px;">Password Reset</h1>
-      <p style="color:#fef3c7; font-size:15px;">You have requested to reset your password</p>
-    </div>
-
-    <!-- BODY -->
-    <div style="padding:36px 40px;">
-      <p style="color:#374151; font-size:16px; margin-bottom:16px;">Hi <strong>${firstName}</strong>,</p>
-      <p style="color:#6b7280; font-size:15px; line-height:1.7; margin-bottom:28px;">
-        You have requested to reset your password. Please click the button below to reset your password.
-        Your link will expire in <strong>1 hour</strong>.
-      </p>
-
-      <div style="text-align:center; margin-bottom:32px;">
-        <a href="${resetUrl}"
-           style="display:inline-block; background:linear-gradient(135deg,#f59e0b,#d97706);
-                  color:#ffffff; text-decoration:none; font-size:16px; font-weight:600;
-                  padding:14px 40px; border-radius:12px;">
-          🔑 Reset Your Password
-        </a>
-      </div>
-
-      <div style="background:#fff1f2; border-left:4px solid #f43f5e; border-radius:8px; padding:14px 16px; margin-bottom:24px;">
-        <p style="color:#881337; font-size:13px; line-height:1.6;">
-          🚨 <strong>Warning:</strong> If you did not make this request, please secure your account immediately or contact us.
-        </p>
-      </div>
-
-      <p style="color:#9ca3af; font-size:13px;">— Capistat Security Team</p>
-    </div>
-  `
-    return wrapInShell(content)
-}
+export const passwordChangedTemplate = (firstName, forgotPasswordUrl) =>
+    layout({
+        title: 'Your password was changed',
+        name: firstName,
+        intro: 'Your Capistat password was just changed. If this was you, no action is needed.',
+        cta: 'Reset password',
+        url: forgotPasswordUrl,
+        note: "If it wasn't you, reset your password right away."
+    })

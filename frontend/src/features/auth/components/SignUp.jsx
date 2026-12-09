@@ -120,14 +120,16 @@ function SignUp() {
           <Field id="firstName" label="First name" placeholder="Aarav" error={errors.firstName?.message} {...register('firstName')} />
           <Field id="lastName" label="Last name" placeholder="Sharma" error={errors.lastName?.message} {...register('lastName')} />
         </div>
-        <Field id="email" label="Email" type="email" placeholder="you@example.com" error={errors.email?.message} {...register('email')} />
-        <div className="au-field">
-          <label className="au-label" htmlFor="phone">Phone (optional)</label>
-          <div className="au-phone">
-            <div className="cc">+91</div>
-            <input id="phone" type="tel" inputMode="numeric" maxLength={10} placeholder="98765 43210" className={`au-input${errors.phone ? ' bad' : ''}`} {...register('phone')} />
+        <div className="au-row split">
+          <Field id="email" label="Email" type="email" placeholder="you@example.com" error={errors.email?.message} {...register('email')} />
+          <div className="au-field">
+            <label className="au-label" htmlFor="phone">Phone (optional)</label>
+            <div className="au-phone">
+              <div className="cc">+91</div>
+              <input id="phone" type="tel" inputMode="numeric" maxLength={10} placeholder="98765 43210" className={`au-input${errors.phone ? ' bad' : ''}`} {...register('phone')} />
+            </div>
+            {errors.phone && <p className="au-err">{errors.phone.message}</p>}
           </div>
-          {errors.phone && <p className="au-err">{errors.phone.message}</p>}
         </div>
         <Field id="password" label="Password" type="password" placeholder="Create a password" error={errors.password?.message} {...register('password')}>
           <StrengthMeter password={password} />
@@ -142,7 +144,7 @@ function SignUp() {
       <div className="au-or">or</div>
       <GoogleButton onSuccess={onGoogleSuccess} onError={() => toast.error('Google Sign Up Failed')} />
       <p className="au-foot">
-        Already have an account? <Link to="/">Sign in</Link>
+        Already have an account? <Link to="/signin">Sign in</Link>
       </p>
     </AuthShell>
   );

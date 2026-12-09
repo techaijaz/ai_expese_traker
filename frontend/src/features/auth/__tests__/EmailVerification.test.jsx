@@ -51,7 +51,7 @@ describe('EmailVerification Component', () => {
   it('shows verifying state initially', () => {
     api.put.mockImplementation(() => new Promise(() => {})); // Never resolves to keep it in verifying state
     renderComponent();
-    expect(screen.getByText(/Verifying Email/i)).toBeInTheDocument();
+    expect(screen.getByText(/Verifying your email/i)).toBeInTheDocument();
   });
 
   it('shows success state on successful verification', async () => {
@@ -60,7 +60,7 @@ describe('EmailVerification Component', () => {
     renderComponent(['/confirmation/valid-token?code=123456']);
     
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /Verified!/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /Email verified/i })).toBeInTheDocument();
       expect(api.put).toHaveBeenCalledWith('/users/confirmation/valid-token?code=123456');
       expect(toast.success).toHaveBeenCalledWith('Email verified! You can now sign in.');
     });
@@ -75,7 +75,7 @@ describe('EmailVerification Component', () => {
     renderComponent();
     
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /Verification Link Expired/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /Verification link expired/i })).toBeInTheDocument();
       expect(screen.getByText(/Invalid token/i)).toBeInTheDocument();
     });
   });
@@ -88,7 +88,7 @@ describe('EmailVerification Component', () => {
     renderComponent();
     
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /Verification Link Expired/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /Verification link expired/i })).toBeInTheDocument();
       expect(screen.getByText(/Verification link invalid or expired/i)).toBeInTheDocument();
     });
   });
