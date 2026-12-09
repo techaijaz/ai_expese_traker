@@ -21,7 +21,7 @@ const FLOATERS = [
 // Capistat mark: a wallet whose clasp is open and whose front shows a rising line.
 export const Logo = () => (
   <div className="au-mark" aria-hidden="true">
-    <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+    <svg width="36" height="36" viewBox="0 0 32 32" fill="none">
       <path d="M7 11.5 21.4 7.3a2 2 0 0 1 2.6 1.9V11" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       <rect x="5" y="11" width="22" height="15" rx="4.5" fill="#fff" />
       <rect x="19" y="16" width="9.5" height="6" rx="3" fill="#F58A38" />
