@@ -5,12 +5,16 @@ import { company } from '../config/site'
 <Legal title="Delete your account and data" description="How to delete your Capistat account and what happens to your data when you do.">
   <p>You can ask us to delete your {company.brand} account and the data in it at any time.</p>
 
-  <h2>How to request deletion</h2>
+  <h2>Delete it yourself in the app</h2>
   <ol>
-    <li>Write to <a href={`mailto:${company.privacyEmail}`}>{company.privacyEmail}</a> from the email address on your account.</li>
-    <li>Put "Delete my account" in the subject line.</li>
-    <li>We confirm it is you, then delete the account and reply when it is done. We aim to finish within 30 days.</li>
+    <li>Sign in at <a href="https://app.capistat.com">app.capistat.com</a> and open <b>Settings</b>.</li>
+    <li>Scroll to <b>Delete account</b> and choose <b>Delete my account</b>.</li>
+    <li>Enter your password to confirm. If you signed up with Google, you will be asked to set a password first.</li>
   </ol>
+  <p>Your account and data are deleted straight away and you are signed out.</p>
+
+  <h2>Or ask us by email</h2>
+  <p>If you cannot sign in, write to <a href={`mailto:${company.privacyEmail}`}>{company.privacyEmail}</a> from the email address on your account with "Delete my account" in the subject. We confirm it is you, delete the account and reply when it is done, usually within 30 days.</p>
 
   <h2>What we delete</h2>
   <ul>

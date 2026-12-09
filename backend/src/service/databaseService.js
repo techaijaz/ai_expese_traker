@@ -1411,6 +1411,10 @@ const databaseService = {
             return true
         })
     },
+    deleteUserAccount: async (userId) => {
+        const [result] = await pool.query('DELETE FROM users WHERE id = ?', [userId])
+        return result.affectedRows > 0
+    },
     exportUserData: async (userId) => {
         return await executeQuery(async (connection) => {
             const [users] = await connection.query('SELECT * FROM users WHERE id = ?', [userId])

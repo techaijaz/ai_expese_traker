@@ -117,6 +117,14 @@ describe('User Authentication API', () => {
         })
     })
 
+    describe('DELETE /api/v1/users/me', () => {
+        test('should require authentication', async () => {
+            const response = await request(app).delete('/api/v1/users/me').send({ password: 'Password@123' })
+
+            expect(response.statusCode).toBe(401)
+        })
+    })
+
     describe('GET /api/v1/users/confirmation/:token', () => {
         test('should confirm user account successfully', async () => {
             const mockUser = {

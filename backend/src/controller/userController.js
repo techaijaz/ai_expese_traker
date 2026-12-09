@@ -1083,6 +1083,40 @@ export default {
         }
     },
 
+    deleteAccount: async (req, res, next) => {
+        try {
+            const { body, authenticatedUser } = req
+            const { error, value } = validateJoiSchema(validationHardResetBody, body)
+            if (error) {
+                return httpError(next, new Error(error), req, 422)
+            }
+
+            const isPasswordMatch = await quiker.comparePassword(value.password, authenticatedUser.password)
+            if (!isPasswordMatch) {
+                return httpError(next, new Error(responseMessage.INVALID_OLD_PASSWORD), req, 401)
+            }
+
+            // every table that holds user data cascades from users, so one delete removes it all
+            await databaseService.deleteUserAccount(authenticatedUser.id)
+            logger.audit('USER_ACCOUNT_DELETED', { userId: authenticatedUser.publicId, email: authenticatedUser.email })
+
+            const clearCookieOptions = {
+                path: '/api/v1',
+                sameSite: 'lax',
+                httpOnly: true,
+                secure: config.ENV === EApplicationEnvionment.PRODUCTION
+            }
+            const DOMAIN = quiker.getDomainFromUrl(config.SERVER_URL)
+            if (DOMAIN !== 'localhost') {
+                clearCookieOptions.domain = DOMAIN
+            }
+            res.clearCookie('accessToken', clearCookieOptions).clearCookie('refreshToken', clearCookieOptions)
+            httpResponse(req, res, 200, responseMessage.SUCCESS, null)
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
     exportData: async (req, res, next) => {
         try {
             const authenticatedUser = req.authenticatedUser

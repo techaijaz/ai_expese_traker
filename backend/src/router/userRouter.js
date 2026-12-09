@@ -20,6 +20,7 @@ router.route('/change-password').put(authentication, userController.changePasswo
 router.route('/resend-verification').post(rateLimit(authRateLimiter), userController.resendVerification)
 router.route('/avatar').put(authentication, uploadAvatar, userController.updateAvatar)
 router.route('/hard-reset').post(authentication, userController.hardReset)
+router.route('/me').delete(authentication, userController.deleteAccount)
 router.route('/export').get(authentication, rateLimit(exportRateLimiter), userController.exportData)
 router.route('/storage-stats').get(authentication, userController.storageStats)
 
