@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.capistat.app",
+      "sha256_cert_fingerprints": ["8A:54:BF:39:1E:1A:B6:8D:6F:75:E4:06:F8:D9:84:4F:D1:D7:82:76:63:C5:E1:18:17:A7:FF:CC:B9:73:10:B8"]
+    }
+  }
+]
