@@ -133,7 +133,7 @@ function EmailVerification() {
         </button>
       )}
       {status !== 'verifying' && (
-        <Link to="/signin" className={`au-btn${status === 'success' ? '' : ' ghost'}`}>
+        <Link to="/signin" className="au-btn">
           {status === 'success' ? 'Continue to sign in' : 'Back to sign in'}
         </Link>
       )}

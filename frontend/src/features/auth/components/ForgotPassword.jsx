@@ -48,7 +48,7 @@ function ForgotPassword() {
         subtitle={`If an account exists for ${sentTo}, we've sent a password reset link. It expires in 15 minutes.`}
       >
         <Notice tone="mail">✉</Notice>
-        <Link to="/signin" className="au-btn ghost">Back to sign in</Link>
+        <Link to="/signin" className="au-btn">Back to sign in</Link>
       </AuthShell>
     );
   }
