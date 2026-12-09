@@ -40,8 +40,8 @@ describe('SignIn Component', () => {
 
   it('renders sign in form correctly', () => {
     renderWithProviders(<SignIn />);
-    expect(screen.getByPlaceholderText('name@firm.com')).toBeDefined();
-    expect(screen.getByPlaceholderText('••••••••')).toBeDefined();
+    expect(screen.getByPlaceholderText('you@example.com')).toBeDefined();
+    expect(screen.getByPlaceholderText('Enter your password')).toBeDefined();
     expect(screen.getByRole('button', { name: /Sign In/i })).toBeDefined();
   });
 
@@ -60,10 +60,10 @@ describe('SignIn Component', () => {
     renderWithProviders(<SignIn />);
 
     // Fill out the form
-    fireEvent.change(screen.getByPlaceholderText('name@firm.com'), {
+    fireEvent.change(screen.getByPlaceholderText('you@example.com'), {
       target: { value: 'testqa@capistat.com' },
     });
-    fireEvent.change(screen.getByPlaceholderText('••••••••'), {
+    fireEvent.change(screen.getByPlaceholderText('Enter your password'), {
       target: { value: 'Password@123' },
     });
 
@@ -109,8 +109,8 @@ describe('SignIn Component', () => {
     renderWithProviders(<SignIn />);
     
     // Fill the form
-    fireEvent.change(screen.getByPlaceholderText('name@firm.com'), { target: { value: 'testqa@capistat.com' } });
-    fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'Password@123' } });
+    fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: 'testqa@capistat.com' } });
+    fireEvent.change(screen.getByPlaceholderText('Enter your password'), { target: { value: 'Password@123' } });
     
     // Submit the form
     fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
