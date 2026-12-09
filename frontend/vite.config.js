@@ -22,13 +22,12 @@ export default defineConfig({
             },
             includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'mask-icon.svg'],
             manifest: {
-                name: 'AIEXPENSER',
-                short_name: 'AIEXPENSER',
+                name: 'Capistat',
+                short_name: 'Capistat',
                 description: 'Premium Expense Tracker & Financial Planner',
-                theme_color: '#0f172a',
-                background_color: '#0f172a',
+                theme_color: '#ffffff',
+                background_color: '#ffffff',
                 display: 'standalone',
-                orientation: 'portrait',
                 icons: [
                     {
                         src: 'icon-192x192.png',
@@ -41,10 +40,10 @@ export default defineConfig({
                         type: 'image/png'
                     },
                     {
-                        src: 'icon-512x512.png',
+                        src: 'icon-maskable-512x512.png',
                         sizes: '512x512',
                         type: 'image/png',
-                        purpose: 'any maskable'
+                        purpose: 'maskable'
                     }
                 ]
             }
