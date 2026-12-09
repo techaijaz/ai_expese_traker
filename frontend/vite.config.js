@@ -28,6 +28,9 @@ export default defineConfig({
                 theme_color: '#ffffff',
                 background_color: '#ffffff',
                 display: 'standalone',
+                id: '/',
+                orientation: 'portrait',
+                categories: ['finance', 'productivity'],
                 icons: [
                     {
                         src: 'icon-192x192.png',
