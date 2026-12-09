@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://capistat.com/sitemap-index.xml

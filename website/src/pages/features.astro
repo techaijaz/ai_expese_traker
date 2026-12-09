@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro'
+import CtaBand from '../components/CtaBand.astro'
+import { modules } from '../config/site'
+---
+<Base title="Features" description="Transactions, budgets, net worth, loans and EMIs, bill split and an AI assistant in English and Hindi. See what Capistat does.">
+  <section class="page-head">
+    <div class="wrap">
+      <h1>What Capistat does</h1>
+      <p>Six tools that work together, so your numbers agree with each other.</p>
+    </div>
+  </section>
+  <div class="wrap">
+    {modules.map((m) => (
+      <section class="feature" id={m.id}>
+        <div><h2>{m.title}</h2><p class="muted">{m.lead}</p></div>
+        <ul>{m.points.map((p) => <li>{p}</li>)}</ul>
+      </section>
+    ))}
+  </div>
+  <CtaBand />
+</Base>

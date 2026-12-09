@@ -1,0 +1,28 @@
+---
+import Logo from './Logo.astro'
+import { company } from '../config/site'
+---
+<footer class="site-footer">
+  <div class="wrap grid">
+    <div>
+      <Logo size={32} />
+      <p class="muted">Know where every rupee went. Spending, budgets, loans and net worth in one place.</p>
+    </div>
+    <nav aria-label="Product">
+      <h2>Product</h2>
+      <a href="/features">Features</a>
+      <a href="/#faq">Questions</a>
+    </nav>
+    <nav aria-label="Company">
+      <h2>Company</h2>
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
+    </nav>
+    <nav aria-label="Legal">
+      <h2>Legal</h2>
+      <a href="/privacy-policy">Privacy policy</a>
+      <a href="/terms">Terms and conditions</a>
+    </nav>
+  </div>
+  <div class="wrap fine">© {new Date().getFullYear()} {company.brand} by {company.legalName}. All rights reserved.</div>
+</footer>

@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro'
+import { company } from '../config/site'
+---
+<Base title="Contact" description="Get help with your Capistat account, send feedback, or make a privacy request.">
+  <section class="page-head">
+    <div class="wrap">
+      <h1>Contact us</h1>
+      <p>Questions, feedback or trouble with your account? Write to us and we will reply within one working day.</p>
+    </div>
+  </section>
+  <section class="section" style="padding-top:8px">
+    <div class="wrap narrow">
+      <div class="contact-grid">
+        <div><h2>Support</h2><p class="muted">Help with your account or how to use Capistat.</p><a href={`mailto:${company.email}`}>{company.email}</a></div>
+        <div><h2>Privacy</h2><p class="muted">Export or delete your data, or ask about how we handle it.</p><a href={`mailto:${company.privacyEmail}`}>{company.privacyEmail}</a></div>
+      </div>
+      <p class="muted">We answer {company.hours}. Capistat is built by {company.legalName}.</p>
+    </div>
+  </section>
+</Base>

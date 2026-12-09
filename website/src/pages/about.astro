@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro'
+import CtaBand from '../components/CtaBand.astro'
+import { company } from '../config/site'
+---
+<Base title="About" description="Capistat helps people in India see where their money goes. Learn who builds it and why.">
+  <section class="page-head">
+    <div class="wrap">
+      <h1>About Capistat</h1>
+      <p>We want everyone to be able to see their money clearly, without a spreadsheet.</p>
+    </div>
+  </section>
+  <section class="section" style="padding-top:24px">
+    <div class="wrap narrow">
+      <h2>The problem</h2>
+      <p>Money sits in many places: a few bank accounts, cards, wallets, some investments, a loan or two, and money lent to friends. Most tools are either too simple to be useful or too heavy to open every day, so people lose track of subscriptions, overspend, and miss their goals.</p>
+      <h2>What we are building</h2>
+      <p>Capistat brings all of it into one account. You see what came in and went out, how your budgets are holding up, what you own and owe, and you can simply ask the assistant a question in English or Hindi.</p>
+      <h2>Who builds it</h2>
+      <p>Capistat is built and maintained by {company.legalName}, an independent software team in {company.jurisdiction}. We read every message sent to <a href={`mailto:${company.email}`}>{company.email}</a>.</p>
+    </div>
+  </section>
+  <CtaBand />
+</Base>

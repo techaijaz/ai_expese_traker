@@ -1,0 +1,14 @@
+---
+import Base from './Base.astro'
+import { company } from '../config/site'
+const { title, description } = Astro.props
+---
+<Base title={title} description={description}>
+  <article class="section legal">
+    <div class="wrap narrow">
+      <h1>{title}</h1>
+      <p class="muted">Effective {company.effective}.</p>
+      <slot />
+    </div>
+  </article>
+</Base>

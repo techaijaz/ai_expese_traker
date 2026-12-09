@@ -1,0 +1,45 @@
+---
+import Legal from '../layouts/Legal.astro'
+import { company } from '../config/site'
+---
+<Legal title="Privacy policy" description="What Capistat collects, why, who sees it, and how you can export or delete your data.">
+  <p>This policy explains how {company.brand}, operated by {company.legalName} ("we"), handles your information. We keep it short and plain on purpose.</p>
+
+  <h2>What we collect</h2>
+  <ul>
+    <li><b>Account details:</b> your name, email address and, if you add it, phone number. Your password is stored hashed, never in plain text. If you sign in with Google, we receive your name and email from Google.</li>
+    <li><b>Money data you enter:</b> accounts, transactions, categories, budgets, loans, assets and bill-split events.</li>
+    <li><b>Assistant messages:</b> what you type to the AI assistant, and the money data needed to answer it.</li>
+    <li><b>Basic technical data:</b> your IP address and browser details in server logs, used to keep the service secure and working.</li>
+  </ul>
+
+  <h2>How we use it</h2>
+  <ul>
+    <li>To run Capistat: show your data, calculate budgets and net worth, and send emails such as account verification and password reset.</li>
+    <li>To protect the service from abuse, for example by limiting repeated sign-in attempts.</li>
+    <li>We do not sell your data and we do not show advertising.</li>
+  </ul>
+
+  <h2>Who else sees it</h2>
+  <ul>
+    <li><b>Google:</b> if you use the AI assistant, your message and the data needed to answer it are sent to Google's Gemini service to produce a reply. If you sign in with Google, Google also handles that sign-in.</li>
+    <li><b>Our hosting and email providers</b> process data on our behalf to run the service and send email.</li>
+    <li>We share information if the law requires it.</li>
+  </ul>
+
+  <h2>Your choices</h2>
+  <ul>
+    <li>You can edit or delete your entries in the app at any time.</li>
+    <li>You can ask us to export your data or delete your account by writing to <a href={`mailto:${company.privacyEmail}`}>{company.privacyEmail}</a>. We act on these requests within a reasonable time.</li>
+    <li>You can stop using the assistant at any time; it is optional.</li>
+  </ul>
+
+  <h2>Security</h2>
+  <p>The site is served over HTTPS and passwords are hashed. No online service is perfectly secure, so please use a strong, unique password.</p>
+
+  <h2>Children</h2>
+  <p>Capistat is not meant for people under 18.</p>
+
+  <h2>Changes and contact</h2>
+  <p>If this policy changes in a way that matters, we will update the date above and tell you in the app or by email. Questions: <a href={`mailto:${company.privacyEmail}`}>{company.privacyEmail}</a>.</p>
+</Legal>

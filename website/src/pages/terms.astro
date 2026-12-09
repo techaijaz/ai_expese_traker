@@ -1,0 +1,41 @@
+---
+import Legal from '../layouts/Legal.astro'
+import { company } from '../config/site'
+---
+<Legal title="Terms and conditions" description="The rules for using Capistat: your account, acceptable use, and what we do and do not promise.">
+  <p>By creating an account or using {company.brand}, you agree to these terms. {company.brand} is provided by {company.legalName}.</p>
+
+  <h2>The service</h2>
+  <p>Capistat is a tool for tracking and understanding your own money. It does not hold or move money, and it does not connect to your bank account. Nothing in Capistat, including the AI assistant, is financial, tax or investment advice.</p>
+
+  <h2>Your account</h2>
+  <ul>
+    <li>You must be 18 or older and give accurate details.</li>
+    <li>You are responsible for keeping your password safe and for what happens under your account.</li>
+    <li>Tell us promptly at <a href={`mailto:${company.email}`}>{company.email}</a> if you think someone else has accessed it.</li>
+  </ul>
+
+  <h2>Acceptable use</h2>
+  <ul>
+    <li>Do not break the law, attack or overload the service, or try to access other people's data.</li>
+    <li>Do not use automated tools to scrape or abuse Capistat.</li>
+  </ul>
+
+  <h2>Your data</h2>
+  <p>You own the data you enter. You allow us to store and process it only to provide the service, as described in our <a href="/privacy-policy">privacy policy</a>.</p>
+
+  <h2>The AI assistant</h2>
+  <p>The assistant can make mistakes. Check what it logs or tells you before you rely on it.</p>
+
+  <h2>Availability and changes</h2>
+  <p>We work to keep Capistat available and accurate, but we cannot promise it will always be uninterrupted or error free. We may change or stop features, and we will give notice for changes that matter.</p>
+
+  <h2>Liability</h2>
+  <p>To the extent the law allows, we are not liable for indirect or consequential losses arising from your use of Capistat. Nothing here limits rights you have under law that cannot be limited.</p>
+
+  <h2>Ending your account</h2>
+  <p>You can stop using Capistat at any time and ask us to delete your account. We may suspend accounts that break these terms.</p>
+
+  <h2>Governing law and contact</h2>
+  <p>These terms are governed by the laws of {company.jurisdiction}. Questions: <a href={`mailto:${company.email}`}>{company.email}</a>.</p>
+</Legal>

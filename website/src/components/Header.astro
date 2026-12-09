@@ -1,0 +1,25 @@
+---
+import Logo from './Logo.astro'
+import { nav, links } from '../config/site'
+const path = Astro.url.pathname.replace(/\/$/, '')
+---
+<header class="site-header">
+  <div class="wrap bar">
+    <a href="/" class="brand" aria-label="Capistat home"><Logo /></a>
+    <nav aria-label="Main" class="nav">
+      {nav.map((n) => <a href={n.href} aria-current={path === n.href ? 'page' : undefined}>{n.label}</a>)}
+    </nav>
+    <div class="actions">
+      <a class="link-quiet" href={links.login}>Log in</a>
+      <a class="btn" href={links.signup}>Start free</a>
+    </div>
+    <details class="menu">
+      <summary aria-label="Menu"><span></span><span></span><span></span></summary>
+      <div class="sheet">
+        {nav.map((n) => <a href={n.href}>{n.label}</a>)}
+        <a href={links.login}>Log in</a>
+        <a class="btn" href={links.signup}>Start free</a>
+      </div>
+    </details>
+  </div>
+</header>

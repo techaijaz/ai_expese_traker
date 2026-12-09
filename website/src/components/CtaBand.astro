@@ -1,0 +1,11 @@
+---
+import { links } from '../config/site'
+const { title = 'Start with one account and see the picture grow.', note = 'Free to start. No bank login needed.' } = Astro.props
+---
+<section class="cta-band">
+  <div class="wrap">
+    <h2>{title}</h2>
+    <p>{note}</p>
+    <a class="btn big" href={links.signup}>Create your account</a>
+  </div>
+</section>
