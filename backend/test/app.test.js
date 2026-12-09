@@ -4,10 +4,10 @@ import app from '../src/app.js'
 import pool from '../src/config/database.js'
 
 describe('Base Routes', () => {
-    test('GET / should return 200 and server running message', async () => {
+    test('GET / should serve the frontend (SPA index.html)', async () => {
         const response = await request(app).get('/')
         expect(response.statusCode).toBe(200)
-        expect(response.body).toEqual({ message: 'Server is running!' })
+        expect(response.type).toBe('text/html')
     })
 
     test('GET /api/v1/ should return 200 and API working message', async () => {
@@ -16,8 +16,14 @@ describe('Base Routes', () => {
         expect(response.body).toEqual({ message: 'API is working!' })
     })
 
-    test('GET /non-existent-route should return 404', async () => {
+    test('GET /non-existent-route falls back to the SPA', async () => {
         const response = await request(app).get('/non-existent-route')
+        expect(response.statusCode).toBe(200)
+        expect(response.type).toBe('text/html')
+    })
+
+    test('GET /api/v1/non-existent-route should return 404', async () => {
+        const response = await request(app).get('/api/v1/non-existent-route')
         expect(response.statusCode).toBe(404)
         expect(response.body.success).toBe(false)
     })

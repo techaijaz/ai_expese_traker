@@ -116,8 +116,8 @@ describe('Account API Integration & BOLA Checks', () => {
 
             expect(response.statusCode).toBe(200)
             expect(response.body.data).toHaveLength(1)
-            expect(response.body.data[0]).not.toHaveProperty('id') // Should not have internal ID
-            expect(response.body.data[0]).toHaveProperty('publicId') // Should have publicId
+            expect(response.body.data[0].id).toBe('acc-1') // id is the public UUID
+            expect(response.body.data[0]).not.toHaveProperty('publicId') // internal field name is not exposed
             expect(getAccountsSpy).toHaveBeenCalledWith(mockUserA.id)
         })
 
