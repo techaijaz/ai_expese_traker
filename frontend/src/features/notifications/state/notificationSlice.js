@@ -71,12 +71,7 @@ const initialState = {
 const notificationSlice = createSlice({
   name: 'notifications',
   initialState,
-  reducers: {
-    addLiveNotification: (state, action) => {
-      state.notifications.unshift(action.payload);
-      state.unreadCount += 1;
-    }
-  },
+  reducers: {},
   extraReducers: (builder) => {
     builder
       .addCase(fetchNotifications.pending, (state) => {
@@ -142,5 +137,4 @@ const notificationSlice = createSlice({
   },
 });
 
-export const { addLiveNotification } = notificationSlice.actions;
 export default notificationSlice.reducer;

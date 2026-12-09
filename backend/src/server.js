@@ -5,13 +5,7 @@ import databaseService from './service/databaseService.js'
 import { initRateLimiter } from './config/rateLimiter.js'
 import { initRecurringJob } from './job/recurringJob.js'
 
-import http from 'http'
-import socketService from './service/socketService.js'
-
-const httpServer = http.createServer(app)
-socketService.init(httpServer)
-
-const server = httpServer.listen(config.PORT, () => {
+const server = app.listen(config.PORT, () => {
     logger.info('APPLICATION STARTED', {
         meta: {
             PORT: config.PORT,

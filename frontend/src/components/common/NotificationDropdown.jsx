@@ -1,10 +1,9 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchNotifications, markAsRead, markAllAsRead, approveSmsTransaction, rejectSmsTransaction, addLiveNotification } from '@/features/notifications/state/notificationSlice';
+import { fetchNotifications, markAsRead, markAllAsRead, approveSmsTransaction, rejectSmsTransaction } from '@/features/notifications/state/notificationSlice';
 import { Bell, Check, Trash2, Info, AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
-import { initSocket, disconnectSocket } from '@/utils/socket';
 
 dayjs.extend(relativeTime);
 
@@ -13,23 +12,14 @@ const NotificationDropdown = () => {
   const { notifications, unreadCount, loading } = useSelector((state) => state.notifications);
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
-  const token = useSelector((state) => state.auth.user?.accessToken);
 
+  // No live push: load on mount and whenever the user comes back to the tab.
   useEffect(() => {
-    dispatch(fetchNotifications());
-    
-    if (token) {
-      const socket = initSocket(token);
-      socket.on('new_notification', (data) => {
-        dispatch(addLiveNotification(data));
-      });
-
-      return () => {
-        socket.off('new_notification');
-        // We do not disconnect the global socket here if it's used elsewhere, but for simplicity, we can clean up if it's strictly local.
-      };
-    }
-  }, [dispatch, token]);
+    const load = () => dispatch(fetchNotifications());
+    load();
+    window.addEventListener('focus', load);
+    return () => window.removeEventListener('focus', load);
+  }, [dispatch]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {

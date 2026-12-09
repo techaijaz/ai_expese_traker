@@ -4,7 +4,6 @@ import notificationModel from '../model/notificationModel.js'
 import databaseService from '../service/databaseService.js'
 import accountModel from '../model/accountModel.js'
 import categoryModel from '../model/categoryModel.js'
-import socketService from '../service/socketService.js'
 import smsParserService from '../service/smsParserService.js'
 import httpError from '../util/httpError.js'
 import httpResponse from '../util/httpResponse.js'
@@ -71,7 +70,6 @@ export default {
                 type: 'ACTION'
             })
 
-            socketService.sendNotificationToUser(userId, notificationData)
 
             httpResponse(req, res, 201, 'SMS webhook processed successfully')
         } catch (error) {

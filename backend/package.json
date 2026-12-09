@@ -14,7 +14,7 @@
         "format:fix": "prettier . --write",
         "db:migrate": "node script/db-migrate.js up",
         "db:rollback": "node script/db-migrate.js rollback",
-        "db:delete-user": "node script/deleteUser.js"
+        "db:delete-user": "node script/deleteUser.js"
     },
     "author": "",
     "license": "ISC",
@@ -62,7 +62,6 @@
         "pdfkit": "^0.18.0",
         "rate-limiter-flexible": "^5.0.4",
         "resend": "^4.0.1-alpha.0",
-        "socket.io": "^4.8.3",
         "swagger-jsdoc": "^6.2.8",
         "swagger-ui-express": "^5.0.1",
         "uuid": "^11.0.3",
