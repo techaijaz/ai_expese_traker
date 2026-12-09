@@ -87,7 +87,7 @@ export default function SideMenu({ isOpen, setIsOpen }) {
       >
         <div className="sidebar-logo flex items-center justify-between">
           <Link to="/dashboard" className="logo-wrap hover:opacity-80 transition-opacity">
-            <div className="logo-box shadow-[0_0_20px_rgba(var(--accent-rgb),0.3)] bg-accent">cs</div>
+            <img src="/logo-mark.png" alt="Capistat" className="h-8 w-8 rounded-lg shadow-[0_0_20px_rgba(var(--accent-rgb),0.3)]" />
             <div>
               <div className="logo-text">capistat</div>
               <div className="logo-sub">Capital Statistic</div>
