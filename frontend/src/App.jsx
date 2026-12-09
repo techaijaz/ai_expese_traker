@@ -9,9 +9,9 @@ function App() {
       <Router>
         <ThemeProvider>
           <AppRoutes />
+          <Toaster />
         </ThemeProvider>
       </Router>
-      <Toaster />
     </div>
   );
 }

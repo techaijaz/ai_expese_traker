@@ -91,7 +91,7 @@ describe('User Authentication API', () => {
         test('should return 200 and auth user for verified user (TC_AUTH_EX_05)', async () => {
             const quiker = await import('../src/util/quiker.js')
             const compareSpy = jest.spyOn(quiker.default, 'comparePassword').mockResolvedValue(true)
-            const tokenSpy = jest.spyOn(quiker.default, 'generateToken').mockReturnValue('fake-jwt-token')
+            const tokenSpy = jest.spyOn(quiker.default, 'genrateToken').mockReturnValue('fake-jwt-token')
 
             findUserSpy.mockResolvedValue({ 
                 id: 'verified-new-id',

@@ -14,7 +14,7 @@ describe('Reports API Integration', () => {
     let getUpcomingTransactionsSpy
     let _getSettingsSpy
     let getTransactionsSpy
-    let getTotalBalanceSpy
+    let getTotalsSpy
 
     const mockUser = { id: 'user-1', firstName: 'Test', lastName: 'User', email: 'test@example.com', role: 'user' }
 
@@ -28,7 +28,7 @@ describe('Reports API Integration', () => {
         getUpcomingTransactionsSpy = jest.spyOn(databaseService, 'getUpcomingTransactions')
         _getSettingsSpy = jest.spyOn(databaseService, 'getSettingsByUserId').mockResolvedValue({ fiscalYear: 'APR-MAR' })
         getTransactionsSpy = jest.spyOn(databaseService, 'getTransactionsByUserId').mockResolvedValue([])
-        getTotalBalanceSpy = jest.spyOn(databaseService, 'getTotalBalance').mockResolvedValue(5000)
+        getTotalsSpy = jest.spyOn(databaseService, 'getTotals').mockResolvedValue({ totalBalance: 5000 })
     })
 
     afterAll(async () => {
@@ -54,7 +54,7 @@ describe('Reports API Integration', () => {
             expect(response.body.data.comparison.incomeChange).toBe(25) // (1000-800)/800 * 100
             expect(response.body.data.totalBalance).toBe(5000)
             expect(getReportSummarySpy).toHaveBeenCalledTimes(2)
-            expect(getTotalBalanceSpy).toHaveBeenCalledTimes(1)
+            expect(getTotalsSpy).toHaveBeenCalledTimes(1)
         })
 
         test('should handle custom date range and detect custom period', async () => {
@@ -67,8 +67,9 @@ describe('Reports API Integration', () => {
                 .set('Cookie', ['accessToken=mock-token'])
 
             expect(response.statusCode).toBe(200)
-            expect(response.body.data.period.current.start).toBe('2024-05-01')
-            expect(response.body.data.period.current.end).toBe('2024-05-31')
+            // Bounds are inclusive of the whole last day (see getDatesForPeriod)
+            expect(response.body.data.period.current.start).toBe('2024-05-01 00:00:00')
+            expect(response.body.data.period.current.end).toBe('2024-05-31 23:59:59')
         })
 
         test('should return 422 for invalid period', async () => {

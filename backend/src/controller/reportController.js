@@ -2,7 +2,7 @@ import dayjs from 'dayjs'
 import { PassThrough } from 'stream'
 import { ZipArchive } from 'archiver'
 import PDFDocument from 'pdfkit'
-import { Parser } from 'json2csv'
+import toCsv from '../util/toCsv.js'
 import emailService from '../service/emailService.js'
 import databaseService from '../service/databaseService.js'
 import { validateJoiSchema, validationReportQuery } from '../service/validationService.js'
@@ -290,8 +290,6 @@ const reportController = {
 
             if (type === 'csv') {
                 const fields = ['date', 'title', 'amount', 'type', 'categoryName', 'accountName', 'notes']
-                const opts = { fields }
-                const parser = new Parser(opts)
                 const csvData = transactions.map(t => ({
                     date: dayjs(t.date).format('YYYY-MM-DD'),
                     title: t.title,
@@ -301,7 +299,7 @@ const reportController = {
                     accountName: t.accountId?.name || '',
                     notes: t.notes || ''
                 }))
-                fileBuffer = Buffer.from(parser.parse(csvData))
+                fileBuffer = Buffer.from(toCsv(csvData, fields))
                 fileName = `report_${dateSuffix}.csv`
             } else if (type === 'pdf') {
                 fileBuffer = await new Promise((resolve) => {

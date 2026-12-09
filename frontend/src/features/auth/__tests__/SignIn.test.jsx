@@ -40,8 +40,8 @@ describe('SignIn Component', () => {
 
   it('renders sign in form correctly', () => {
     renderWithProviders(<SignIn />);
-    expect(screen.getByPlaceholderText('name@firm.com')).toBeDefined();
-    expect(screen.getByPlaceholderText('••••••••')).toBeDefined();
+    expect(screen.getByPlaceholderText('you@example.com')).toBeDefined();
+    expect(screen.getByPlaceholderText('Enter your password')).toBeDefined();
     expect(screen.getByRole('button', { name: /Sign In/i })).toBeDefined();
   });
 
@@ -60,10 +60,10 @@ describe('SignIn Component', () => {
     renderWithProviders(<SignIn />);
 
     // Fill out the form
-    fireEvent.change(screen.getByPlaceholderText('name@firm.com'), {
+    fireEvent.change(screen.getByPlaceholderText('you@example.com'), {
       target: { value: 'testqa@capistat.com' },
     });
-    fireEvent.change(screen.getByPlaceholderText('••••••••'), {
+    fireEvent.change(screen.getByPlaceholderText('Enter your password'), {
       target: { value: 'Password@123' },
     });
 
@@ -109,8 +109,8 @@ describe('SignIn Component', () => {
     renderWithProviders(<SignIn />);
     
     // Fill the form
-    fireEvent.change(screen.getByPlaceholderText('name@firm.com'), { target: { value: 'testqa@capistat.com' } });
-    fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'Password@123' } });
+    fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: 'testqa@capistat.com' } });
+    fireEvent.change(screen.getByPlaceholderText('Enter your password'), { target: { value: 'Password@123' } });
     
     // Submit the form
     fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
@@ -128,5 +128,26 @@ describe('SignIn Component', () => {
       // Checking for redirection would ideally be done via Mock Router.
       // We are just validating that the API acts correctly and the success toast runs.
     });
+  });
+
+  it('toggles password visibility with the eye button', () => {
+    renderWithProviders(<SignIn />);
+    const input = screen.getByPlaceholderText('Enter your password');
+    expect(input.type).toBe('password');
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(input.type).toBe('text');
+    fireEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(input.type).toBe('password');
+  });
+
+  it('locks the form after too many attempts (429)', async () => {
+    api.post.mockRejectedValueOnce({ response: { status: 429 } });
+    renderWithProviders(<SignIn />);
+    fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: 'a@b.com' } });
+    fireEvent.change(screen.getByPlaceholderText('Enter your password'), { target: { value: 'Password@123' } });
+    fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
+
+    expect(await screen.findByText(/Too many login attempts/i)).toBeDefined();
+    expect(screen.getByRole('button', { name: /Sign In/i }).disabled).toBe(true);
   });
 });

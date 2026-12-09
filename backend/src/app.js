@@ -49,7 +49,7 @@ app.use('/api/v1', router)
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec))
 
 // Serve Frontend index.html for all non-API routes (SPA support)
-app.get('*', (req, res) => {
+app.get(/^\/(?!api\/|api-docs)/, (req, res) => {
     res.sendFile(path.join(__dirname, '../', 'public', 'index.html'))
 })
 

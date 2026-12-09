@@ -81,7 +81,7 @@ export default defineConfig({
                     charts: ['recharts'],
                     icons: ['lucide-react'],
                     dayjs: ['dayjs'],
-                    i18n: ['i18next', 'react-i18next', 'i18next-browser-languagedetector', 'i18next-http-backend'],
+                    i18n: ['i18next', 'react-i18next', 'i18next-browser-languagedetector'],
                     geo: ['country-state-city'],
                     forms: ['react-hook-form', '@hookform/resolvers', 'zod'],
                     redux: ['@reduxjs/toolkit', 'react-redux', 'redux-persist']

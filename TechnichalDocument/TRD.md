@@ -47,7 +47,7 @@ This Technical Requirements Document (TRD) outlines the exact technology stack, 
 | **Task Scheduling** | `node-cron` | Lightweight in-app scheduler executing background logic for recurring transactions and status changes without external queue overhead. |
 | **Logging System** | Winston & Daily Rotate File | Structured JSON logging with logs partition by severity and automated daily log file rotation. |
 | **Email Service** | Nodemailer & Resend | Dual integration for transactional mail delivery (registration verification, password resets). |
-| **Export Engines** | PDFKit & JSON2CSV | Server-side document rendering for PDF audits and CSV tax logs generation. |
+| **Export Engines** | PDFKit & built-in CSV helper (`util/toCsv.js`) | Server-side document rendering for PDF audits and CSV tax logs generation. |
 | **API Documentation** | Swagger JSDoc & Swagger UI Express | Auto-generated OpenAPI v3 documentation using inline JSDoc code comments. |
 
 ---
@@ -334,7 +334,7 @@ All endpoints reside under the `/api` prefix and require rate-limiting. Unauthor
 ### 5.7 Reports & Data Export (`/api/reports`)
 *   `GET /reports/summary`: Income vs Expense summaries for targeted periods.
 *   `GET /reports/category`: Spent aggregate breakdown per category.
-*   `GET /reports/export`: Triggers server-side export. Supported parameters: `format=pdf` (rendered via PDFKit-Table), `format=csv` (csv spreadsheets), `format=backup` (Zip containing database JSON dump).
+*   `GET /reports/export`: Triggers server-side export. Supported parameters: `format=pdf` (rendered via PDFKit), `format=csv` (csv spreadsheets), `format=backup` (Zip containing database JSON dump).
 
 ### 5.8 Admin Portal (`/api/admin`)
 *   `GET /admin/stats`: Get dashboard indicators (total users, payments verified, volume).
@@ -433,8 +433,8 @@ Nginx serves two functions:
 2.  **Transactional Mail Gateways:** Integrates Nodemailer/Resend API routes for verification flows.
 3.  **Storage Buckets:** local/Multer fallback configured with hooks for Amazon S3 / Google Cloud Storage uploads for payment confirmation receipts and invoices.
 4.  **Exports Engines:**
-    *   `pdfkit` / `pdfkit-table`: Compiled server-side to print tax records.
-    *   `json2csv`: Generates structured ledger audits.
+    *   `pdfkit`: Compiled server-side to print tax records.
+    *   `util/toCsv.js`: Generates structured ledger audits (replaced `json2csv`).
 
 ---
 

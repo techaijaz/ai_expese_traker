@@ -1,6 +1,6 @@
 import httpResponse from '../util/httpResponse.js'
 import { ZipArchive } from 'archiver'
-import { Parser } from 'json2csv'
+import toCsv from '../util/toCsv.js'
 import { PassThrough } from 'stream'
 import responseMessage from '../constant/responseMessage.js'
 import httpError from '../util/httpError.js'
@@ -23,7 +23,7 @@ import databaseService from '../service/databaseService.js'
 import { EUserRole } from '../constant/userConstant.js'
 
 import emailService from '../service/emailService.js'
-import { accountVerificationTemplate, welcomeTemplate, passwordResetTemplate } from '../view/emailTemplates.js'
+import { accountVerificationTemplate, welcomeTemplate, passwordResetTemplate, passwordChangedTemplate } from '../view/emailTemplates.js'
 import logger from '../util/logger.js'
 import config from '../config/config.js'
 import dayjs from 'dayjs'
@@ -210,8 +210,8 @@ export default {
             // * send verification email (professional HTML template)
             const confirmationalURL = `${config.FRONTEND_URL}/confirmation/${token}?code=${code}`
             const to = [email]
-            const subject = '✅ Please verify your Capistat Account'
-            const htmlBody = accountVerificationTemplate(firstName, confirmationalURL, code)
+            const subject = 'Verify your Capistat account'
+            const htmlBody = accountVerificationTemplate(firstName, confirmationalURL)
 
             emailService.sendEmail(to, subject, htmlBody).catch((error) => logger.error('EMAIL_SERVICE', { meta: error }))
 
@@ -271,7 +271,7 @@ export default {
             logger.audit('USER_CONFIRMED', { userId: user.publicId, email: user.email })
             // * send welcome email after successful confirmation
             const to = [user.email]
-            const subject = '🎉 Welcome to Capistat! Your Account Has Been Verified'
+            const subject = 'Welcome to Capistat'
             const dashboardUrl = `${config.FRONTEND_URL}/dashboard`
             const htmlBody = welcomeTemplate(user.firstName, dashboardUrl)
             emailService.sendEmail(to, subject, htmlBody).catch((error) => logger.error('EMAIL_SERVICE', { meta: error }))
@@ -764,7 +764,7 @@ export default {
             // * send password reset email (professional HTML template)
             const resetlURL = `${config.FRONTEND_URL}/reset-password/${token}`
             const to = [email]
-            const subject = '🔐 Capistat - Password Reset Request'
+            const subject = 'Reset your Capistat password'
             const htmlBody = passwordResetTemplate(user.firstName, resetlURL)
 
             emailService.sendEmail(to, subject, htmlBody).catch((error) => logger.error('EMAIL_SERVICE', { meta: error }))
@@ -838,9 +838,9 @@ export default {
             logger.audit('USER_PASSWORD_RESET', { userId: user.publicId, email: user.email })
             // * send email
             const to = [user.email]
-            const subject = 'Reset account password'
-            const text = `Hey ${user.firstName}, Your password has been successfully reset.`
-            emailService.sendEmail(to, subject, text).catch((error) => {
+            const subject = 'Your Capistat password was changed'
+            const htmlBody = passwordChangedTemplate(user.firstName, `${config.FRONTEND_URL}/forgot-password`)
+            emailService.sendEmail(to, subject, htmlBody).catch((error) => {
                 logger.error('EMAIL_SERVICE', { meta: error })
             })
             httpResponse(req, res, 200, responseMessage.SUCCESS, null)
@@ -902,9 +902,9 @@ export default {
             logger.audit('USER_PASSWORD_CHANGED', { userId: user.publicId, email: user.email })
             // * send email
             const to = [user.email]
-            const subject = 'Password changed.'
-            const text = `Hey ${user.firstName}, Your account password has been change successfully.`
-            emailService.sendEmail(to, subject, text).catch((error) => {
+            const subject = 'Your Capistat password was changed'
+            const htmlBody = passwordChangedTemplate(user.firstName, `${config.FRONTEND_URL}/forgot-password`)
+            emailService.sendEmail(to, subject, htmlBody).catch((error) => {
                 logger.error('EMAIL_SERVICE', { meta: error })
             })
             httpResponse(req, res, 200, responseMessage.SUCCESS, null)
@@ -959,8 +959,8 @@ export default {
 
             const confirmationalURL = `${config.FRONTEND_URL}/confirmation/${token}?code=${code}`
             const to = [email]
-            const subject = '✅ Please verify your Capistat Account'
-            const htmlBody = accountVerificationTemplate(user.firstName, confirmationalURL, code)
+            const subject = 'Verify your Capistat account'
+            const htmlBody = accountVerificationTemplate(user.firstName, confirmationalURL)
 
             emailService.sendEmail(to, subject, htmlBody).catch((error) => logger.error('EMAIL_SERVICE', { meta: error }))
 
@@ -1136,9 +1136,7 @@ export default {
                     if (format === 'csv') {
                         for (const [key, rows] of Object.entries(data)) {
                             if (rows && rows.length > 0) {
-                                const parser = new Parser()
-                                const csvData = parser.parse(rows)
-                                archive.append(csvData, { name: `${key}.csv` })
+                                archive.append(toCsv(rows), { name: `${key}.csv` })
                             } else {
                                 archive.append('', { name: `${key}.csv` })
                             }
