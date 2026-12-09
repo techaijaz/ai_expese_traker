@@ -1,0 +1,19 @@
+---
+import Legal from '../layouts/Legal.astro'
+import { company } from '../config/site'
+---
+<Legal title="Disclaimer" description="Capistat is a tracking tool, not financial, tax or investment advice. Read the limits of the AI assistant.">
+  <h2>Not financial advice</h2>
+  <p>{company.brand} helps you record and understand your own money. Nothing it shows or says is financial, tax, legal or investment advice. For decisions about loans, investments or taxes, talk to a qualified professional.</p>
+
+  <h2>Your numbers are your numbers</h2>
+  <p>Capistat does not connect to your bank, so it only knows what you enter. Balances, budgets and net worth are as accurate as the entries behind them. Check them against your bank statements.</p>
+
+  <h2>The AI assistant can be wrong</h2>
+  <p>The assistant may misread a message, pick the wrong category or give an incorrect answer. Check what it logs and what it tells you before you rely on it.</p>
+
+  <h2>Examples on our website</h2>
+  <p>Amounts, names and charts on this website are samples to show how Capistat works. They are not real customer data.</p>
+
+  <p class="muted">See the <a href="/terms">terms of service</a> for the full rules, including limits of liability.</p>
+</Legal>

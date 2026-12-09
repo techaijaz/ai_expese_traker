@@ -1,0 +1,31 @@
+---
+import Legal from '../layouts/Legal.astro'
+import { company } from '../config/site'
+---
+<Legal title="Delete your account and data" description="How to delete your Capistat account and what happens to your data when you do.">
+  <p>You can ask us to delete your {company.brand} account and the data in it at any time.</p>
+
+  <h2>How to request deletion</h2>
+  <ol>
+    <li>Write to <a href={`mailto:${company.privacyEmail}`}>{company.privacyEmail}</a> from the email address on your account.</li>
+    <li>Put "Delete my account" in the subject line.</li>
+    <li>We confirm it is you, then delete the account and reply when it is done. We aim to finish within 30 days.</li>
+  </ol>
+
+  <h2>What we delete</h2>
+  <ul>
+    <li>Your profile: name, email address and phone number if you added one.</li>
+    <li>Everything you entered: accounts, transactions, categories, budgets, loans, split events and assistant conversations.</li>
+  </ul>
+
+  <h2>What we may keep</h2>
+  <ul>
+    <li>Encrypted backups can hold your data for a short time until they roll over, up to 30 days. We do not restore deleted accounts from them.</li>
+    <li>Records we must keep by law, such as payment records if you ever paid for a plan.</li>
+  </ul>
+
+  <h2>Just want a copy first?</h2>
+  <p>Ask for an export at the same address and we will send your data in a common file format before you delete anything.</p>
+
+  <p class="muted">More about what we collect is in the <a href="/privacy-policy">privacy policy</a>.</p>
+</Legal>

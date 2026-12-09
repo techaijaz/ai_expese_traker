@@ -2,7 +2,7 @@
 import Legal from '../layouts/Legal.astro'
 import { company } from '../config/site'
 ---
-<Legal title="Terms and conditions" description="The rules for using Capistat: your account, acceptable use, and what we do and do not promise.">
+<Legal title="Terms of service" description="The terms of service and use for Capistat: your account, acceptable use, and what we do and do not promise.">
   <p>By creating an account or using {company.brand}, you agree to these terms. {company.brand} is provided by {company.legalName}.</p>
 
   <h2>The service</h2>
@@ -17,7 +17,7 @@ import { company } from '../config/site'
 
   <h2>Acceptable use</h2>
   <ul>
-    <li>Do not break the law, attack or overload the service, or try to access other people's data.</li>
+    <li>Do not break the law, attack or overload the service, or try to access other people's data. The full rules are in our <a href="/acceptable-use">acceptable use policy</a>.</li>
     <li>Do not use automated tools to scrape or abuse Capistat.</li>
   </ul>
 
@@ -33,8 +33,11 @@ import { company } from '../config/site'
   <h2>Liability</h2>
   <p>To the extent the law allows, we are not liable for indirect or consequential losses arising from your use of Capistat. Nothing here limits rights you have under law that cannot be limited.</p>
 
+  <h2>Payments</h2>
+  <p>Capistat is free today. If paid plans are introduced, billing, cancellation and refunds follow our <a href="/refund-policy">cancellation and refund policy</a>.</p>
+
   <h2>Ending your account</h2>
-  <p>You can stop using Capistat at any time and ask us to delete your account. We may suspend accounts that break these terms.</p>
+  <p>You can stop using Capistat at any time and ask us to delete your account, as described in <a href="/delete-account">how to delete your account</a>. We may suspend accounts that break these terms.</p>
 
   <h2>Governing law and contact</h2>
   <p>These terms are governed by the laws of {company.jurisdiction}. Questions: <a href={`mailto:${company.email}`}>{company.email}</a>.</p>

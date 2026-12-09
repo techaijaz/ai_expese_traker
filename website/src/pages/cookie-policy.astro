@@ -1,0 +1,27 @@
+---
+import Legal from '../layouts/Legal.astro'
+import { company } from '../config/site'
+---
+<Legal title="Cookie policy" description="What browser storage Capistat uses, why, and what it does not use.">
+  <p>This page explains the small pieces of data {company.brand} keeps in your browser.</p>
+
+  <h2>What we use</h2>
+  <ul>
+    <li><b>Sign-in and security:</b> data your browser needs to keep you signed in and to protect your account. Without it the app would not work.</li>
+    <li><b>Preferences:</b> your chosen theme, accent colour and language, so they are the same next time you visit.</li>
+  </ul>
+
+  <h2>What we do not use</h2>
+  <ul>
+    <li>No advertising cookies.</li>
+    <li>No tracking across other websites.</li>
+    <li>No selling of data to advertisers.</li>
+  </ul>
+
+  <h2>This website</h2>
+  <p>The marketing site at capistat.com sets no cookies of its own. It loads its fonts from Google Fonts, so Google receives your IP address when a page loads, as with any website that uses them.</p>
+
+  <h2>Your choices</h2>
+  <p>You can clear or block browser storage in your browser settings. If you block the sign-in data, you will not be able to stay signed in to the app.</p>
+  <p class="muted">Questions: <a href={`mailto:${company.privacyEmail}`}>{company.privacyEmail}</a>. See also the <a href="/privacy-policy">privacy policy</a>.</p>
+</Legal>

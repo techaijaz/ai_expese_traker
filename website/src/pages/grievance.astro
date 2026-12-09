@@ -1,0 +1,22 @@
+---
+import Legal from '../layouts/Legal.astro'
+import { company } from '../config/site'
+---
+<Legal title="Grievance redressal" description="How to raise a complaint about Capistat and when to expect a reply.">
+  <p>If you are unhappy with {company.brand}, or have a complaint about your data or your account, tell us and we will work to put it right.</p>
+
+  <h2>How to complain</h2>
+  <p>Write to <a href={`mailto:${company.email}`}>{company.email}</a>. For complaints about personal data, write to <a href={`mailto:${company.privacyEmail}`}>{company.privacyEmail}</a>. Include the email on your account and a short description of the problem.</p>
+
+  <h2>What to expect</h2>
+  <ul>
+    <li>We acknowledge your complaint within 48 hours.</li>
+    <li>We aim to resolve it within 30 days, and we tell you what we did.</li>
+  </ul>
+
+  <h2>Who handles it</h2>
+  <p>Grievance Officer, {company.legalName}. Reachable at the addresses above, {company.hours}.</p>
+
+  <h2>If you are still not satisfied</h2>
+  <p>You may approach the consumer forum or the relevant authority in {company.jurisdiction}.</p>
+</Legal>

@@ -1,0 +1,34 @@
+---
+import Legal from '../layouts/Legal.astro'
+import { company } from '../config/site'
+---
+<Legal title="Cancellation and refund policy" description="How cancellation, billing and refunds work for Capistat, including delivery of the service.">
+  <p>{company.brand} is provided by {company.legalName}. This page explains billing, cancellation and refunds.</p>
+
+  <h2>What costs money</h2>
+  <p>Capistat is free to use today. If we introduce paid plans, the price, billing period and what the plan includes will be shown clearly before you pay, and these rules apply to those plans.</p>
+
+  <h2>Delivery</h2>
+  <p>Capistat is an online service. There is nothing to ship. A paid plan starts as soon as the payment succeeds and you can use it straight away from your account.</p>
+
+  <h2>Payments</h2>
+  <ul>
+    <li>Prices are shown in Indian rupees and include applicable taxes unless the page says otherwise.</li>
+    <li>Payments are handled by a third-party payment provider. We never see or store your card or UPI details.</li>
+    <li>You will get a receipt by email for every payment.</li>
+  </ul>
+
+  <h2>Cancelling</h2>
+  <p>You can cancel a paid plan at any time from your account, or by writing to <a href={`mailto:${company.email}`}>{company.email}</a>. After you cancel, the plan stays active until the end of the period you already paid for, and we will not charge you again. Your data stays in your account, and you can keep using the free features.</p>
+
+  <h2>Refunds</h2>
+  <ul>
+    <li>If you were charged by mistake, or charged twice, we refund the extra amount in full.</li>
+    <li>For a new paid plan, you can ask for a full refund within 7 days of the first payment if you have not found it useful.</li>
+    <li>After that, we do not refund the part of a period that is already paid for, unless the law requires it or the service was unavailable for a long time because of a fault on our side.</li>
+  </ul>
+  <p>To ask for a refund, write to <a href={`mailto:${company.email}`}>{company.email}</a> with the email on your account and the payment date. We reply within {company.hours.includes('Monday') ? 'one working day' : 'a short time'} and approved refunds go back to the original payment method, usually within 5 to 10 working days depending on your bank.</p>
+
+  <h2>Changes to prices</h2>
+  <p>If we change the price of a plan, we tell you before the change reaches you, and it applies from your next billing period.</p>
+</Legal>

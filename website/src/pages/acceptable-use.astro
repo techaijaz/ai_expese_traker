@@ -1,0 +1,24 @@
+---
+import Legal from '../layouts/Legal.astro'
+import { company } from '../config/site'
+---
+<Legal title="Acceptable use policy" description="What you can and cannot do with Capistat.">
+  <p>These rules keep {company.brand} safe and working for everyone. They are part of our <a href="/terms">terms of service</a>.</p>
+
+  <h2>You may not</h2>
+  <ul>
+    <li>Break the law, or use Capistat to hide or support unlawful activity.</li>
+    <li>Try to reach another person's account or data.</li>
+    <li>Probe, attack, overload or interfere with the service or its security.</li>
+    <li>Scrape the service, or use bots and scripts to send requests in bulk.</li>
+    <li>Use the AI assistant to produce harmful, abusive or unlawful content, or to try to extract how it works.</li>
+    <li>Copy, resell or rebuild Capistat, or remove its notices.</li>
+    <li>Create accounts using false details or someone else's identity.</li>
+  </ul>
+
+  <h2>What happens if you do</h2>
+  <p>We may warn you, limit features, suspend or close your account, and report unlawful activity to the authorities.</p>
+
+  <h2>Report a problem</h2>
+  <p>Found a security issue or abuse? Write to <a href={`mailto:${company.email}`}>{company.email}</a>. Please give us a chance to fix a security problem before you share it publicly.</p>
+</Legal>
