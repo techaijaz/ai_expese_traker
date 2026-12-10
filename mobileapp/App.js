@@ -26,7 +26,7 @@ export default function App() {
       {user === undefined ? (
         <View style={st.center}><ActivityIndicator size="large" color={colors.brand} /></View>
       ) : (
-        <ScrollView contentContainerStyle={st.content} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[st.content, !user && st.centred]} keyboardShouldPersistTaps="handled">
           {user ? <HomeScreen user={user} onLogout={logout} /> : <AuthScreen onSignedIn={setUser} />}
         </ScrollView>
       )}
@@ -35,7 +35,8 @@ export default function App() {
 }
 
 const st = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.bg, paddingTop: StatusBar.currentHeight || 24 },
   center: { flex: 1, justifyContent: 'center' },
-  content: { padding: 22, paddingTop: (StatusBar.currentHeight || 24) + 24, paddingBottom: 48 }
+  centred: { flexGrow: 1, justifyContent: 'center' },
+  content: { padding: 22, paddingTop: 24, paddingBottom: 48 }
 })
