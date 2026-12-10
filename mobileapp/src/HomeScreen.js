@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, AppState, Linking, PermissionsAndroid, StyleSheet, Text, View } from 'react-native'
 import { api } from './session'
+import SmsCard from './SmsCard'
 import { Button, colors } from './ui'
 
 const SMS = [PermissionsAndroid.PERMISSIONS.RECEIVE_SMS, PermissionsAndroid.PERMISSIONS.READ_SMS]
@@ -50,7 +51,10 @@ export default function HomeScreen({ user, onLogout }) {
       <View style={st.card}>
         <Text style={st.heading}>SMS access</Text>
         {granted === null ? <Text style={st.body}>Checking…</Text> : granted ? (
-          <Text style={[st.body, st.good]}>✓ Allowed. Automatic entry from bank messages comes in the next update.</Text>
+          <>
+            <Text style={[st.body, st.good]}>✓ Allowed</Text>
+            <SmsCard />
+          </>
         ) : (
           <>
             <Text style={st.body}>Capistat needs this to add expenses from your bank messages, so you do not have to type them.</Text>

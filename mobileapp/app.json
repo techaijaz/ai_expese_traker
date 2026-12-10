@@ -8,10 +8,23 @@
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.capistat.app",
-      "permissions": ["android.permission.RECEIVE_SMS", "android.permission.READ_SMS"],
-      "adaptiveIcon": { "backgroundColor": "#f58a38", "foregroundImage": "./assets/adaptive-icon.png" }
+      "permissions": [
+        "android.permission.RECEIVE_SMS",
+        "android.permission.READ_SMS"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#f58a38",
+        "foregroundImage": "./assets/adaptive-icon.png"
+      },
+      "allowBackup": false
     },
-    "plugins": ["expo-secure-store"],
-    "extra": { "eas": { "projectId": "35423d86-3950-450e-ad85-685690b327fe" } }
+    "plugins": [
+      "expo-secure-store"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "35423d86-3950-450e-ad85-685690b327fe"
+      }
+    }
   }
 }
