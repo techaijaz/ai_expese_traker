@@ -125,6 +125,17 @@ describe('User Authentication API', () => {
         })
     })
 
+    describe('POST /api/v1/users/refresh-token', () => {
+        test('should accept the refresh token from the body (mobile app)', async () => {
+            const spy = jest.spyOn(databaseService, 'getRefreshToken').mockResolvedValue(null)
+
+            const response = await request(app).post('/api/v1/users/refresh-token').send({ refreshToken: 'from-app' })
+
+            expect(spy).toHaveBeenCalledWith('from-app')
+            expect(response.statusCode).toBe(401)
+        })
+    })
+
     describe('GET /api/v1/users/confirmation/:token', () => {
         test('should confirm user account successfully', async () => {
             const mockUser = {

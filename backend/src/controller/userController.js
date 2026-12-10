@@ -627,8 +627,7 @@ export default {
      */
     logout: async (req, res, next) => {
         try {
-            const { cookies } = req
-            const { refreshToken } = cookies
+            const refreshToken = req.cookies.refreshToken || req.body?.refreshToken
 
             if (refreshToken) {
                 await databaseService.deleteRefreshToken(refreshToken)
@@ -673,8 +672,8 @@ export default {
      */
     refreshToken: async (req, res, next) => {
         try {
-            const { cookies } = req
-            const { refreshToken } = cookies
+            // browsers send the cookie, the mobile app sends it in the body
+            const refreshToken = req.cookies.refreshToken || req.body?.refreshToken
 
             if (refreshToken) {
                 const user = await databaseService.getRefreshToken(refreshToken)
