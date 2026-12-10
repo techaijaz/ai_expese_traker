@@ -9,3 +9,5 @@ ai_context.md
 .env*
 .agent/*
 .agents/*
+# browser test screenshots and logs
+.playwright-mcp/
