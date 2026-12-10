@@ -1,14 +1,35 @@
 import notificationModel from '../model/notificationModel.js'
 import httpError from '../util/httpError.js'
 import httpResponse from '../util/httpResponse.js'
-import logger from '../util/logger.js'
+import smsModel from '../model/smsModel.js'
+import accountModel from '../model/accountModel.js'
+import smsParserService from '../service/smsParserService.js'
 import { validateJoiSchema, validationIdParam } from '../service/validationService.js'
+
+const pendingSmsId = (notification) => {
+    if (notification.type !== 'ACTION') return null
+    try {
+        return JSON.parse(notification.message).pendingSmsId ?? null
+    } catch {
+        return null
+    }
+}
+
+// SMS notifications get the current state of their SMS: settled or not, and which account it belongs to.
+const withSms = async (notifications, userId) => {
+    const ids = notifications.map(pendingSmsId).filter(Boolean)
+    if (!ids.length) return notifications
+
+    const [records, accounts] = await Promise.all([smsModel.findByPublicIds(ids, userId), accountModel.findByUserId(userId)])
+    const byId = new Map(records.map((sms) => [sms.publicId, smsParserService.describe(sms, accounts)]))
+    return notifications.map((n) => (byId.has(pendingSmsId(n)) ? { ...n, sms: byId.get(pendingSmsId(n)) } : n))
+}
 
 export default {
     getNotifications: async (req, res, next) => {
         try {
             const userId = req.authenticatedUser.id
-            const notifications = await notificationModel.findAll(userId)
+            const notifications = await withSms(await notificationModel.findAll(userId), userId)
             const unreadCount = await notificationModel.countUnread(userId)
             
             httpResponse(req, res, 200, 'Notifications retrieved', { notifications, unreadCount })

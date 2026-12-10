@@ -39,9 +39,9 @@ export const markAllAsRead = createAsyncThunk(
 
 export const approveSmsTransaction = createAsyncThunk(
   'notifications/approveSms',
-  async ({ publicId, accountId, categoryId }, { rejectWithValue }) => {
+  async ({ publicId, categoryId }, { rejectWithValue }) => {
     try {
-      await api.post(`/sms/${publicId}/approve`, { accountId, categoryId });
+      await api.post(`/sms/${publicId}/approve`, { categoryId });
       return publicId;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Failed to approve SMS transaction');
@@ -100,39 +100,6 @@ const notificationSlice = createSlice({
           n.isRead = true;
         });
         state.unreadCount = 0;
-      })
-      .addCase(approveSmsTransaction.fulfilled, (state, action) => {
-        const id = action.payload; // This is the pendingSmsId
-        // Find notification that holds this smsId in message JSON
-        const notification = state.notifications.find((n) => {
-            if (n.type === 'ACTION') {
-                try {
-                    const msg = JSON.parse(n.message);
-                    return msg.pendingSmsId === id;
-                } catch(e) { return false; }
-            }
-            return false;
-        });
-        if (notification && !notification.isRead) {
-            notification.isRead = true;
-            state.unreadCount = Math.max(0, state.unreadCount - 1);
-        }
-      })
-      .addCase(rejectSmsTransaction.fulfilled, (state, action) => {
-        const id = action.payload;
-        const notification = state.notifications.find((n) => {
-            if (n.type === 'ACTION') {
-                try {
-                    const msg = JSON.parse(n.message);
-                    return msg.pendingSmsId === id;
-                } catch(e) { return false; }
-            }
-            return false;
-        });
-        if (notification && !notification.isRead) {
-            notification.isRead = true;
-            state.unreadCount = Math.max(0, state.unreadCount - 1);
-        }
       });
   },
 });

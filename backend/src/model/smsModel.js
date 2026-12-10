@@ -35,6 +35,25 @@ const smsModel = {
         return rows[0] || null
     },
 
+    findByPublicIds: async (publicIds, userId) => {
+        const [rows] = await pool.query(
+            `SELECT publicId, sender, sms_content as smsContent, parsed_amount as parsedAmount, parsed_type as parsedType, merchant, status, created_at as createdAt
+             FROM pending_sms_transactions
+             WHERE publicId IN (?) AND user_id = ?`,
+            [publicIds, userId]
+        )
+        return rows
+    },
+
+    // Moves a PENDING row to `status`. False if someone else got there first, so an SMS is booked once.
+    claim: async (publicId, userId, status) => {
+        const [result] = await pool.query(
+            `UPDATE pending_sms_transactions SET status = ? WHERE publicId = ? AND user_id = ? AND status = 'PENDING'`,
+            [status, publicId, userId]
+        )
+        return result.affectedRows === 1
+    },
+
     updateStatus: async (publicId, userId, status) => {
         await pool.query(
             `UPDATE pending_sms_transactions SET status = ? WHERE publicId = ? AND user_id = ?`,

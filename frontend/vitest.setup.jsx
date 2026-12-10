@@ -4,8 +4,10 @@ import { vi } from 'vitest';
 // Mock lucide-react icons
 vi.mock('lucide-react', () => {
   return new Proxy({}, {
+    has: () => true,
     get: (target, prop) => {
       if (prop === '__esModule') return true;
+      if (prop === 'then') return undefined; // or the module looks like a promise and the import never settles
       return (props) => <div data-testid={`icon-${String(prop).toLowerCase()}`} {...props} />;
     }
   });

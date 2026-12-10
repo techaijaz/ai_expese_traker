@@ -57,7 +57,39 @@ function detectType(text) {
   return 'income';
 }
 
+// Card alerts name the payee in a "Merchant:" field; "at merchant site" elsewhere in the text is not it.
+function merchantField(text) {
+  return text.match(/\bmerchant\s*:\s*(.+?)(?=\s+(?:SiHub|Trxn|Txn|Ref|Date|Time|ID)\b|[,;]|\.(?:\s|$)|$)/i)?.[1].trim() ?? null;
+}
+
+// Last four digits of the account or card the SMS is about. Needs the keyword, so reference numbers don't count.
+function accountDigits(text) {
+  const match = text.match(/\b(?:a\/c|ac(?:c(?:t|ount)?)?|card)(?:\s*(?:no\.?|number|ending(?:\s+(?:with|in))?))?[\s.:-]*(?:[x*]+[\s-]*)?(\d{4,})/i);
+  return match ? match[1].slice(-4) : null;
+}
+
+const isCreditCard = (text) => /credit\s*card/i.test(text);
+
+function accountTypes(text) {
+  if (isCreditCard(text)) return ['CREDIT_CARD'];
+  if (/\b(?:a\/c|acct|account|debit\s*card)/i.test(text)) return ['BANK'];
+  return ['BANK', 'CREDIT_CARD'];
+}
+
+// The one account this SMS belongs to, or null. Never a guess: the digits must match.
+function matchAccount(sender, text, accounts) {
+  const digits = accountDigits(text);
+  if (!digits) return null;
+  const types = accountTypes(text);
+  let found = accounts.filter((a) => types.includes(a.type) && a.accountNumber?.slice(-4) === digits);
+  const bank = extractBankName(sender, text);
+  if (found.length > 1 && bank) found = found.filter((a) => a.name.toUpperCase().includes(bank));
+  return found.length === 1 ? found[0] : null;
+}
+
 function extractMerchant(text, sender) {
+  const field = merchantField(text);
+  if (field) return field;
   for (const pattern of MERCHANT_PATTERNS) {
     const match = text.match(pattern);
     if (match?.[1]) {
@@ -123,6 +155,34 @@ SMS Content: "${smsContent}"`
 }
 
 const smsParserService = {
+  accountDigits,
+  matchAccount,
+
+  // A stored SMS as the bell shows it. Worked out on every read, so a newly added account is picked up.
+  describe(sms, accounts) {
+    const text = sms.smsContent;
+    const account = matchAccount(sms.sender, text, accounts);
+    return {
+      pendingSmsId: sms.publicId,
+      status: sms.status,
+      amount: Number(sms.parsedAmount),
+      type: sms.parsedType,
+      merchant: merchantField(text) || sms.merchant,
+      sender: sms.sender,
+      bank: extractBankName(sms.sender, text),
+      last4: accountDigits(text),
+      isCreditCard: isCreditCard(text),
+      smsContent: text,
+      receivedAt: sms.createdAt,
+      account: account && {
+        publicId: account.publicId,
+        name: account.name,
+        type: account.type,
+        balance: Number(account.balance),
+      },
+    };
+  },
+
   parseRegex(sender, smsContent) {
     if (!smsContent || typeof smsContent !== 'string') return null;
     const text = smsContent.trim();
