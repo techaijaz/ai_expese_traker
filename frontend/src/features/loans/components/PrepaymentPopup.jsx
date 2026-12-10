@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { activeAccounts } from '@/utils/transactionFormUtils';
 import { toast } from 'sonner';
-import { formatAmount } from '@/utils/format';
+import { formatAmount, moneyProps } from '@/utils/format';
 import api from '@/utils/httpMethods';
 import { updateAccount } from '@/features/accounts/state/accountSlice';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -138,10 +138,11 @@ export default function PrepaymentPopup({
           <span className="absolute left-5 top-1/2 -translate-y-1/2 text-2xl font-black text-emerald-500">₹</span>
           <Input
             type="number"
-            placeholder="0.00"
             className="h-16 text-3xl font-black pl-10 bg-[var(--bg3)] border-[var(--border)] rounded-2xl focus:ring-2 focus:ring-emerald-500/20 transition-all placeholder:text-muted-foreground/20 text-foreground"
-            value={extraAmount}
-            onChange={(e) => setExtraAmount(e.target.value)}
+            {...moneyProps(decimalPlaces, {
+              value: extraAmount,
+              onChange: (e) => setExtraAmount(e.target.value),
+            })}
           />
         </div>
       </div>

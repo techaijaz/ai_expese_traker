@@ -35,6 +35,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { moneyProps } from '@/utils/format';
 
 const FIELD_CLASS =
   'w-full h-11 bg-slate-950/40 border border-white/5 rounded-xl text-sm text-white placeholder:text-slate-600 focus-visible:ring-1 focus-visible:ring-indigo-500/50 focus-visible:border-indigo-500/50 hover:border-white/10 outline-none transition-all shadow-none px-3';
@@ -52,7 +53,7 @@ export default function AddSpendDialog({ open, onClose, onAdded, eventId }) {
   const accounts = reduxAccounts.filter((a) => Number(a.isActive) === 1 && !a.isDeleted);
   const categories = reduxCategories.EXPENSE || [];
   
-  const { currencySymbol, formatDate } = useFormat();
+  const { currencySymbol, formatDate, decimalPlaces } = useFormat();
 
   const {
     register,
@@ -123,11 +124,10 @@ export default function AddSpendDialog({ open, onClose, onAdded, eventId }) {
           <div className="flex items-center justify-center w-full relative">
             <span className="text-3xl font-extrabold text-indigo-400 mr-1 select-none">{currencySymbol}</span>
             <Input
-              {...register('amount')}
+              {...moneyProps(decimalPlaces, register('amount'))}
               type="number"
               min="0.01"
               step="0.01"
-              placeholder="0.00"
               className="w-full text-3xl font-black text-center bg-transparent text-white border-none focus-visible:ring-0 focus-visible:border-none focus:outline-none placeholder:text-slate-800 min-w-0 h-10 shadow-none px-0 py-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               disabled={loading}
               autoComplete="off"

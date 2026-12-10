@@ -90,4 +90,22 @@ describe('AddAccounts Component', () => {
       }))
     );
   });
+
+  it('shows every amount with decimals: placeholder, saved zero and typed value', async () => {
+    api.get.mockResolvedValue({ data: { amount: 0 } });
+    renderWithProviders(
+      <AddAccounts editAccount={{ id: 'card', name: 'SBI Card', type: 'CREDIT_CARD', accountNumber: '1234', balance: 0, creditLimit: 100000 }} />
+    );
+
+    const owed = await screen.findByLabelText('Owed when you added it');
+    await waitFor(() => expect(owed.value).toBe('0.00'));
+    expect(owed.placeholder).toBe('0.00');
+
+    const limit = screen.getByLabelText('Credit limit');
+    expect(limit.value).toBe('100000.00');
+
+    fireEvent.change(limit, { target: { value: '5' } });
+    fireEvent.blur(limit);
+    expect(limit.value).toBe('5.00');
+  });
 });

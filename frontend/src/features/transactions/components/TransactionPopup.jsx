@@ -49,7 +49,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { restrictDecimals } from '@/utils/format';
+import { restrictDecimals, moneyProps, toMoneyText } from '@/utils/format';
 import AddPartyPopup from '@/features/settings/components/AddPartyPopup';
 import {
   buildEditFormValues,
@@ -232,7 +232,7 @@ const TransactionPopup = ({
     if (editTransaction) {
       const values = buildEditFormValues(editTransaction, groupedCategories);
       if (values) {
-        reset(values);
+        reset({ ...values, amount: toMoneyText(values.amount, decimalPlaces) });
         setShowAdvanced(
           Boolean(
             values.notes ||
@@ -484,10 +484,8 @@ const TransactionPopup = ({
             {currencySymbol}
           </span>
           <Input
-            {...register('amount')}
-            placeholder={`0.${'0'.repeat(decimalPlaces)}`}
+            {...moneyProps(decimalPlaces, register('amount'))}
             type="text"
-            inputMode="decimal"
             autoComplete="off"
             onInput={(e) => {
               const nextValue = e.target.value.replace(/[^0-9.]/g, '');

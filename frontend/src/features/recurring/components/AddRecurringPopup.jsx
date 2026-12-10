@@ -11,11 +11,7 @@ import { setCategories } from '@/features/categories/state/categorySlice';
 import useFormat from '@/hooks/useFormat';
 import useApi from '@/hooks/useApi';
 import api from '@/utils/httpMethods';
-import {
-  getCurrencySymbol,
-  restrictDecimals,
-  formatAmount,
-} from '@/utils/format';
+import { getCurrencySymbol, restrictDecimals, formatAmount, moneyProps, toMoneyText } from '@/utils/format';
 import { cn } from '@/utils/utils';
 import { Calendar } from '@/components/ui/calendar';
 import {
@@ -192,7 +188,7 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
 
         reset({
           title: editTask.title,
-          amount: editTask.amount,
+          amount: toMoneyText(editTask.amount, decimalPlaces),
           type: editTask.type,
           frequency: editTask.frequency,
           startDate: editTask.startDate
@@ -331,10 +327,8 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
             {currencySymbol}
           </span>
           <input
-            {...register('amount')}
-            placeholder={`0.${'0'.repeat(decimalPlaces)}`}
+            {...moneyProps(decimalPlaces, register('amount'))}
             type="text"
-            inputMode="decimal"
             onInput={(e) => {
               const nextValue = e.target.value.replace(/[^0-9.]/g, '');
               e.target.value = restrictDecimals(nextValue, decimalPlaces);

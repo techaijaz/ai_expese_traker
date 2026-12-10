@@ -4,6 +4,8 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { accountSchema } from '@/schema/onboardingSchema';
 import { AuButton, Field } from './AuthShell';
 import { Pick } from './StepPreferences';
+import { moneyProps } from '@/utils/format';
+import useFormat from '@/hooks/useFormat';
 
 const TYPES = {
   BANK: { icon: '🏦', tab: 'Bank', name: 'Bank name', example: 'HDFC Savings', balance: 'Balance today' },
@@ -15,6 +17,7 @@ const NETWORKS = [['VISA', 'Visa'], ['RUPAY', 'RuPay'], ['MASTERCARD', 'Masterca
 
 export default function StepAccount({ account, update, onFinish, onSkip, onBack, busy }) {
   const [errors, setErrors] = useState({});
+  const { decimalPlaces } = useFormat();
   const type = TYPES[account.type];
   const isCard = account.type === 'CREDIT_CARD';
 
@@ -24,11 +27,11 @@ export default function StepAccount({ account, update, onFinish, onSkip, onBack,
   };
 
   /** Everything a text box needs. digits: strip anything that is not 0-9. */
-  const bind = (key, { digits, ...props } = {}) => ({
+  const bind = (key, { digits, amount, ...props } = {}) => ({
     id: key,
     value: account[key],
     error: errors[key],
-    onChange: (e) => set(key, digits ? e.target.value.replace(/\D/g, '') : e.target.value),
+    onChange: (e) => set(key, digits ? e.target.value.replace(/\D/g, '') : amount ? e.target.value.replace(/[^0-9.]/g, '') : e.target.value),
     ...(digits && { inputMode: 'numeric' }),
     ...props,
   });
@@ -60,10 +63,10 @@ export default function StepAccount({ account, update, onFinish, onSkip, onBack,
         {(account.type === 'BANK' || isCard) && (
           <Field label="Last 4 digits" placeholder="1234" maxLength={4} {...bind('accountNumber', { digits: true })} />
         )}
-        <Field label={type.balance} placeholder="0" inputMode="decimal" {...bind('balance')} />
+        <Field label={type.balance} {...moneyProps(decimalPlaces, bind('balance', { amount: true }))} />
         {isCard && (
           <>
-            <Field label="Credit limit" placeholder="100000" {...bind('creditLimit', { digits: true })} />
+            <Field label="Credit limit" {...moneyProps(decimalPlaces, bind('creditLimit', { amount: true }))} />
             <Pick id="creditCardType" label="Card network" value={account.creditCardType} onChange={(v) => set('creditCardType', v)} options={NETWORKS} />
             <Field label="Statement day" placeholder="1 to 31" maxLength={2} {...bind('statementDay', { digits: true })} />
             <Field label="Due day" placeholder="1 to 31" maxLength={2} {...bind('dueDay', { digits: true })} />

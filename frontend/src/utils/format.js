@@ -51,3 +51,27 @@ export const restrictDecimals = (value, decimalPlaces = 2) => {
   }
   return value;
 };
+
+/** What an amount box shows: "0.00", "1000.50". Empty and non-numbers stay as they are. */
+export const toMoneyText = (value, decimalPlaces = 2) => {
+  if (value === '' || value === null || value === undefined) return '';
+  return Number.isNaN(Number(value)) ? value : Number(value).toFixed(decimalPlaces);
+};
+
+/**
+ * Props for every amount box, so they all read the same. Wraps `register()`,
+ * a Controller field or a plain value/onChange pair.
+ */
+export const moneyProps = (decimalPlaces = 2, props = {}) => ({
+  ...props,
+  inputMode: 'decimal',
+  placeholder: toMoneyText(0, decimalPlaces),
+  onBlur: (e) => {
+    const text = toMoneyText(e.target.value, decimalPlaces);
+    if (text !== e.target.value) {
+      e.target.value = text;
+      props.onChange?.(e);
+    }
+    props.onBlur?.(e);
+  },
+});

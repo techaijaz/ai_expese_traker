@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { useSelector } from 'react-redux';
 import useApi from '@/hooks/useApi';
 import api from '@/utils/httpMethods';
-import { getCurrencySymbol } from '@/utils/format';
+import { getCurrencySymbol, moneyProps, toMoneyText } from '@/utils/format';
 import { cn } from '@/utils/utils';
 import {
   Dialog,
@@ -44,7 +44,7 @@ const AddBudgetPopup = ({ open, setOpen, onSuccess, editBudget = null }) => {
   const preferences = useSelector(
     (state) => state.auth.user?.user?.preferences,
   );
-  const { currency = 'INR' } = preferences || {};
+  const { currency = 'INR', decimalPlaces = 2 } = preferences || {};
   const currencySymbol = getCurrencySymbol(currency);
 
 
@@ -76,7 +76,7 @@ const AddBudgetPopup = ({ open, setOpen, onSuccess, editBudget = null }) => {
       if (editBudget) {
         reset({
           categoryId: editBudget.categoryId || '',
-          amount: editBudget.budgetAmount,
+          amount: toMoneyText(editBudget.budgetAmount, decimalPlaces),
           period: editBudget.period || 'Monthly',
           alertThreshold: editBudget.alertThreshold || 80,
           rollover: editBudget.rollover ? 1 : 0,
@@ -167,9 +167,8 @@ const AddBudgetPopup = ({ open, setOpen, onSuccess, editBudget = null }) => {
               control={control}
               render={({ field }) => (
                 <Input
-                  {...field}
+                  {...moneyProps(decimalPlaces, field)}
                   type="number"
-                  placeholder="0.00"
                   className="w-full bg-transparent border-none p-0 h-auto font-mono text-2xl font-bold text-text focus-visible:ring-0 placeholder:text-text3/30"
                 />
               )}

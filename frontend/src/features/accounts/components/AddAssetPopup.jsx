@@ -17,7 +17,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/utils/utils';
-import { restrictDecimals } from '@/utils/format';
+import { restrictDecimals, moneyProps, toMoneyText } from '@/utils/format';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -58,7 +58,7 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
   const [loading, setLoading] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const [accounts, setAccounts] = useState([]);
-  const { formatDate } = useFormat();
+  const { formatDate, decimalPlaces } = useFormat();
 
   useEffect(() => {
     const fetchAccounts = async () => {
@@ -101,8 +101,8 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
         reset({
           name: assetToEdit.name || '',
           type: assetToEdit.type || 'GOLD',
-          currentValue: String(assetToEdit.currentValue || ''),
-          initialValue: String(assetToEdit.initialValue || ''),
+          currentValue: toMoneyText(assetToEdit.currentValue, decimalPlaces),
+          initialValue: toMoneyText(assetToEdit.initialValue, decimalPlaces),
           acquiredAt: assetToEdit.acquiredAt
             ? new Date(assetToEdit.acquiredAt)
             : new Date(),
@@ -173,13 +173,11 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
             control={control}
             render={({ field }) => (
               <Input
-                {...field}
+                {...moneyProps(decimalPlaces, field)}
                 type="text"
-                inputMode="decimal"
-                placeholder="0.00"
                 onInput={(e) => {
                   const nextValue = e.target.value.replace(/[^0-9.]/g, '');
-                  const restricted = restrictDecimals(nextValue, 2);
+                  const restricted = restrictDecimals(nextValue, decimalPlaces);
                   e.target.value = restricted;
                   field.onChange(restricted);
                 }}
@@ -291,13 +289,11 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
             control={control}
             render={({ field }) => (
               <Input
-                {...field}
+                {...moneyProps(decimalPlaces, field)}
                 type="text"
-                inputMode="decimal"
-                placeholder="Original purchase price"
                 onInput={(e) => {
                   const nextValue = e.target.value.replace(/[^0-9.]/g, '');
-                  const restricted = restrictDecimals(nextValue, 2);
+                  const restricted = restrictDecimals(nextValue, decimalPlaces);
                   e.target.value = restricted;
                   field.onChange(restricted);
                 }}

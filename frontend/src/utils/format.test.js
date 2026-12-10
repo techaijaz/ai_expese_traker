@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { formatAmount, restrictDecimals, getCurrencySymbol } from './format';
+import { describe, it, expect, vi } from 'vitest';
+import { formatAmount, restrictDecimals, getCurrencySymbol, toMoneyText, moneyProps } from './format';
 
 describe('format utils', () => {
   describe('getCurrencySymbol', () => {
@@ -44,5 +44,32 @@ describe('format utils', () => {
     it('handles no decimal places', () => {
       expect(restrictDecimals('10.123', 0)).toBe('10.');
     });
+  });
+});
+
+describe('money boxes', () => {
+  it.each([[0, '0.00'], [5, '5.00'], ['1000.5', '1000.50'], [-10, '-10.00']])('writes %s as %s', (value, text) => {
+    expect(toMoneyText(value)).toBe(text);
+  });
+
+  it.each([[''], [undefined], [null]])('leaves an empty value (%s) empty, so the placeholder shows', (value) => {
+    expect(toMoneyText(value)).toBe('');
+  });
+
+  it('follows the number of decimals the user picked', () => {
+    expect(toMoneyText(5, 0)).toBe('5');
+    expect(moneyProps(3).placeholder).toBe('0.000');
+  });
+
+  it('completes the decimals when the user leaves the box, and tells the form', () => {
+    const onChange = vi.fn();
+    const onBlur = vi.fn();
+    const event = { target: { value: '5' } };
+
+    moneyProps(2, { name: 'amount', onChange, onBlur }).onBlur(event);
+
+    expect(event.target.value).toBe('5.00');
+    expect(onChange).toHaveBeenCalledWith(event);
+    expect(onBlur).toHaveBeenCalledWith(event);
   });
 });

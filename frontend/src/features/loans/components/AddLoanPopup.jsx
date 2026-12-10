@@ -18,7 +18,7 @@ import {
   ArrowDownLeft,
   X
 } from 'lucide-react';
-import { restrictDecimals } from '@/utils/format';
+import { restrictDecimals, moneyProps, toMoneyText } from '@/utils/format';
 import { updateAccount } from '@/features/accounts/state/accountSlice';
 import {
   addLoan,
@@ -159,7 +159,7 @@ export default function AddLoanPopup({
 
         reset({
           type: editLoan.type,
-          amount: editLoan.amount,
+          amount: toMoneyText(editLoan.amount, decimalPlaces),
           party: pId,
           accountId: aId,
           date: new Date(editLoan.date),
@@ -287,14 +287,13 @@ export default function AddLoanPopup({
             <span className="text-2xl md:text-3xl font-extrabold text-[var(--accent)]">₹</span>
             <Input
               id="amount"
-              {...register('amount')}
+              {...moneyProps(decimalPlaces, register('amount'))}
               onInput={(e) => {
                 e.target.value = restrictDecimals(e.target.value, decimalPlaces);
               }}
               type="number"
               step={1 / Math.pow(10, decimalPlaces)}
               className="flex-1 bg-transparent border-none shadow-none focus-visible:ring-0 text-2xl md:text-3xl font-black text-[var(--text)] placeholder:text-[var(--text3)]/20 w-full tracking-tight p-0 h-auto"
-              placeholder={`0.${'0'.repeat(decimalPlaces)}`}
             />
           </div>
           {errors.amount && <p className="text-[11px] font-medium text-red-500 mt-1 ml-1">{errors.amount.message}</p>}

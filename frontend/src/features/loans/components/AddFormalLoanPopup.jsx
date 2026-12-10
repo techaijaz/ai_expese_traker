@@ -17,7 +17,7 @@ import {
   ChevronRight,
   Info
 } from 'lucide-react';
-import { restrictDecimals, formatAmount } from '@/utils/format';
+import { restrictDecimals, formatAmount, moneyProps, toMoneyText } from '@/utils/format';
 import { updateAccount } from '@/features/accounts/state/accountSlice';
 import api from '@/utils/httpMethods';
 import useFormat from '@/hooks/useFormat';
@@ -132,7 +132,7 @@ export default function AddFormalLoanPopup({ open, setOpen, onSaved, editLoan = 
         reset({
           bankName: editLoan.bankName || '',
           loanType: editLoan.loanType || 'PERSONAL',
-          principal: editLoan.principal || '',
+          principal: toMoneyText(editLoan.principal, decimalPlaces),
           interestRate: editLoan.interestRate || '',
           tenureMonths: editLoan.tenureMonths || '',
           startDate: editLoan.startDate ? new Date(editLoan.startDate) : new Date(),
@@ -254,10 +254,9 @@ export default function AddFormalLoanPopup({ open, setOpen, onSaved, editLoan = 
             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--accent)] font-black text-lg">₹</span>
             <Input
               id="principal"
-              {...register('principal')}
+              {...moneyProps(decimalPlaces, register('principal'))}
               type="number"
               className={cn("pl-8 h-12 bg-[var(--bg3)] border-[var(--border)] rounded-xl text-lg font-black focus:ring-2 focus:ring-[var(--accent)]/20 transition-all", errors.principal && "border-destructive focus:ring-destructive/20")}
-              placeholder="0.00"
             />
           </div>
           {errors.principal && <p className="text-[10px] font-semibold text-destructive ml-1">{errors.principal.message}</p>}

@@ -9,7 +9,7 @@ import {
 } from '@/features/accounts/state/accountSlice';
 import api from '@/utils/httpMethods';
 import accountSchema from '@/schema/accountSchema';
-import { getCurrencySymbol, restrictDecimals } from '@/utils/format';
+import { getCurrencySymbol, restrictDecimals, moneyProps, toMoneyText } from '@/utils/format';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -73,15 +73,15 @@ function AccountForm({ account, initialType, onClose, onSaved }) {
     defaultValues: {
       type: account?.type || initialType || 'BANK',
       name: account?.name || '',
-      balance: account?.balance ?? '',
+      balance: toMoneyText(account?.balance, decimalPlaces),
       accountNumber: account?.accountNumber || '',
-      creditLimit: account?.creditLimit ?? '',
+      creditLimit: toMoneyText(account?.creditLimit, decimalPlaces),
       creditCardType: account?.creditCardType || '',
       statementDay: account?.statementDay || '',
       dueDay: account?.dueDay || '',
-      investedAmount: account?.investedAmount ?? '',
+      investedAmount: toMoneyText(account?.investedAmount, decimalPlaces),
       // Only investments have this; a card's negative balance must not leak into it.
-      currentAmount: account?.type === 'INVESTMENT' ? (account.currentAmount ?? account.balance ?? '') : '',
+      currentAmount: account?.type === 'INVESTMENT' ? toMoneyText(account.currentAmount ?? account.balance, decimalPlaces) : '',
       isDefault: Number(account?.isDefault) || 0,
     },
   });
@@ -95,10 +95,10 @@ function AccountForm({ account, initialType, onClose, onSaved }) {
     // The form edits the opening balance, not today's balance.
     api
       .get(`/accounts/${account.publicId || account.id}/opening-balance`)
-      .then((res) => setValue('balance', res?.data?.amount ?? account.balance ?? 0))
+      .then((res) => setValue('balance', toMoneyText(res?.data?.amount ?? account.balance ?? 0, decimalPlaces)))
       .catch(() => toast.error('Could not load the opening balance'))
       .finally(() => setBalanceLoading(false));
-  }, [account, balanceLoading, setValue]);
+  }, [account, balanceLoading, setValue, decimalPlaces]);
 
   const onSubmit = async (data) => {
     const investment = data.type === 'INVESTMENT';
@@ -139,12 +139,10 @@ function AccountForm({ account, initialType, onClose, onSaved }) {
           <span aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-text3">{symbol}</span>
           <Input
             id={id}
-            {...register(name)}
+            {...moneyProps(decimalPlaces, register(name))}
             onInput={(e) => {
               e.target.value = restrictDecimals(e.target.value.replace(/[^0-9.]/g, ''), decimalPlaces);
             }}
-            inputMode="decimal"
-            placeholder="0"
             className={`${INPUT} pl-8`}
             {...props}
           />
