@@ -1,3 +1,4 @@
+import useDataChanged from '@/hooks/useDataChanged';
 import { useEffect, useState, useCallback } from 'react';
 import { useSelector } from 'react-redux';
 import {
@@ -48,10 +49,9 @@ export default function SystemMetrics() {
 
   useEffect(() => {
     fetchStats();
-    window.addEventListener('refetch-system-metrics', fetchStats);
-    return () =>
-      window.removeEventListener('refetch-system-metrics', fetchStats);
   }, [fetchStats]);
+
+  useDataChanged(fetchStats);
 
   const formatLargeNum = (num) => {
     if (num >= 1000) return (num / 1000).toFixed(1) + 'k';

@@ -57,7 +57,10 @@ const NotificationDropdown = () => {
     <div className="relative" ref={dropdownRef}>
       <button 
         className="relative p-2 text-gray-500 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500 rounded-full hover:bg-gray-100 transition-colors"
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => {
+          if (!isOpen) dispatch(fetchNotifications()); // an SMS may have arrived since the page loaded
+          setIsOpen(!isOpen);
+        }}
         aria-label="Notifications"
       >
         <Bell className="h-6 w-6" />

@@ -1,3 +1,4 @@
+import useDataChanged from '@/hooks/useDataChanged';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -68,9 +69,9 @@ export default function EventDetail() {
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [confirmStatusModal, setConfirmStatusModal] = useState({ isOpen: false, newStatus: null });
 
-  const fetchEventDetails = useCallback(async () => {
+  const fetchEventDetails = useCallback(async ({ silent } = {}) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await axiosInstance.get(`/split-events/${id}`);
       setData(res.data.data);
     } catch (err) {
@@ -80,6 +81,8 @@ export default function EventDetail() {
       setLoading(false);
     }
   }, [id]);
+
+  useDataChanged(() => fetchEventDetails({ silent: true }));
 
   useEffect(() => {
     fetchEventDetails();

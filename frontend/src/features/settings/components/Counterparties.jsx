@@ -1,3 +1,4 @@
+import useDataChanged from '@/hooks/useDataChanged';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Users, UserPlus, Pencil, Trash2 } from 'lucide-react';
@@ -25,17 +26,20 @@ export default function Counterparties() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
+  const fetchParties = async () => {
+    try {
+      const partyRes = await api.get('/parties');
+      setParties(partyRes?.data?.data || partyRes?.data || []);
+    } catch (e) {
+      console.error('Failed to fetch parties');
+    }
+  };
+
   useEffect(() => {
-    const fetchParties = async () => {
-      try {
-        const partyRes = await api.get('/parties');
-        setParties(partyRes?.data?.data || partyRes?.data || []);
-      } catch (e) {
-        console.error('Failed to fetch parties');
-      }
-    };
     fetchParties();
   }, []);
+
+  useDataChanged(fetchParties);
 
   const handleDeleteParty = async () => {
     if (!deletePartyModal) return;
@@ -44,7 +48,6 @@ export default function Counterparties() {
       await api.delete(`/parties/${deletePartyModal.publicId || deletePartyModal.id}`);
       setParties((p) => p.filter((x) => (x.publicId || x.id) !== (deletePartyModal.publicId || deletePartyModal.id)));
       toast.success('Counterparty deleted');
-      window.dispatchEvent(new CustomEvent('refetch-system-metrics'));
       setDeletePartyModal(null);
     } catch (err) {
       toast.error(

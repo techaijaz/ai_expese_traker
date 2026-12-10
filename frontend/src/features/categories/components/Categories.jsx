@@ -1,3 +1,4 @@
+import useDataChanged from '@/hooks/useDataChanged';
 import { useEffect, useState, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'sonner';
@@ -56,21 +57,24 @@ export default function Categories() {
   const [deletingCategory, setDeletingCategory] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  const fetchCategories = async ({ silent } = {}) => {
+    if (!silent) setLoading(true);
+    try {
+      const res = await api.get('/categories');
+      // Backend returns { grouped: { INCOME: [], ... } }
+      dispatch(setCategories(res?.data?.grouped || res?.data || {}));
+    } catch (e) {
+      toast.error('Failed to load categories');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchCategories = async () => {
-      setLoading(true);
-      try {
-        const res = await api.get('/categories');
-        // Backend returns { grouped: { INCOME: [], ... } }
-        dispatch(setCategories(res?.data?.grouped || res?.data || {}));
-      } catch (e) {
-        toast.error('Failed to load categories');
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchCategories();
   }, [dispatch]);
+
+  useDataChanged(() => fetchCategories({ silent: true }));
 
   const handleDelete = async (category) => {
     setIsDeleting(true);

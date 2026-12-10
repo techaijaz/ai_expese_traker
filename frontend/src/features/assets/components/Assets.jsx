@@ -1,3 +1,4 @@
+import useDataChanged from '@/hooks/useDataChanged';
 import React, { useState, useEffect } from 'react';
 import { ShieldCheck, Plus, RefreshCw, Building2, Bike, Coins, Sparkles, Gem, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -12,8 +13,8 @@ const Assets = () => {
   const [showAddPopup, setShowAddPopup] = useState(false);
   const [assetToEdit, setAssetToEdit] = useState(null);
 
-  const fetchAssets = async () => {
-    setLoading(true);
+  const fetchAssets = async ({ silent } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const response = await api.get('/assets');
       if (response.success && response.data) {
@@ -25,6 +26,8 @@ const Assets = () => {
       setLoading(false);
     }
   };
+
+  useDataChanged(() => fetchAssets({ silent: true }));
 
   useEffect(() => {
     fetchAssets();
@@ -130,7 +133,6 @@ const Assets = () => {
           setShowAddPopup(false);
           setAssetToEdit(null);
         }}
-        onSuccess={fetchAssets}
         assetToEdit={assetToEdit}
       />
     </div>

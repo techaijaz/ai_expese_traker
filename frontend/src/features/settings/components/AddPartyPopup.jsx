@@ -116,7 +116,6 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
       const savedData = res.data?.party || res.data?.data || res.data;
       onSave(savedData, !!party);
       toast.success(party ? 'Counterparty updated' : 'Counterparty added');
-      window.dispatchEvent(new CustomEvent('refetch-system-metrics'));
       onClose();
     } catch (err) {
       toast.error(

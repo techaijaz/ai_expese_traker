@@ -1,3 +1,4 @@
+import useDataChanged from '@/hooks/useDataChanged';
 import { useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { setAccounts } from '@/features/accounts/state/accountSlice';
@@ -10,6 +11,17 @@ export function useSessionBootstrap() {
   const { accounts = [] } = useSelector((state) => state.accounts);
   const { categories: groupedCategories } = useSelector((state) => state.category);
   const bootstrappingRef = useRef(false);
+
+  useDataChanged(() => {
+    if (!user?.id) return;
+    api
+      .get('/accounts')
+      .then((res) => {
+        const list = res?.data?.data || res?.data;
+        if (Array.isArray(list)) dispatch(setAccounts(list));
+      })
+      .catch(() => {});
+  });
 
   useEffect(() => {
     if (!user?.id || bootstrappingRef.current) return;

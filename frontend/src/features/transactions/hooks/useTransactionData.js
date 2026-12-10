@@ -1,3 +1,4 @@
+import useDataChanged from '@/hooks/useDataChanged';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'sonner';
@@ -133,14 +134,7 @@ export default function useTransactionData(filters) {
     await Promise.all([fetchTransactions({ page: 1 }), fetchOverview()]);
   }, [fetchTransactions, fetchOverview]);
 
-  // Listen for system-wide refresh events
-  useEffect(() => {
-    const handleRefetch = () => {
-      refreshList().catch(() => {});
-    };
-    window.addEventListener('refetch-system-metrics', handleRefetch);
-    return () => window.removeEventListener('refetch-system-metrics', handleRefetch);
-  }, [refreshList]);
+  useDataChanged(() => refreshList().catch(() => {}));
 
   // 4. Derived Data
   const transactionsList = useMemo(() => (Array.isArray(transactions) ? transactions : []), [transactions]);
@@ -181,7 +175,6 @@ export default function useTransactionData(filters) {
         );
       }
       toast.success('Transaction deleted');
-      window.dispatchEvent(new CustomEvent('refetch-system-metrics'));
       onSuccess?.();
     } catch (err) {
       toast.error('Failed to delete transaction');

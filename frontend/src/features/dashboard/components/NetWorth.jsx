@@ -1,3 +1,4 @@
+import useDataChanged from '@/hooks/useDataChanged';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -80,8 +81,8 @@ const NetWorth = () => {
   const [deleteType, setDeleteType] = useState(null); // 'asset' or 'account'
   const [deleteBusy, setDeleteBusy] = useState(false);
 
-  const fetchData = async () => {
-    setLoading(true);
+  const fetchData = async ({ silent } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const [nwRes, historyRes, assetsRes, accountsRes] = await Promise.all([
         api.get('/net-worth'),
@@ -125,6 +126,8 @@ const NetWorth = () => {
       setLoading(false);
     }
   };
+
+  useDataChanged(() => fetchData({ silent: true }));
 
   useEffect(() => {
     fetchData();
@@ -1017,7 +1020,6 @@ const NetWorth = () => {
           setShowAddPopup(false);
           setAssetToEdit(null);
         }}
-        onSuccess={fetchData}
         assetToEdit={assetToEdit}
       />
 

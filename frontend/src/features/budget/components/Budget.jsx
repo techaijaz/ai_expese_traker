@@ -1,3 +1,4 @@
+import useDataChanged from '@/hooks/useDataChanged';
 import { useEffect, useState, useMemo } from 'react';
 import { toast } from 'sonner';
 import { 
@@ -50,6 +51,8 @@ const Budget = () => {
       toast.error('Failed to load budget data');
     }
   };
+
+  useDataChanged(fetchBudgets);
 
   useEffect(() => {
     fetchBudgets();
@@ -220,7 +223,6 @@ const Budget = () => {
         open={isPopupOpen}
         setOpen={setIsPopupOpen}
         editBudget={editingBudget}
-        onSuccess={fetchBudgets}
       />
       
       {isDeleteOpen && (

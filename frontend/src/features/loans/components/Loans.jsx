@@ -1,3 +1,4 @@
+import useDataChanged from '@/hooks/useDataChanged';
 import { useEffect, useState, useMemo } from 'react';
 import dayjs from 'dayjs';
 import { useSelector, useDispatch } from 'react-redux';
@@ -93,10 +94,9 @@ export default function Loans() {
 
   useEffect(() => {
     fetchAllLoansData();
-    window.addEventListener('refetch-system-metrics', fetchAllLoansData);
-    return () =>
-      window.removeEventListener('refetch-system-metrics', fetchAllLoansData);
   }, []);
+
+  useDataChanged(fetchAllLoansData);
 
   // Handlers
   const confirmDelete = (loanId, type) => {

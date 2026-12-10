@@ -1,3 +1,4 @@
+import useDataChanged from '@/hooks/useDataChanged';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -48,11 +49,7 @@ function Dashboard() {
     }
   };
 
-  useEffect(() => {
-    const handler = () => setRefetchTick((t) => t + 1);
-    window.addEventListener('refetch-system-metrics', handler);
-    return () => window.removeEventListener('refetch-system-metrics', handler);
-  }, []);
+  useDataChanged(() => setRefetchTick((t) => t + 1));
 
   useEffect(() => {
     const fetchDashboardData = async () => {

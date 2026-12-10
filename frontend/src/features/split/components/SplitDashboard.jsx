@@ -1,3 +1,4 @@
+import useDataChanged from '@/hooks/useDataChanged';
 import React, { useState, useEffect } from 'react';
 import { Plus, Users, ArrowRight, Clock, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -16,9 +17,9 @@ export default function SplitDashboard() {
     fetchEvents();
   }, []);
 
-  const fetchEvents = async () => {
+  const fetchEvents = async ({ silent } = {}) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await axiosInstance.get('/split-events');
       setEvents(res.data.data || []);
     } catch (err) {
@@ -27,6 +28,8 @@ export default function SplitDashboard() {
       setLoading(false);
     }
   };
+
+  useDataChanged(() => fetchEvents({ silent: true }));
 
   const handleCreated = (newEvent) => {
     setEvents((prev) => [newEvent, ...prev]);

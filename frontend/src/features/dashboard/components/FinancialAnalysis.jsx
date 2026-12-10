@@ -1,3 +1,4 @@
+import useDataChanged from '@/hooks/useDataChanged';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -128,8 +129,8 @@ const FinancialAnalysis = () => {
     1500,
   );
 
-  const fetchData = async () => {
-    setLoading(true);
+  const fetchData = async ({ silent } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const [nwRes, historyRes] = await Promise.all([
         api.get('/net-worth'),
@@ -147,6 +148,8 @@ const FinancialAnalysis = () => {
       setLoading(false);
     }
   };
+
+  useDataChanged(() => fetchData({ silent: true }));
 
   useEffect(() => {
     fetchData();

@@ -146,8 +146,7 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
 
       if (response.success) {
         toast.success(assetToEdit ? 'Asset updated' : 'Asset added');
-        window.dispatchEvent(new Event('transaction-updated'));
-        onSuccess();
+        onSuccess?.();
         onClose();
       }
     } catch (error) {

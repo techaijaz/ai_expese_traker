@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { persistor } from '@/redux/store';
 import { isNetworkError, notifyNetworkErrorOnce, tagNetworkError } from '@/utils/networkError';
+import { DATA_CHANGED } from '@/hooks/useDataChanged';
 
 const instance = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api/v1',
@@ -62,13 +63,17 @@ instance.interceptors.request.use(
     }
 
     const requestKey = `${config.method}:${config.url}`;
-    if (cancelMap.has(requestKey)) {
-      cancelMap.get(requestKey).cancel('Canceled due to a new request.');
+    // A newer query replaces an older one. A cancelled request never settles, so two callers
+    // asking for the very same thing must both be left to finish.
+    const query = JSON.stringify(config.params ?? {});
+    const previous = cancelMap.get(requestKey);
+    if (previous && previous.query !== query) {
+      previous.source.cancel('Canceled due to a new request.');
     }
 
     const source = axios.CancelToken.source();
     config.cancelToken = source.token;
-    cancelMap.set(requestKey, source);
+    cancelMap.set(requestKey, { source, query });
 
     return config;
   },
@@ -82,6 +87,11 @@ instance.interceptors.response.use(
   function (response) {
     const requestKey = `${response.config.method}:${response.config.url}`;
     cancelMap.delete(requestKey);
+    const { method, url } = response.config;
+    // Bell housekeeping and sign-in don't change anything a page shows.
+    if (method !== 'get' && !/^\/(notifications|users)\b/.test(url)) {
+      window.dispatchEvent(new Event(DATA_CHANGED));
+    }
     return response;
   },
   async function (error) {

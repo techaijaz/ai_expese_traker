@@ -1,3 +1,4 @@
+import useDataChanged from '@/hooks/useDataChanged';
 import { useEffect, useState, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { toast } from 'sonner';
@@ -60,6 +61,8 @@ const Recurring = () => {
       toast.error('Failed to load standing orders');
     }
   };
+
+  useDataChanged(fetchTasks);
 
   useEffect(() => {
     fetchTasks();
@@ -304,7 +307,6 @@ const Recurring = () => {
         open={isPopupOpen}
         setOpen={setIsPopupOpen}
         editTask={selectedTask}
-        onSuccess={fetchTasks}
       />
 
       <RecurringHistoryPopup

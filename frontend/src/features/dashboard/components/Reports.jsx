@@ -1,3 +1,4 @@
+import useDataChanged from '@/hooks/useDataChanged';
 import React, { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import PremiumKpiCard from '@/components/ui/PremiumKpiCard';
@@ -66,8 +67,8 @@ const Reports = () => {
     { id: 'fy', label: fyLabel },
   ];
 
-  const fetchReportData = async () => {
-    setLoading(true);
+  const fetchReportData = async ({ silent } = {}) => {
+    if (!silent) setLoading(true);
     try {
       // Determine what type of categories to fetch based on tab
       let type = 'expense';
@@ -91,6 +92,8 @@ const Reports = () => {
       setLoading(false);
     }
   };
+
+  useDataChanged(() => fetchReportData({ silent: true }));
 
   useEffect(() => {
     fetchReportData();
