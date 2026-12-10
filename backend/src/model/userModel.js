@@ -74,6 +74,12 @@ const userModel = {
         return { id, ...data }
     },
 
+    /** Locks the user row until the transaction ends, so two onboarding requests cannot both run. */
+    lockOnboarding: async (id, connection) => {
+        const [rows] = await connection.query('SELECT onboardingDone FROM users WHERE id = ? FOR UPDATE', [id])
+        return Number(rows[0]?.onboardingDone) === 1
+    },
+
     findByRefreshToken: async (token) => {
         const [rows] = await pool.query(
             'SELECT id, publicId, firstName, lastName, email, phoneNumber, password, country, timezone, role, preferences, onboardingDone, setBasicDetails, isAccountConfirmed, accountConfirmationToken, accountConfirmationCode, passwordResetToken, passwordResetExpiry, refreshToken, consent, lastLoginAt, googleId, avatar, hasPassword, createdAt, updatedAt FROM users WHERE refreshToken = ?',

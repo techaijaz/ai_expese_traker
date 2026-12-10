@@ -84,7 +84,7 @@ describe('Onboarding Wizard Component', () => {
     });
   });
 
-  it('renders Step 1 (Welcome) for new users', () => {
+  it('greets a new user by name on step 1', () => {
     renderWithProviders(<Onboarding />, {
       preloadedState: {
         auth: {
@@ -93,83 +93,99 @@ describe('Onboarding Wizard Component', () => {
         }
       }
     });
-    expect(screen.getByText(/Let's get your workspace ready/i)).toBeInTheDocument();
+    expect(screen.getByText('Two quick steps. First, how should money look?')).toBeInTheDocument();
   });
 
-  it('verifies onboarding step persistence and navigation', async () => {
-    renderWithProviders(<Onboarding />, {
-      preloadedState: {
-        auth: {
-          user: { id: '1', onboardingDone: 0 },
-          isAuthenticated: true,
-        }
-      }
-    });
+  const start = () => renderWithProviders(<Onboarding />, {
+    preloadedState: { auth: { user: { id: '1', firstName: 'Aman', onboardingDone: 0 }, isAuthenticated: true } }
+  });
+  const toAccountStep = () => {
+    start();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  };
+  const pickType = (name) => fireEvent.mouseDown(screen.getByRole('tab', { name }));
+  const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const finish = () => fireEvent.click(screen.getByRole('button', { name: 'Finish setup' }));
+  const sent = async () => {
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/onboarding/complete', expect.any(Object)));
+    return api.post.mock.calls[0][1];
+  };
 
-    // Step 1: Welcome
-    const startBtn = screen.getByRole('button', { name: /Continue/i });
-    fireEvent.click(startBtn);
-
-    // Step 2: Preferences
-    expect(screen.getByText(/Preferences/i)).toBeInTheDocument();
-    
-    const nextBtn = screen.getByRole('button', { name: /Save & Continue/i });
-    fireEvent.click(nextBtn);
-
-    // Step 3: Account
-    expect(screen.getByText(/Add your first account/i)).toBeInTheDocument();
+  it('has two steps, with the less used settings behind a button', () => {
+    start();
+    expect(screen.getByText('Step 1 of 2')).toBeInTheDocument();
+    expect(screen.queryByText('Financial year')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Language, date, decimals/ }));
+    expect(screen.getByText('Financial year')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByText('Step 2 of 2')).toBeInTheDocument();
   });
 
-  it('verifies initial bank account creation validation on Step 3 (TC_ONB_02 & TC_ONB_06)', async () => {
-    api.post.mockResolvedValueOnce({ success: true, data: {} });
+  it('sends every credit card detail it asks for', async () => {
+    api.post.mockResolvedValueOnce({ success: true });
+    toAccountStep();
+    pickType(/Credit card/);
+    type('Card name', 'ICICI');
+    type('Last 4 digits', '4321');
+    type('Amount due today', '1200');
+    type('Credit limit', '50000');
+    type('Statement day', '5');
+    type('Due day', '25');
+    finish();
 
-    renderWithProviders(<Onboarding />, {
-      preloadedState: {
-        auth: { user: { id: '1', onboardingDone: 0 }, isAuthenticated: true }
-      }
-    });
-
-    // Navigate to Step 3
-    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Save & Continue/i }));
-
-    // In step 3
-    const nameInput = screen.getByPlaceholderText(/e.g. HDFC Savings/i);
-    const digitsInput = screen.getByPlaceholderText(/1234/i);
-    const balanceInput = screen.getByPlaceholderText(/₹ 0/i);
-    const nextBtn = screen.getByRole('button', { name: /Finish Setup/i });
-
-    fireEvent.change(nameInput, { target: { value: 'SBI' } });
-    fireEvent.change(digitsInput, { target: { value: '1234' } });
-    fireEvent.change(balanceInput, { target: { value: 'abc' } });
-    fireEvent.change(balanceInput, { target: { value: '9999999999999.99' } });
-    
-    fireEvent.click(nextBtn);
-    await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith('/onboarding/complete', expect.any(Object));
+    expect((await sent()).account).toEqual({
+      type: 'CREDIT_CARD', name: 'ICICI', accountNumber: '4321', balance: 1200,
+      creditLimit: 50000, creditCardType: 'VISA', statementDay: 5, dueDay: 25
     });
   });
 
-  it('verifies successful onboarding configuration completes setup (TC_ONB_03)', async () => {
-    api.post.mockResolvedValueOnce({ success: true, data: {} });
+  it('does not ask a wallet for card digits', async () => {
+    api.post.mockResolvedValueOnce({ success: true });
+    toAccountStep();
+    pickType(/Wallet/);
+    expect(screen.queryByLabelText('Last 4 digits')).not.toBeInTheDocument();
+    type('Wallet name', 'Paytm');
+    finish();
 
-    renderWithProviders(<Onboarding />, {
-      preloadedState: {
-        auth: { user: { id: '1', onboardingDone: 0 }, isAuthenticated: true }
-      }
-    });
+    expect((await sent()).account).toEqual({ type: 'WALLET', name: 'Paytm', accountNumber: '', balance: 0 });
+  });
 
-    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Save & Continue/i }));
-    
-    fireEvent.change(screen.getByPlaceholderText(/e.g. HDFC Savings/i), { target: { value: 'HDFC Bank' } });
-    fireEvent.change(screen.getByPlaceholderText(/1234/i), { target: { value: '4321' } });
-    fireEvent.change(screen.getByPlaceholderText(/₹ 0/i), { target: { value: '45000' } });
-    fireEvent.click(screen.getByRole('button', { name: /Finish Setup/i }));
+  it('keeps the chosen settings when the account is skipped', async () => {
+    api.post.mockResolvedValueOnce({ success: true });
+    toAccountStep();
+    fireEvent.click(screen.getByRole('button', { name: /Skip/ }));
 
-    await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith('/onboarding/complete', expect.any(Object));
-      expect(toast.success).toHaveBeenCalledWith('Workspace ready! Welcome to Capistat.');
-    });
+    const payload = await sent();
+    expect(payload.account).toBeNull();
+    expect(payload.preferences).toMatchObject({ currency: 'INR', theme: 'light', accentColor: 'orange' });
+  });
+
+  it('applies the chosen theme and colour straight away', async () => {
+    api.post.mockResolvedValueOnce({ success: true });
+    start();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Dark' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mint' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: /Skip/ }));
+
+    await waitFor(() => expect(localStorage.getItem('capistat-theme')).toBe('dark'));
+    expect(localStorage.getItem('capistat-accent')).toBe('mint');
+  });
+
+  it('shows why the server refused', async () => {
+    api.post.mockRejectedValueOnce({ response: { data: { message: 'A CASH account is already active.' } } });
+    toAccountStep();
+    fireEvent.click(screen.getByRole('button', { name: /Skip/ }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('A CASH account is already active.'));
+  });
+
+  it('explains what is missing instead of sending', () => {
+    toAccountStep();
+    finish();
+
+    expect(screen.getByText('Name must be at least 2 characters')).toBeInTheDocument();
+    expect(screen.getByText('Must be exactly 4 digits')).toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
   });
 });

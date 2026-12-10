@@ -251,6 +251,8 @@ const databaseService = {
         const { preferences, account } = data
 
         return await runInTransaction(async (connection) => {
+            if (await userModel.lockOnboarding(userId, connection)) return { success: true }
+
             // 1. Initialize Categories and CASH Account (Standard Setup)
             // This ensures CASH account and basic categories always exist.
             await databaseService.setDefaultData(userId, connection)
@@ -269,6 +271,7 @@ const databaseService = {
                         userId,
                         {
                             ...account,
+                            ...(account.type === 'INVESTMENT' && { investedAmount: account.balance, currentAmount: account.balance }),
                             userId,
                             isDefault: 0
                         },

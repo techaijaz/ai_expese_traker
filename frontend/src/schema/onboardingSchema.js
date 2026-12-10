@@ -1,63 +1,51 @@
 import { z } from 'zod';
 
-const ACCOUNT_TYPES = ['Bank Account', 'Credit Card', 'Investment', 'E-Wallet'];
+// Same limits as the server (validationOnboardingCompleteBody).
+const money = (label) =>
+  z.preprocess(
+    (v) => (v === '' ? 0 : Number(v)),
+    z
+      .number({ invalid_type_error: `${label} must be a number` })
+      .min(0, `${label} cannot be negative`)
+      .max(1e12, `${label} is too large`),
+  );
 
-export default {
-  onboardingAccountSchema: z.object({
-    type: z.enum(ACCOUNT_TYPES, { errorMap: () => ({ message: 'Invalid account type' }) }),
-    name: z.string()
+const day = z.preprocess(
+  (v) => (v === '' ? null : Number(v)),
+  z.number().int('1 to 31').min(1, '1 to 31').max(31, '1 to 31').nullable(),
+);
+
+/**
+ * The fields differ by account type. Parsing drops everything the type does not
+ * use, so the parsed value is exactly what gets sent.
+ */
+export function accountSchema(type) {
+  const hasDigits = type === 'BANK' || type === 'CREDIT_CARD';
+  const base = z.object({
+    type: z.literal(type),
+    name: z
+      .string()
+      .trim()
       .min(2, 'Name must be at least 2 characters')
       .max(50, 'Name is too long')
-      .refine(val => val.trim().toLowerCase() !== 'cash', {
-        message: 'Account name cannot be "Cash"',
-      }),
-    lastDigits: z.string()
-      .min(1, 'Last 4 digits are required')
-      .regex(/^\d{4}$/, 'Must be exactly 4 digits'),
-    balance: z.preprocess(
-      (val) => (val === '' || val === undefined ? 0 : Number(val)),
-      z.number().min(0, 'Balance cannot be negative')
-    ).optional().default(0),
-    creditCardType: z.enum(['VISA', 'RUPAY', 'MASTERCARD']).optional().nullable(),
-    creditLimit: z.preprocess(
-      (val) => (val === '' || val === undefined ? 0 : Number(val)),
-      z.number().min(0, 'Credit limit cannot be negative').optional()
-    ),
-    statementDay: z.preprocess(
-      (val) => (val === '' || val === undefined ? undefined : Number(val)),
-      z.number().min(1).max(31).optional()
-    ),
-    dueDay: z.preprocess(
-      (val) => (val === '' || val === undefined ? undefined : Number(val)),
-      z.number().min(1).max(31).optional()
-    ),
-  })
-  .superRefine((data, ctx) => {
-    if (data.type === 'Credit Card') {
-      if (!data.creditCardType) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['creditCardType'],
-          message: 'Credit card type is required',
-        });
-      }
+      .refine((v) => v.toLowerCase() !== 'cash', 'Account name cannot be "Cash"'),
+    accountNumber: hasDigits
+      ? z.string().regex(/^\d{4}$/, 'Must be exactly 4 digits')
+      : z.any().transform(() => ''),
+    balance: money('Balance'),
+  });
 
-      const hasStatementDay = data.statementDay !== undefined && data.statementDay !== null;
-      const hasDueDay = data.dueDay !== undefined && data.dueDay !== null;
-      
-      if (hasStatementDay && !hasDueDay) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['dueDay'],
-          message: 'Due day is required if Statement day is provided',
-        });
-      } else if (!hasStatementDay && hasDueDay) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['statementDay'],
-          message: 'Statement day is required if Due day is provided',
-        });
-      }
-    }
-  }),
-};
+  if (type !== 'CREDIT_CARD') return base;
+
+  return base
+    .extend({
+      creditLimit: money('Credit limit'),
+      creditCardType: z.enum(['VISA', 'RUPAY', 'MASTERCARD']),
+      statementDay: day,
+      dueDay: day,
+    })
+    .refine((a) => (a.statementDay === null) === (a.dueDay === null), {
+      path: ['dueDay'],
+      message: 'Fill both days, or neither',
+    });
+}

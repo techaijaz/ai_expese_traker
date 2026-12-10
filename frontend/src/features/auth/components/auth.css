@@ -218,3 +218,37 @@ a.au-btn { text-decoration: none; }
   .au-chart circle { opacity: 1; }
   .au-f { opacity: var(--o, 1); }
 }
+
+/* ---- onboarding ---- */
+.ob-bar { display: flex; align-items: center; gap: 6px; margin: -6px 0 20px; }
+.ob-bar i { flex: 1; height: 5px; border-radius: 9px; background: #ffe3cf; }
+.ob-bar i.on { background: var(--o3); }
+.ob-bar span { color: var(--mute); font-size: 12.5px; margin-left: 8px; white-space: nowrap; }
+.au-card .au-input { display: flex; justify-content: space-between; background: #fff; border-color: #ffe3cf; color: var(--ink); }
+.ob-two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+.ob-seg, .ob-types { display: grid; width: 100%; height: auto; gap: 4px; }
+.ob-seg { grid-template-columns: repeat(3, 1fr); padding: 4px; border-radius: 999px; background: #fff3ea; }
+.ob-seg button { height: 38px; border-radius: 999px; color: var(--mute); }
+.au-card .ob-seg button[data-state='active'] { background: #fff; color: var(--ink); }
+.ob-types { grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0; margin-bottom: 16px; background: none; }
+.ob-types button { flex-direction: column; gap: 3px; padding: 10px 2px; border: 1px solid #ffe3cf; border-radius: 14px; font-size: 12px; color: var(--mute); }
+.ob-types button span { font-size: 20px; }
+.au-card .ob-types button[data-state='active'] { border-color: var(--o3); background: #fff6ef; color: var(--ink); box-shadow: none; }
+.ob-dots { display: flex; gap: 14px; padding: 2px; }
+.ob-dot { width: 32px; height: 32px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #ffe3cf; }
+.ob-dot[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--ink); }
+.ob-more { width: 100%; display: flex; justify-content: space-between; gap: 10px; padding: 12px 14px; margin-bottom: 14px; border: 1px dashed var(--o3); border-radius: 14px; text-align: left; white-space: normal; color: var(--ink); }
+.ob-more:hover { background: #fff6ef; color: var(--ink); }
+.ob-more b { display: block; font: 600 13.5px 'DM Sans', sans-serif; }
+.ob-more small { display: block; font-size: 12px; color: var(--mute); margin-top: 2px; }
+.ob-more svg { flex-shrink: 0; color: var(--link); transition: transform .2s; }
+.ob-more[aria-expanded='true'] svg { transform: rotate(180deg); }
+.ob-preview { display: flex; justify-content: space-between; gap: 10px; padding: 12px 14px; margin-bottom: 14px; border-radius: 14px; background: #fff6ef; font-size: 13.5px; color: var(--mute); }
+.ob-preview b { font: 600 16px 'Outfit', sans-serif; color: var(--ink); }
+.ob-ready { color: #12805a; font-size: 13px; margin-bottom: 14px; }
+.ob-under { display: flex; justify-content: space-between; margin-top: 10px; }
+.au-card .ob-link { color: var(--link); padding: 0; text-transform: none; letter-spacing: normal; }
+/* the dropdown is portalled outside .au-page, so it needs literal colours */
+.au-menu.au-menu { background: #fff; color: #2b1608; border: 1px solid #ffe3cf; border-radius: 14px; box-shadow: 0 18px 40px -16px rgba(0,0,0,.25); backdrop-filter: none; }
+.au-menu.au-menu [role='option'] { color: #2b1608; border-radius: 9px; }
+.au-menu.au-menu [role='option'][data-highlighted] { background: #fff3ea; }

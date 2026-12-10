@@ -1,256 +1,81 @@
-import React, { useState, useRef } from 'react';
-import onboardingSchema from '@/schema/onboardingSchema';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { accountSchema } from '@/schema/onboardingSchema';
+import { AuButton, Field } from './AuthShell';
+import { Pick } from './StepPreferences';
 
-const StepAccount = ({ data, updateData, onComplete, onBack, onSkip, isLoading }) => {
-  const { account } = data;
+const TYPES = {
+  BANK: { icon: '🏦', tab: 'Bank', name: 'Bank name', example: 'HDFC Savings', balance: 'Balance today' },
+  CREDIT_CARD: { icon: '💳', tab: 'Credit card', name: 'Card name', example: 'ICICI Amazon Pay', balance: 'Amount due today' },
+  WALLET: { icon: '👛', tab: 'Wallet', name: 'Wallet name', example: 'Paytm', balance: 'Balance today' },
+  INVESTMENT: { icon: '📈', tab: 'Investment', name: 'Investment name', example: 'Zerodha', balance: 'Current value' },
+};
+const NETWORKS = [['VISA', 'Visa'], ['RUPAY', 'RuPay'], ['MASTERCARD', 'Mastercard']];
+
+export default function StepAccount({ account, update, onFinish, onSkip, onBack, busy }) {
   const [errors, setErrors] = useState({});
-  const nameRef = useRef(null);
-  const lastDigitsRef = useRef(null);
-  const balanceRef = useRef(null);
+  const type = TYPES[account.type];
+  const isCard = account.type === 'CREDIT_CARD';
 
-  const handleContinue = () => {
-    const result = onboardingSchema.onboardingAccountSchema.safeParse(account);
-    
-    if (!result.success) {
-      const fieldErrors = {};
-      result.error.issues.forEach((issue) => {
-        fieldErrors[issue.path[0]] = issue.message;
-      });
-      setErrors(fieldErrors);
-      
-      // Focus on the first error field
-      const firstErrorField = result.error.issues[0].path[0];
-      if (firstErrorField === 'name') nameRef.current?.focus();
-      else if (firstErrorField === 'lastDigits') lastDigitsRef.current?.focus();
-      else if (firstErrorField === 'balance') balanceRef.current?.focus();
-
-      return;
-    }
-
-    setErrors({});
-    onComplete();
+  const set = (key, value) => {
+    setErrors((e) => ({ ...e, [key]: undefined }));
+    update({ [key]: value });
   };
 
-  const handleSkipClick = () => {
-    updateData({ account: { ...account, name: '' } });
-    onSkip();
+  /** Everything a text box needs. digits: strip anything that is not 0-9. */
+  const bind = (key, { digits, ...props } = {}) => ({
+    id: key,
+    value: account[key],
+    error: errors[key],
+    onChange: (e) => set(key, digits ? e.target.value.replace(/\D/g, '') : e.target.value),
+    ...(digits && { inputMode: 'numeric' }),
+    ...props,
+  });
+
+  const finish = () => {
+    const result = accountSchema(account.type).safeParse(account);
+    if (result.success) return onFinish(result.data);
+    setErrors(Object.fromEntries(result.error.issues.map((i) => [i.path[0], i.message])));
   };
 
   return (
-    <div className="onboard-card p-6 md:p-12 relative animate-in fade-in slide-in-from-right-4 duration-500">
-      <div className="onboard-progress flex items-center gap-2 mb-8 md:mb-9">
-        <div className="prog-step done"></div>
-        <div className="prog-step done"></div>
-        <div className="prog-step active"></div>
-      </div>
-      
-      <div className="flex items-center gap-4 mb-6 md:mb-8">
-        <div className="w-12 h-12 md:w-14 md:h-14 rounded-[14px] bg-accent/15 border border-accent/20 flex items-center justify-center text-xl md:text-2xl shrink-0">
-          🏦
-        </div>
-        <div>
-          <h1 className="text-xl md:text-[26px] font-bold tracking-[-0.4px] leading-tight">
-            Add your first account
-          </h1>
-          <p className="text-xs md:text-sm text-text2 leading-relaxed">
-            Your Cash account is ready. Add a bank account to start tracking.
-          </p>
-        </div>
-      </div>
-      
-      <div className="bg-green/10 border border-green/20 rounded-[10px] p-3 flex items-center gap-2.5 mb-4 text-xs md:text-[13px]">
-        <span className="text-base md:text-lg">✅</span>
-        <div>
-          <div className="font-semibold text-green">Cash account ready</div>
-          <div className="text-[10px] md:text-[11px] text-text3">Auto-created — balance: ₹0.00</div>
-        </div>
-      </div>
-      
-      <div className="space-y-4 mb-6 md:mb-7">
-        <div>
-          <label className="text-[10px] md:text-[11px] font-semibold text-text3 uppercase tracking-[0.08em] mb-1.5 block">Account Type</label>
-          <Select 
-            value={account.type} 
-            onValueChange={(val) => updateData({ account: { ...account, type: val } })}
-          >
-            <SelectTrigger className="w-full bg-bg3 border-border text-text h-10">
-              <SelectValue placeholder="Select Type" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Bank Account">Bank Account</SelectItem>
-              <SelectItem value="Credit Card">Credit Card</SelectItem>
-              <SelectItem value="Investment">Investment</SelectItem>
-              <SelectItem value="E-Wallet">E-Wallet</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        
-        <div>
-          <label className="text-[10px] md:text-[11px] font-semibold text-text3 uppercase tracking-[0.08em] mb-1.5 block">Account Name</label>
-          <Input 
-            ref={nameRef}
-            placeholder="e.g. HDFC Savings"
-            value={account.name}
-            onChange={(e) => {
-              if (errors.name) setErrors(prev => ({ ...prev, name: null }));
-              updateData({ account: { ...account, name: e.target.value } });
-            }}
-            className={errors.name ? 'border-red focus-visible:ring-red/20 focus-visible:border-red' : ''}
-          />
-          {errors.name && <p className="text-[10px] text-red mt-1">{errors.name}</p>}
-        </div>
-        
-        <div className="flex flex-wrap gap-3">
-          <div className="w-full md:w-[calc(50%-6px)]">
-            <label className="text-[10px] md:text-[11px] font-semibold text-text3 uppercase tracking-[0.08em] mb-1.5 block">Last 4 digits</label>
-            <Input 
-              ref={lastDigitsRef}
-              placeholder="1234"
-              value={account.lastDigits}
-              maxLength={4}
-              onChange={(e) => {
-                if (errors.lastDigits) setErrors(prev => ({ ...prev, lastDigits: null }));
-                updateData({ account: { ...account, lastDigits: e.target.value.replace(/\D/g, '') } });
-              }}
-              className={errors.lastDigits ? 'border-red focus-visible:ring-red/20 focus-visible:border-red' : ''}
-            />
-            {errors.lastDigits && <p className="text-[10px] text-red mt-1">{errors.lastDigits}</p>}
-          </div>
-          <div className="w-full md:w-[calc(50%-6px)]">
-            <label className="text-[10px] md:text-[11px] font-semibold text-text3 uppercase tracking-[0.08em] mb-1.5 block">Opening Balance (optional)</label>
-            <Input 
-              ref={balanceRef}
-              placeholder="₹ 0"
-              value={account.balance}
-              onChange={(e) => {
-                if (errors.balance) setErrors(prev => ({ ...prev, balance: null }));
-                updateData({ account: { ...account, balance: e.target.value } });
-              }}
-              className={errors.balance ? 'border-red focus-visible:ring-red/20 focus-visible:border-red' : ''}
-            />
-            {errors.balance && <p className="text-[10px] text-red mt-1">{errors.balance}</p>}
-          </div>
-        </div>
-      </div>
-      
-      {account.type === 'Credit Card' && (
-        <div className="space-y-4 mb-6 md:mb-7 animate-in fade-in slide-in-from-top-2">
-          <div>
-            <label className="text-[10px] md:text-[11px] font-semibold text-text3 uppercase tracking-[0.08em] mb-1.5 block">Credit Card Type</label>
-            <Select 
-              value={account.creditCardType || undefined} 
-              onValueChange={(val) => {
-                if (errors.creditCardType) setErrors(prev => ({ ...prev, creditCardType: null }));
-                updateData({ account: { ...account, creditCardType: val } });
-              }}
-            >
-              <SelectTrigger className={`w-full bg-bg3 border-border text-text h-10 ${errors.creditCardType ? 'border-red focus:ring-red/20 focus:border-red' : ''}`}>
-                <SelectValue placeholder="Select Type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="VISA">Visa</SelectItem>
-                <SelectItem value="RUPAY">Rupay</SelectItem>
-                <SelectItem value="MASTERCARD">Mastercard</SelectItem>
-              </SelectContent>
-            </Select>
-            {errors.creditCardType && <p className="text-[10px] text-red mt-1">{errors.creditCardType}</p>}
-          </div>
-          
-          <div>
-            <label className="text-[10px] md:text-[11px] font-semibold text-text3 uppercase tracking-[0.08em] mb-1.5 block">Credit Limit</label>
-            <Input 
-              placeholder="₹ 0"
-              value={account.creditLimit || ''}
-              onChange={(e) => {
-                if (errors.creditLimit) setErrors(prev => ({ ...prev, creditLimit: null }));
-                updateData({ account: { ...account, creditLimit: e.target.value.replace(/\D/g, '') } });
-              }}
-              className={errors.creditLimit ? 'border-red focus-visible:ring-red/20 focus-visible:border-red' : ''}
-            />
-            {errors.creditLimit && <p className="text-[10px] text-red mt-1">{errors.creditLimit}</p>}
-          </div>
+    <>
+      <p className="ob-ready">✓ A Cash account is already created for you.</p>
 
-          <div className="flex flex-wrap gap-3">
-            <div className="w-full md:w-[calc(50%-6px)]">
-              <label className="text-[10px] md:text-[11px] font-semibold text-text3 uppercase tracking-[0.08em] mb-1.5 block">Statement Day</label>
-              <Input 
-                placeholder="1-31"
-                value={account.statementDay || ''}
-                onChange={(e) => {
-                  if (errors.statementDay) setErrors(prev => ({ ...prev, statementDay: null }));
-                  const nextValue = e.target.value.replace(/\D/g, '');
-                  if (nextValue && (parseInt(nextValue) < 1 || parseInt(nextValue) > 31)) {
-                     // ignore
-                  } else {
-                     updateData({ account: { ...account, statementDay: nextValue } });
-                  }
-                }}
-                className={errors.statementDay ? 'border-red focus-visible:ring-red/20 focus-visible:border-red' : ''}
-                maxLength={2}
-                inputMode="numeric"
-              />
-              {errors.statementDay && <p className="text-[10px] text-red mt-1">{errors.statementDay}</p>}
-            </div>
-            <div className="w-full md:w-[calc(50%-6px)]">
-              <label className="text-[10px] md:text-[11px] font-semibold text-text3 uppercase tracking-[0.08em] mb-1.5 block">Due Day</label>
-              <Input 
-                placeholder="1-31"
-                value={account.dueDay || ''}
-                onChange={(e) => {
-                  if (errors.dueDay) setErrors(prev => ({ ...prev, dueDay: null }));
-                  const nextValue = e.target.value.replace(/\D/g, '');
-                  if (nextValue && (parseInt(nextValue) < 1 || parseInt(nextValue) > 31)) {
-                     // ignore
-                  } else {
-                     updateData({ account: { ...account, dueDay: nextValue } });
-                  }
-                }}
-                className={errors.dueDay ? 'border-red focus-visible:ring-red/20 focus-visible:border-red' : ''}
-                maxLength={2}
-                inputMode="numeric"
-              />
-              {errors.dueDay && <p className="text-[10px] text-red mt-1">{errors.dueDay}</p>}
-            </div>
-          </div>
-        </div>
-      )}
-      
-      <div className="flex flex-col md:flex-row gap-3 items-center mb-4">
-        <div className="flex w-full md:w-auto gap-2">
-          <Button 
-            variant="outline"
-            className="flex-1 md:w-20 rounded-[10px] text-[13px] font-medium h-auto py-2.5 md:py-[11px]"
-            onClick={onBack}
-          >
-            Back
-          </Button>
-          <Button 
-            variant="outline"
-            className="flex-1 md:w-20 rounded-[10px] text-[13px] font-medium h-auto py-2.5 md:py-[11px]"
-            onClick={handleSkipClick}
-          >
-            Skip
-          </Button>
-        </div>
-        <Button 
-          className="w-full md:flex-1 rounded-[10px] font-semibold text-[13px] flex items-center justify-center gap-1.5 h-auto py-2.5 md:py-[11px]"
-          onClick={handleContinue}
-          disabled={isLoading}
-        >
-          {isLoading ? 'Processing...' : 'Finish Setup →'}
-        </Button>
+      <Tabs value={account.type} onValueChange={(v) => { setErrors({}); update({ type: v }); }}>
+        <TabsList className="ob-types">
+          {Object.entries(TYPES).map(([value, t]) => (
+            <TabsTrigger key={value} value={value}>
+              <span aria-hidden="true">{t.icon}</span>
+              {t.tab}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+
+      <Field label={type.name} placeholder={type.example} maxLength={50} {...bind('name')} />
+
+      <div className="ob-two">
+        {(account.type === 'BANK' || isCard) && (
+          <Field label="Last 4 digits" placeholder="1234" maxLength={4} {...bind('accountNumber', { digits: true })} />
+        )}
+        <Field label={type.balance} placeholder="0" inputMode="decimal" {...bind('balance')} />
+        {isCard && (
+          <>
+            <Field label="Credit limit" placeholder="100000" {...bind('creditLimit', { digits: true })} />
+            <Pick id="creditCardType" label="Card network" value={account.creditCardType} onChange={(v) => set('creditCardType', v)} options={NETWORKS} />
+            <Field label="Statement day" placeholder="1 to 31" maxLength={2} {...bind('statementDay', { digits: true })} />
+            <Field label="Due day" placeholder="1 to 31" maxLength={2} {...bind('dueDay', { digits: true })} />
+          </>
+        )}
       </div>
-    </div>
+
+      <AuButton onClick={finish} disabled={busy}>{busy ? 'Setting up…' : 'Finish setup'}</AuButton>
+      <div className="ob-under">
+        <Button variant="link" className="ob-link" onClick={onBack} disabled={busy}>Back</Button>
+        <Button variant="link" className="ob-link" onClick={onSkip} disabled={busy}>Skip, add it later</Button>
+      </div>
+    </>
   );
-};
-
-export default StepAccount;
+}

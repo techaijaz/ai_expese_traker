@@ -249,10 +249,15 @@ export const validationOnboardingCompleteBody = Joi.object({
         fiscalYear: Joi.string().valid('APR-MAR', 'JAN-DEC').required()
     }).required(),
     account: Joi.object({
-        name: Joi.string().required().min(3).max(72).trim(),
+        name: Joi.string().required().min(2).max(72).trim(),
         type: Joi.string().valid('BANK', 'CREDIT_CARD', 'INVESTMENT', 'WALLET').required(),
-        accountNumber: Joi.string().allow(null, '').optional(),
-        balance: Joi.number().required().min(0)
+        // last four digits only; never a full account or card number
+        accountNumber: Joi.string().pattern(/^\d{4}$/).allow(null, ''),
+        balance: Joi.number().required().min(0).max(1e12),
+        creditLimit: Joi.number().min(0).max(1e12),
+        creditCardType: Joi.string().valid('VISA', 'RUPAY', 'MASTERCARD').allow(null),
+        statementDay: Joi.number().integer().min(1).max(31).allow(null),
+        dueDay: Joi.number().integer().min(1).max(31).allow(null)
     })
         .allow(null)
         .optional()
