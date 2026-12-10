@@ -22,8 +22,8 @@ export default defineConfig({
             },
             includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'mask-icon.svg'],
             manifest: {
-                name: 'Capistat',
-                short_name: 'Capistat',
+                name: 'Capistat Web',
+                short_name: 'Capistat Web',
                 description: 'Premium Expense Tracker & Financial Planner',
                 theme_color: '#ffffff',
                 background_color: '#ffffff',
@@ -33,17 +33,17 @@ export default defineConfig({
                 categories: ['finance', 'productivity'],
                 icons: [
                     {
-                        src: 'icon-192x192.png',
+                        src: 'icon-web-192x192.png',
                         sizes: '192x192',
                         type: 'image/png'
                     },
                     {
-                        src: 'icon-512x512.png',
+                        src: 'icon-web-512x512.png',
                         sizes: '512x512',
                         type: 'image/png'
                     },
                     {
-                        src: 'icon-maskable-512x512.png',
+                        src: 'icon-web-maskable-512x512.png',
                         sizes: '512x512',
                         type: 'image/png',
                         purpose: 'maskable'
