@@ -5,6 +5,7 @@ import accountSchemaObj from '@/schema/accountSchema';
 const { assetSchema } = accountSchemaObj;
 
 import { Loader2, Calendar as CalendarIcon, Building2, Bike, Coins, Sparkles } from 'lucide-react';
+import { activeAccounts } from '@/utils/transactionFormUtils';
 import useFormat from '@/hooks/useFormat';
 import { toast } from 'sonner';
 import api from '@/utils/httpMethods';
@@ -327,7 +328,7 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
                   <SelectItem value="NONE">
                     <span className="font-semibold text-text3">None (Gift / Inheritance)</span>
                   </SelectItem>
-                  {accounts.map((account) => (
+                  {activeAccounts(accounts).map((account) => (
                     <SelectItem key={account.publicId || account.id} value={account.publicId || String(account.id)}>
                       {account.name} (₹{account.balance})
                     </SelectItem>

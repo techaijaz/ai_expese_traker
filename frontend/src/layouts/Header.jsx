@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { useSelector, useDispatch } from 'react-redux';
 import { DateRangePicker } from '@/components/common/DateRangePicker';
 import { setDateRange } from '@/features/dashboard/state/dashboardSlice';
-import AddAccounts from '@/features/accounts/components/AddAccounts';
 import NotificationDropdown from '@/components/common/NotificationDropdown';
 import { useTheme } from '@/context/ThemeContext';
 import { logout } from '@/features/auth/state/authSlice';
@@ -42,7 +41,7 @@ const getPageMeta = (t) => ({
     title: t('common.transactions'),
     sub: 'Asset Ledger · All movements',
   },
-  '/accounts': { title: t('common.accounts'), sub: 'Financial hubs' },
+  '/accounts': { title: t('common.accounts'), sub: 'Banks, cards and cash' },
   '/loans': { title: t('common.loans'), sub: 'Debt & Lending tracker' },
   '/reports': { title: t('common.reports'), sub: 'Financial analytics' },
   '/budget': { title: t('common.budget'), sub: 'Monthly spending' },
@@ -151,19 +150,6 @@ export default function Header({ onMenuToggle, onNewTransaction }) {
             <DateRangePicker value={displayDateRange} onChange={handleDateChange} />
           )}
           
-          {location.pathname === '/accounts' && (
-            <AddAccounts 
-              btnLabel="Add Account" 
-              customTrigger={
-                <Button 
-                  className="h-10 px-4 rounded-xl text-white font-black text-[10px] uppercase tracking-widest bg-gradient-to-r from-accent to-accent2 shadow-lg shadow-accent/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 border-none"
-                >
-                  <Plus className="h-4 w-4 stroke-[3px]" />
-                  <span>Add Account</span>
-                </Button>
-              }
-            />
-          )}
         </div>
 
         {/* Global Add Button */}

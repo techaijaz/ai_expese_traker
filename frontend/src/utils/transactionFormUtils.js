@@ -127,10 +127,19 @@ export const buildEditFormValues = (transaction, groupedCategories = null) => {
   };
 };
 
-export const mergeAccountOptions = (accounts, transaction) => {
-  const active = (accounts || []).filter(
-    (a) => Number(a.isActive) === 1 && !a.isDeleted,
+/**
+ * Accounts that take new entries. `keepIds` stay listed so that editing an item
+ * does not lose the account it already uses.
+ */
+export const activeAccounts = (accounts, ...keepIds) =>
+  (accounts || []).filter(
+    (a) =>
+      !a.isDeleted &&
+      (Number(a.isActive ?? 1) === 1 || keepIds.includes(resolveEntityId(a))),
   );
+
+export const mergeAccountOptions = (accounts, transaction) => {
+  const active = activeAccounts(accounts);
 
   if (!transaction) return active;
 

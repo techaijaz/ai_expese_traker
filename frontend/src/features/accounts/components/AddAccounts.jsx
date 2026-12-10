@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useDispatch, useSelector } from 'react-redux';
@@ -10,14 +10,7 @@ import {
 import api from '@/utils/httpMethods';
 import accountSchema from '@/schema/accountSchema';
 import { getCurrencySymbol, restrictDecimals } from '@/utils/format';
-import { Calendar } from '@/components/ui/calendar';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/utils/utils';
 import {
   Select,
   SelectContent,
@@ -34,65 +27,39 @@ import {
 } from '@/components/ui/dialog';
 import {
   Drawer,
-  DrawerClose,
   DrawerContent,
   DrawerDescription,
   DrawerHeader,
   DrawerTitle,
 } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useMediaQuery } from '@/hooks/use-media-query';
 
-// ── types that REQUIRE an account number ───────────────────────────────────────
-const REQUIRES_ACC_NUM = ['BANK', 'CREDIT_CARD'];
-const ACCOUNT_TYPE_LABELS = {
-  CASH: 'Cash',
-  BANK: 'Bank Account',
-  CREDIT_CARD: 'Credit Card',
-  WALLET: 'E-Wallet',
-  INVESTMENT: 'Investment',
-};
+// Cash is not here: the one Cash account is made at onboarding.
+const NEW_TYPES = { BANK: 'Bank', CREDIT_CARD: 'Card', WALLET: 'Wallet', INVESTMENT: 'Invest' };
+const NEEDS_DIGITS = ['BANK', 'CREDIT_CARD'];
+const INPUT = 'h-11 bg-bg2 border-border rounded-xl text-sm text-text';
 
-function AccountModal({
-  onClose,
-  onSaved,
-  account = null,
-  initialType = null,
-}) {
+function Field({ label, help, error, children }) {
+  const id = useId();
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className="block text-xs text-text2">{label}</label>
+      {children(id)}
+      {error && <p className="text-xs text-[var(--red)]">{error}</p>}
+      {help && <p className="text-xs text-text3">{help}</p>}
+    </div>
+  );
+}
+
+function AccountForm({ account, initialType, onClose, onSaved }) {
   const isEdit = !!account;
-  const dispatch = useDispatch();
-  const isDesktop = useMediaQuery('(min-width: 768px)');
   const { user } = useSelector((state) => state.auth);
-  const { accounts } = useSelector((state) => state.accounts);
-  const userObj = user?.user || user;
-
-  const preferences = userObj?.preferences;
-  const { currency = 'INR', decimalPlaces = 2 } = preferences || {};
-  const currencySymbol = getCurrencySymbol(currency);
-
-  const [open, setOpen] = useState(true);
+  const { currency = 'INR', decimalPlaces = 2 } = (user?.user || user)?.preferences || {};
+  const symbol = getCurrencySymbol(currency);
   const [loading, setLoading] = useState(false);
-  const [initialBalanceLoading, setInitialBalanceLoading] = useState(isEdit);
-  const [isDefault, setIsDefault] = useState(Number(account?.isDefault) || 0);
-  const [billDateOpen, setBillDateOpen] = useState(false);
-  const [dueDateOpen, setDueDateOpen] = useState(false);
-
-  useEffect(() => {
-    // Safety cleanup to prevent screen freeze if the component unmounts abruptly
-    return () => {
-      document.body.style.pointerEvents = '';
-      document.body.style.overflow = '';
-      document.body.style.paddingRight = '';
-    };
-  }, []);
-
-  const handleClose = () => {
-    setOpen(false);
-    // Give Radix UI time to start its own cleanup before we notify the parent to unmount us
-    setTimeout(() => {
-      onClose();
-    }, 150);
-  };
+  const [balanceLoading, setBalanceLoading] = useState(isEdit && account.type !== 'INVESTMENT');
 
   const {
     register,
@@ -104,7 +71,7 @@ function AccountModal({
   } = useForm({
     resolver: zodResolver(accountSchema.addAccountSchema),
     defaultValues: {
-      type: initialType || account?.type || 'BANK',
+      type: account?.type || initialType || 'BANK',
       name: account?.name || '',
       balance: account?.balance ?? '',
       accountNumber: account?.accountNumber || '',
@@ -113,593 +80,266 @@ function AccountModal({
       statementDay: account?.statementDay || '',
       dueDay: account?.dueDay || '',
       investedAmount: account?.investedAmount ?? '',
-      currentAmount:
-        account?.type === 'INVESTMENT'
-          ? (account?.currentAmount ??
-            account?.balance ??
-            account?.currentValue ??
-            '')
-          : '',
+      // Only investments have this; a card's negative balance must not leak into it.
+      currentAmount: account?.type === 'INVESTMENT' ? (account.currentAmount ?? account.balance ?? '') : '',
+      isDefault: Number(account?.isDefault) || 0,
     },
   });
 
-  const accountType = watch('type');
-  const creditCardType = watch('creditCardType');
-  const needsAccNum = REQUIRES_ACC_NUM.includes(accountType);
+  const type = watch('type');
+  const isCard = type === 'CREDIT_CARD';
+  const canBeDefault = type !== 'INVESTMENT' && (!isCard || watch('creditCardType') === 'RUPAY');
 
   useEffect(() => {
-    if (accountType === 'CREDIT_CARD' && creditCardType !== 'RUPAY') {
-      setIsDefault(0);
-    }
-  }, [accountType, creditCardType]);
-
-  useEffect(() => {
-    if (isEdit) {
-      const fetchAccountDetails = async () => {
-        try {
-          const accountId = account.publicId || account.id;
-
-          if (accountType === 'INVESTMENT') {
-            // Invested / Current come from account fields (cash-flow tracked).
-            // Do NOT overwrite Invested with opening-balance txn — that was
-            // the original seed only and diverges after add/withdraw.
-            setValue(
-              'investedAmount',
-              account?.investedAmount ?? account?.invested ?? 0,
-            );
-            setValue(
-              'currentAmount',
-              account?.currentAmount ??
-                account?.balance ??
-                account?.currentValue ??
-                0,
-            );
-          } else {
-            const obRes = await api.get(
-              `/accounts/${accountId}/opening-balance`,
-            );
-            setValue('balance', obRes?.data?.amount ?? account?.balance ?? 0);
-          }
-        } catch (err) {
-          console.error('Failed to fetch account details', err);
-        } finally {
-          setInitialBalanceLoading(false);
-        }
-      };
-      fetchAccountDetails();
-    }
-  }, [isEdit, account, setValue, accountType]);
+    if (!balanceLoading) return;
+    // The form edits the opening balance, not today's balance.
+    api
+      .get(`/accounts/${account.publicId || account.id}/opening-balance`)
+      .then((res) => setValue('balance', res?.data?.amount ?? account.balance ?? 0))
+      .catch(() => toast.error('Could not load the opening balance'))
+      .finally(() => setBalanceLoading(false));
+  }, [account, balanceLoading, setValue]);
 
   const onSubmit = async (data) => {
-    const currentType = data.type;
-    const typeCount = accounts.filter(
-      (a) => a.type === currentType && !a.isDeleted,
-    ).length;
-
-    if (currentType === 'CASH' && !isEdit && typeCount >= 1) {
-      toast.error('Only 1 Cash account is allowed.');
-      return;
-    }
+    const investment = data.type === 'INVESTMENT';
+    const card = data.type === 'CREDIT_CARD';
+    const payload = {
+      name: data.name,
+      type: data.type,
+      balance: Number((investment ? data.investedAmount : data.balance) || 0),
+      accountNumber: NEEDS_DIGITS.includes(data.type) ? data.accountNumber : '',
+      isDefault: canBeDefault ? data.isDefault : 0,
+      creditLimit: card ? Number(data.creditLimit || 0) : 0,
+      creditCardType: card ? data.creditCardType || null : null,
+      statementDay: card && data.statementDay ? Number(data.statementDay) : null,
+      dueDay: card && data.dueDay ? Number(data.dueDay) : null,
+      investedAmount: investment ? Number(data.investedAmount || 0) : 0,
+      currentAmount: investment ? Number(data.currentAmount || 0) : 0,
+    };
 
     setLoading(true);
     try {
-      const payload = {
-        name: data.name,
-        type: data.type,
-        balance:
-          data.type === 'INVESTMENT'
-            ? Number(data.investedAmount || 0)
-            : Number(data.balance || 0),
-        creditLimit:
-          data.type === 'CREDIT_CARD' ? Number(data.creditLimit || 0) : 0,
-        creditCardType: data.type === 'CREDIT_CARD' ? data.creditCardType : null,
-        isDefault: data.type === 'INVESTMENT' || (data.type === 'CREDIT_CARD' && data.creditCardType !== 'RUPAY') ? 0 : isDefault,
-        accountNumber: needsAccNum ? data.accountNumber : '',
-        statementDay:
-          data.type === 'CREDIT_CARD'
-            ? (data.statementDay ? Number(data.statementDay) : null)
-            : null,
-        dueDay:
-          data.type === 'CREDIT_CARD' ? (data.dueDay ? Number(data.dueDay) : null) : null,
-        investedAmount:
-          data.type === 'INVESTMENT' ? Number(data.investedAmount || 0) : 0,
-        currentAmount:
-          data.type === 'INVESTMENT' ? Number(data.currentAmount || 0) : 0,
-      };
-
-      let res;
-      if (isEdit) {
-        const accountId = account.publicId || account.id;
-        res = await api.patch(`/accounts/${accountId}`, payload);
-        toast.success('Account updated successfully!');
-      } else {
-        res = await api.post('/accounts', payload);
-        toast.success('Account created successfully!');
-      }
-
+      const res = isEdit
+        ? await api.patch(`/accounts/${account.publicId || account.id}`, payload)
+        : await api.post('/accounts', payload);
+      toast.success(isEdit ? 'Changes saved' : 'Account added');
       onSaved(res?.data);
-      handleClose();
+      onClose();
     } catch (err) {
-      toast.error(
-        err?.response?.data?.message ||
-          `Failed to ${isEdit ? 'update' : 'create'} account`,
-      );
+      toast.error(err?.response?.data?.message || 'Could not save the account');
     } finally {
       setLoading(false);
     }
   };
 
-  const onSubmitError = (errors) => {
-    console.error('Form Validation Errors:', errors);
-    const firstError = Object.values(errors)[0];
-    if (firstError?.message) {
-      toast.error(`Validation Error: ${firstError.message}`);
-    } else {
-      toast.error('Please check all fields for errors.');
-    }
-  };
-
-  const formContent = (
-    <form autoComplete="off"
-      id="account-form"
-      onSubmit={handleSubmit(onSubmit, onSubmitError)}
-      className="space-y-5"
-    >
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Account Type */}
-        <div className="space-y-1.5">
-          <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
-            Account Type
-          </label>
-          <Controller
-            name="type"
-            control={control}
-            render={({ field }) => (
-              <Select
-                onValueChange={field.onChange}
-                value={field.value}
-                disabled={isEdit || !!initialType}
-              >
-                <SelectTrigger className="h-11 bg-bg3 border-border rounded-xl text-sm font-semibold">
-                  <SelectValue placeholder="Select Type" />
-                </SelectTrigger>
-                <SelectContent className="z-[5000]">
-                  {Object.entries(ACCOUNT_TYPE_LABELS).map(([v, l]) => {
-                    const disableCash =
-                      v === 'CASH' && !isEdit && initialType !== 'CASH';
-                    return (
-                      <SelectItem key={v} value={v} disabled={disableCash}>
-                        {l}
-                      </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
-            )}
-          />
-        </div>
-
-        {/* Account Name */}
-        <div className="space-y-1.5">
-          <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
-            Account Name
-          </label>
+  const money = (name, label, props) => (
+    <Field label={label} error={errors[name]?.message}>
+      {(id) => (
+        <div className="relative">
+          <span aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-text3">{symbol}</span>
           <Input
-            {...register('name')}
-            placeholder="e.g. HDFC Savings"
-            className="w-full h-11 px-4 bg-bg3 border border-border rounded-xl text-sm font-semibold focus-visible:ring-2 focus-visible:ring-accent/20 outline-none transition-all shadow-none"
-            type="text"
+            id={id}
+            {...register(name)}
+            onInput={(e) => {
+              e.target.value = restrictDecimals(e.target.value.replace(/[^0-9.]/g, ''), decimalPlaces);
+            }}
+            inputMode="decimal"
+            placeholder="0"
+            className={`${INPUT} pl-8`}
+            {...props}
           />
-          {errors.name && (
-            <p className="text-[10px] font-medium text-red mt-0.5 ml-1">
-              {errors.name.message}
-            </p>
-          )}
         </div>
+      )}
+    </Field>
+  );
 
-        {/* Account Number */}
-        {needsAccNum && (
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
-              Account Number (Last 4)
-            </label>
-            <Input
-              {...register('accountNumber')}
-              placeholder="1234"
-              className="w-full h-11 px-4 bg-bg3 border border-border rounded-xl text-sm font-semibold focus-visible:ring-2 focus-visible:ring-accent/20 outline-none transition-all shadow-none"
-              type="text"
-              maxLength={4}
-            />
-            {errors.accountNumber && (
-              <p className="text-[10px] font-medium text-red mt-0.5 ml-1">
-                {errors.accountNumber.message}
-              </p>
-            )}
-          </div>
-        )}
+  const digits = (name, label, maxLength, placeholder, help) => (
+    <Field label={label} help={help} error={errors[name]?.message}>
+      {(id) => (
+        <Input
+          id={id}
+          {...register(name)}
+          inputMode="numeric"
+          maxLength={maxLength}
+          placeholder={placeholder}
+          className={INPUT}
+        />
+      )}
+    </Field>
+  );
 
-        {/* Opening Balance */}
-        {accountType !== 'INVESTMENT' && (
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
-              {accountType === 'CREDIT_CARD'
-                ? 'Initial Debt'
-                : 'Opening Balance'}
-            </label>
-            <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-accent">
-                {currencySymbol}
-              </span>
-              <Input
-                {...register('balance')}
-                onInput={(e) => {
-                  const nextValue = e.target.value.replace(/[^0-9.]/g, '');
-                  e.target.value = restrictDecimals(nextValue, decimalPlaces);
-                }}
-                placeholder={`0.${'0'.repeat(decimalPlaces)}`}
-                className="w-full h-11 pl-10 pr-4 bg-bg3 border border-border rounded-xl text-sm font-semibold focus-visible:ring-2 focus-visible:ring-accent/20 outline-none transition-all shadow-none"
-                type="text"
-                inputMode="decimal"
-                disabled={initialBalanceLoading}
-              />
-            </div>
-            {errors.balance && (
-              <p className="text-[10px] font-medium text-red mt-0.5 ml-1">
-                {errors.balance.message}
-              </p>
-            )}
-          </div>
-        )}
+  return (
+    <form autoComplete="off" noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      {!isEdit && !initialType && (
+        <Controller
+          name="type"
+          control={control}
+          render={({ field }) => (
+            <Tabs value={field.value} onValueChange={field.onChange}>
+              <TabsList className="grid w-full grid-cols-4 h-11 rounded-xl bg-bg3">
+                {Object.entries(NEW_TYPES).map(([value, label]) => (
+                  <TabsTrigger key={value} value={value} className="h-9 rounded-lg text-text2 data-[state=active]:bg-bg2 data-[state=active]:text-text">
+                    {label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          )}
+        />
+      )}
 
-        {/* Invested and Current Amount for INVESTMENT */}
-        {accountType === 'INVESTMENT' && (
+      <Field label="Name" error={errors.name?.message}>
+        {(id) => <Input id={id} {...register('name')} placeholder={isCard ? 'e.g. SBI Card' : 'e.g. HDFC Savings'} maxLength={50} className={INPUT} />}
+      </Field>
+
+      {NEEDS_DIGITS.includes(type) &&
+        digits('accountNumber', 'Last 4 digits', 4, '1234', 'Bank SMS are matched to this account by these digits.')}
+
+      <div className="grid grid-cols-2 gap-3 items-start">
+        {type === 'INVESTMENT' ? (
           <>
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
-                Invested Amount
-              </label>
-              <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-accent">
-                  {currencySymbol}
-                </span>
-                <Input
-                  {...register('investedAmount')}
-                  onInput={(e) => {
-                    const nextValue = e.target.value.replace(/[^0-9.]/g, '');
-                    e.target.value = restrictDecimals(nextValue, decimalPlaces);
-                  }}
-                  placeholder={`0.${'0'.repeat(decimalPlaces)}`}
-                  className="w-full h-11 pl-10 pr-4 bg-bg3 border border-border rounded-xl text-sm font-semibold focus-visible:ring-2 focus-visible:ring-accent/20 outline-none transition-all shadow-none"
-                  type="text"
-                  inputMode="decimal"
-                />
-              </div>
-              {errors.investedAmount && (
-                <p className="text-[10px] font-medium text-red mt-0.5 ml-1">
-                  {errors.investedAmount.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
-                Current Value
-              </label>
-              <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-accent">
-                  {currencySymbol}
-                </span>
-                <Input
-                  {...register('currentAmount')}
-                  onInput={(e) => {
-                    const nextValue = e.target.value.replace(/[^0-9.]/g, '');
-                    e.target.value = restrictDecimals(nextValue, decimalPlaces);
-                  }}
-                  placeholder={`0.${'0'.repeat(decimalPlaces)}`}
-                  className="w-full h-11 pl-10 pr-4 bg-bg3 border border-border rounded-xl text-sm font-semibold focus-visible:ring-2 focus-visible:ring-accent/20 outline-none transition-all shadow-none"
-                  type="text"
-                  inputMode="decimal"
-                />
-              </div>
-              {errors.currentAmount && (
-                <p className="text-[10px] font-medium text-red mt-0.5 ml-1">
-                  {errors.currentAmount.message}
-                </p>
-              )}
-            </div>
+            {money('investedAmount', 'Invested')}
+            {money('currentAmount', 'Current value')}
+          </>
+        ) : (
+          money(
+            'balance',
+            isCard
+              ? isEdit ? 'Owed when you added it' : 'Owed today'
+              : isEdit ? 'Balance when you added it' : 'Balance today',
+            { disabled: balanceLoading },
+          )
+        )}
+        {isCard && (
+          <>
+            {money('creditLimit', 'Credit limit')}
+            {digits('statementDay', 'Statement day', 2, '1 to 31')}
+            {digits('dueDay', 'Due day', 2, '1 to 31')}
           </>
         )}
+      </div>
 
-        {/* Credit Limit */}
-        {accountType === 'CREDIT_CARD' && (
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
-              Credit Limit
-            </label>
-            <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-red">
-                {currencySymbol}
-              </span>
-              <Input
-                {...register('creditLimit')}
-                onInput={(e) => {
-                  const nextValue = e.target.value.replace(/[^0-9.]/g, '');
-                  e.target.value = restrictDecimals(nextValue, decimalPlaces);
-                }}
-                placeholder={`0.${'0'.repeat(decimalPlaces)}`}
-                className="w-full h-11 pl-10 pr-4 bg-bg3 border border-border rounded-xl text-sm font-semibold focus-visible:ring-2 focus-visible:ring-accent/20 outline-none transition-all shadow-none"
-                type="text"
-                inputMode="decimal"
-              />
-            </div>
-            {errors.creditLimit && (
-              <p className="text-[10px] font-medium text-red mt-0.5 ml-1">
-                {errors.creditLimit.message}
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* Credit Card Type */}
-        {accountType === 'CREDIT_CARD' && (
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
-              Credit Card Type
-            </label>
+      {isCard && (
+        <Field label="Card network (optional)">
+          {(id) => (
             <Controller
               name="creditCardType"
               control={control}
               render={({ field }) => (
-                <Select
-                  onValueChange={field.onChange}
-                  value={field.value || undefined}
-                >
-                  <SelectTrigger className="h-11 bg-bg3 border-border rounded-xl text-xs">
-                    <SelectValue placeholder="Select Type" />
+                <Select value={field.value || undefined} onValueChange={field.onChange}>
+                  <SelectTrigger id={id} className={INPUT}>
+                    <SelectValue placeholder="Visa, Mastercard or RuPay" />
                   </SelectTrigger>
-                  <SelectContent className="z-[6000]">
+                  <SelectContent className="z-[6000] bg-bg2 border-border text-text">
                     <SelectItem value="VISA">Visa</SelectItem>
-                    <SelectItem value="RUPAY">Rupay</SelectItem>
                     <SelectItem value="MASTERCARD">Mastercard</SelectItem>
+                    <SelectItem value="RUPAY">RuPay</SelectItem>
                   </SelectContent>
                 </Select>
               )}
             />
-            {errors.creditCardType && (
-              <p className="text-[10px] font-medium text-red mt-0.5 ml-1">
-                {errors.creditCardType.message}
-              </p>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Credit Card Specific Recurring Days */}
-      {accountType === 'CREDIT_CARD' && (
-        <div className="grid grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-2">
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
-              Statement Day
-            </label>
-            <Input
-              {...register('statementDay')}
-              onInput={(e) => {
-                const nextValue = e.target.value.replace(/[^0-9]/g, '');
-                if (nextValue && (parseInt(nextValue) < 1 || parseInt(nextValue) > 31)) {
-                   // Ignore if > 31
-                   e.target.value = e.target.value.slice(0, -1);
-                } else {
-                   e.target.value = nextValue;
-                }
-              }}
-              placeholder="1-31"
-              className="w-full h-11 px-4 bg-bg3 border border-border rounded-xl text-sm font-semibold focus-visible:ring-2 focus-visible:ring-accent/20 outline-none transition-all shadow-none"
-              type="text"
-              inputMode="numeric"
-              maxLength={2}
-            />
-            {errors.statementDay && (
-              <p className="text-[10px] font-medium text-red mt-0.5 ml-1">
-                {errors.statementDay.message}
-              </p>
-            )}
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
-              Due Day
-            </label>
-            <Input
-              {...register('dueDay')}
-              onInput={(e) => {
-                const nextValue = e.target.value.replace(/[^0-9]/g, '');
-                if (nextValue && (parseInt(nextValue) < 1 || parseInt(nextValue) > 31)) {
-                   e.target.value = e.target.value.slice(0, -1);
-                } else {
-                   e.target.value = nextValue;
-                }
-              }}
-              placeholder="1-31"
-              className="w-full h-11 px-4 bg-bg3 border border-border rounded-xl text-sm font-semibold focus-visible:ring-2 focus-visible:ring-accent/20 outline-none transition-all shadow-none"
-              type="text"
-              inputMode="numeric"
-              maxLength={2}
-            />
-            {errors.dueDay && (
-              <p className="text-[10px] font-medium text-red mt-0.5 ml-1">
-                {errors.dueDay.message}
-              </p>
-            )}
-          </div>
-        </div>
+          )}
+        </Field>
       )}
 
-      {/* Default Toggle */}
-      {accountType !== 'INVESTMENT' && (
-        <div
-          className="flex items-center justify-between p-4 bg-bg3 border border-border rounded-2xl cursor-pointer hover:bg-bg4 transition-all"
-          onClick={() => {
-            if (accountType === 'CREDIT_CARD' && creditCardType !== 'RUPAY') {
-              toast.error('Only Rupay credit cards can be set as default');
-              return;
-            }
-            setIsDefault(isDefault ? 0 : 1);
-          }}
-        >
-          <div className="flex items-center gap-3">
-            <span className="text-xl">⭐</span>
-            <div>
-              <div className="text-xs font-bold text-text">Set as Default</div>
-              <div className="text-[10px] text-text3">
-                Used for auto-selection
-              </div>
-            </div>
-          </div>
-          <div
-            className={cn(
-              'w-10 h-5 rounded-full relative transition-colors duration-200',
-              isDefault ? 'bg-accent' : 'bg-border',
-            )}
-          >
-            <div
-              className={cn(
-                'absolute top-1 w-3 h-3 rounded-full bg-white transition-transform duration-200',
-                isDefault ? 'translate-x-6' : 'translate-x-1',
-              )}
-            />
-          </div>
-        </div>
+      {canBeDefault && (
+        <Controller
+          name="isDefault"
+          control={control}
+          render={({ field }) => (
+            <label className="flex items-center justify-between gap-3 text-sm text-text cursor-pointer">
+              Use as default account
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-[var(--accent)]"
+                checked={Number(field.value) === 1}
+                onChange={(e) => field.onChange(e.target.checked ? 1 : 0)}
+              />
+            </label>
+          )}
+        />
       )}
 
-      {/* Actions */}
-      <div className="flex gap-3 pt-2">
-        {!isDesktop && (
-          <DrawerClose asChild>
-            <Button
-              variant="outline"
-              className="flex-1 h-12 rounded-2xl text-[10px] uppercase font-bold tracking-widest bg-bg3 border-border"
-            >
-              Cancel
-            </Button>
-          </DrawerClose>
-        )}
-        <Button
-          type="submit"
-          disabled={loading}
-          className="flex-[2] h-12 rounded-2xl bg-gradient-to-r from-accent to-accent2 text-white font-black text-[10px] uppercase tracking-widest shadow-lg shadow-accent/20"
-        >
-          {loading
-            ? 'Processing…'
-            : isEdit
-              ? 'Update Details'
-              : 'Initialize Account'}
+      <div className="flex justify-end gap-2 pt-1">
+        <Button type="button" variant="outline" onClick={onClose} className="rounded-xl bg-bg2 border-border text-text">
+          Cancel
+        </Button>
+        <Button type="submit" disabled={loading || balanceLoading} className="rounded-xl text-white [background:var(--accent-gradient)]">
+          {loading ? 'Saving…' : isEdit ? 'Save changes' : 'Add account'}
         </Button>
       </div>
     </form>
   );
+}
+
+function AccountModal({ onClose, ...props }) {
+  const isDesktop = useMediaQuery('(min-width: 768px)');
+  const title = props.account ? `Edit ${props.account.name}` : 'Add account';
+  const about = props.account ? 'Change the details of this account.' : 'Bank, card, wallet or investment.';
+  const onOpenChange = (open) => !open && onClose();
+  const form = <AccountForm {...props} onClose={onClose} />;
 
   if (isDesktop) {
     return (
-      <Dialog open={open} onOpenChange={(v) => !v && handleClose()}>
-        <DialogContent className="max-w-[480px] bg-bg2 border-border p-6 rounded-3xl shadow-2xl z-[5000]">
+      <Dialog open onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-[440px] max-h-[90vh] overflow-y-auto bg-bg2 border-border p-6 rounded-2xl z-[5000]">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold tracking-tight text-text">
-              {isEdit ? 'Refine Account' : 'Initialize Account'}
-            </DialogTitle>
-            <DialogDescription className="text-xs text-text3">
-              {isEdit
-                ? 'Update your account parameters.'
-                : 'Add a new financial hub to your ecosystem.'}
-            </DialogDescription>
+            <DialogTitle className="text-lg font-bold text-text">{title}</DialogTitle>
+            <DialogDescription className="text-xs text-text3">{about}</DialogDescription>
           </DialogHeader>
-          {formContent}
+          {form}
         </DialogContent>
       </Dialog>
     );
   }
 
   return (
-    <Drawer open={open} onOpenChange={(v) => !v && handleClose()}>
-      <DrawerContent className="bg-bg2 border-border p-6 rounded-t-3xl min-h-[60vh] z-[5000]">
+    <Drawer open onOpenChange={onOpenChange}>
+      <DrawerContent className="max-h-[92vh] bg-bg2 border-border px-4 rounded-t-3xl z-[5000]">
         <DrawerHeader className="text-left px-0">
-          <DrawerTitle className="text-xl font-bold tracking-tight text-text">
-            {isEdit ? 'Refine Account' : 'Initialize Account'}
-          </DrawerTitle>
-          <DrawerDescription className="text-xs text-text3">
-            {isEdit
-              ? 'Update your account parameters.'
-              : 'Add a new financial hub to your ecosystem.'}
-          </DrawerDescription>
+          <DrawerTitle className="text-lg font-bold text-text">{title}</DrawerTitle>
+          <DrawerDescription className="text-xs text-text3">{about}</DrawerDescription>
         </DrawerHeader>
-        <div className="pb-8">{formContent}</div>
+        <div className="overflow-y-auto pb-8">{form}</div>
       </DrawerContent>
     </Drawer>
   );
 }
 
 export default function AddAccounts({
-  btnLabel = '+ Add',
+  btnLabel = '+ Add account',
   customTrigger = null,
   editAccount = null,
   onEditClose = null,
   type = null,
 }) {
   const dispatch = useDispatch();
-  const { accounts } = useSelector((state) => state.accounts);
   const [isOpen, setIsOpen] = useState(false);
-
-  const typeAccounts = accounts.filter((a) => a.type === type && !a.isDeleted);
-  const isCashLimit = type === 'CASH' && typeAccounts.length >= 1;
-  const limitReached = isCashLimit;
-
-  const handleSaved = (acc) => {
-    if (editAccount) {
-      dispatch(updateAccountAction(acc));
-    } else {
-      dispatch(addAccount(acc));
-    }
-  };
-
-  const handleClose = () => {
-    if (editAccount) {
-      onEditClose?.();
-    } else {
-      setIsOpen(false);
-    }
-  };
 
   if (editAccount) {
     return (
       <AccountModal
         account={editAccount}
-        onClose={handleClose}
-        onSaved={handleSaved}
+        onClose={() => onEditClose?.()}
+        onSaved={(acc) => dispatch(updateAccountAction(acc))}
       />
     );
   }
 
   return (
     <>
-      <div
-        onClick={() => {
-          if (limitReached) {
-            toast.error('Only 1 Cash account is allowed.');
-            return;
-          }
-          setIsOpen(true);
-        }}
-        className="inline-block cursor-pointer"
-      >
+      <div onClick={() => setIsOpen(true)} className="inline-block cursor-pointer">
         {customTrigger ?? (
-          <Button className="h-auto font-bold text-sm">
+          <Button className="rounded-xl font-semibold text-sm text-white [background:var(--accent-gradient)]">
             {btnLabel}
           </Button>
         )}
       </div>
       {isOpen && (
         <AccountModal
-          onClose={handleClose}
-          onSaved={handleSaved}
           initialType={type}
+          onClose={() => setIsOpen(false)}
+          onSaved={(acc) => dispatch(addAccount(acc))}
         />
       )}
     </>

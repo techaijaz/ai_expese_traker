@@ -227,6 +227,14 @@ export default {
             }
 
             const newStatus = Number(task.status) === 1 ? 0 : 1
+            if (newStatus === 1) {
+                for (const used of [task.account, task.toAccount].filter(Boolean)) {
+                    const account = await databaseService.findAccountById(used.publicId, userId)
+                    if (!account || Number(account.isActive) === 0) {
+                        return httpError(next, new Error(`${used.name} is inactive or deleted`), req, 400)
+                    }
+                }
+            }
             await databaseService.updateRecurring(taskId, userId, { status: newStatus })
 
             logger.audit('RECURRING_TASK_TOGGLED', { userId: req.authenticatedUser.publicId, taskId, status: newStatus === 1 ? 'ACTIVE' : 'PAUSED' })

@@ -1,7 +1,16 @@
 import httpResponse from '../util/httpResponse.js'
 import httpError from '../util/httpError.js'
 import databaseService from '../service/databaseService.js'
-import { validateJoiSchema, validationAccountBody, validationUpdateAccountBody, validationIdParam } from '../service/validationService.js'
+import {
+    validateJoiSchema,
+    validationAccountBody,
+    validationUpdateAccountBody,
+    validationIdParam,
+    validationTransferBody,
+    validationAddAmountBody,
+    NEEDS_DIGITS,
+    isLast4
+} from '../service/validationService.js'
 import logger from '../util/logger.js'
 
 const accountController = {
@@ -32,19 +41,13 @@ const accountController = {
 
             const userId = req.authenticatedUser.id
 
-            // Enforce account limits
+            // The one Cash account is made at onboarding and never again.
             if (value.type === 'CASH') {
-                const cashCount = await databaseService.countAccountsByType(userId, 'CASH')
-                if (cashCount >= 1) {
-                    return httpError(next, new Error('Only one Cash account is allowed.'), req, 403)
-                }
-                value.isCash = 1
-            } else {
-                value.isCash = 0
-                const otherCount = await databaseService.countOtherAccounts(userId)
-                if (otherCount >= 100) {
-                    return httpError(next, new Error('Account limit reached (100).'), req, 403)
-                }
+                return httpError(next, new Error('Your Cash account already exists. Another cannot be added.'), req, 403)
+            }
+            value.isCash = 0
+            if ((await databaseService.countOtherAccounts(userId)) >= 100) {
+                return httpError(next, new Error('Account limit reached (100).'), req, 403)
             }
 
             // Account number uniqueness check removed to allow duplicate account numbers
@@ -176,7 +179,16 @@ const accountController = {
                 return httpError(next, new Error('Cash account cannot be set to inactive.'), req, 400)
             }
 
-            // Account number uniqueness check removed to allow duplicate account numbers
+            if (accountNumber !== undefined && NEEDS_DIGITS.includes(current.type) && !isLast4(accountNumber)) {
+                return httpError(next, new Error('Enter the last 4 digits of the account'), req, 422)
+            }
+
+            if (current.type === 'CREDIT_CARD' && (isDefault !== undefined || creditCardType !== undefined)) {
+                const willBeDefault = Number(isDefault ?? current.isDefault) === 1
+                if (willBeDefault && (creditCardType ?? current.creditCardType) !== 'RUPAY') {
+                    return httpError(next, new Error('Only a RuPay card can be the default account'), req, 400)
+                }
+            }
 
             const updateFields = {}
             if (isActive !== undefined) updateFields.isActive = Number(isActive)
@@ -244,6 +256,7 @@ const accountController = {
             }
 
             const updatedAccount = await databaseService.updateAccount(accountId, userId, updateFields)
+            if (updateFields.isActive === 0) await databaseService.pauseRecurringByAccount(accountId, userId)
 
             logger.audit('ACCOUNT_UPDATED', { userId: req.authenticatedUser.publicId, accountId, updatedFields: Object.keys(updateFields) })
 
@@ -293,10 +306,11 @@ const accountController = {
             }
 
             await databaseService.deleteAccount(accountId, userId)
+            const pausedRecurring = await databaseService.pauseRecurringByAccount(accountId, userId)
 
             logger.audit('ACCOUNT_DELETED', { userId: req.authenticatedUser.publicId, accountId, name: account.name })
 
-            const responseData = { ...account, id: account.publicId }
+            const responseData = { ...account, id: account.publicId, pausedRecurring }
             delete responseData.publicId
             httpResponse(req, res, 200, 'Account deleted successfully', responseData)
         } catch (error) {
@@ -376,12 +390,11 @@ const accountController = {
      */
     transferFunds: async (req, res, next) => {
         try {
-            const { accountId, targetAccountId, amount, title, date } = req.body
-            const userId = req.authenticatedUser.id
+            const { error, value } = validateJoiSchema(validationTransferBody, req.body)
+            if (error) return httpError(next, new Error(error), req, 422)
 
-            if (!accountId || !targetAccountId || !amount) {
-                return httpError(next, new Error('Missing required fields: accountId, targetAccountId, amount'), req, 400)
-            }
+            const { accountId, targetAccountId, amount, title, date } = value
+            const userId = req.authenticatedUser.id
 
             // Check if accounts exist and belong to user
             const sourceAccount = await databaseService.findAccountById(accountId, userId)
@@ -451,13 +464,12 @@ const accountController = {
      */
     addAmount: async (req, res, next) => {
         try {
-            const { id: accountId } = req.params
-            const { amount } = req.body
-            const userId = req.authenticatedUser.id
+            const { error, value } = validateJoiSchema(validationAddAmountBody, req.body)
+            if (error) return httpError(next, new Error(error), req, 422)
 
-            if (!amount || Number(amount) <= 0) {
-                return httpError(next, new Error('Valid amount is required'), req, 400)
-            }
+            const { id: accountId } = req.params
+            const { amount } = value
+            const userId = req.authenticatedUser.id
 
             const account = await databaseService.findAccountById(accountId, userId)
             if (!account) return httpError(next, new Error('Account not found'), req, 404)

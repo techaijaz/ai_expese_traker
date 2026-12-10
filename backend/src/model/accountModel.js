@@ -25,9 +25,9 @@ const accountModel = {
         return account
     },
 
-    findByIdInternal: async (id, userId, connection = pool) => {
+    findByIdInternal: async (id, userId, connection = pool, includeDeleted = false) => {
         const [rows] = await connection.query(
-            'SELECT id, publicId, name, type, isCash, accountNumber, balance, creditLimit, creditCardType, investedAmount, currentAmount, statementDay, dueDay, currency, isActive, isDefault, icon, lastSyncAt, createdAt, updatedAt FROM accounts WHERE id = ? AND userId = ? AND isDeleted = 0',
+            `SELECT id, publicId, name, type, isCash, accountNumber, balance, creditLimit, creditCardType, investedAmount, currentAmount, statementDay, dueDay, currency, isActive, isDefault, icon, lastSyncAt, createdAt, updatedAt FROM accounts WHERE id = ? AND userId = ?${includeDeleted ? '' : ' AND isDeleted = 0'}`,
             [id, userId]
         )
         return rows[0] || null
@@ -168,9 +168,9 @@ const accountModel = {
                  investedAmount = IF(type = 'INVESTMENT', GREATEST(0, investedAmount + ?), investedAmount),
                  currentAmount = IF(type = 'INVESTMENT', GREATEST(0, currentAmount + ?), currentAmount),
                  updatedAt = ?
-               WHERE id = ? AND userId = ? AND isDeleted = 0`
+               WHERE id = ? AND userId = ?`
             : `UPDATE accounts SET balance = balance + ?, updatedAt = ?
-               WHERE id = ? AND userId = ? AND isDeleted = 0`
+               WHERE id = ? AND userId = ?`
 
         const params = adjustInvested
             ? [delta, delta, delta, delta, now, id, userId]

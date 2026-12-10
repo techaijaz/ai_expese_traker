@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'sonner';
 import api from '@/utils/httpMethods';
@@ -13,7 +13,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -26,120 +25,58 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Play, Pause, Star, Edit, Trash2, MoreVertical, ChevronDown, ChevronUp, CalendarDays } from 'lucide-react';
+import { Play, Pause, Star, Edit, Trash2, MoreVertical } from 'lucide-react';
 
-// ─── Account type config ──────────────────────────────────────────────────────
-const ACCOUNT_TYPE_CONFIG = {
-  CASH: {
-    emoji: '💵',
-    label: 'Cash',
-    badgeClass: 'acc-type-badge cash',
-    balanceColor: 'var(--green)',
-  },
-  BANK: {
-    emoji: '🏛',
-    label: 'Bank',
-    badgeClass: 'acc-type-badge bank',
-    balanceColor: 'var(--accent)',
-  },
-  INVESTMENT: {
-    emoji: '📈',
-    label: 'Investment',
-    badgeClass: 'acc-type-badge investment',
-    balanceColor: 'var(--purple)',
-  },
-  CREDIT_CARD: {
-    emoji: '💳',
-    label: 'Credit',
-    badgeClass: 'acc-type-badge credit',
-    balanceColor: 'var(--red)',
-    isNegative: true,
-  },
-  WALLET: {
-    emoji: '📱',
-    label: 'E-Wallet',
-    badgeClass: 'acc-type-badge ewallet',
-    balanceColor: 'var(--teal)',
-  },
+const SECTIONS = [
+  ['BANK', 'Bank accounts', 'Banks'],
+  ['CREDIT_CARD', 'Credit cards', 'Card dues'],
+  ['CASH', 'Cash', 'Cash'],
+  ['WALLET', 'Wallets', 'Wallets'],
+  ['INVESTMENT', 'Investments', 'Investments'],
+];
+const NEEDS_DIGITS = ['BANK', 'CREDIT_CARD'];
+const MENU_ITEM = 'gap-2.5 px-3 py-2 text-[13px] cursor-pointer focus:bg-bg3 data-[disabled]:opacity-50';
+
+const nextDueDate = (day) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  let due = new Date(today.getFullYear(), today.getMonth(), day);
+  if (due < today) due = new Date(today.getFullYear(), today.getMonth() + 1, day);
+  return due.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 };
 
-const getTypeConfig = (type) =>
-  ACCOUNT_TYPE_CONFIG[type] || {
-    emoji: '🏦',
-    label: type,
-    badgeClass: 'acc-type-badge bank',
-    balanceColor: 'var(--accent)',
-  };
-
-function AccountMenu({
-  account,
-  onSetDefault,
-  onToggleActive,
-  onEdit,
-  onDelete,
-  onOpenChange,
-}) {
+function AccountMenu({ account, onSetDefault, onToggleActive, onEdit, onDelete }) {
   const isCash = account.type === 'CASH';
+  const isActive = Number(account.isActive) === 1;
+  const isDefault = Number(account.isDefault) === 1;
 
   return (
-    <DropdownMenu onOpenChange={onOpenChange}>
-      <DropdownMenuTrigger className="p-1 hover:bg-bg4 rounded-md outline-none transition-colors">
+    <DropdownMenu>
+      <DropdownMenuTrigger aria-label={`Options for ${account.name}`} className="p-1 -mr-1 rounded-md hover:bg-bg3">
         <MoreVertical className="w-4 h-4 text-text2" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className="w-[200px] bg-bg4 border-border2 rounded-[var(--r)] shadow-lg"
-      >
-        <DropdownMenuItem
-          disabled={isCash}
-          onClick={onToggleActive}
-          className={`gap-2.5 px-3 py-2 text-[13px] font-medium cursor-pointer ${
-            Number(account.isActive) === 1
-              ? 'text-red-500 hover:text-red-600 focus:text-red-600 focus:bg-red-500/10'
-              : 'text-green-500 hover:text-green-600 focus:text-green-600 focus:bg-green-500/10'
-          }`}
-        >
-          {Number(account.isActive) === 1 ? (
-            <>
-              <Pause className="w-3.5 h-3.5" /> Set Inactive
-            </>
-          ) : (
-            <>
-              <Play className="w-3.5 h-3.5" /> Set Active
-            </>
-          )}
+      <DropdownMenuContent align="end" className="w-[200px] bg-bg2 border-border text-text">
+        <DropdownMenuItem onClick={onEdit} className={MENU_ITEM}>
+          <Edit className="w-3.5 h-3.5" /> Edit
         </DropdownMenuItem>
-
         {account.type !== 'INVESTMENT' && (
           <DropdownMenuItem
-            disabled={Number(account.isDefault) === 1 || (account.type === 'CREDIT_CARD' && account.creditCardType !== 'RUPAY')}
+            disabled={isDefault || !isActive || (account.type === 'CREDIT_CARD' && account.creditCardType !== 'RUPAY')}
             onClick={onSetDefault}
-            className="gap-2.5 px-3 py-2 text-[13px] font-medium text-text2 focus:bg-bg5 focus:text-text cursor-pointer data-[disabled]:opacity-60"
+            className={MENU_ITEM}
           >
-            <Star
-              className={`w-3.5 h-3.5 ${Number(account.isDefault) === 1 ? 'fill-amber-500 text-amber-500' : ''}`}
-            />
-            {Number(account.isDefault) === 1
-              ? 'Default Account'
-              : 'Set as Default'}
+            <Star className="w-3.5 h-3.5" /> {isDefault ? 'Default account' : 'Set as default'}
           </DropdownMenuItem>
         )}
-
-        <DropdownMenuItem
-          onClick={onEdit}
-          className="gap-2.5 px-3 py-2 text-[13px] font-medium text-accent focus:bg-bg5 focus:text-accent cursor-pointer"
-        >
-          <Edit className="w-3.5 h-3.5" /> Edit Account
-        </DropdownMenuItem>
-
         {!isCash && (
           <>
+            <DropdownMenuItem onClick={onToggleActive} className={MENU_ITEM}>
+              {isActive ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+              {isActive ? 'Set inactive' : 'Set active'}
+            </DropdownMenuItem>
             <DropdownMenuSeparator className="bg-border" />
-            <DropdownMenuItem
-              onClick={onDelete}
-              className="gap-2.5 px-3 py-2 text-[13px] font-medium text-red-500 focus:bg-red-500/10 focus:text-red-600 cursor-pointer"
-            >
-              <Trash2 className="w-3.5 h-3.5" /> Delete Account
+            <DropdownMenuItem onClick={onDelete} className={`${MENU_ITEM} text-[var(--red)] focus:text-[var(--red)]`}>
+              <Trash2 className="w-3.5 h-3.5" /> Delete
             </DropdownMenuItem>
           </>
         )}
@@ -148,570 +85,238 @@ function AccountMenu({
   );
 }
 
-function SkeletonCard() {
+function AccountCard({ account, formatAmount, onEdit, ...menu }) {
+  const balance = Number(account.balance || 0);
+  const isCard = account.type === 'CREDIT_CARD';
+  const isActive = Number(account.isActive) === 1;
+  const owed = isCard ? Math.max(0, -balance) : 0;
+  const limit = Number(account.creditLimit || 0);
+  const about = [
+    account.accountNumber && `••${account.accountNumber}`,
+    Number(account.isDefault) === 1 && 'default',
+  ].filter(Boolean).join(', ');
+  const noDigits = NEEDS_DIGITS.includes(account.type) && !/^\d{4}$/.test(account.accountNumber || '');
+
   return (
-    <div className="bg-bg2 border border-border rounded-[var(--r3)] p-5 animate-pulse">
-      <div className="h-[22px] w-[70px] bg-bg4 rounded-[var(--r2)] mb-3.5" />
-      <div className="h-[20px] w-[130px] bg-bg4 rounded-[var(--r2)] mb-1.5" />
-      <div className="h-[12px] w-[90px] bg-bg4 rounded-[var(--r2)] mb-[18px]" />
-      <div className="h-[32px] w-[120px] bg-bg4 rounded-[var(--r2)]" />
+    <div className={`flex flex-col gap-1.5 bg-bg2 border border-border rounded-2xl p-4 ${isActive ? '' : 'opacity-60'}`}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-semibold text-text truncate">
+          {account.type === 'CASH' ? 'Cash' : account.name}
+        </span>
+        <AccountMenu account={account} onEdit={onEdit} {...menu} />
+      </div>
+      {about && <div className="text-xs text-text3">{about}</div>}
+      {!isActive && <div className="text-xs text-text2">Inactive. Not offered for new entries.</div>}
+
+      <div className={`text-[22px] font-bold font-mono mt-1 ${owed ? 'text-[var(--red)]' : 'text-text'}`}>
+        {owed ? `${formatAmount(owed)} due` : formatAmount(balance)}
+      </div>
+
+      {isCard && limit > 0 && (
+        <>
+          <div className="h-1.5 rounded-full bg-bg3 overflow-hidden">
+            <div className="h-full bg-accent" style={{ width: `${Math.min(100, (owed / limit) * 100)}%` }} />
+          </div>
+          <div className="text-xs text-text3">
+            <span>{`${formatAmount(Math.max(0, limit - owed))} of ${formatAmount(limit)} left.`}</span>
+            {owed > 0 && account.dueDay ? <span> Pay by {nextDueDate(account.dueDay)}.</span> : null}
+          </div>
+        </>
+      )}
+
+      {account.type === 'INVESTMENT' && (
+        <div className="text-xs text-text3">Invested {formatAmount(account.investedAmount || 0)}</div>
+      )}
+
+      {noDigits && (
+        <button
+          type="button"
+          onClick={onEdit}
+          className="mt-1.5 text-left text-xs text-[var(--amber)] border border-dashed border-current rounded-lg px-2.5 py-1.5"
+        >
+          Add last 4 digits so SMS can find this account
+        </button>
+      )}
     </div>
   );
 }
 
-// ─── Main Component ───────────────────────────────────────────────────────────
-const getBillingCycleDates = (statementDay, dueDay) => {
-  if (!statementDay || !dueDay) return null;
+function DeleteDialog({ account, formatAmount, onClose, onConfirm }) {
+  const [typed, setTyped] = useState('');
+  const [recurring, setRecurring] = useState(0);
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  useEffect(() => {
+    api
+      .get('/recurring')
+      .then((res) => {
+        const uses = (task) => [task.account, task.toAccount].some((a) => a?.publicId === account.id);
+        setRecurring((res?.data || []).filter((t) => Number(t.status) === 1 && uses(t)).length);
+      })
+      .catch(() => {}); // the server pauses them either way
+  }, [account.id]);
 
-  const currentMonth = today.getMonth();
-  const currentYear = today.getFullYear();
-  const currentDay = today.getDate();
-
-  let nextStatementDate = new Date(currentYear, currentMonth, statementDay);
-  if (currentDay >= statementDay) {
-    nextStatementDate = new Date(currentYear, currentMonth + 1, statementDay);
-  }
-  
-  const lastStatementDate = new Date(nextStatementDate);
-  lastStatementDate.setMonth(lastStatementDate.getMonth() - 1);
-
-  let nextDueDate = new Date(currentYear, currentMonth, dueDay);
-  if (currentDay > dueDay) {
-    nextDueDate = new Date(currentYear, currentMonth + 1, dueDay);
-  }
-
-  const formatShortDate = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-
-  // Cycle Progress
-  const totalCycleDays = (nextStatementDate - lastStatementDate) / (1000 * 60 * 60 * 24);
-  const daysPassed = (today - lastStatementDate) / (1000 * 60 * 60 * 24);
-  const progressPercent = Math.min(100, Math.max(0, (daysPassed / totalCycleDays) * 100));
-
-  const diffTime = nextDueDate - today;
-  const daysToDue = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-  return {
-    lastStatementStr: formatShortDate(lastStatementDate),
-    nextStatementStr: formatShortDate(nextStatementDate),
-    dueDateStr: formatShortDate(nextDueDate),
-    progressPercent,
-    daysToDue,
-  };
-};
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-[420px] bg-bg2 border-border rounded-2xl p-6">
+        <DialogHeader>
+          <DialogTitle className="text-lg font-bold text-text">Delete {account.name}?</DialogTitle>
+          <DialogDescription asChild>
+            <div className="space-y-1.5 text-[13px] text-text2">
+              <p>Balance {formatAmount(Number(account.balance || 0))} will leave your net balance.</p>
+              {recurring > 0 && (
+                <p>
+                  {recurring === 1
+                    ? '1 recurring payment uses this account. It will be paused.'
+                    : `${recurring} recurring payments use this account. They will be paused.`}
+                </p>
+              )}
+              <p>Past transactions stay in your history.</p>
+            </div>
+          </DialogDescription>
+        </DialogHeader>
+        <label htmlFor="delete-confirm" className="block text-xs text-text2">Type DELETE to confirm</label>
+        <Input
+          id="delete-confirm"
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          autoComplete="off"
+          className="h-11 bg-bg2 border-border rounded-xl text-text"
+        />
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose} className="rounded-xl bg-bg2 border-border text-text">
+            Cancel
+          </Button>
+          <Button
+            variant="outline"
+            disabled={typed.toUpperCase() !== 'DELETE'}
+            onClick={onConfirm}
+            className="rounded-xl bg-bg2 border-[var(--red)] text-[var(--red)] hover:bg-[var(--red-bg)] hover:text-[var(--red)]"
+          >
+            Delete account
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export default function Accounts() {
   const dispatch = useDispatch();
-  const { accounts } = useSelector((state) => state.accounts);
+  const { accounts = [] } = useSelector((state) => state.accounts);
   const { formatAmount } = useFormat();
   const [loading, setLoading] = useState(false);
-  const [editingAccount, setEditingAccount] = useState(null);
-  const [deletingAccount, setDeletingAccount] = useState(null);
-  const [openMenuId, setOpenMenuId] = useState(null);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [deleteInput, setDeleteInput] = useState('');
-  const [expandedInsights, setExpandedInsights] = useState({});
+  const [editing, setEditing] = useState(null);
+  const [deleting, setDeleting] = useState(null);
 
   useEffect(() => {
-    // Safety cleanup to prevent screen freeze from any stuck dialogs/drawers
-    const cleanup = () => {
-      document.body.style.pointerEvents = '';
-      document.body.style.overflow = '';
-      document.body.style.paddingRight = '';
-    };
-
-    if (!deletingAccount && !editingAccount) {
-      // Delay safety cleanup to allow Radix UI transitions to finish and clean up themselves
-      const timer = setTimeout(cleanup, 200);
-      return () => clearTimeout(timer);
-    }
-
-    return cleanup;
-  }, [deletingAccount, editingAccount]);
-
-  // Fetch accounts
-  useEffect(() => {
-    const fetchAccounts = async () => {
-      setLoading(true);
-      try {
-        const res = await api.get('/accounts');
-        dispatch(getAccounts(res?.data || []));
-      } catch {
-        toast.error('Failed to load accounts');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchAccounts();
+    setLoading(true);
+    api
+      .get('/accounts')
+      .then((res) => dispatch(getAccounts(res?.data || [])))
+      .catch(() => toast.error('Failed to load accounts'))
+      .finally(() => setLoading(false));
   }, [dispatch]);
 
-  // ── Handlers ────────────────────────────────────────────────────────────────
-  const handleSetDefault = async (account) => {
-    if (account.type === 'CREDIT_CARD' && account.creditCardType !== 'RUPAY') {
-      toast.error('Only Rupay credit cards can be set as default');
-      return;
-    }
+  // Radix can leave the page unclickable if a dialog unmounts mid-animation.
+  useEffect(() => {
+    if (editing || deleting) return undefined;
+    const timer = setTimeout(() => {
+      document.body.style.pointerEvents = '';
+      document.body.style.overflow = '';
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [editing, deleting]);
+
+  const patch = async (account, changes, done) => {
     try {
-      const res = await api.patch(`/accounts/${account.id}`, {
-        isDefault: 1,
-      });
+      const res = await api.patch(`/accounts/${account.id}`, changes);
       dispatch(updateAccount(res?.data));
-      toast.success(`"${account.name}" is now your default account`);
-    } catch {
-      toast.error('Failed to set default account');
-    }
-  };
-
-  const handleToggleActive = async (account) => {
-    if (account.type === 'CASH' && Number(account.isActive) === 1) {
-      toast.error('Cash account cannot be set to inactive');
-      return;
-    }
-    try {
-      const newActiveState = Number(account.isActive) === 1 ? 0 : 1;
-      const res = await api.patch(`/accounts/${account.id}`, {
-        isActive: newActiveState,
-      });
-      dispatch(updateAccount(res?.data));
-      toast.success(
-        `"${account.name}" is now ${newActiveState === 1 ? 'Active' : 'Inactive'}`,
-      );
+      toast.success(done);
     } catch (e) {
-      toast.error(
-        e?.response?.data?.message || 'Failed to update account status',
-      );
+      toast.error(e?.response?.data?.message || 'Could not update the account');
     }
   };
 
-  const handleDelete = async (account) => {
-    if ((deleteInput || '').toUpperCase() !== 'DELETE') return;
+  const remove = async () => {
     try {
-      await api.delete(`/accounts/${account.id}`);
-      dispatch(removeAccount(account.id));
-      toast.success(
-        `"${account.name}" has been deleted. Related transactions remain in your history.`,
-      );
-      handleDeleteClose();
+      await api.delete(`/accounts/${deleting.id}`);
+      dispatch(removeAccount(deleting.id));
+      toast.success(`${deleting.name} deleted`);
+      setDeleting(null);
     } catch (e) {
-      toast.error(e?.response?.data?.message || 'Failed to delete account');
+      toast.error(e?.response?.data?.message || 'Could not delete the account');
     }
   };
 
-  const openDeleteDialog = (account) => {
-    setDeletingAccount(account);
-    setIsDeleteDialogOpen(true);
-  };
+  const open = accounts.filter((a) => !a.isDeleted);
+  const sum = (list) => list.reduce((total, a) => total + Number(a.balance || 0), 0);
+  const sections = SECTIONS.map(([type, heading, stat]) => {
+    const list = open.filter((a) => a.type === type);
+    // Card balances are negative when money is owed.
+    return { type, heading, stat, list, total: type === 'CREDIT_CARD' ? -sum(list) : sum(list) };
+  }).filter((s) => s.list.length > 0);
+  const net = sum(open);
 
-  const handleDeleteClose = () => {
-    setIsDeleteDialogOpen(false);
-    // Give Radix UI time to start its own cleanup before we unmount the dialog content
-    setTimeout(() => {
-      setDeletingAccount(null);
-      setDeleteInput(''); // Clear input
-    }, 150);
-  };
-
-  // ── Derived stats ────────────────────────────────────────────────────────
-  const netLiquidity = useMemo(() => {
-    if (!accounts) return 0;
-    return accounts
-      .filter((a) => !a.isDeleted)
-      .reduce((sum, acc) => {
-        const bal = Number(acc.balance || 0);
-        return acc.type === 'CREDIT_CARD' ? sum - Math.abs(bal) : sum + bal;
-      }, 0);
-  }, [accounts]);
-
-  const allocation = useMemo(() => {
-    if (!accounts || accounts.length === 0)
-      return { banking: 0, investments: 0, cash: 0, other: 0, total: 1 };
-    let banking = 0,
-      investments = 0,
-      cash = 0,
-      other = 0,
-      totalPositive = 0;
-    accounts
-      .filter((a) => !a.isDeleted)
-      .forEach((acc) => {
-        if (acc.type === 'CREDIT_CARD') return;
-        const bal = Math.max(0, Number(acc.balance || 0));
-        totalPositive += bal;
-        if (acc.type === 'BANK') banking += bal;
-        else if (acc.type === 'INVESTMENT') investments += bal;
-        else if (acc.type === 'CASH') cash += bal;
-        else other += bal;
-      });
-    return { banking, investments, cash, other, total: totalPositive || 1 };
-  }, [accounts]);
-
-  // ── Render ───────────────────────────────────────────────────────────────
-  return (
-    <div className="page-body pt-0">
-      {/* Net Liquidity + Allocation (Moved to Top) */}
-      {accounts && accounts.length > 0 && (
-        <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-6 mb-8 bg-bg2 p-6 rounded-[var(--r4)] border border-border">
-          {/* Left: Net Liquidity */}
-          <div>
-            <div className="text-[11px] text-text3 uppercase tracking-[0.08em] font-semibold mb-2">
-              Net Liquidity
-            </div>
-            <div
-              className={`text-[clamp(24px,5vw,36px)] font-bold font-mono tracking-tight ${netLiquidity >= 0 ? 'text-accent' : 'text-red-500'}`}
-            >
-              {formatAmount(netLiquidity)}
-            </div>
-            <div className="text-xs text-green-500 mt-1.5 flex items-center gap-1">
-              ↑ Active Portfolio
-            </div>
-          </div>
-
-          {/* Right: Allocation Breakdown */}
-          <div className="hidden sm:block min-w-[300px]">
-            <div className="text-[11px] text-text3 uppercase tracking-[0.08em] font-semibold mb-3">
-              Allocation Breakdown
-            </div>
-
-            {[
-              {
-                label: 'Total Banking',
-                value: allocation.banking,
-                color: 'var(--accent)',
-              },
-              {
-                label: 'Investments',
-                value: allocation.investments,
-                color: 'var(--purple)',
-              },
-              {
-                label: 'Liquid Cash',
-                value: allocation.cash,
-                color: 'var(--green)',
-              },
-              {
-                label: 'Other',
-                value: allocation.other,
-                color: 'var(--amber)',
-              },
-            ].map(({ label, value, color }) => {
-              const pct = ((value / allocation.total) * 100).toFixed(1);
-              return (
-                <div
-                  className="flex items-center gap-3 mb-2 last:mb-0"
-                  key={label}
-                >
-                  <span className="w-24 text-[11px] text-text2 font-medium truncate">
-                    {label}
-                  </span>
-                  <div className="flex-1 h-1.5 bg-bg4 rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full"
-                      style={{
-                        width: `${pct}%`,
-                        background: color,
-                        transition: 'width 0.8s ease',
-                      }}
-                    />
-                  </div>
-                  <span className="w-10 text-right text-[11px] font-mono font-medium text-text">
-                    {pct}%
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Sectioned Accounts */}
-      {loading ? (
-        <div className="flex flex-wrap gap-4">
-          <SkeletonCard key="sk-1" />
-          <SkeletonCard key="sk-2" />
-          <SkeletonCard key="sk-3" />
-        </div>
-      ) : accounts && accounts.length > 0 ? (
-        <div className="space-y-10">
-          {Object.entries(ACCOUNT_TYPE_CONFIG).map(([type, config]) => {
-            const typeAccounts = accounts.filter(
-              (acc) => acc.type === type && !acc.isDeleted,
-            );
-
-            if (typeAccounts.length === 0 && type !== 'BANK' && type !== 'CASH')
-              return null;
-
-            const hasOpenMenu = typeAccounts.some((a) => a.id === openMenuId);
-
-            return (
-              <div
-                key={type}
-                className={`mb-10 ${hasOpenMenu ? 'relative z-10' : ''}`}
-              >
-                <div className="flex items-center justify-between mb-4 border-b border-border pb-2">
-                  <h3 className="text-sm font-bold uppercase tracking-wider text-text2 flex items-center gap-2">
-                    <span>{config.emoji}</span>
-                    {config.label}s
-                  </h3>
-                  <span className="text-[10px] bg-bg3 px-2 py-0.5 rounded-full font-mono text-text3">
-                    {typeAccounts.length} Account
-                    {typeAccounts.length !== 1 ? 's' : ''}
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap gap-4">
-                  {typeAccounts.map((account) => {
-                    const cfg = getTypeConfig(account.type);
-                    const balanceInt = Number(account.balance || 0);
-                    const isInactive = !Number(account.isActive);
-
-                    return (
-                      <div
-                        key={account.id}
-                        className={`flex-1 min-w-[280px] max-w-full sm:max-w-[calc(50%-8px)] lg:max-w-[calc(33.33%-11px)] xl:max-w-[calc(25%-12px)] bg-bg2 border border-border p-5 rounded-[var(--r3)] relative transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 ${openMenuId === account.id ? 'z-20 ring-2 ring-accent/20' : ''}`}
-                        style={{
-                          opacity: isInactive ? 0.5 : 1,
-                          filter: isInactive ? 'grayscale(0.6)' : 'none',
-                          borderColor:
-                            Number(account.isDefault) === 1
-                              ? 'var(--accent)'
-                              : undefined,
-                        }}
-                      >
-                        {/* Inactive badge */}
-                        {isInactive && (
-                          <div className="absolute top-2.5 left-1/2 -translate-x-1/2 bg-bg4 border border-border2 rounded-[var(--r2)] px-2 py-0.5 text-[10px] font-bold text-text3 uppercase tracking-[0.1em] z-10">
-                            INACTIVE
-                          </div>
-                        )}
-
-                        {/* Header row: badge + menu */}
-                        <div className="flex items-center justify-between">
-                          <span className={cfg.badgeClass}>
-                            {cfg.emoji} {cfg.label}
-                          </span>
-                          <AccountMenu
-                            account={account}
-                            onSetDefault={() => handleSetDefault(account)}
-                            onToggleActive={() => handleToggleActive(account)}
-                            onEdit={() => setEditingAccount(account)}
-                            onDelete={
-                              account.type === 'CASH'
-                                ? null
-                                : () => openDeleteDialog(account)
-                            }
-                            openMenuId={openMenuId}
-                            onOpenChange={(isOpen) =>
-                              setOpenMenuId(isOpen ? account.id : null)
-                            }
-                          />
-                        </div>
-
-                        {/* Account name */}
-                        <div className="font-bold text-[15px] text-text mt-3 mb-1 truncate pr-8">
-                          {account.name}
-                          {Number(account.isDefault) === 1 && (
-                            <span className="ml-2 text-[10px] text-amber-500 bg-amber-500/10 px-1.5 py-0.5 rounded uppercase tracking-wider font-semibold">
-                              ★ Default
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Account number / subtitle */}
-                        <div className="text-xs text-text3 font-mono mb-4">
-                          {account.type === 'CASH'
-                            ? 'Always available'
-                            : account.accountNumber
-                              ? `•••• •••• •••• ${account.accountNumber}`
-                              : '—'}
-                        </div>
-
-                        {/* Balance & Insights Toggle */}
-                        <div className="flex justify-between items-end">
-                          <div
-                            className="text-[22px] font-bold font-mono tracking-tight"
-                            style={{ color: cfg.balanceColor }}
-                          >
-                            {cfg.isNegative
-                              ? `${formatAmount(Math.abs(balanceInt))}${balanceInt < 0 ? ' Owed' : ''}`
-                              : formatAmount(balanceInt)}
-                          </div>
-                          
-                          {account.type === 'CREDIT_CARD' && account.statementDay && account.dueDay && (
-                            <button 
-                              onClick={() => setExpandedInsights(prev => ({ ...prev, [account.id]: !prev[account.id] }))}
-                              className="text-xs flex items-center gap-1 font-semibold text-accent hover:text-accent/80 transition-colors bg-accent/10 px-2 py-1 rounded-md"
-                            >
-                              Insights {expandedInsights[account.id] ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                            </button>
-                          )}
-                        </div>
-
-                        {/* Credit limit if applicable */}
-                        {cfg.isNegative && account.creditLimit > 0 && (
-                          <div className="text-[11px] text-text3 mt-1.5 font-mono">
-                            Limit: {formatAmount(account.creditLimit)}
-                          </div>
-                        )}
-
-                        {/* Investment specific stats */}
-                        {account.type === 'INVESTMENT' && (
-                          <div className="flex gap-4 mt-2 border-t border-border/50 pt-2">
-                            <div>
-                              <div className="text-[10px] text-text3 uppercase tracking-wider mb-0.5">Invested</div>
-                              <div className="text-xs font-mono text-text2 font-medium">{formatAmount(account.investedAmount || 0)}</div>
-                            </div>
-                            <div>
-                              <div className="text-[10px] text-text3 uppercase tracking-wider mb-0.5">Current</div>
-                              <div className="text-[13px] font-mono font-bold" style={{ color: Number(account.balance || 0) >= Number(account.investedAmount || 0) ? 'var(--green)' : 'var(--red)' }}>{formatAmount(account.balance || 0)}</div>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Month-wise Billing Cycle Progress for Credit Card */}
-                        {account.type === 'CREDIT_CARD' && account.statementDay && account.dueDay && (() => {
-                          const cycle = getBillingCycleDates(account.statementDay, account.dueDay);
-                          if (!cycle) return null;
-                          return (
-                            <div 
-                              className={`overflow-hidden transition-all duration-300 ease-in-out ${expandedInsights[account.id] ? 'max-h-40 mt-3 pt-3 border-t border-border/50' : 'max-h-0 mt-0'}`}
-                            >
-                              <div className="flex flex-col gap-3">
-                                {/* Billing Cycle Bar */}
-                                <div>
-                                  <div className="flex justify-between items-center text-[10px] text-text3 font-medium mb-1">
-                                    <span>Last: {cycle.lastStatementStr}</span>
-                                    <span>Next: {cycle.nextStatementStr}</span>
-                                  </div>
-                                  <div className="h-1.5 w-full bg-bg4 rounded-full overflow-hidden relative">
-                                    <div 
-                                      className="h-full bg-blue-500 rounded-full transition-all duration-700 ease-out" 
-                                      style={{ width: `${cycle.progressPercent}%` }}
-                                    />
-                                  </div>
-                                </div>
-                                
-                                {/* Due Date Alert */}
-                                <div className="flex justify-between items-center bg-red-500/10 px-3 py-2 rounded-[var(--r2)]">
-                                  <div className="flex items-center gap-2">
-                                    <CalendarDays size={14} className="text-red-500" />
-                                    <span className="text-xs font-semibold text-red-500">Payment Due</span>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-xs font-bold text-text">{cycle.dueDateStr}</span>
-                                    <span className="text-[10px] bg-red-500 text-white px-1.5 py-0.5 rounded shadow-sm">
-                                      {cycle.daysToDue === 0 ? 'Today' : cycle.daysToDue === 1 ? 'Tomorrow' : `In ${cycle.daysToDue}d`}
-                                    </span>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })()}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        /* Empty state */
-        <div className="flex flex-col items-center justify-center py-20 border-2 border-dashed border-border2 rounded-[var(--r4)] gap-4">
-          <div className="text-5xl">🏦</div>
-          <div className="text-base font-bold text-text2">
-            No accounts in your ecosystem
-          </div>
-          <p className="text-sm text-text3 max-w-xs text-center">
-            Initialize your first account to begin tracking your liquidity and
-            cash flow.
-          </p>
-          <AddAccounts
-            customTrigger={
-              <Button className="mt-2 font-bold text-sm h-12 bg-gradient-to-r from-accent to-accent2 hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-accent/20 transition-all rounded-xl text-white border-none">
-                + Initialize First Account
-              </Button>
-            }
-          />
-        </div>
-      )}
-
-      {/* Edit Account Modal */}
-      {editingAccount && (
-        <AddAccounts
-          editAccount={editingAccount}
-          onEditClose={() => setEditingAccount(null)}
-        />
-      )}
-
-      {/* Delete Confirmation Dialog */}
-      <Dialog
-        open={isDeleteDialogOpen}
-        onOpenChange={(open) => {
-          if (!open) handleDeleteClose();
-        }}
-      >
-        <DialogContent className="bg-bg2 border-border2 rounded-[var(--r4)] max-w-[440px] p-7">
-          <DialogHeader>
-            <DialogTitle className="text-text text-[18px] font-bold tracking-tight flex items-center gap-2">
-              Delete Account
-            </DialogTitle>
-            <DialogDescription className="text-text2 text-[13px] leading-relaxed pt-2">
-              This will remove{' '}
-              <span className="text-text font-bold">
-                "{deletingAccount?.name}"
-              </span>{' '}
-              from your account lists and filters. Related transactions will
-              <span className="text-accent font-bold"> NOT </span>
-              be deleted. This action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="mt-6 p-4 bg-red-500/10 border border-red-500/20 rounded-[var(--r2)]">
-            <div className="text-[11px] font-bold text-red-500 uppercase tracking-[0.08em] mb-2">
-              Confirm Deletion
-            </div>
-            <div className="text-xs text-text2 mb-3">
-              Type <b>DELETE</b> to confirm this operation.
-            </div>
-            <Input
-              value={deleteInput || ''}
-              onChange={(e) => setDeleteInput(e.target.value)}
-              placeholder="Type DELETE here..."
-              className="bg-bg2 border-red-500/30 text-text text-[13px] focus-visible:ring-red-500"
-            />
-          </div>
-
-          <DialogFooter className="mt-6 gap-2 sm:gap-0">
-            <Button
-              variant="outline"
-              onClick={handleDeleteClose}
-              className="rounded-[var(--r2)] text-[13px] font-semibold border-border2 text-text2 hover:text-text hover:bg-bg4"
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={() => handleDelete(deletingAccount)}
-              disabled={(deleteInput || '').toUpperCase() !== 'DELETE'}
-              className="rounded-[var(--r2)] text-[13px] font-semibold bg-red-500 hover:bg-red-600 text-white border-none disabled:opacity-50"
-            >
-              Confirm Deletion
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Mobile Floating Action Button */}
-      <div className="sm:hidden fixed bottom-8 right-6 z-50">
-        <AddAccounts
-          customTrigger={
-            <button className="w-14 h-14 rounded-full bg-accent text-white shadow-2xl shadow-black/30 flex items-center justify-center active:scale-90 transition-all border-4 border-bg hover:bg-accent2">
-              <span className="text-2xl font-bold">+</span>
-            </button>
-          }
-        />
+  if (loading && open.length === 0) {
+    return (
+      <div className="page-body pt-0 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="h-32 rounded-2xl bg-bg2 border border-border animate-pulse" />
+        ))}
       </div>
+    );
+  }
+
+  return (
+    <div className="page-body pt-0 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-bg2 border border-border rounded-2xl p-5">
+        <div>
+          <div className="text-xs text-text3">Net balance</div>
+          <div className={`text-3xl font-bold font-mono ${net < 0 ? 'text-[var(--red)]' : 'text-text'}`}>
+            {formatAmount(net)}
+          </div>
+          <div className="flex flex-wrap gap-x-6 gap-y-1 mt-1.5 text-[13px] text-text2">
+            {sections.map((s) => (
+              <span key={s.type}>
+                {s.stat} <b className="text-text">{formatAmount(s.total)}</b>
+              </span>
+            ))}
+          </div>
+        </div>
+        <AddAccounts />
+      </div>
+
+      {sections.map((s) => (
+        <section key={s.type}>
+          <h2 className="text-sm font-semibold text-text2 mb-2.5">{s.heading}</h2>
+          <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(250px,1fr))] items-start">
+            {s.list.map((account) => (
+              <AccountCard
+                key={account.id}
+                account={account}
+                formatAmount={formatAmount}
+                onEdit={() => setEditing(account)}
+                onDelete={() => setDeleting(account)}
+                onSetDefault={() => patch(account, { isDefault: 1 }, `${account.name} is now your default account`)}
+                onToggleActive={() => {
+                  const isActive = Number(account.isActive) === 1 ? 0 : 1;
+                  patch(account, { isActive }, `${account.name} is now ${isActive ? 'active' : 'inactive'}`);
+                }}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+
+      {editing && <AddAccounts editAccount={editing} onEditClose={() => setEditing(null)} />}
+      {deleting && (
+        <DeleteDialog
+          account={deleting}
+          formatAmount={formatAmount}
+          onClose={() => setDeleting(null)}
+          onConfirm={remove}
+        />
+      )}
     </div>
   );
 }

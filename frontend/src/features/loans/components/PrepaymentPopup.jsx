@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { activeAccounts } from '@/utils/transactionFormUtils';
 import { toast } from 'sonner';
 import { formatAmount } from '@/utils/format';
 import api from '@/utils/httpMethods';
@@ -198,7 +199,7 @@ export default function PrepaymentPopup({
             <SelectValue placeholder="Select payment account" />
           </SelectTrigger>
           <SelectContent className="rounded-2xl border-border bg-background">
-            {accounts.map((acc) => {
+            {activeAccounts(accounts).map((acc) => {
               const accId = acc.publicId || acc.id;
               return (
               <SelectItem key={accId} value={accId} className="rounded-xl focus:bg-muted">

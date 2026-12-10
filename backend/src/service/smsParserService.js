@@ -83,6 +83,8 @@ function matchAccount(sender, text, accounts) {
   const types = accountTypes(text);
   let found = accounts.filter((a) => types.includes(a.type) && a.accountNumber?.slice(-4) === digits);
   const bank = extractBankName(sender, text);
+  const active = found.filter((a) => Number(a.isActive ?? 1) === 1);
+  if (active.length) found = active;
   if (found.length > 1 && bank) found = found.filter((a) => a.name.toUpperCase().includes(bank));
   return found.length === 1 ? found[0] : null;
 }
@@ -179,6 +181,7 @@ const smsParserService = {
         name: account.name,
         type: account.type,
         balance: Number(account.balance),
+        isActive: Number(account.isActive ?? 1) === 1,
       },
     };
   },

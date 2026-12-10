@@ -56,6 +56,15 @@ const toUpdatedAccount = (account, snap) => {
     return payload
 }
 
+/** A "no" the user should see, not a server fault. */
+const refusal = (message) => Object.assign(new Error(message), { clientStatus: 400 })
+
+/** Inactive accounts take no new entries. */
+const assertActive = (...accounts) => {
+    const off = accounts.find((a) => a && Number(a.isActive) === 0)
+    if (off) throw refusal(`${off.name} is inactive`)
+}
+
 const databaseService = {
     connect: async () => {
         try {
@@ -117,6 +126,9 @@ const databaseService = {
     },
     deleteAccount: (id, userId) => {
         return accountModel.delete(id, userId)
+    },
+    pauseRecurringByAccount: (accountPublicId, userId) => {
+        return recurringModel.pauseByAccount(accountPublicId, userId)
     },
     countAccountsByType: (userId, type, excludeId) => {
         return accountModel.countByType(userId, type, excludeId)
@@ -355,6 +367,7 @@ const databaseService = {
                 targetAccount = await resolveAccount(payload.targetAccountId)
                 if (!targetAccount) throw new Error('Target account not found')
             }
+            assertActive(account, targetAccount)
 
             let category = await resolveCategory(payload.categoryId)
             let party = await resolveParty(payload.partyId)
@@ -374,9 +387,9 @@ const databaseService = {
 
             if (type === 'expense') {
                 if (account.type === 'CREDIT_CARD') {
-                    if (Number(account.creditLimit) > 0 && (Number(account.balance) - Number(amount) < -Number(account.creditLimit))) throw new Error('Insufficient credit limit')
+                    if (Number(account.creditLimit) > 0 && (Number(account.balance) - Number(amount) < -Number(account.creditLimit))) throw refusal('Insufficient credit limit')
                 } else if (Number(account.balance) < Number(amount)) {
-                    throw new Error('Insufficient balance')
+                    throw refusal('Insufficient balance')
                 }
                 const snap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -amount, connection)
                 balanceSnapshot = balanceOf(snap)
@@ -388,9 +401,9 @@ const databaseService = {
             } else if (type === 'transfer') {
                 if (!internalPayload.targetAccountId) throw new Error('Target account required for transfer')
                 if (account.type === 'CREDIT_CARD') {
-                    if (Number(account.creditLimit) > 0 && (Number(account.balance) - Number(amount) < -Number(account.creditLimit))) throw new Error('Insufficient credit limit')
+                    if (Number(account.creditLimit) > 0 && (Number(account.balance) - Number(amount) < -Number(account.creditLimit))) throw refusal('Insufficient credit limit')
                 } else if (Number(account.balance) < Number(amount)) {
-                    throw new Error('Insufficient balance')
+                    throw refusal('Insufficient balance')
                 }
 
                 const sourceSnap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -amount, connection)
@@ -406,9 +419,9 @@ const databaseService = {
                 const isLending = debtType === 'LENT'
                 if (isLending) {
                     if (account.type === 'CREDIT_CARD') {
-                        if (Number(account.creditLimit) > 0 && (Number(account.balance) - Number(amount) < -Number(account.creditLimit))) throw new Error('Insufficient credit limit')
+                        if (Number(account.creditLimit) > 0 && (Number(account.balance) - Number(amount) < -Number(account.creditLimit))) throw refusal('Insufficient credit limit')
                     } else if (Number(account.balance) < Number(amount)) {
-                        throw new Error('Insufficient balance')
+                        throw refusal('Insufficient balance')
                     }
                 }
 
@@ -425,9 +438,9 @@ const databaseService = {
                 const isRepayOut = debtType === 'REPAY_OUT' || debtType === 'REPAYMENT_OUT'
                 if (isRepayOut) {
                     if (account.type === 'CREDIT_CARD') {
-                        if (Number(account.creditLimit) > 0 && (Number(account.balance) - Number(amount) < -Number(account.creditLimit))) throw new Error('Insufficient credit limit')
+                        if (Number(account.creditLimit) > 0 && (Number(account.balance) - Number(amount) < -Number(account.creditLimit))) throw refusal('Insufficient credit limit')
                     } else if (Number(account.balance) < Number(amount)) {
-                        throw new Error('Insufficient balance')
+                        throw refusal('Insufficient balance')
                     }
                 }
 
@@ -525,9 +538,17 @@ const databaseService = {
             // 2. Resolve public IDs to internal IDs for the payload
             // 2. Resolve IDs (Handle both internal integers and public UUIDs)
             // Fall back to oldTransaction values for missing payload fields
+            // The entry's own accounts stay usable even if deleted or inactive since.
+            const own = {}
+            for (const oldId of [oldTransaction.accountId, oldTransaction.targetAccountId]) {
+                const found = oldId ? await accountModel.findByIdInternal(oldId, userId, connection, true) : null
+                if (found) own[oldId] = found
+            }
             const resolveAccount = async (val, oldId) => {
-                if (val === undefined) return await accountModel.findByIdInternal(oldId, userId, connection)
+                if (val === undefined) return own[oldId] || null
                 if (!val) return null
+                const kept = Object.values(own).find((a) => a.id === val || a.publicId === val)
+                if (kept) return kept
                 return typeof val === 'number'
                     ? await accountModel.findByIdInternal(val, userId, connection)
                     : await accountModel.findByPublicIdInternal(val, userId, connection)
@@ -553,6 +574,7 @@ const databaseService = {
             if (!account) throw new Error('Account not found')
 
             const targetAccount = await resolveAccount(payload.targetAccountId, oldTransaction.targetAccountId)
+            assertActive(...[account, targetAccount].filter((a) => a && !own[a.id]))
             const category = await resolveCategory(payload.categoryId, oldTransaction.categoryId)
             const party = await resolveParty(payload.partyId, oldTransaction.partyId)
 
@@ -597,15 +619,15 @@ const databaseService = {
 
             // 4. Apply New Balances
             // Refetch account to get latest balance after reversal
-            const currentAccount = await accountModel.findByIdInternal(internalPayload.accountId, userId, connection)
+            const currentAccount = await accountModel.findByIdInternal(internalPayload.accountId, userId, connection, true)
             let balanceSnapshot = currentAccount.balance
             let targetBalanceSnapshot = null
 
             if (internalPayload.type === 'expense') {
                 if (currentAccount.type === 'CREDIT_CARD') {
-                    if (Number(currentAccount.creditLimit) > 0 && (Number(currentAccount.balance) - Number(internalPayload.amount) < -Number(currentAccount.creditLimit))) throw new Error('Insufficient credit limit')
+                    if (Number(currentAccount.creditLimit) > 0 && (Number(currentAccount.balance) - Number(internalPayload.amount) < -Number(currentAccount.creditLimit))) throw refusal('Insufficient credit limit')
                 } else if (Number(currentAccount.balance) < Number(internalPayload.amount)) {
-                    throw new Error('Insufficient balance')
+                    throw refusal('Insufficient balance')
                 }
                 const snap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -internalPayload.amount, connection)
                 balanceSnapshot = balanceOf(snap)

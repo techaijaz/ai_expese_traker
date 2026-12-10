@@ -65,6 +65,16 @@ describe('SMS settlement', () => {
         expect(create).not.toHaveBeenCalled()
     })
 
+    test('books nothing into an inactive account', async () => {
+        accountModel.findByUserId.mockResolvedValue([{ ...card, isActive: 0 }])
+
+        const res = await post('approve')
+
+        expect(res.status).toBe(400)
+        expect(res.body.message).toBe('SBI Card is inactive')
+        expect(create).not.toHaveBeenCalled()
+    })
+
     test('books an SMS only once', async () => {
         claim.mockResolvedValue(false)
 

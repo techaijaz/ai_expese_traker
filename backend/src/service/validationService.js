@@ -71,12 +71,19 @@ export const validationChangePasswordBody = Joi.object({
         })
 }).unknown(false)
 
+const MAX_MONEY = 1e12 // fits the DECIMAL(15,2) money columns
+const money = Joi.number().min(-MAX_MONEY).max(MAX_MONEY)
+const limit = Joi.number().min(0).max(MAX_MONEY)
+/** Bank SMS are matched to bank and card accounts by these digits. */
+export const NEEDS_DIGITS = ['BANK', 'CREDIT_CARD']
+export const isLast4 = (value) => /^\d{4}$/.test(value || '')
+
 export const validationAccountBody = Joi.object({
-    name: Joi.string().required().min(3).max(72).trim(),
-    type: Joi.string().valid('BANK', 'CASH', 'CREDIT_CARD', 'INVESTMENT', 'BUSINESS', 'WALLET').required(),
+    name: Joi.string().required().min(2).max(72).trim(),
+    type: Joi.string().valid('BANK', 'CASH', 'CREDIT_CARD', 'INVESTMENT', 'WALLET').required(),
     accountNumber: Joi.string().allow(null, '').optional(),
-    balance: Joi.number().default(0),
-    creditLimit: Joi.number().optional().default(0),
+    balance: money.default(0),
+    creditLimit: limit.optional().default(0),
     currency: Joi.string().default('INR'),
     isActive: Joi.number().valid(0, 1).default(1),
     isDefault: Joi.number().valid(0, 1).default(0),
@@ -84,12 +91,18 @@ export const validationAccountBody = Joi.object({
     dueDate: Joi.date().optional().allow(null, ''),
     statementDay: Joi.number().min(1).max(31).optional().allow(null),
     dueDay: Joi.number().min(1).max(31).optional().allow(null),
-    investedAmount: Joi.number().optional().default(0),
-    currentAmount: Joi.number().optional().default(0),
+    investedAmount: limit.optional().default(0),
+    currentAmount: limit.optional().default(0),
     creditCardType: Joi.string().valid('VISA', 'RUPAY', 'MASTERCARD').optional().allow(null, '')
 })
     .unknown(false)
     .custom((value, helpers) => {
+        if (NEEDS_DIGITS.includes(value.type) && !isLast4(value.accountNumber)) {
+            return helpers.message('Enter the last 4 digits of the account')
+        }
+        if (value.type === 'CREDIT_CARD' && value.isDefault === 1 && value.creditCardType !== 'RUPAY') {
+            return helpers.message('Only a RuPay card can be the default account')
+        }
         if (value.type !== 'CASH' && value.name.trim().toLowerCase() === 'cash') {
             return helpers.error('any.invalid', { message: 'Account name can not be cash' })
         }
@@ -107,15 +120,15 @@ export const validationAccountBody = Joi.object({
     })
 
 export const validationUpdateAccountBody = Joi.object({
-    name: Joi.string().min(3).max(72).trim().optional(),
+    name: Joi.string().min(2).max(72).trim().optional(),
     type: Joi.string().valid('BANK', 'CASH', 'CREDIT_CARD', 'INVESTMENT', 'WALLET').optional(),
     isActive: Joi.number().valid(0, 1).optional(),
     isDefault: Joi.number().valid(0, 1).optional(),
     accountNumber: Joi.string().allow(null, '').optional(),
-    balance: Joi.number().optional(),
-    creditLimit: Joi.number().optional(),
-    investedAmount: Joi.number().optional(),
-    currentAmount: Joi.number().optional(),
+    balance: money.optional(),
+    creditLimit: limit.optional(),
+    investedAmount: limit.optional(),
+    currentAmount: limit.optional(),
     statementDay: Joi.number().min(1).max(31).optional().allow(null),
     dueDay: Joi.number().min(1).max(31).optional().allow(null),
     creditCardType: Joi.string().valid('VISA', 'RUPAY', 'MASTERCARD').optional().allow(null, '')
@@ -422,3 +435,19 @@ export const validateJoiSchema = (schema, value) => {
         error: result.error?.message
     }
 }
+
+const amountAdded = Joi.number().positive().max(MAX_MONEY).required()
+
+export const validationAddAmountBody = Joi.object({ amount: amountAdded })
+
+export const validationTransferBody = Joi.object({
+    accountId: Joi.string().uuid().required(),
+    targetAccountId: Joi.string()
+        .uuid()
+        .required()
+        .invalid(Joi.ref('accountId'))
+        .messages({ 'any.invalid': 'Pick two different accounts' }),
+    amount: amountAdded,
+    title: Joi.string().max(100).allow(null, '').optional(),
+    date: Joi.date().optional()
+})

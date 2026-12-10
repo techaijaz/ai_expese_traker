@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useDispatch, useSelector } from 'react-redux';
+import { activeAccounts, resolveEntityId } from '@/utils/transactionFormUtils';
 import loanSchemaObj from '@/schema/loanSchema';
 const { loanSchema } = loanSchemaObj;
 
@@ -358,7 +359,7 @@ export default function AddLoanPopup({
                 <SelectValue placeholder="Select account" />
               </SelectTrigger>
               <SelectContent className="rounded-xl border-[var(--border)] bg-[var(--bg-popup)] z-[5000]">
-                {accounts.map((a) => {
+                {activeAccounts(accounts, resolveEntityId(editLoan?.account || editLoan?.accountId)).map((a) => {
                   const aId = a.publicId || a.id;
                   return (
                     <SelectItem key={aId} value={aId} className="rounded-lg focus:bg-[var(--bg3)]">

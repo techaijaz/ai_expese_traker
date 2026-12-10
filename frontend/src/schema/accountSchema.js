@@ -79,35 +79,11 @@ export default {
         });
       }
 
-      // Account number required for BANK and CREDIT_CARD
-      if (ACCOUNT_NUMBER_TYPES.includes(data.type)) {
-        if (!data.accountNumber || data.accountNumber.trim().length !== 4) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ['accountNumber'],
-            message:
-              'Account number must be exactly 4 digits for Bank / Credit Card',
-          });
-        }
-      }
-
-      // creditCardType required for CREDIT_CARD
-      if (data.type === 'CREDIT_CARD') {
-        if (!data.creditCardType) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ['creditCardType'],
-            message: 'Credit card type is required',
-          });
-        }
-      }
-
-      // Account number max length for other types
-      if (data.accountNumber && data.accountNumber.length > 4) {
+      if (ACCOUNT_NUMBER_TYPES.includes(data.type) && !/^\d{4}$/.test(data.accountNumber || '')) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['accountNumber'],
-          message: 'Account number must be at most 4 digits',
+          message: 'Enter exactly 4 digits.',
         });
       }
 

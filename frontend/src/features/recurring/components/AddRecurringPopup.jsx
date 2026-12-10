@@ -51,7 +51,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import AddCategoryPopup from '@/features/categories/components/AddCategoryPopup';
-import { getAvailableToSpend } from '@/utils/transactionFormUtils';
+import { getAvailableToSpend, activeAccounts } from '@/utils/transactionFormUtils';
 
 const startOfToday = () => {
   const d = new Date();
@@ -212,7 +212,7 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
           frequency: 'MONTHLY',
           startDate: new Date(),
           categoryId: '',
-          accountId: resolveEntityId(accounts.find((a) => a.isDefault)) || '',
+          accountId: resolveEntityId(activeAccounts(accounts).find((a) => a.isDefault)) || '',
           toAccountId: '',
           entryType: 'auto',
           notes: '',
@@ -484,7 +484,7 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
                   <SelectValue placeholder="Select account..." />
                 </SelectTrigger>
                 <SelectContent className="bg-bg2 border-border">
-                  {accounts.map((acc) => {
+                  {activeAccounts(accounts, resolveEntityId(editTask?.account || editTask?.accountId)).map((acc) => {
                     const accId = resolveEntityId(acc);
                     return (
                     <SelectItem
@@ -527,7 +527,7 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
                     <SelectValue placeholder="Select target..." />
                   </SelectTrigger>
                   <SelectContent className="bg-bg2 border-border">
-                    {accounts
+                    {activeAccounts(accounts, resolveEntityId(editTask?.toAccount || editTask?.toAccountId))
                       .filter(
                         (acc) =>
                           resolveEntityId(acc) !== String(selectedAccountId || ''),

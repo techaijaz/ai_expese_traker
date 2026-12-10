@@ -39,4 +39,5 @@ const errorObject = (error, req, errorStatusCode = 500) => {
     return errorObj
 }
 
-export default (nextFunction, error, req, errorStatusCode = 500) => nextFunction(errorObject(error, req, errorStatusCode))
+/** `clientStatus` marks a refusal the user should read, whatever status the caller assumed. */
+export default (nextFunction, error, req, errorStatusCode = 500) => nextFunction(errorObject(error, req, error?.clientStatus || errorStatusCode))

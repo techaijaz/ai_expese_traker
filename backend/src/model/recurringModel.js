@@ -219,6 +219,17 @@ export default {
         return rows[0].count
     },
 
+    pauseByAccount: async (accountPublicId, userId, connection = pool) => {
+        const [result] = await connection.query(
+            `UPDATE recurring_transactions r
+             JOIN accounts a ON a.userId = r.userId AND a.id IN (r.accountId, r.toAccountId)
+             SET r.status = 0, r.updatedAt = ?
+             WHERE a.publicId = ? AND r.userId = ? AND r.status = 1`,
+            [new Date(), accountPublicId, userId]
+        )
+        return result.affectedRows
+    },
+
     findDue: async (date, connection = pool) => {
         const query = `
             SELECT 

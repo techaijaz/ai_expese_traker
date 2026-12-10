@@ -55,3 +55,18 @@ describe('matchAccount', () => {
         expect(match('debited from your account', [{ ...bank, accountNumber: null }])).toBeNull()
     })
 })
+
+describe('matchAccount and inactive accounts', () => {
+    const off = { publicId: 'a', name: 'Old HDFC', type: 'BANK', accountNumber: '1234', isActive: 0 }
+    const on = { publicId: 'b', name: 'HDFC', type: 'BANK', accountNumber: '1234', isActive: 1 }
+    const text = 'Rs.10 debited from A/c XX1234'
+
+    test('prefers the active account', () => {
+        expect(smsParserService.matchAccount('VM-HDFCBK', text, [off, on])).toBe(on)
+    })
+
+    test('says the account is inactive rather than that there is none', () => {
+        const view = smsParserService.describe({ sender: 'VM-HDFCBK', smsContent: text, parsedAmount: '10' }, [off])
+        expect(view.account).toMatchObject({ name: 'Old HDFC', isActive: false })
+    })
+})

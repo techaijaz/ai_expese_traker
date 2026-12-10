@@ -78,6 +78,8 @@ export default {
                 return httpError(next, new Error(reason), req, 400)
             }
 
+            if (!account.isActive) return httpError(next, new Error(`${account.name} is inactive`), req, 400)
+
             const internalAccount = await accountModel.findByPublicIdInternal(account.publicId, userId)
             const category = categoryId ? await categoryModel.findByPublicIdInternal(categoryId, userId) : null
 

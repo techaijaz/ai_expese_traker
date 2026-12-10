@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useDispatch, useSelector } from 'react-redux';
+import { activeAccounts } from '@/utils/transactionFormUtils';
 import loanSchemaObj from '@/schema/loanSchema';
 const { payEmiSchema } = loanSchemaObj;
 import { toast } from 'sonner';
@@ -252,7 +253,7 @@ export default function PayEMIPopup({ open, setOpen, loanId, onPaid }) {
                 <SelectValue placeholder="Select payment account" />
               </SelectTrigger>
               <SelectContent className="rounded-2xl border-border bg-background shadow-2xl z-[5000]">
-                {accounts.map((acc) => {
+                {activeAccounts(accounts).map((acc) => {
                   const accId = acc.publicId || acc.id;
                   return (
                   <SelectItem key={accId} value={accId} className="rounded-xl focus:bg-muted py-3">
