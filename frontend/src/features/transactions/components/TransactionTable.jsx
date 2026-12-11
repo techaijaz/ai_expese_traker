@@ -61,6 +61,13 @@ const TransactionTable = ({
         label: 'DEBT',
       };
     }
+    if (typeName === 'repayment') {
+      return {
+        badge:
+          'dark:bg-[#142019] dark:text-[#5bd6a0] bg-emerald-50 text-emerald-700 border-emerald-100 dark:border-[#5bd6a0]/20 shadow-sm',
+        label: 'REPAYMENT',
+      };
+    }
     return {
       badge:
         'dark:bg-[#1e1416] dark:text-[#f1465d] bg-rose-50 text-rose-600 border-rose-100 dark:border-[#f1465d]/20 shadow-sm',
@@ -83,6 +90,9 @@ const TransactionTable = ({
         return { cls: `${base} text-emerald-500`, prefix: '+' };
       return { cls: `${base} text-[#f1465d]`, prefix: '-' };
     }
+    // Money lent coming back is not spending
+    if (typeName === 'repayment' && ['REPAY_IN', 'REPAYMENT_IN'].includes((t.debtType || '').toUpperCase()))
+      return { cls: `${base} text-emerald-500`, prefix: '+' };
     return { cls: `${base} text-[#f1465d]`, prefix: '-' };
   };
 

@@ -21,6 +21,7 @@ export default function useTransactionData(filters) {
     dateRange,
     page,
     limit,
+    setPage,
   } = filters;
 
   const dispatch = useDispatch();
@@ -35,6 +36,7 @@ export default function useTransactionData(filters) {
   const [overview, setOverview] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const fetchGenerationRef = useRef(0);
+  const overviewGenerationRef = useRef(0);
   
   // 1. Fetch Parties
   useEffect(() => {
@@ -82,6 +84,10 @@ export default function useTransactionData(filters) {
         const payload = res?.data ?? res;
         setListData(payload);
         dispatch(setTransactions(payload?.transactions || []));
+
+        // The last row of the last page may be gone
+        const lastPage = Math.max(1, payload?.pagination?.pages ?? 1);
+        if (params.page > lastPage) setPage(lastPage);
       } catch (e) {
         if (generation !== fetchGenerationRef.current) return;
         if (!e?.isNetworkError) {
@@ -93,7 +99,7 @@ export default function useTransactionData(filters) {
         }
       }
     },
-    [buildTransactionParams, dispatch],
+    [buildTransactionParams, dispatch, setPage],
   );
 
   useEffect(() => {
@@ -102,9 +108,11 @@ export default function useTransactionData(filters) {
 
   // 3. Fetch Overview
   const fetchOverview = useCallback(async () => {
+    const generation = ++overviewGenerationRef.current;
     try {
       const params = {
-        period: 'custom',
+        // Cleared dates show every entry, so the totals cover every entry too
+        period: dateRange?.from ? 'custom' : 'all',
         startDate: toLocalDateOnlyParam(dateRange?.from),
         endDate: toLocalDateOnlyParam(dateRange?.to || dateRange?.from),
         categoryId: category !== 'all' ? category : undefined,
@@ -114,8 +122,11 @@ export default function useTransactionData(filters) {
         search: debouncedSearch || undefined,
       };
       const res = await api.get('/reports/overview', params);
-      setOverview(res.data);
+      if (generation === overviewGenerationRef.current) setOverview(res.data);
     } catch (e) {
+      if (generation !== overviewGenerationRef.current) return;
+      // Totals of an earlier filter would be wrong for this one
+      setOverview(null);
       if (!e?.isNetworkError) {
         console.error('Failed to fetch overview', e);
       }
@@ -144,15 +155,15 @@ export default function useTransactionData(filters) {
     return [...INCOME, ...EXPENSE, ...TRANSFER];
   }, [groupedCategories]);
 
-  const inflow = overview?.currentMonth?.income ?? transactionsList
-    .filter((t) => t && ['INCOME', 'income'].includes(t.type || t.categoryType))
-    .reduce((acc, curr) => acc + Number(curr.amount || 0), 0);
+  // Only the server has every row; the page on screen can't be added up for totals
+  const inflow = overview?.currentMonth?.income ?? null;
+  const outflow = overview?.currentMonth?.expense ?? null;
+  const netPrecision = inflow === null ? null : inflow - outflow;
 
-  const outflow = overview?.currentMonth?.expense ?? transactionsList
-    .filter((t) => t && ['EXPENSE', 'expense'].includes(t.type || t.categoryType))
-    .reduce((acc, curr) => acc + Number(curr.amount || 0), 0);
-
-  const netPrecision = inflow - outflow;
+  const from = dateRange?.from;
+  const to = dateRange?.to || from;
+  const fromTheFirst = from?.getDate() === 1 && to.getMonth() === from.getMonth() && to.getFullYear() === from.getFullYear();
+  const periodLabel = fromTheFirst ? 'vs last month' : 'vs previous period';
 
   const totalRecords =
     listData?.pagination?.total ?? transactionsList.length;
@@ -177,7 +188,7 @@ export default function useTransactionData(filters) {
       toast.success('Transaction deleted');
       onSuccess?.();
     } catch (err) {
-      toast.error('Failed to delete transaction');
+      toast.error(err?.response?.data?.message || 'Failed to delete transaction');
     } finally {
       setIsDeleting(false);
     }
@@ -194,6 +205,7 @@ export default function useTransactionData(filters) {
     inflow,
     outflow,
     netPrecision,
+    periodLabel,
     totalRecords,
     totalPages,
     startRecord,

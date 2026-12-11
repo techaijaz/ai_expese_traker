@@ -62,6 +62,9 @@ instance.interceptors.request.use(
       config.headers.Authorization = `Bearer ${accessToken}`;
     }
 
+    // Dates are sent as this clock shows them; the server needs to know how far it is from UTC
+    config.headers['X-Tz-Offset'] = -new Date().getTimezoneOffset();
+
     const requestKey = `${config.method}:${config.url}`;
     // A newer query replaces an older one. A cancelled request never settles, so two callers
     // asking for the very same thing must both be left to finish.

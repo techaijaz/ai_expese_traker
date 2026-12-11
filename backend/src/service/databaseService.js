@@ -607,10 +607,14 @@ const databaseService = {
             const account = await resolveAccount(payload.accountId, oldTransaction.accountId)
             if (!account) throw new Error('Account not found')
 
-            const targetAccount = await resolveAccount(payload.targetAccountId, oldTransaction.targetAccountId)
+            const type = payload.type !== undefined ? payload.type : oldTransaction.type
+            // Only a transfer has a second account, and only a loan or repayment has a person
+            const targetAccount = type === 'transfer' ? await resolveAccount(payload.targetAccountId, oldTransaction.targetAccountId) : null
+            const isPersonal = (t) => t === 'debt' || t === 'repayment'
+            const leftPersonal = isPersonal(oldTransaction.type) && !isPersonal(type)
             assertActive(...[account, targetAccount].filter((a) => a && !own[a.id]))
             const category = await resolveCategory(payload.categoryId, oldTransaction.categoryId)
-            const party = await resolveParty(payload.partyId, oldTransaction.partyId)
+            const party = leftPersonal ? null : await resolveParty(payload.partyId, oldTransaction.partyId)
 
             const internalPayload = {
                 ...payload,
@@ -619,8 +623,8 @@ const databaseService = {
                 categoryId: category ? category.id : null,
                 partyId: party ? party.id : null,
                 amount: payload.amount !== undefined ? payload.amount : oldTransaction.amount,
-                type: payload.type !== undefined ? payload.type : oldTransaction.type,
-                debtType: payload.debtType !== undefined ? payload.debtType : oldTransaction.debtType
+                type,
+                debtType: leftPersonal ? null : payload.debtType !== undefined ? payload.debtType : oldTransaction.debtType
             }
 
             if (internalPayload.type === 'transfer' && !internalPayload.targetAccountId) {
@@ -743,6 +747,11 @@ const databaseService = {
 
             const transaction = await resolveTx(id)
             if (!transaction) throw new Error('Transaction not found')
+
+            // The loan would still count the payment as made, and it has no way to take it back yet
+            if (await formalLoanModel.isPayment(transaction, userId, connection)) {
+                throw Object.assign(new Error('This is a loan payment, so it cannot be deleted. The loan would still show it as paid.'), { clientStatus: 409 })
+            }
 
             // Reverse Balances
             if (transaction.type === 'expense') {
@@ -1416,8 +1425,8 @@ const databaseService = {
     getReportByCategory: (userId, startDate, endDate, type) => {
         return transactionModel.getReportByCategory(userId, startDate, endDate, type)
     },
-    getReportTrend: (userId, startDate, endDate, groupBy) => {
-        return transactionModel.getReportTrend(userId, startDate, endDate, groupBy)
+    getReportTrend: (userId, startDate, endDate, groupBy, shiftMinutes) => {
+        return transactionModel.getReportTrend(userId, startDate, endDate, groupBy, shiftMinutes)
     },
     getUpcomingTransactions: (userId) => {
         return upcomingModel.findDue(userId)

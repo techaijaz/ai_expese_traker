@@ -31,6 +31,7 @@ export default function Transactions() {
         netPrecision={data.netPrecision}
         totalRecords={data.totalRecords}
         overview={data.overview}
+        periodLabel={data.periodLabel}
       />
 
       {/* ── CONTROL CENTER (Filters) ── */}

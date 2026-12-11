@@ -10,6 +10,7 @@ import {
 import httpError from '../util/httpError.js'
 import httpResponse from '../util/httpResponse.js'
 import logger from '../util/logger.js'
+import { clientOffset, fromClientTime } from '../util/clientTime.js'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc.js'
 
@@ -141,10 +142,11 @@ export default {
             const parsedLimit = Math.max(1, Math.min(parseInt(limit) || 20, 100))
             const parsedPage = Math.max(1, parseInt(page) || 1)
 
+            const offset = clientOffset(req)
             const filters = {
                 search,
-                dateFrom: dateFrom ? new Date(dateFrom) : null,
-                dateTo: dateTo ? endOfFilterDay(new Date(dateTo)) : null,
+                dateFrom: dateFrom ? fromClientTime(new Date(dateFrom), offset) : null,
+                dateTo: dateTo ? fromClientTime(endOfFilterDay(new Date(dateTo)), offset) : null,
                 categoryId,
                 accountId,
                 type,

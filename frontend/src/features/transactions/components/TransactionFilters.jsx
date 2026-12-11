@@ -91,6 +91,7 @@ export default function TransactionFilters({
               <SelectItem value="income" className="font-bold uppercase text-[10px] tracking-wider text-emerald-600">↓ Income</SelectItem>
               <SelectItem value="transfer" className="font-bold uppercase text-[10px] tracking-wider text-sky-600">⇄ Transfer</SelectItem>
               <SelectItem value="debt" className="font-bold uppercase text-[10px] tracking-wider text-orange-600">↓ Debt</SelectItem>
+              <SelectItem value="repayment" className="font-bold uppercase text-[10px] tracking-wider text-emerald-600">↺ Repayment</SelectItem>
             </SelectContent>
           </Select>
         </div>

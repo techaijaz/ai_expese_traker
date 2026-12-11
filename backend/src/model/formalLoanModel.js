@@ -98,6 +98,20 @@ const formalLoanModel = {
         return true
     },
 
+    /** Whether a transaction is an EMI or a prepayment of a loan that still exists. */
+    isPayment: async (transaction, userId, connection = pool) => {
+        // A prepayment keeps no link to its loan, only the title it was recorded with
+        const prepaymentTitle = transaction.type === 'repayment' ? transaction.title : null
+        const [rows] = await connection.query(
+            `SELECT 1 FROM formal_loans f
+             LEFT JOIN loan_schedules s ON s.loanId = f.id AND s.transactionId = ?
+             WHERE f.userId = ? AND f.isDeleted = 0 AND (s.id IS NOT NULL OR CONCAT('Prepayment - ', f.bankName) = ?)
+             LIMIT 1`,
+            [transaction.id, userId, prepaymentTitle]
+        )
+        return rows.length > 0
+    },
+
     deleteInternal: async (id, userId, connection = pool) => {
         const now = new Date()
         await connection.query('UPDATE formal_loans SET isDeleted = TRUE, updatedAt = ? WHERE id = ? AND userId = ?', [now, id, userId])

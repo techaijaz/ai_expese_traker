@@ -509,7 +509,7 @@ const transactionModel = {
         }))
     },
 
-    getReportTrend: async (userId, startDate, endDate, groupBy = 'day', connection = pool) => {
+    getReportTrend: async (userId, startDate, endDate, groupBy = 'day', shiftMinutes = 0, connection = pool) => {
         let dateFormat = '%Y-%m-%d'
 
         if (groupBy === 'month') {
@@ -519,7 +519,7 @@ const transactionModel = {
         // Counts what the overview counts, so the chart and the totals agree
         const [rows] = await connection.query(
             `SELECT 
-                DATE_FORMAT(t.date, ?) as label,
+                DATE_FORMAT(DATE_ADD(t.date, INTERVAL ? MINUTE), ?) as label,
                 SUM(CASE WHEN t.type = 'income' AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance') THEN t.amount ELSE 0 END) as income,
                 SUM(CASE WHEN t.type = 'expense' AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance') THEN t.amount ELSE 0 END) as expense,
                 -- how the month moved the money in all accounts together
@@ -534,7 +534,7 @@ const transactionModel = {
              WHERE t.userId = ? AND t.date >= ? AND t.date <= ? AND t.isDeleted = 0 AND t.amount > 0
              GROUP BY label
              ORDER BY label ASC`,
-            [dateFormat, userId, startDate, endDate]
+            [shiftMinutes, dateFormat, userId, startDate, endDate]
         )
         return rows
     }

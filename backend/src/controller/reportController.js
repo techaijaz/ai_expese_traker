@@ -9,9 +9,10 @@ import { validateJoiSchema, validationReportQuery } from '../service/validationS
 import httpError from '../util/httpError.js'
 import httpResponse from '../util/httpResponse.js'
 import responseMessage from '../constant/responseMessage.js'
+import { clientOffset, clientShift, clientNow, fromClientTime } from '../util/clientTime.js'
 
-const getDatesForPeriod = (period, customStart, customEnd, fiscalYear = 'APR-MAR', month = null, year = null) => {
-    const today = dayjs().endOf('day')
+const getDatesForPeriod = (period, customStart, customEnd, fiscalYear = 'APR-MAR', month = null, year = null, offset = null) => {
+    const today = clientNow(offset).endOf('day')
     let startDate, endDate, prevStartDate, prevEndDate
 
     const bound = (start, end) => ({
@@ -79,11 +80,12 @@ const getDatesForPeriod = (period, customStart, customEnd, fiscalYear = 'APR-MAR
         case 'custom': {
             startDate = dayjs(customStart).startOf('day')
             endDate = dayjs(customEnd).endOf('day')
-            // A whole month or year is compared with the one before it, other ranges with the same number of days
-            const unit = ['month', 'year'].find((u) => startDate.isSame(startDate.startOf(u), 'day') && endDate.isSame(startDate.endOf(u), 'day'))
+            // A month or year from its first day is compared with the same days of the one before it,
+            // other ranges with the same number of days
+            const unit = ['month', 'year'].find((u) => startDate.isSame(startDate.startOf(u), 'day') && !endDate.isAfter(startDate.endOf(u)))
             if (unit) {
                 prevStartDate = startDate.subtract(1, unit)
-                prevEndDate = prevStartDate.endOf(unit)
+                prevEndDate = endDate.isSame(startDate.endOf(unit), 'day') ? prevStartDate.endOf(unit) : endDate.subtract(1, unit)
                 // Still running: compare only the days that have passed
                 const sameDay = prevStartDate.add(today.diff(startDate, 'day'), 'day')
                 if (!today.isBefore(startDate) && !today.isAfter(endDate) && sameDay.isBefore(prevEndDate)) {
@@ -131,12 +133,15 @@ const reportController = {
             const settings = await databaseService.getSettingsByUserId(userId)
             const fiscalYear = settings?.fiscalYear || 'APR-MAR'
 
-            const { current, previous } = getDatesForPeriod(period, customStart, customEnd, fiscalYear, month, year)
+            const offset = clientOffset(req)
+            const { current, previous } = getDatesForPeriod(period, customStart, customEnd, fiscalYear, month, year, offset)
 
             const filters = { categoryId, accountId, type, partyId, search }
+            const summaryOf = ({ start, end }) =>
+                databaseService.getReportSummary(userId, fromClientTime(start, offset), fromClientTime(end, offset), filters)
 
             const [currentData, { totalBalance }] = await Promise.all([
-                databaseService.getReportSummary(userId, current.start, current.end, filters),
+                summaryOf(current),
                 databaseService.getTotals(userId)
             ])
 
@@ -144,7 +149,7 @@ const reportController = {
             let comparison = { incomeChange: 0, expenseChange: 0, savingsChange: 0 }
 
             if (previous) {
-                previousData = await databaseService.getReportSummary(userId, previous.start, previous.end, filters)
+                previousData = await summaryOf(previous)
 
                 const calcGrowth = (curr, prev) => {
                     if (!prev || prev === 0) return curr > 0 ? 100 : 0
@@ -190,9 +195,10 @@ const reportController = {
             const settings = await databaseService.getSettingsByUserId(userId)
             const fiscalYear = settings?.fiscalYear || 'APR-MAR'
 
-            const { current } = getDatesForPeriod(period, customStart, customEnd, fiscalYear, month, year)
+            const offset = clientOffset(req)
+            const { current } = getDatesForPeriod(period, customStart, customEnd, fiscalYear, month, year, offset)
 
-            const categories = await databaseService.getReportByCategory(userId, current.start, current.end, type)
+            const categories = await databaseService.getReportByCategory(userId, fromClientTime(current.start, offset), fromClientTime(current.end, offset), type)
 
             httpResponse(req, res, 200, responseMessage.SUCCESS, {
                 period: current,
@@ -219,7 +225,8 @@ const reportController = {
             const settings = await databaseService.getSettingsByUserId(userId)
             const fiscalYear = settings?.fiscalYear || 'APR-MAR'
 
-            const { current } = getDatesForPeriod(period, customStart, customEnd, fiscalYear, month, year)
+            const offset = clientOffset(req)
+            const { current } = getDatesForPeriod(period, customStart, customEnd, fiscalYear, month, year, offset)
 
             let finalGroupBy = groupBy
             if (!finalGroupBy) {
@@ -230,7 +237,13 @@ const reportController = {
                 }
             }
 
-            const trend = await databaseService.getReportTrend(userId, current.start, current.end, finalGroupBy)
+            const trend = await databaseService.getReportTrend(
+                userId,
+                fromClientTime(current.start, offset),
+                fromClientTime(current.end, offset),
+                finalGroupBy,
+                clientShift(offset)
+            )
 
             // Map trend data to include 'month' if grouped by month
             const mappedTrend = trend.map((item) => ({

@@ -14,24 +14,28 @@ export default function TransactionSummary({
   netPrecision,
   totalRecords,
   overview,
+  periodLabel,
 }) {
   const { formatAmount } = useFormat();
+  const money = (value) => (value === null ? '—' : formatAmount(value));
+  const known = netPrecision !== null;
+  // Nothing comes before "all time", so there is nothing to compare it with
+  const comparison = overview?.previousMonth === null ? undefined : overview?.comparison;
 
   return (
     <div className="flex flex-wrap gap-4 mb-2">
       <PremiumKpiCard
         title="Money in"
-        value={formatAmount(inflow)}
+        value={money(inflow)}
         subtitle="Income"
         icon={ArrowDownLeft}
         color="green"
         trend={
-          overview?.comparison?.incomeChange !== undefined && inflow > 0
+          comparison?.incomeChange !== undefined && inflow > 0
             ? {
-                value: `${Math.abs(overview.comparison.incomeChange)}%`,
-                direction:
-                  overview.comparison.incomeChange >= 0 ? 'up' : 'down',
-                label: 'vs last month',
+                value: `${Math.abs(comparison.incomeChange)}%`,
+                direction: comparison.incomeChange >= 0 ? 'up' : 'down',
+                label: periodLabel,
               }
             : null
         }
@@ -40,17 +44,18 @@ export default function TransactionSummary({
       />
       <PremiumKpiCard
         title="Money out"
-        value={formatAmount(outflow)}
+        value={money(outflow)}
         subtitle="Expense"
         icon={ArrowUpRight}
         color="red"
         trend={
-          overview?.comparison?.expenseChange !== undefined && outflow > 0
+          comparison?.expenseChange !== undefined && outflow > 0
             ? {
-                value: `${Math.abs(overview.comparison.expenseChange)}%`,
-                direction:
-                  overview.comparison.expenseChange <= 0 ? 'up' : 'down',
-                label: 'vs last month',
+                value: `${Math.abs(comparison.expenseChange)}%`,
+                direction: comparison.expenseChange >= 0 ? 'up' : 'down',
+                // Spending less is the good news
+                sentiment: comparison.expenseChange <= 0 ? 'positive' : 'negative',
+                label: periodLabel,
               }
             : null
         }
@@ -59,12 +64,12 @@ export default function TransactionSummary({
       />
       <PremiumKpiCard
         title="Saved"
-        value={`${netPrecision >= 0 ? '+' : ''}${formatAmount(netPrecision)}`}
+        value={known ? `${netPrecision >= 0 ? '+' : ''}${formatAmount(netPrecision)}` : '—'}
         subtitle="Money in minus money out"
         icon={netPrecision >= 0 ? TrendingUp : TrendingDown}
         color={netPrecision >= 0 ? 'green' : 'red'}
         badge={
-          netPrecision !== 0
+          known && netPrecision !== 0
             ? {
                 text: netPrecision >= 0 ? 'Surplus' : 'Deficit',
                 variant: netPrecision >= 0 ? 'success' : 'error',
@@ -72,13 +77,12 @@ export default function TransactionSummary({
             : null
         }
         trend={
-          overview?.comparison?.savingsChange !== undefined &&
+          comparison?.savingsChange !== undefined &&
           (inflow > 0 || outflow > 0)
             ? {
-                value: `${Math.abs(overview.comparison.savingsChange)}%`,
-                direction:
-                  overview.comparison.savingsChange >= 0 ? 'up' : 'down',
-                label: 'vs last month',
+                value: `${Math.abs(comparison.savingsChange)}%`,
+                direction: comparison.savingsChange >= 0 ? 'up' : 'down',
+                label: periodLabel,
               }
             : null
         }

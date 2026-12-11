@@ -7,7 +7,7 @@ export default function useTransactionFilters() {
   const [account, setAccount] = useState('all');
   const [type, setType] = useState('all');
   const [party, setParty] = useState('all');
-  const [dateRange, setDateRange] = useState({
+  const [dateRange, setRange] = useState({
     from: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
     to: new Date(),
   });
@@ -21,6 +21,12 @@ export default function useTransactionFilters() {
     }, 500);
     return () => clearTimeout(timer);
   }, [search]);
+
+  // Page 3 of one period means nothing in another
+  const setDateRange = (range) => {
+    setRange(range);
+    setPage(1);
+  };
 
   const resetFilters = () => {
     setSearch('');
