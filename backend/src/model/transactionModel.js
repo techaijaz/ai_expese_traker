@@ -516,27 +516,22 @@ const transactionModel = {
             dateFormat = '%Y-%m'
         }
 
-        // Cash-flow view: only liquid accounts (BANK/CASH/WALLET).
-        // CREDIT_CARD "income" is usually bill pay / balance transfer (not real income);
-        // CC spends are liability, not cash outflow until paid from a liquid account.
+        // Counts what the overview counts, so the chart and the totals agree
         const [rows] = await connection.query(
             `SELECT 
                 DATE_FORMAT(t.date, ?) as label,
-                SUM(CASE 
-                    WHEN t.type = 'income' THEN t.amount
-                    WHEN t.type = 'debt' AND t.debtType IN ('BORROWED', 'REPAY_IN', 'REPAYMENT_IN') THEN t.amount
-                    ELSE 0 
-                END) as income,
-                SUM(CASE 
-                    WHEN t.type = 'expense' THEN t.amount
-                    WHEN t.type = 'debt' AND t.debtType IN ('LENT', 'REPAY_OUT', 'REPAYMENT_OUT') THEN t.amount
-                    ELSE 0 
-                END) as expense
+                SUM(CASE WHEN t.type = 'income' AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance') THEN t.amount ELSE 0 END) as income,
+                SUM(CASE WHEN t.type = 'expense' AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance') THEN t.amount ELSE 0 END) as expense,
+                -- how the month moved the money in all accounts together
+                SUM(CASE
+                        WHEN t.type = 'income' THEN t.amount
+                        WHEN t.type = 'expense' THEN -t.amount
+                        WHEN t.type = 'debt' THEN IF(t.debtType = 'LENT', -t.amount, t.amount)
+                        WHEN t.type = 'repayment' THEN IF(t.debtType IN ('REPAY_OUT', 'REPAYMENT_OUT'), -t.amount, t.amount)
+                        ELSE 0
+                    END) as netChange
              FROM transactions t
-             INNER JOIN accounts a ON a.id = t.accountId AND a.isDeleted = 0
              WHERE t.userId = ? AND t.date >= ? AND t.date <= ? AND t.isDeleted = 0 AND t.amount > 0
-               AND a.type IN ('BANK', 'CASH', 'WALLET')
-               AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance')
              GROUP BY label
              ORDER BY label ASC`,
             [dateFormat, userId, startDate, endDate]

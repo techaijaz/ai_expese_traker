@@ -11,7 +11,7 @@ import { setCategories } from '@/features/categories/state/categorySlice';
 import useFormat from '@/hooks/useFormat';
 import useApi from '@/hooks/useApi';
 import api from '@/utils/httpMethods';
-import { getCurrencySymbol, restrictDecimals, formatAmount, moneyProps, toMoneyText } from '@/utils/format';
+import { restrictDecimals, formatAmount, moneyProps, toMoneyText } from '@/utils/format';
 import { cn } from '@/utils/utils';
 import { Calendar } from '@/components/ui/calendar';
 import {
@@ -74,13 +74,7 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
 
   const [dateOpen, setDateOpen] = useState(false);
   const [catOpen, setCatOpen] = useState(false);
-  const preferences = useSelector(
-    (state) =>
-      state.auth.user?.user?.preferences || state.auth.user?.preferences,
-  );
-  const { currency = 'INR', decimalPlaces = 2 } = preferences || {};
-  const { formatDate } = useFormat();
-  const currencySymbol = getCurrencySymbol(currency);
+  const { formatDate, currency, currencySymbol, decimalPlaces } = useFormat();
 
   const formSchema = useMemo(
     () =>
@@ -460,7 +454,7 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
         <div className="space-y-2">
           <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-text3 ml-1">
             {selectedType === 'TRANSFER'
-              ? 'Source Account'
+              ? 'From account'
               : selectedType === 'INCOME'
                 ? 'Credit Account'
                 : 'Debit Account'}
@@ -489,7 +483,7 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
                       <div className="flex items-center justify-between w-full gap-4">
                         <span>{acc.name}</span>
                         <span className="opacity-50 text-[10px] font-mono">
-                          {getCurrencySymbol(currency)}
+                          {currencySymbol}
                           {acc.balance.toLocaleString()}
                         </span>
                       </div>
@@ -506,7 +500,7 @@ const AddRecurringPopup = ({ open, setOpen, onSuccess, editTask = null }) => {
         {selectedType === 'TRANSFER' ? (
           <div className="space-y-2">
             <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-text3 ml-1">
-              Target Account
+              To account
             </Label>
             <Controller
               name="toAccountId"

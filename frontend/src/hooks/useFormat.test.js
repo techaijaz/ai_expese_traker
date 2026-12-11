@@ -26,7 +26,7 @@ describe('useFormat hook', () => {
       user: {
         preferences: {
           currency: 'USD',
-          decimalPlaces: 3,
+          decimalPlaces: 0,
           dateFormat: 'YYYY-MM-DD'
         }
       }
@@ -35,7 +35,8 @@ describe('useFormat hook', () => {
     const { result } = renderHook(() => useFormat());
     
     expect(result.current.currency).toBe('USD');
-    expect(result.current.decimalPlaces).toBe(3);
+    // two places always: an old saved choice is ignored
+    expect(result.current.decimalPlaces).toBe(2);
     expect(result.current.dateFormat).toBe('YYYY-MM-DD');
   });
 
@@ -73,5 +74,27 @@ describe('useFormat hook', () => {
     // In Vitest JSDOM it might be en-US or similar.
     expect(formatted).toMatch(/€/);
     expect(formatted).toMatch(/1,000/);
+  });
+
+  // Login and the settings page both keep the saved choices in user.settings
+  it('follows the settings the user saved', () => {
+    useSelector.mockReturnValue({
+      user: { preferences: null, settings: { currency: 'USD', dateFormat: 'YYYY-MM-DD' } },
+    });
+
+    const { result } = renderHook(() => useFormat());
+
+    expect(result.current.formatAmount(100000)).toBe('$100,000.00');
+    expect(result.current.currencySymbol).toBe('$');
+    expect(result.current.formatDate('2026-12-31T10:00:00')).toBe('2026-12-31');
+  });
+
+  it('keeps Indian grouping for rupees', () => {
+    useSelector.mockReturnValue({ user: { settings: { currency: 'INR' } } });
+
+    const { result } = renderHook(() => useFormat());
+
+    expect(result.current.formatAmount(100000)).toBe('₹1,00,000.00');
+    expect(result.current.currencySymbol).toBe('₹');
   });
 });

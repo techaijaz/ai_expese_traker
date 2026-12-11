@@ -35,6 +35,7 @@ import {
 } from 'recharts';
 import api from '@/utils/httpMethods';
 import { toast } from 'sonner';
+import useFormat from '@/hooks/useFormat';
 
 // AI Typewriter Hook
 const useTypewriter = (text, speed = 30, delay = 0) => {
@@ -79,7 +80,7 @@ const buildStabilityAdvice = (overview) => {
   return 'Balanced architecture. Maintain trajectory and monitor debt-to-asset ratio.';
 };
 
-const buildMarketInsight = (overview) => {
+const buildMarketInsight = (overview, money) => {
   if (!overview) return 'Initializing portfolio insight...';
   const {
     totalLiabilities = 0,
@@ -92,7 +93,7 @@ const buildMarketInsight = (overview) => {
   const ratio = totalAssets > 0 ? totalLiabilities / totalAssets : 0;
 
   if (cc > 0) {
-    return `High-cost credit card exposure of about ₹${Math.round(cc).toLocaleString('en-IN')} is the primary drag. Clearing cards first improves net worth faster than most other moves.`;
+    return `High-cost credit card exposure of about ${money(cc)} is the primary drag. Clearing cards first improves net worth faster than most other moves.`;
   }
   if (totalLiabilities === 0) {
     return 'Zero-liability status detected. Your net worth structure is positioned for compound growth—consider directing surplus into diversified investments.';
@@ -101,12 +102,15 @@ const buildMarketInsight = (overview) => {
     return `Leverage is elevated at ${ratio.toFixed(2)}x liabilities-to-assets. Focus on consolidating Taken balances and formal debt while protecting liquid reserves.`;
   }
   if (receivables > totalLiabilities) {
-    return `Party receivables exceed liabilities. Collecting Given balances (~₹${Math.round(receivables).toLocaleString('en-IN')}) would further strengthen net worth of ₹${Math.round(netWorth).toLocaleString('en-IN')}.`;
+    return `Party receivables exceed liabilities. Collecting Given balances (~${money(receivables)}) would further strengthen net worth of ${money(netWorth)}.`;
   }
-  return `Portfolio remains constructive with net worth around ₹${Math.round(netWorth).toLocaleString('en-IN')}. Keep monitoring leverage and reinvest surplus liquid capital.`;
+  return `Portfolio remains constructive with net worth around ${money(netWorth)}. Keep monitoring leverage and reinvest surplus liquid capital.`;
 };
 
 const FinancialAnalysis = () => {
+  const { formatAmount, currency } = useFormat();
+  // headline figures are whole amounts
+  const formatCurrency = (amount) => formatAmount(amount || 0, currency, 0);
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState({
@@ -124,7 +128,7 @@ const FinancialAnalysis = () => {
   );
 
   const marketInsight = useTypewriter(
-    buildMarketInsight(data.overview),
+    buildMarketInsight(data.overview, formatCurrency),
     25,
     1500,
   );
@@ -270,14 +274,6 @@ const FinancialAnalysis = () => {
     : liquidAssets > 0
       ? '∞'
       : '0';
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0,
-    }).format(amount || 0);
-  };
-
   return (
     <div className="page-body max-w-[1400px] mx-auto min-h-screen pb-20 animate-in fade-in slide-in-from-bottom-4 duration-700 relative">
       {/* AI Background Grid */}
@@ -621,7 +617,7 @@ const FinancialAnalysis = () => {
                 </h5>
                 <p className="text-xs text-text2 max-w-sm leading-relaxed">
                   Your architecture is 100% interest-efficient. You are
-                  currently losing ₹0 to financial institutions, allowing for
+                  currently losing {formatCurrency(0)} to financial institutions, allowing for
                   maximum compound growth.
                 </p>
               </div>

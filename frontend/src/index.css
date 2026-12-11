@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -12,17 +12,17 @@
 
 :root {
   /* Default light theme tokens */
-  --bg: #f8fafc;
+  --bg: color-mix(in srgb, var(--accent) 4%, #fff);
   --bg2: #ffffff;
-  --bg3: #f1f5f9;
-  --bg4: #e2e8f0;
-  --bg5: #cbd5e1;
-  --text: #0f172a;
-  --text2: #475569;
-  --text3: #64748b;
-  --border: rgba(0, 0, 0, 0.08);
-  --border2: rgba(0, 0, 0, 0.12);
-  --border3: rgba(0, 0, 0, 0.16);
+  --bg3: color-mix(in srgb, var(--accent) 8%, #fff);
+  --bg4: color-mix(in srgb, var(--accent) 13%, #fff);
+  --bg5: color-mix(in srgb, var(--accent) 24%, #fff);
+  --text: #2b1608;
+  --text2: #75553f;
+  --text3: #8a6d59;
+  --border: color-mix(in srgb, var(--accent) 18%, transparent);
+  --border2: color-mix(in srgb, var(--accent) 30%, transparent);
+  --border3: color-mix(in srgb, var(--accent) 48%, transparent);
 
   /* Functional mappings for light mode */
   --bg-primary: var(--bg);
@@ -40,8 +40,8 @@
   --gradient-lightblue: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
   --accent-tomato: #ef4444;
   --gradient-tomato: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-  --accent-orange: #f59e0b;
-  --gradient-orange: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  --accent-orange: #f58a38;
+  --gradient-orange: linear-gradient(95deg, #ffa458 0%, #f07d26 100%);
   --accent-mint: #10b981;
   --gradient-mint: linear-gradient(135deg, #10b981 0%, #059669 100%);
   --accent-brown: #92400e;
@@ -50,11 +50,11 @@
   --gradient-purple: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
 
   /* Default accent */
-  --accent-color: var(--accent-lightblue);
-  --accent-rgb: 59, 130, 246;
-  --accent-gradient: var(--gradient-lightblue);
+  --accent-color: var(--accent-orange);
+  --accent-rgb: 245, 138, 56;
+  --accent-gradient: var(--gradient-orange);
   --accent: var(--accent-color);
-  --accent2: #2563eb;
+  --accent2: #f07d26;
   --accent-glow: rgba(var(--accent-rgb), 0.15);
   --green: #10b981;
   --green-bg: rgba(16, 185, 129, 0.1);
@@ -69,13 +69,20 @@
   --purple-bg: rgba(139, 92, 246, 0.1);
   --teal: #14b8a6;
   --teal-bg: rgba(20, 184, 166, 0.1);
-  --font: 'Sora', sans-serif;
-  --mono: 'JetBrains Mono', monospace;
-  --r: 10px;
-  --r2: 6px;
-  --r3: 16px;
-  --r4: 20px;
+  --font: 'DM Sans', system-ui, sans-serif;
+  --font-head: 'Outfit', system-ui, sans-serif;
+  --mono: 'Outfit', system-ui, sans-serif;
+  --r: 14px;
+  --r2: 10px;
+  --r3: 24px;
+  --r4: 28px;
   --sidebar: 240px;
+
+  /* The big card on the home screen; white text sits on it in light and dark */
+  --hero-from: #ff9d4d;
+  --hero-mid: #e2620f;
+  --hero-ink: #a63a08;
+  --hero: radial-gradient(130% 150% at 100% 0%, var(--hero-from) 0%, var(--hero-mid) 42%, var(--hero-ink) 100%);
 
   /* Brand Colors (referenced in tailwind.config.js) */
   --brand-primary: var(--accent);
@@ -91,7 +98,7 @@
   --bg5: #232a3e;
   --text: #eef0f8;
   --text2: #8892b0;
-  --text3: #4a5578;
+  --text3: #7a85a8;
   --border: rgba(255, 255, 255, 0.1);
   --border2: rgba(255, 255, 255, 0.15);
   --border3: rgba(255, 255, 255, 0.2);
@@ -119,8 +126,8 @@
   --gradient-lightblue: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
   --accent-tomato: #f87171;
   --gradient-tomato: linear-gradient(135deg, #f87171 0%, #ef4444 100%);
-  --accent-orange: #fbbf24;
-  --gradient-orange: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  --accent-orange: #ff9a52;
+  --gradient-orange: linear-gradient(95deg, #ffa458 0%, #f07d26 100%);
   --accent-mint: #34d399;
   --gradient-mint: linear-gradient(135deg, #34d399 0%, #10b981 100%);
   --accent-purple: #a78bfa;
@@ -135,6 +142,10 @@
 
 /* Accent Themes */
 html[data-theme='tomato'] {
+  --hero-from: #f26b6b;
+  --hero-mid: #d73d3d;
+  --hero-ink: #942a2a;
+  --hero: radial-gradient(130% 150% at 100% 0%, var(--hero-from) 0%, var(--hero-mid) 42%, var(--hero-ink) 100%);
   --accent-color: var(--accent-tomato);
   --accent: var(--accent-tomato);
   --accent2: var(--accent-tomato-dark, #dc2626);
@@ -145,10 +156,14 @@ html[data-theme='orange'] {
   --accent-color: var(--accent-orange);
   --accent: var(--accent-orange);
   --accent2: var(--accent-orange-dark, #d97706);
-  --accent-rgb: 245, 158, 11;
+  --accent-rgb: 245, 138, 56;
   --accent-gradient: var(--gradient-orange);
 }
 html[data-theme='mint'] {
+  --hero-from: #37c394;
+  --hero-mid: #0c855d;
+  --hero-ink: #07533a;
+  --hero: radial-gradient(130% 150% at 100% 0%, var(--hero-from) 0%, var(--hero-mid) 42%, var(--hero-ink) 100%);
   --accent-color: var(--accent-mint);
   --accent: var(--accent-mint);
   --accent2: var(--accent-mint-dark, #059669);
@@ -156,6 +171,10 @@ html[data-theme='mint'] {
   --accent-gradient: var(--gradient-mint);
 }
 html[data-theme='brown'] {
+  --hero-from: #a35d34;
+  --hero-mid: #92400e;
+  --hero-ink: #5f2a09;
+  --hero: radial-gradient(130% 150% at 100% 0%, var(--hero-from) 0%, var(--hero-mid) 42%, var(--hero-ink) 100%);
   --accent-color: var(--accent-brown);
   --accent: var(--accent-brown);
   --accent2: var(--accent-brown-dark, #78350f);
@@ -163,6 +182,10 @@ html[data-theme='brown'] {
   --accent-gradient: var(--gradient-brown);
 }
 html[data-theme='lightblue'] {
+  --hero-from: #5a96f7;
+  --hero-mid: #3370d4;
+  --hero-ink: #204787;
+  --hero: radial-gradient(130% 150% at 100% 0%, var(--hero-from) 0%, var(--hero-mid) 42%, var(--hero-ink) 100%);
   --accent-color: var(--accent-lightblue);
   --accent: var(--accent-lightblue);
   --accent2: var(--accent-lightblue-dark, #2563eb);
@@ -170,6 +193,10 @@ html[data-theme='lightblue'] {
   --accent-gradient: var(--gradient-lightblue);
 }
 html[data-theme='purple'] {
+  --hero-from: #9d74f7;
+  --hero-mid: #774fd4;
+  --hero-ink: #4c3287;
+  --hero: radial-gradient(130% 150% at 100% 0%, var(--hero-from) 0%, var(--hero-mid) 42%, var(--hero-ink) 100%);
   --accent-color: var(--accent-purple);
   --accent: var(--accent-purple);
   --accent2: var(--accent-purple-dark, #7c3aed);
@@ -1827,4 +1854,15 @@ select.filter-input option {
   font-weight: 600;
   font-family: var(--mono);
   color: var(--text);
+}
+
+/* ── Same look as the sign-in screens: Outfit headings and amounts, sentence-case labels ── */
+h1, h2, h3, .topbar-title, .card-title, .logo-text {
+  font-family: var(--font-head);
+}
+.font-mono { font-variant-numeric: tabular-nums; }
+/* ponytail: one override instead of editing 350 `uppercase` classes; drop it as screens are rebuilt */
+.uppercase, .nav-section, .topbar-sub {
+  text-transform: none;
+  letter-spacing: normal;
 }

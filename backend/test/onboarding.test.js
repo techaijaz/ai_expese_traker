@@ -50,7 +50,9 @@ describe('Onboarding API Integration', () => {
 
             expect(response.statusCode).toBe(200)
             expect(response.body.success).toBe(true)
-            expect(setupOnboardingDataSpy).toHaveBeenCalledWith(mockUser.id, payload)
+            // the server drops decimalPlaces: amounts are always two places
+            const { decimalPlaces, ...kept } = payload.preferences
+            expect(setupOnboardingDataSpy).toHaveBeenCalledWith(mockUser.id, { ...payload, preferences: kept })
         })
 
         test('should return 422 for invalid preferences', async () => {

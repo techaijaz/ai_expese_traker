@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { useSelector } from 'react-redux';
 import useApi from '@/hooks/useApi';
 import api from '@/utils/httpMethods';
-import { getCurrencySymbol, moneyProps, toMoneyText } from '@/utils/format';
+import { moneyProps, toMoneyText } from '@/utils/format';
 import { cn } from '@/utils/utils';
 import {
   Dialog,
@@ -35,17 +35,14 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import useFormat from '@/hooks/useFormat';
 
 
 const AddBudgetPopup = ({ open, setOpen, onSuccess, editBudget = null }) => {
   const { categories = [] } = useSelector((state) => state.category);
   const { makeRequest, loading } = useApi();
   const isDesktop = useMediaQuery('(min-width: 768px)');
-  const preferences = useSelector(
-    (state) => state.auth.user?.user?.preferences,
-  );
-  const { currency = 'INR', decimalPlaces = 2 } = preferences || {};
-  const currencySymbol = getCurrencySymbol(currency);
+  const { currencySymbol, decimalPlaces } = useFormat();
 
 
   const {

@@ -1,136 +1,38 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import useFormat from '@/hooks/useFormat';
+import { Empty, Row } from './Panel';
 
-// Map transaction type → icon + colors matching reference design
-const TYPE_STYLES = {
-  income: { icon: '💼', bg: 'var(--green-bg)', color: 'var(--green)' },
-  expense: { icon: '🛒', bg: 'var(--red-bg)', color: 'var(--red)' },
-  transfer: { icon: '🔄', bg: 'var(--purple-bg)', color: 'var(--purple)' },
-  debt: { icon: '🤝', bg: 'var(--amber-bg)', color: 'var(--amber)' },
-  repayment: { icon: '💸', bg: 'var(--accent-glow)', color: 'var(--accent)' },
-};
+const MONEY_IN = ['BORROWED', 'REPAY_IN', 'REPAYMENT_IN'];
 
-// Category icon mapping for richer display
-const CAT_ICONS = {
-  food: '🍕',
-  transport: '⛽',
-  work: '💼',
-  salary: '💼',
-  shopping: '🛒',
-  bills: '⚡',
-  health: '🏥',
-  entertainment: '🎬',
-  transfer: '🔄',
-  udhar: '🤝',
-};
+export default function RecentTransactionsMini({ transactions }) {
+  const { formatAmount, formatDate } = useFormat();
+  if (transactions.length === 0) return <Empty>No transactions yet.</Empty>;
 
-function getCategoryIcon(categoryName) {
-  if (!categoryName) return '💳';
-  const key = categoryName.toLowerCase();
-  for (const [k, icon] of Object.entries(CAT_ICONS)) {
-    if (key.includes(k)) return icon;
-  }
-  return '💳';
+  return (
+    <div className="mt-3">
+      {transactions.slice(0, 5).map((txn) => {
+        const type = String(txn.type).toLowerCase();
+        const isTransfer = type === 'transfer';
+        const isIn = type === 'income' || type === 'repayment' || (type === 'debt' && MONEY_IN.includes(txn.debtType));
+        const about = [isTransfer ? 'Transfer' : txn.categoryId?.name, txn.accountId?.name, formatDate(txn.date)];
+        const color = isTransfer ? 'text-text2' : isIn ? 'text-[var(--green)]' : 'text-text';
+
+        return (
+          <Row
+            key={txn.publicId}
+            title={txn.title}
+            mark={<span aria-hidden="true" className="text-[17px] uppercase">{String(txn.title || '?').trim().charAt(0)}</span>}
+            tone={isIn && !isTransfer ? 'bg-[var(--green-bg)] text-[var(--green)]' : 'bg-accent-glow text-accent'}
+            right={
+              <div className={`shrink-0 font-headline text-base font-semibold ${color}`}>
+                {isTransfer ? '' : isIn ? '+' : '-'}
+                {formatAmount(txn.amount)}
+              </div>
+            }
+          >
+            <div className="truncate text-xs text-text3">{about.filter(Boolean).join(', ')}</div>
+          </Row>
+        );
+      })}
+    </div>
+  );
 }
-
-const TransactionItem = ({
-  desc,
-  type,
-  categoryName,
-  account,
-  amount,
-  date,
-  formatAmount,
-}) => {
-  const style = TYPE_STYLES[type] || TYPE_STYLES.expense;
-  const isCredit = type === 'income' || type === 'repayment';
-  const catIcon = getCategoryIcon(categoryName);
-
-  return (
-    <div className="mini-txn">
-      <div
-        className="mini-txn-icon"
-        style={{ background: style.bg, color: style.color }}
-      >
-        {catIcon}
-      </div>
-      <div className="mini-txn-desc">
-        {desc}
-        <div className="mini-txn-sub">
-          {account || 'Account'} · {categoryName || type}
-        </div>
-      </div>
-      <div
-        className="mini-txn-amt"
-        style={{
-          color: isCredit
-            ? 'var(--green)'
-            : type === 'transfer'
-              ? 'var(--text2)'
-              : 'var(--red)',
-        }}
-      >
-        {isCredit ? '+' : '-'}
-        {formatAmount(amount)}
-      </div>
-    </div>
-  );
-};
-
-export const RecentTransactionsMini = ({ transactions, onViewAll }) => {
-  const navigate = useNavigate();
-  const { formatAmount } = useFormat();
-  const handleViewAll = onViewAll || (() => navigate('/transactions'));
-
-  return (
-    <div className="card">
-      <div className="card-header">
-        <div>
-          <div className="card-title">Recent Transactions</div>
-        </div>
-        <span
-          className="card-link"
-          onClick={handleViewAll}
-          style={{ cursor: 'pointer' }}
-        >
-          View all →
-        </span>
-      </div>
-
-      {transactions.length > 0 ? (
-        transactions
-          .slice(0, 5)
-          .map((txn) => (
-            <TransactionItem
-              key={txn.publicId}
-              desc={txn.description}
-              type={txn.type}
-              categoryName={txn.categoryName}
-              account={txn.accountName}
-              amount={txn.amount}
-              date={txn.date}
-              formatAmount={formatAmount}
-            />
-          ))
-      ) : (
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '24px 0',
-            color: 'var(--text3)',
-            textAlign: 'center',
-          }}
-        >
-          <div style={{ fontSize: 28, marginBottom: 8 }}>💸</div>
-          <p style={{ fontSize: 12 }}>No recent transactions.</p>
-        </div>
-      )}
-    </div>
-  );
-};
-
-export default RecentTransactionsMini;

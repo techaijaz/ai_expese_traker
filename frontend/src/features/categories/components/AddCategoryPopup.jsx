@@ -391,7 +391,7 @@ const AddCategoryPopup = ({
                 </div>
                 <div>
                   <DialogTitle className="text-2xl font-black tracking-tight text-text flex items-center gap-2">
-                    {editCategory ? 'Edit Classification' : 'New Classification'}
+                    {editCategory ? 'Edit category' : 'New category'}
                   </DialogTitle>
                   <DialogDescription className="text-xs text-text3 font-medium">
                     Define how you want to track your financial flow.

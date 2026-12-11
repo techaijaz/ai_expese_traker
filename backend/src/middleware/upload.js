@@ -6,13 +6,16 @@ import httpError from '../util/httpError.js'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
+const IMAGE_EXTENSIONS = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' }
+
 // Disk storage — saves to public/uploads/avatars/<unique-name>
 const avatarStorage = multer.diskStorage({
     destination: (req, file, cb) => {
         cb(null, path.join(__dirname, '../../public/uploads/avatars'))
     },
     filename: (req, file, cb) => {
-        const ext = path.extname(file.originalname).toLowerCase()
+        // from the checked type, not the sender's name: "x.html" sent as an image would be served as a page
+        const ext = IMAGE_EXTENSIONS[file.mimetype]
         // unique name: userId-timestamp.ext
         const unique = `${req.authenticatedUser.id}-${Date.now()}${ext}`
         cb(null, unique)
@@ -21,8 +24,7 @@ const avatarStorage = multer.diskStorage({
 
 // Only allow image MIME types
 const imageFilter = (req, file, cb) => {
-    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
-    if (allowed.includes(file.mimetype)) {
+    if (Object.hasOwn(IMAGE_EXTENSIONS, file.mimetype)) {
         cb(null, true)
     } else {
         httpError(cb, new Error('Only JPEG, PNG, WebP, or GIF images are allowed'), req, 400)

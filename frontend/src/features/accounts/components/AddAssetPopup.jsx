@@ -58,7 +58,7 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
   const [loading, setLoading] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const [accounts, setAccounts] = useState([]);
-  const { formatDate, decimalPlaces } = useFormat();
+  const { formatDate, formatAmount, currencySymbol, decimalPlaces } = useFormat();
 
   useEffect(() => {
     const fetchAccounts = async () => {
@@ -167,7 +167,7 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
           "flex items-center gap-3 px-4 h-14 bg-bg3 border rounded-2xl transition-all focus-within:ring-2 focus-within:ring-accent/20",
           errors.currentValue ? "border-red/50" : "border-border"
         )}>
-          <span className={cn("text-xl font-bold font-mono", errors.currentValue ? "text-red" : "text-accent")}>₹</span>
+          <span className={cn("text-xl font-bold font-mono", errors.currentValue ? "text-red" : "text-accent")}>{currencySymbol}</span>
           <Controller
             name="currentValue"
             control={control}
@@ -283,7 +283,7 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
       <div className="space-y-1.5">
         <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">Initial Cost</label>
         <div className="relative">
-          <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-text3/50 text-sm">₹</span>
+          <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-text3/50 text-sm">{currencySymbol}</span>
           <Controller
             name="initialValue"
             control={control}
@@ -326,7 +326,7 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
                   </SelectItem>
                   {activeAccounts(accounts).map((account) => (
                     <SelectItem key={account.publicId || account.id} value={account.publicId || String(account.id)}>
-                      {account.name} (₹{account.balance})
+                      {account.name} ({formatAmount(account.balance)})
                     </SelectItem>
                   ))}
                 </SelectContent>

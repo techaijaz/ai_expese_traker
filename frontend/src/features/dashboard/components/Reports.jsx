@@ -1,6 +1,6 @@
 import useDataChanged from '@/hooks/useDataChanged';
 import React, { useState, useEffect } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import PremiumKpiCard from '@/components/ui/PremiumKpiCard';
 import {
   BarChart,
@@ -41,12 +41,10 @@ import {
 
 const Reports = () => {
   const dispatch = useDispatch();
-  const { formatAmount } = useFormat();
-  const { user } = useSelector((state) => state.auth);
-  const userData = user?.user || user;
+  const { formatAmount, preferences } = useFormat();
 
   const fyLabel =
-    userData?.preferences?.fiscalYear === 'January-December'
+    preferences?.fiscalYear === 'JAN-DEC'
       ? 'FY (Jan-Dec)'
       : 'FY (Apr-Mar)';
 

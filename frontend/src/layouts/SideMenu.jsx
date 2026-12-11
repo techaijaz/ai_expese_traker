@@ -1,10 +1,8 @@
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useDispatch, useSelector } from 'react-redux';
-import { logout } from '@/features/auth/state/authSlice';
-import { persistor } from '@/redux/store';
-import { toast } from 'sonner';
-import api from '@/utils/httpMethods';
+import { useSelector } from 'react-redux';
+import useLogout from '@/hooks/useLogout';
+import { isActivePath } from './pageMeta';
 import { 
   LayoutDashboard, 
   ArrowLeftRight, 
@@ -24,35 +22,13 @@ import {
 export default function SideMenu({ isOpen, setIsOpen }) {
   const { t } = useTranslation();
   const location = useLocation();
-  const navigate = useNavigate();
   const { user } = useSelector((state) => state.auth);
-  const dispatch = useDispatch();
+  const handleLogout = useLogout();
 
   const userData = user?.user || user;
-  const isActive = (path) => location.pathname === path;
-
-  const handleLogout = async (e) => {
-    e.preventDefault();
-    try {
-      const response = await api.put('/users/logout', {});
-      if (response?.success) {
-        persistor.pause();
-        persistor.purge().then(() => {
-          localStorage.clear();
-          dispatch(logout());
-          toast.success(response.message || 'Logged out successfully');
-          navigate('/');
-        });
-      } else {
-        toast.error(response?.message || 'Failed to log out');
-      }
-    } catch (error) {
-      toast.error(error?.response?.data?.message || 'An error occurred');
-    }
-  };
 
   const NavItem = ({ to, icon: Icon, label }) => {
-    const active = isActive(to);
+    const active = isActivePath(location.pathname, to);
     
     return (
       <Link
@@ -89,12 +65,12 @@ export default function SideMenu({ isOpen, setIsOpen }) {
           <Link to="/dashboard" className="logo-wrap hover:opacity-80 transition-opacity">
             <img src="/logo-mark.png" alt="Capistat" className="h-8 w-8 rounded-lg shadow-[0_0_20px_rgba(var(--accent-rgb),0.3)]" />
             <div>
-              <div className="logo-text">capistat</div>
-              <div className="logo-sub">Capital Statistic</div>
+              <div className="logo-text">Capistat</div>
             </div>
           </Link>
           
           <button 
+            aria-label="Close menu"
             className="lg:hidden p-2 text-text3 hover:text-text transition-colors"
             onClick={() => setIsOpen(false)}
           >
@@ -111,23 +87,23 @@ export default function SideMenu({ isOpen, setIsOpen }) {
           <NavItem to="/budget" icon={Wallet} label={t('common.budget')} />
           <NavItem to="/recurring" icon={RefreshCcw} label={t('common.recurring')} />
           <NavItem to="/loans" icon={Handshake} label={t('common.loans')} />
-          <NavItem to="/split" icon={Users} label="Bill Split" />
+          <NavItem to="/split" icon={Users} label={t('common.bill_split')} />
           <NavItem to="/net-worth" icon={TrendingUp} label={t('common.net_worth')} />
 
           <div className="nav-section px-2 mt-6 mb-2">{t('common.insights')}</div>
           <NavItem to="/reports" icon={FileText} label={t('common.reports')} />
-          <NavItem to="/settings" icon={Settings} label={t('common.settings')} />
 
           {userData?.role === 'admin' && (
             <>
-              <div className="nav-section px-2 mt-6 mb-2">Administration</div>
-              <NavItem to="/admin/dashboard" icon={ShieldCheck} label="Dashboard" />
-              <NavItem to="/admin/users" icon={Users} label="Users" />
+              <div className="nav-section px-2 mt-6 mb-2">{t('common.administration')}</div>
+              <NavItem to="/admin/dashboard" icon={ShieldCheck} label={t('common.dashboard')} />
+              <NavItem to="/admin/users" icon={Users} label={t('common.users')} />
             </>
           )}
         </nav>
 
         <div className="sidebar-bottom px-3 py-4 mt-auto border-t border-border">
+          <NavItem to="/settings" icon={Settings} label={t('common.settings')} />
           <button 
             onClick={handleLogout} 
             className="flex items-center gap-3 w-full px-3 py-2.5 text-text3 hover:text-red hover:bg-red-bg rounded-lg transition-all duration-200 font-medium text-sm"

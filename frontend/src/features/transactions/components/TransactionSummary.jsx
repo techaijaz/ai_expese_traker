@@ -20,9 +20,9 @@ export default function TransactionSummary({
   return (
     <div className="flex flex-wrap gap-4 mb-2">
       <PremiumKpiCard
-        title="Total Inflow"
+        title="Money in"
         value={formatAmount(inflow)}
-        subtitle="Money arriving"
+        subtitle="Income"
         icon={ArrowDownLeft}
         color="green"
         trend={
@@ -36,12 +36,12 @@ export default function TransactionSummary({
             : null
         }
         delay={100}
-        className="flex-1 min-w-[280px] border-slate-900 dark:border-slate-800 shadow-xl"
+        className="flex-1 min-w-[280px]"
       />
       <PremiumKpiCard
-        title="Total Outflow"
+        title="Money out"
         value={formatAmount(outflow)}
-        subtitle="Money leaving"
+        subtitle="Expense"
         icon={ArrowUpRight}
         color="red"
         trend={
@@ -55,12 +55,12 @@ export default function TransactionSummary({
             : null
         }
         delay={200}
-        className="flex-1 min-w-[280px] border-slate-900 dark:border-slate-800 shadow-xl"
+        className="flex-1 min-w-[280px]"
       />
       <PremiumKpiCard
-        title="Net Precision"
+        title="Saved"
         value={`${netPrecision >= 0 ? '+' : ''}${formatAmount(netPrecision)}`}
-        subtitle="Net flow summary"
+        subtitle="Money in minus money out"
         icon={netPrecision >= 0 ? TrendingUp : TrendingDown}
         color={netPrecision >= 0 ? 'green' : 'red'}
         badge={
@@ -83,7 +83,7 @@ export default function TransactionSummary({
             : null
         }
         delay={300}
-        className="flex-1 min-w-[280px] border-slate-900 dark:border-slate-800 shadow-xl"
+        className="flex-1 min-w-[280px]"
       />
     </div>
   );

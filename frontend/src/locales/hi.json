@@ -20,8 +20,13 @@
     "logout": "लॉगआउट",
     "new_transaction": "नया लेनदेन",
     "export": "निर्यात",
-    "finance": "वित्त",
-    "insights": "इनसाइट्स"
+    "finance": "पैसे",
+    "insights": "इनसाइट्स",
+    "bill_split": "बिल बाँटें",
+    "administration": "प्रशासन",
+    "users": "यूज़र",
+    "assets": "संपत्ति",
+    "analysis": "विश्लेषण"
   },
   "onboarding": {
     "welcome": "Capistat में आपका स्वागत है",

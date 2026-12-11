@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '@/utils/httpMethods';
-import { formatAmount, getCurrencySymbol } from '@/utils/format';
-import { formatDate } from '@/utils/utils';
-import { useSelector } from 'react-redux';
+import { formatAmount } from '@/utils/format';
 import { cn } from '@/utils/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import {
@@ -21,18 +19,14 @@ import {
   DrawerTitle,
 } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
+import useFormat from '@/hooks/useFormat';
 
 const RecurringHistoryPopup = ({ open, setOpen, task }) => {
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  const preferences = useSelector(
-    (state) =>
-      state.auth.user?.user?.preferences || state.auth.user?.preferences,
-  );
-  const { currency = 'INR' } = preferences || {};
-  const currencySymbol = getCurrencySymbol(currency);
+  const { formatDate, currency } = useFormat();
 
   useEffect(() => {
     if (open && task) {

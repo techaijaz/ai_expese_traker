@@ -79,10 +79,21 @@ const getDatesForPeriod = (period, customStart, customEnd, fiscalYear = 'APR-MAR
         case 'custom': {
             startDate = dayjs(customStart).startOf('day')
             endDate = dayjs(customEnd).endOf('day')
-            // For custom range, we can compare with the previous period of same length
-            const diff = endDate.diff(startDate, 'day') + 1
-            prevStartDate = startDate.subtract(diff, 'day')
-            prevEndDate = startDate.subtract(1, 'day')
+            // A whole month or year is compared with the one before it, other ranges with the same number of days
+            const unit = ['month', 'year'].find((u) => startDate.isSame(startDate.startOf(u), 'day') && endDate.isSame(startDate.endOf(u), 'day'))
+            if (unit) {
+                prevStartDate = startDate.subtract(1, unit)
+                prevEndDate = prevStartDate.endOf(unit)
+                // Still running: compare only the days that have passed
+                const sameDay = prevStartDate.add(today.diff(startDate, 'day'), 'day')
+                if (!today.isBefore(startDate) && !today.isAfter(endDate) && sameDay.isBefore(prevEndDate)) {
+                    prevEndDate = sameDay
+                }
+            } else {
+                const diff = endDate.diff(startDate, 'day') + 1
+                prevStartDate = startDate.subtract(diff, 'day')
+                prevEndDate = startDate.subtract(1, 'day')
+            }
             break
         }
         case 'all':
@@ -150,6 +161,7 @@ const reportController = {
             httpResponse(req, res, 200, responseMessage.SUCCESS, {
                 totalBalance,
                 currentMonth: currentData,
+                previousMonth: previousData,
                 comparison,
                 period: {
                     current,

@@ -1,12 +1,11 @@
 import useDataChanged from '@/hooks/useDataChanged';
 import { useEffect, useState, useMemo } from 'react';
-import { useSelector } from 'react-redux';
 import { toast } from 'sonner';
 import useApi from '@/hooks/useApi';
 import api from '@/utils/httpMethods';
-import { getCurrencySymbol, formatAmount } from '@/utils/format';
+import { formatAmount } from '@/utils/format';
 import useFormat from '@/hooks/useFormat';
-import { cn, formatDate as utilsFormatDate } from '@/utils/utils';
+import { cn } from '@/utils/utils';
 import AddRecurringPopup from './AddRecurringPopup';
 import RecurringHistoryPopup from './RecurringHistoryPopup';
 import {
@@ -27,7 +26,7 @@ import { Wallet, RefreshCcw, Clock, Zap } from 'lucide-react';
 dayjs.extend(relativeTime);
 
 const Recurring = () => {
-  const { formatDate } = useFormat();
+  const { formatDate, currency } = useFormat();
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const isMobile = useMediaQuery('(max-width: 640px)');
 
@@ -41,12 +40,6 @@ const Recurring = () => {
 
   const { loading, makeRequest } = useApi();
 
-  const preferences = useSelector(
-    (state) =>
-      state.auth.user?.user?.preferences || state.auth.user?.preferences,
-  );
-  const { currency = 'INR' } = preferences || {};
-  const currencySymbol = getCurrencySymbol(currency);
 
   const fetchTasks = async () => {
     try {

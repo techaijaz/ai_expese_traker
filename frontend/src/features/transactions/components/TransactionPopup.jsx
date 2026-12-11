@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useRef, useMemo } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -109,6 +109,7 @@ const TransactionPopup = ({
   setOpen,
   onSuccess,
   editTransaction = null,
+  prefill = null,
 }) => {
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const dispatch = useDispatch();
@@ -130,6 +131,7 @@ const TransactionPopup = ({
     reset,
     formState: { errors },
     setValue,
+    getValues,
     control,
   } = useForm({
     resolver: zodResolver(popupTransactionSchema),
@@ -223,27 +225,24 @@ const TransactionPopup = ({
     [selectedAccount, accountBalance],
   );
 
+  // What the form was last started with: an entry being edited, a prefill, or a new one
+  const startedWith = useRef(null);
+
   useEffect(() => {
     if (!open) {
+      startedWith.current = null;
       setShowAdvanced(false);
       return;
     }
 
+    let values;
     if (editTransaction) {
-      const values = buildEditFormValues(editTransaction, groupedCategories);
-      if (values) {
-        reset({ ...values, amount: toMoneyText(values.amount, decimalPlaces) });
-        setShowAdvanced(
-          Boolean(
-            values.notes ||
-              values.tags ||
-              Number(values.pendingStatus) === 1,
-          ),
-        );
-      }
+      values = buildEditFormValues(editTransaction, groupedCategories);
+      if (!values) return;
+      values = { ...values, amount: toMoneyText(values.amount, decimalPlaces) };
     } else {
       const defaultAccount = activeAccounts.find((a) => a.isDefault);
-      reset({
+      values = {
         type: 'expense',
         date: new Date(),
         amount: '',
@@ -258,11 +257,28 @@ const TransactionPopup = ({
         toaccount: '',
         debttype: '',
         partyId: '',
-      });
-      setShowAdvanced(false);
+        ...prefill,
+      };
+    }
+
+    const startingWith = editTransaction || prefill || 'new';
+    if (startedWith.current !== startingWith) {
+      startedWith.current = startingWith;
+      reset(values);
+      setShowAdvanced(
+        Boolean(editTransaction && (values.notes || values.tags || Number(values.pendingStatus) === 1)),
+      );
+      return;
+    }
+
+    // Accounts or categories that arrive later only fill what is still empty,
+    // so nothing the user has typed is ever replaced.
+    if (getValues('type') !== values.type) return;
+    for (const field of ['account', 'category', 'toaccount']) {
+      if (!getValues(field) && values[field]) setValue(field, values[field]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, editTransaction, parties.length, accounts.length, groupedCategories]);
+  }, [open, editTransaction, prefill, accounts.length, groupedCategories]);
 
   useEffect(() => {
     if (!open || !editTransaction) return;
@@ -312,7 +328,7 @@ const TransactionPopup = ({
       data.type === 'transfer' &&
       String(data.account) === String(data.toaccount)
     ) {
-      toast.error('Source and Target Account cannot be same');
+      toast.error('Choose two different accounts');
       return;
     }
 
@@ -472,7 +488,7 @@ const TransactionPopup = ({
       {/* ── Amount Input ── */}
       <div className="space-y-2">
         <Label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
-          Amount to Process
+          Amount
         </Label>
         <div
           className={cn(
@@ -502,10 +518,10 @@ const TransactionPopup = ({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-4">
-        {/* Process Date */}
+        {/* Date */}
         <div className="space-y-2">
           <Label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
-            Process Date
+            Date
           </Label>
           <Controller
             name="date"
@@ -558,7 +574,7 @@ const TransactionPopup = ({
         <div className="space-y-2">
           <div className="flex justify-between items-center px-1">
             <Label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-text3">
-              {isPartyType ? 'Liable Party' : 'Classification'}
+              {isPartyType ? 'Person' : 'Category'}
             </Label>
             <button
               type="button"
@@ -636,10 +652,10 @@ const TransactionPopup = ({
           )}
         </div>
 
-        {/* Source Account */}
+        {/* From account */}
         <div className="space-y-2">
           <Label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1 flex justify-between">
-            Source Account
+            From account
             {selectedAccount && (
               <span className="text-accent normal-case font-bold tracking-tight">
                 {selectedAccount.type === 'CREDIT_CARD' ? 'Avail' : 'Bal'}:{' '}
@@ -685,11 +701,11 @@ const TransactionPopup = ({
           )}
         </div>
 
-        {/* Target Account (Transfer only) */}
+        {/* To account (Transfer only) */}
         {isTransfer && (
           <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
             <Label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
-              Target Account
+              To account
             </Label>
             <Controller
               name="toaccount"
@@ -970,7 +986,7 @@ const TransactionPopup = ({
               ? 'Processing…'
               : editTransaction
                 ? 'Update Record'
-                : 'Save Entry'}
+                : 'Save'}
           </Button>
         </div>
       )}
@@ -1063,7 +1079,7 @@ const TransactionPopup = ({
                 </DrawerTitle>
               </div>
               <DrawerDescription className="text-[11px] text-text3 font-medium mt-1">
-                Design your financial record below.
+                Add the details below.
               </DrawerDescription>
             </DrawerHeader>
             <div className="overflow-y-auto pr-1 -mr-1 hide-scrollbar">

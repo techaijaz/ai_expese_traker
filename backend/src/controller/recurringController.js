@@ -1,5 +1,5 @@
 import databaseService from '../service/databaseService.js'
-import { validateJoiSchema, validationRecurringBody, validationUpdateRecurringBody, validationIdParam } from '../service/validationService.js'
+import { validateJoiSchema, validationRecurringBody, validationUpdateRecurringBody, validationIdParam, validationRecurringPayBody } from '../service/validationService.js'
 import httpError from '../util/httpError.js'
 import httpResponse from '../util/httpResponse.js'
 import logger from '../util/logger.js'
@@ -185,6 +185,57 @@ export default {
             logger.audit('RECURRING_TASK_DELETED', { userId: req.authenticatedUser.publicId, taskId })
 
             httpResponse(req, res, 200, 'Recurring task deleted successfully')
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    /**
+     * @openapi
+     * /recurring-transactions/{id}/pay:
+     *   post:
+     *     tags:
+     *       - Recurring Transactions
+     *     summary: Mark the due payment as paid
+     *     security:
+     *       - cookieAuth: []
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         schema:
+     *           type: string
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             properties:
+     *               dueDate:
+     *                 type: string
+     *                 format: date
+     *     responses:
+     *       200:
+     *         description: Payment recorded
+     *       400:
+     *         description: Already recorded, paused, or the account cannot pay
+     *       404:
+     *         description: Task not found
+     */
+    payRecurringTask: async (req, res, next) => {
+        try {
+            const { error: paramError } = validateJoiSchema(validationIdParam, req.params)
+            if (paramError) return httpError(next, new Error(paramError), req, 422)
+
+            const { error, value } = validateJoiSchema(validationRecurringPayBody, req.body)
+            if (error) return httpError(next, new Error(error), req, 422)
+
+            const result = await databaseService.payRecurring(req.authenticatedUser.id, req.params.id, value.dueDate)
+
+            logger.audit('RECURRING_TASK_PAID', { userId: req.authenticatedUser.publicId, taskId: req.params.id, dueDate: value.dueDate })
+
+            httpResponse(req, res, 200, 'Payment recorded', result)
         } catch (error) {
             httpError(next, error, req, 500)
         }

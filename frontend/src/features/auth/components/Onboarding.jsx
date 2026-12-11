@@ -13,7 +13,6 @@ const PREFERENCES = {
   language: 'en',
   currency: 'INR',
   dateFormat: 'DD/MM/YYYY',
-  decimalPlaces: 2,
   theme: 'light',
   accentColor: 'orange',
   fiscalYear: 'APR-MAR',

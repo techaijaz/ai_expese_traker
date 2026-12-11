@@ -10,10 +10,10 @@ import api from '@/utils/httpMethods';
 import { updateAvatar, updateHasPassword } from '@/features/auth/state/authSlice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
-import { User, Lock, Camera, Loader2, ShieldCheck, Activity } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
+import { SettingsCard } from './SettingsParts';
 import { cn } from '@/utils/utils';
 import { getBackendOrigin } from '@/utils/backendOrigin';
 
@@ -21,7 +21,7 @@ const BACKEND_URL = getBackendOrigin();
 
 
 
-export default function UserIdentity() {
+export default function UserIdentity({ className }) {
   const dispatch = useDispatch();
   const currentUser = useSelector((s) => s.auth.user);
 
@@ -85,7 +85,7 @@ export default function UserIdentity() {
       if (currentUser?.hasPassword && data.current) {
         payload.oldPassword = data.current;
       }
-      const res = await api.put('/users/change-password', payload);
+      await api.put('/users/change-password', payload);
       dispatch(updateHasPassword(true));
       toast.success('Password updated successfully!');
       reset();
@@ -102,124 +102,48 @@ export default function UserIdentity() {
     }
   };
 
+  const needsPassword = !currentUser?.hasPassword && currentUser?.googleId;
+
   return (
-    <Card id="user-identity-card" className="border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm overflow-hidden">
-      <CardHeader className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 py-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-primary/10 text-primary">
-            <User className="w-5 h-5" />
+    <SettingsCard id="user-identity-card" className={className} aria-label="Your profile">
+      <div className="flex flex-wrap items-center gap-3">
+        <Avatar className="h-14 w-14 rounded-[999px]">
+          {avatarSrc && <AvatarImage src={avatarSrc} alt="avatar" referrerPolicy="no-referrer" className="object-cover" />}
+          <AvatarFallback className="bg-accent font-headline text-lg font-bold text-white">{getUserInitials()}</AvatarFallback>
+        </Avatar>
+        <div className="min-w-[140px] flex-1">
+          <div className="truncate text-sm font-bold text-text">
+            {currentUser?.firstName} {currentUser?.lastName}
           </div>
-          <div>
-            <CardTitle className="text-lg font-bold">User Identity</CardTitle>
-            <CardDescription className="text-xs">Manage your profile and security credentials</CardDescription>
-          </div>
+          <div className="truncate text-xs text-text3">{currentUser?.email}</div>
         </div>
-      </CardHeader>
-      
-      <CardContent className="p-6 space-y-6">
-        <div className="p-5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div className="flex items-center gap-6">
-            <div className="relative group">
-              <Avatar className="h-20 w-20 rounded-full border-4 border-slate-50 dark:border-slate-700 shadow-lg transition-transform group-hover:scale-105">
-                {avatarSrc && (
-                  <AvatarImage src={avatarSrc} alt="avatar" referrerPolicy="no-referrer" className="object-cover" />
-                )}
-                <AvatarFallback className="bg-primary/10 text-2xl font-black text-primary">
-                  {getUserInitials()}
-                </AvatarFallback>
-              </Avatar>
-              <button
-                onClick={() => avatarInputRef.current?.click()}
-                className="absolute -bottom-1 -right-1 h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center shadow-md hover:bg-primary/90 transition-all border-2 border-white dark:border-slate-800"
-                disabled={uploadingAvatar}
-              >
-                {uploadingAvatar ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Camera className="h-4 w-4" />
-                )}
-              </button>
-              <input
-                ref={avatarInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleAvatarChange}
-              />
-            </div>
-            
-            <div className="flex-1 space-y-1">
-              <h3 className="text-lg font-black tracking-tight text-slate-800 dark:text-white">
-                {currentUser?.firstName} {currentUser?.lastName}
-              </h3>
-              <p className="text-sm font-medium text-slate-400">
-                {currentUser?.email}
-              </p>
-              <div className="flex flex-wrap gap-2 mt-3">
-                <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[9px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 uppercase tracking-widest">
-                  <ShieldCheck className="h-3 w-3" />
-                  Secured
-                </span>
-                {currentUser?.googleId && (
-                  <span className={cn(
-                    "inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[9px] font-bold border uppercase tracking-widest",
-                    currentUser?.hasPassword 
-                      ? "bg-blue-500/10 text-blue-500 border-blue-500/20" 
-                      : "bg-amber-500/10 text-amber-500 border-amber-500/20"
-                  )}>
-                    <Lock className="h-3 w-3" />
-                    {currentUser?.hasPassword ? "Local Password Set" : "Google Only"}
-                  </span>
-                )}
-                <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[9px] font-bold bg-primary/10 text-primary border border-primary/20 uppercase tracking-widest">
-                  <Activity className="h-3 w-3" />
-                  Online
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {!currentUser?.hasPassword && currentUser?.googleId && (
-          <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-3 animate-pulse">
-            <div className="p-2 rounded-lg bg-amber-500/20 text-amber-500 shrink-0">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">Security Recommendation</p>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                You're currently authenticated via Google. Setting a local password is required for sensitive operations like <strong>Data Resets</strong> and provides an additional layer of security.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {!showChangePwd ? (
-          <Button
-            variant={(!currentUser?.hasPassword && currentUser?.googleId) ? "default" : "outline"}
-            onClick={() => setShowChangePwd(true)}
-            className={cn(
-              "w-full h-11 font-bold gap-2 rounded-xl transition-all shadow-sm",
-              (!currentUser?.hasPassword && currentUser?.googleId) 
-                ? "bg-primary hover:bg-primary/90 text-white shadow-primary/20" 
-                : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900"
-            )}
-          >
-            <Lock className="h-4 w-4" />
-            {currentUser?.googleId && !currentUser?.hasPassword
-              ? 'Complete Security Setup'
-              : 'Change Password'}
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" disabled={uploadingAvatar} onClick={() => avatarInputRef.current?.click()}>
+            {uploadingAvatar && <Loader2 className="h-4 w-4 animate-spin" />}
+            Change photo
           </Button>
-        ) : (
-          <form autoComplete="off" onSubmit={handleSubmit(onSubmit)} className="space-y-5 animate-in slide-in-from-top-4 duration-300 p-5 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
+          <Button variant="secondary" size="sm" onClick={() => setShowChangePwd((open) => !open)}>
+            {needsPassword ? 'Set password' : 'Change password'}
+          </Button>
+        </div>
+        <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
+      </div>
+
+      {needsPassword && (
+        <p className="pt-3 text-xs text-text2">You sign in with Google. Set a password to erase data or delete your account.</p>
+      )}
+
+      {showChangePwd && (
+        <div className="pt-4">
+          <form autoComplete="off" onSubmit={handleSubmit(onSubmit)} className="space-y-5 border-t border-border pt-4">
             {currentUser?.loginMethod !== 'google' && (
               <div className="space-y-2">
-                <Label htmlFor="current-password" className="text-xs font-bold text-slate-400 uppercase tracking-wider">Current Password</Label>
+                <Label htmlFor="current-password" className="text-xs font-bold text-text2">Current Password</Label>
                 <Input
                   id="current-password"
                   type="password"
                   {...register('current')}
-                  className={cn("h-11 border-slate-200 dark:border-slate-800 rounded-xl", errors.current && 'border-red-500')}
+                  className={cn("h-11 rounded-xl", errors.current && 'border-red-500')}
                   placeholder="••••••••"
                 />
                 {errors.current && (
@@ -231,12 +155,12 @@ export default function UserIdentity() {
             )}
             
             <div className="space-y-2">
-              <Label htmlFor="new-password" className="text-xs font-bold text-slate-400 uppercase tracking-wider">New Password</Label>
+              <Label htmlFor="new-password" className="text-xs font-bold text-text2">New Password</Label>
               <Input
                 id="new-password"
                 type="password"
                 {...register('newPwd')}
-                className={cn("h-11 border-slate-200 dark:border-slate-800 rounded-xl", errors.newPwd && 'border-red-500')}
+                className={cn("h-11 rounded-xl", errors.newPwd && 'border-red-500')}
                 placeholder="Min. 8 characters"
               />
               {errors.newPwd && (
@@ -247,12 +171,12 @@ export default function UserIdentity() {
             </div>
             
             <div className="space-y-2">
-              <Label htmlFor="confirm-password" className="text-xs font-bold text-slate-400 uppercase tracking-wider">Confirm New Password</Label>
+              <Label htmlFor="confirm-password" className="text-xs font-bold text-text2">Confirm New Password</Label>
               <Input
                 id="confirm-password"
                 type="password"
                 {...register('confirm')}
-                className={cn("h-11 border-slate-200 dark:border-slate-800 rounded-xl", errors.confirm && 'border-red-500')}
+                className={cn("h-11 rounded-xl", errors.confirm && 'border-red-500')}
                 placeholder="••••••••"
               />
               {errors.confirm && (
@@ -286,8 +210,8 @@ export default function UserIdentity() {
               </Button>
             </div>
           </form>
-        )}
-      </CardContent>
-    </Card>
+        </div>
+      )}
+    </SettingsCard>
   );
 }

@@ -1,82 +1,56 @@
-import React from 'react';
 import dayjs from 'dayjs';
 import useFormat from '@/hooks/useFormat';
+import { Empty, Row } from './Panel';
 
-const PaymentItem = ({ title, subtitle, amount, dueDate, formatAmount, formatDate }) => {
-  // Defensive check for date requirements
-  if (!dueDate) return null;
+const SHOWN = 4;
 
-  const targetDate = dayjs(dueDate);
-  if (!targetDate.isValid()) return null;
-
-  const daysRemaining = targetDate.diff(dayjs(), 'day');
-  const isUrgent = daysRemaining <= 3;
-  const isSoon = daysRemaining <= 7;
-
-  const chipClass =
-    daysRemaining < 0 ? 'urgent' : isUrgent ? 'urgent' : isSoon ? 'soon' : 'ok';
-  const chipLabel =
-    daysRemaining < 0
-      ? 'Overdue'
-      : daysRemaining === 0
-        ? 'Today'
-        : `${daysRemaining} days`;
-
-  return (
-    <div className="upcoming-item">
-      <div>
-        <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text)' }}>
-          {title}
-        </div>
-        <div style={{ fontSize: 11, color: 'var(--text2)' }}>
-          {subtitle || `Due ${formatDate(dueDate)} · ${formatAmount(amount)}`}
-        </div>
-      </div>
-      <div className={`due-chip ${chipClass}`}>{chipLabel}</div>
-    </div>
-  );
+const whenText = (days) => {
+  if (days < 0) return `${-days} ${days === -1 ? 'day' : 'days'} late`;
+  if (days === 0) return 'Due today';
+  if (days === 1) return 'Due tomorrow';
+  return `in ${days} days`;
 };
 
-export const UpcomingPayments = ({ payments }) => {
-  const { formatAmount, formatDate } = useFormat();
-  return (
-    <div className="card">
-      <div className="card-header">
-        <div className="card-title">Upcoming Payments</div>
-      </div>
-
-      {payments.length > 0 ? (
-        payments
-          .slice(0, 5)
-          .map((payment, index) => (
-            <PaymentItem
-              key={index}
-              title={payment.name}
-              subtitle={payment.subtitle}
-              amount={payment.amount}
-              dueDate={payment.dueDate}
-              formatAmount={formatAmount}
-              formatDate={formatDate}
-            />
-          ))
-      ) : (
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '24px 0',
-            color: 'var(--text3)',
-            textAlign: 'center',
-          }}
-        >
-          <div style={{ fontSize: 28, marginBottom: 8 }}>📅</div>
-          <p style={{ fontSize: 12 }}>No upcoming payments.</p>
-        </div>
-      )}
-    </div>
-  );
+const toneOf = (days) => {
+  if (days < 0) return ['bg-[var(--red-bg)] text-[var(--red)]', 'text-[var(--red)]'];
+  if (days <= 7) return ['bg-accent-glow text-accent', 'text-accent'];
+  return ['bg-bg3 text-text2', 'text-text3'];
 };
 
-export default UpcomingPayments;
+export default function UpcomingPayments({ payments, onPay }) {
+  const { formatAmount } = useFormat();
+  if (payments.length === 0) return <Empty>Nothing due in the next 30 days.</Empty>;
+
+  const today = dayjs().startOf('day');
+
+  return (
+    <div className="mt-3">
+      {payments.slice(0, SHOWN).map((p) => {
+        const days = dayjs(p.dueDate).diff(today, 'day');
+        const [tile, words] = toneOf(days);
+        return (
+          <Row
+            key={`${p.kind}-${p.id}-${p.dueDate}`}
+            title={p.title}
+            tone={tile}
+            mark={
+              <>
+                <span className="text-xl leading-none">{dayjs(p.dueDate).format('DD')}</span>
+                <span className="text-[10px] uppercase">{dayjs(p.dueDate).format('MMM')}</span>
+              </>
+            }
+            right={
+              <button type="button" onClick={() => onPay(p)} aria-label={`Mark ${p.title} paid`} className="min-h-11 shrink-0 rounded-[999px] bg-text px-3.5 text-[13px] font-bold text-bg2">
+                Mark paid
+              </button>
+            }
+          >
+            <div className="font-headline text-[17px] font-bold text-text">{formatAmount(p.amount)}</div>
+            <div className={`text-xs font-bold ${words}`}>{whenText(days)}</div>
+          </Row>
+        );
+      })}
+      {payments.length > SHOWN && <p className="pt-2 text-xs text-text3">{`${payments.length - SHOWN} more due later`}</p>}
+    </div>
+  );
+}

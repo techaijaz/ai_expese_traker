@@ -42,6 +42,7 @@ import {
   Info,
   CalendarDays
 } from 'lucide-react';
+import useFormat from '@/hooks/useFormat';
 
 export default function PrepaymentPopup({
   open,
@@ -54,10 +55,7 @@ export default function PrepaymentPopup({
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const dispatch = useDispatch();
   const { accounts = [] } = useSelector((state) => state.accounts);
-  const preferences = useSelector(
-    (state) => state.auth.user?.user?.preferences,
-  );
-  const { currency = 'INR', decimalPlaces = 2 } = preferences || {};
+  const { currency, currencySymbol, decimalPlaces } = useFormat();
 
   const [loading, setLoading] = useState(false);
   const [simulating, setSimulating] = useState(false);
@@ -135,7 +133,7 @@ export default function PrepaymentPopup({
           Extra Payout Amount
         </Label>
         <div className="relative group">
-          <span className="absolute left-5 top-1/2 -translate-y-1/2 text-2xl font-black text-emerald-500">₹</span>
+          <span className="absolute left-5 top-1/2 -translate-y-1/2 text-2xl font-black text-emerald-500">{currencySymbol}</span>
           <Input
             type="number"
             className="h-16 text-3xl font-black pl-10 bg-[var(--bg3)] border-[var(--border)] rounded-2xl focus:ring-2 focus:ring-emerald-500/20 transition-all placeholder:text-muted-foreground/20 text-foreground"

@@ -61,7 +61,7 @@ export default function AddFormalLoanPopup({ open, setOpen, onSaved, editLoan = 
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const dispatch = useDispatch();
   const { accounts = [] } = useSelector((state) => state.accounts);
-  const { currency = 'INR', decimalPlaces = 2, formatDate } = useFormat();
+  const { currency, currencySymbol, decimalPlaces, formatDate } = useFormat();
 
   const [loading, setLoading] = useState(false);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
@@ -251,7 +251,7 @@ export default function AddFormalLoanPopup({ open, setOpen, onSaved, editLoan = 
         <div className="space-y-2">
           <Label htmlFor="principal" className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60 ml-1">Principal Amount</Label>
           <div className="relative group">
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--accent)] font-black text-lg">₹</span>
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--accent)] font-black text-lg">{currencySymbol}</span>
             <Input
               id="principal"
               {...moneyProps(decimalPlaces, register('principal'))}
@@ -313,7 +313,7 @@ export default function AddFormalLoanPopup({ open, setOpen, onSaved, editLoan = 
                   <SelectItem key={aId} value={aId} className="rounded-lg focus:bg-[var(--bg3)]">
                     <div className="flex items-center justify-between w-full min-w-[200px]">
                       <span className="font-medium">{a.name}</span>
-                      <span className="text-[10px] opacity-40 ml-2">₹{a.balance.toLocaleString('en-IN')}</span>
+                      <span className="text-[10px] opacity-40 ml-2">{formatAmount(a.balance, currency, decimalPlaces)}</span>
                     </div>
                   </SelectItem>
                 );

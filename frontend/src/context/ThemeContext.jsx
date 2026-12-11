@@ -16,7 +16,7 @@ export function ThemeProvider({ children }) {
   });
   
   const [accentColor, setAccentColor] = useState(() => {
-    return localStorage.getItem('capistat-accent') || 'lightblue';
+    return localStorage.getItem('capistat-accent') || 'orange';
   });
 
   const [language, setLanguage] = useState(() => {

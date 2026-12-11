@@ -21,15 +21,15 @@ describe('TransactionSummary', () => {
     render(<TransactionSummary {...defaultProps} />);
 
     // Check inflow
-    expect(screen.getByText('Total Inflow')).toBeInTheDocument();
+    expect(screen.getByText('Money in')).toBeInTheDocument();
     expect(screen.getByText('$1000')).toBeInTheDocument();
 
     // Check outflow
-    expect(screen.getByText('Total Outflow')).toBeInTheDocument();
+    expect(screen.getByText('Money out')).toBeInTheDocument();
     expect(screen.getByText('$400')).toBeInTheDocument();
 
     // Check net precision
-    expect(screen.getByText('Net Precision')).toBeInTheDocument();
+    expect(screen.getByText('Saved')).toBeInTheDocument();
     expect(screen.getByText('+$600')).toBeInTheDocument();
   });
 

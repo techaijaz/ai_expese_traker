@@ -185,12 +185,11 @@ const options = {
                     properties: {
                         preferences: {
                             type: 'object',
-                            required: ['language', 'currency', 'dateFormat', 'decimalPlaces', 'theme', 'accentColor', 'fiscalYear'],
+                            required: ['language', 'currency', 'dateFormat', 'theme', 'accentColor', 'fiscalYear'],
                             properties: {
                                 language: { type: 'string', enum: ['en', 'hi'] },
                                 currency: { type: 'string', enum: ['INR', 'USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CAD', 'SGD', 'AED', 'CNY'] },
                                 dateFormat: { type: 'string', enum: ['DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD', 'YYYY/MM/DD', 'DD-MM-YYYY'] },
-                                decimalPlaces: { type: 'integer', minimum: 0, maximum: 4 },
                                 theme: { type: 'string', enum: ['dark', 'light', 'system'] },
                                 accentColor: { type: 'string', enum: ['lightblue', 'tomato', 'orange', 'mint', 'brown', 'purple', 'green', 'pink'] },
                                 fiscalYear: { type: 'string', enum: ['APR-MAR', 'JAN-DEC'] }
@@ -357,7 +356,6 @@ const options = {
                         language: { type: 'string', enum: ['en', 'hi'] },
                         currency: { type: 'string', enum: ['INR', 'USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CAD', 'SGD', 'AED', 'CNY'] },
                         dateFormat: { type: 'string', enum: ['DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD', 'YYYY/MM/DD', 'DD-MM-YYYY'] },
-                        decimalPlaces: { type: 'integer', minimum: 0, maximum: 4 },
                         theme: { type: 'string', enum: ['dark', 'light', 'system'] },
                         accentColor: { type: 'string', enum: ['lightblue', 'tomato', 'orange', 'mint', 'brown', 'purple', 'green', 'pink'] },
                         fiscalYear: { type: 'string', enum: ['APR-MAR', 'JAN-DEC'] },

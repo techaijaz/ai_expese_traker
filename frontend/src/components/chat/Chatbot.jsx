@@ -4,8 +4,8 @@ import api from '@/utils/axiosInstance';
 import { toast } from 'sonner';
 import { ConfirmModal } from '@/components/common/SharedComponents';
 
-export default function Chatbot() {
-  const [isOpen, setIsOpen] = useState(false);
+/** AI assistant window; opened from the top bar so it never covers the page. */
+export default function Chatbot({ isOpen, setIsOpen }) {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
@@ -140,20 +140,6 @@ export default function Chatbot() {
 
   return (
     <div className="chatbot-container fixed bottom-6 left-4 md:left-auto md:right-6 z-50 font-sans">
-      {/* Floating Action Button (FAB) */}
-      {!isOpen && (
-        <button
-          onClick={() => setIsOpen(true)}
-          className="flex items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all duration-300 hover:scale-110 hover:shadow-xl active:scale-95 text-white"
-          style={{
-            background: 'var(--accent-gradient, var(--accent, #3b82f6))',
-          }}
-          aria-label="Open AI Assistant"
-        >
-          <Bot className="w-7 h-7 animate-pulse" />
-        </button>
-      )}
-
       {/* Chat Window */}
       {isOpen && (
         <div 

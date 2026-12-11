@@ -78,7 +78,10 @@ vi.mock('@/components/ui/calendar', () => ({
 vi.mock('@/hooks/useFormat', () => ({
   default: () => ({
     formatAmount: (val) => `$${val}`,
+    formatDate: (val) => String(val).slice(0, 10),
     currency: 'USD',
+    currencySymbol: '$',
+    preferences: {},
     decimalPlaces: 2,
     dateFormat: 'DD/MM/YYYY',
   }),

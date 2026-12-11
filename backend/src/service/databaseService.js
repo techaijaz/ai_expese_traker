@@ -9,11 +9,19 @@ import loanModel from '../model/loanModel.js'
 import budgetModel from '../model/budgetModel.js'
 import budgetService from './budgetService.js'
 import recurringModel from '../model/recurringModel.js'
+import upcomingModel from '../model/upcomingModel.js'
 import assetModel from '../model/assetModel.js'
 import settingsModel from '../model/settingsModel.js'
 import formalLoanModel from '../model/formalLoanModel.js'
 import loanScheduleModel from '../model/loanScheduleModel.js'
 import loanUtils from '../util/loanUtils.js'
+import nextOccurrence from '../util/nextOccurrence.js'
+import dayjs from 'dayjs'
+
+const EXPORTED_USER_FIELDS = [
+    'publicId', 'firstName', 'lastName', 'email', 'phoneNumber', 'country', 'timezone',
+    'consent', 'lastLoginAt', 'createdAt', 'updatedAt'
+]
 
 const runInTransaction = async (callback) => {
     const connection = await pool.getConnection()
@@ -29,6 +37,17 @@ const runInTransaction = async (callback) => {
         connection.release()
     }
 }
+
+/**
+ * A transaction that changes one user's money. Locking the user first makes two
+ * requests take turns, so each reads the balances the other one left.
+ * It must be the first statement, before any read fixes what the transaction sees.
+ */
+const inUserTransaction = (userId, callback) =>
+    runInTransaction(async (connection) => {
+        await connection.query('SELECT id FROM users WHERE id = ? FOR UPDATE', [userId])
+        return callback(connection)
+    })
 
 /** Run callback with a pooled connection and always release it (no transaction). */
 const executeQuery = async (callback) => {
@@ -58,6 +77,22 @@ const toUpdatedAccount = (account, snap) => {
 
 /** A "no" the user should see, not a server fault. */
 const refusal = (message) => Object.assign(new Error(message), { clientStatus: 400 })
+
+/** Does an entry of this kind take money out of its account? */
+const takesMoney = (type, debtType) =>
+    type === 'expense' ||
+    type === 'transfer' ||
+    (type === 'debt' && debtType === 'LENT') ||
+    (type === 'repayment' && (debtType === 'REPAY_OUT' || debtType === 'REPAYMENT_OUT'))
+
+/** A card stops at its limit (none set means no limit), every other account at zero. */
+const assertCanPay = (account, amount) => {
+    if (account.type === 'CREDIT_CARD') {
+        if (Number(account.creditLimit) > 0 && Number(account.balance) - Number(amount) < -Number(account.creditLimit)) throw refusal('Insufficient credit limit')
+    } else if (Number(account.balance) < Number(amount)) {
+        throw refusal('Insufficient balance')
+    }
+}
 
 /** Inactive accounts take no new entries. */
 const assertActive = (...accounts) => {
@@ -380,17 +415,14 @@ const databaseService = {
                 partyId: party ? party.id : null
             }
 
+            if (takesMoney(type, debtType)) assertCanPay(account, amount)
+
             // 2. Update Balances
             const updatedAccounts = []
             let balanceSnapshot = account.balance
             let targetBalanceSnapshot = null
 
             if (type === 'expense') {
-                if (account.type === 'CREDIT_CARD') {
-                    if (Number(account.creditLimit) > 0 && (Number(account.balance) - Number(amount) < -Number(account.creditLimit))) throw refusal('Insufficient credit limit')
-                } else if (Number(account.balance) < Number(amount)) {
-                    throw refusal('Insufficient balance')
-                }
                 const snap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -amount, connection)
                 balanceSnapshot = balanceOf(snap)
                 updatedAccounts.push(toUpdatedAccount(account, snap))
@@ -400,11 +432,6 @@ const databaseService = {
                 updatedAccounts.push(toUpdatedAccount(account, snap))
             } else if (type === 'transfer') {
                 if (!internalPayload.targetAccountId) throw new Error('Target account required for transfer')
-                if (account.type === 'CREDIT_CARD') {
-                    if (Number(account.creditLimit) > 0 && (Number(account.balance) - Number(amount) < -Number(account.creditLimit))) throw refusal('Insufficient credit limit')
-                } else if (Number(account.balance) < Number(amount)) {
-                    throw refusal('Insufficient balance')
-                }
 
                 const sourceSnap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -amount, connection)
                 const targetSnap = await accountModel.updateBalanceInternal(internalPayload.targetAccountId, userId, amount, connection)
@@ -417,14 +444,6 @@ const databaseService = {
                 )
             } else if (type === 'debt') {
                 const isLending = debtType === 'LENT'
-                if (isLending) {
-                    if (account.type === 'CREDIT_CARD') {
-                        if (Number(account.creditLimit) > 0 && (Number(account.balance) - Number(amount) < -Number(account.creditLimit))) throw refusal('Insufficient credit limit')
-                    } else if (Number(account.balance) < Number(amount)) {
-                        throw refusal('Insufficient balance')
-                    }
-                }
-
                 const balanceChange = isLending ? -amount : amount
                 const snap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, balanceChange, connection)
                 balanceSnapshot = balanceOf(snap)
@@ -436,14 +455,6 @@ const databaseService = {
                 }
             } else if (type === 'repayment') {
                 const isRepayOut = debtType === 'REPAY_OUT' || debtType === 'REPAYMENT_OUT'
-                if (isRepayOut) {
-                    if (account.type === 'CREDIT_CARD') {
-                        if (Number(account.creditLimit) > 0 && (Number(account.balance) - Number(amount) < -Number(account.creditLimit))) throw refusal('Insufficient credit limit')
-                    } else if (Number(account.balance) < Number(amount)) {
-                        throw refusal('Insufficient balance')
-                    }
-                }
-
                 const balanceChange = isRepayOut ? -amount : amount
                 const snap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, balanceChange, connection)
                 balanceSnapshot = balanceOf(snap)
@@ -495,7 +506,7 @@ const databaseService = {
         if (existingConnection) {
             return await callback(existingConnection)
         } else {
-            return await runInTransaction(callback)
+            return await inUserTransaction(payload.userId, callback)
         }
     },
     findTransactionByTitle: (userId, accountId, title) => {
@@ -524,7 +535,7 @@ const databaseService = {
         return transactionModel.countAll(userId, filters)
     },
     updateTransaction: async (id, userId, payload) => {
-        return await runInTransaction(async (connection) => {
+        return await inUserTransaction(userId, async (connection) => {
             // 1. Fetch Old Transaction (Internal)
             const resolveTx = async (txId) => {
                 if (typeof txId === 'number') return await transactionModel.findByIdInternal(txId, userId, connection)
@@ -623,12 +634,14 @@ const databaseService = {
             let balanceSnapshot = currentAccount.balance
             let targetBalanceSnapshot = null
 
+            // Only an edit that takes more out of the account than before is checked,
+            // so renaming an old entry still works on an account that has since run low.
+            const alreadyOut = oldTransaction.accountId === account.id && takesMoney(oldTransaction.type, oldTransaction.debtType) ? Number(oldTransaction.amount) : 0
+            if (takesMoney(internalPayload.type, internalPayload.debtType) && Number(internalPayload.amount) > alreadyOut) {
+                assertCanPay(currentAccount, internalPayload.amount)
+            }
+
             if (internalPayload.type === 'expense') {
-                if (currentAccount.type === 'CREDIT_CARD') {
-                    if (Number(currentAccount.creditLimit) > 0 && (Number(currentAccount.balance) - Number(internalPayload.amount) < -Number(currentAccount.creditLimit))) throw refusal('Insufficient credit limit')
-                } else if (Number(currentAccount.balance) < Number(internalPayload.amount)) {
-                    throw refusal('Insufficient balance')
-                }
                 const snap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -internalPayload.amount, connection)
                 balanceSnapshot = balanceOf(snap)
                 updatedAccounts.push(toUpdatedAccount(account, snap))
@@ -757,7 +770,7 @@ const databaseService = {
         })
     },
     deleteTransaction: async (id, userId) => {
-        return await runInTransaction(async (connection) => {
+        return await inUserTransaction(userId, async (connection) => {
             const resolveTx = async (txId) => {
                 if (typeof txId === 'number') return await transactionModel.findByIdInternal(txId, userId, connection)
                 const tx = await transactionModel.findByPublicIdInternal(txId, userId, connection)
@@ -887,6 +900,32 @@ const databaseService = {
 
         return recurringModel.update(id, userId, payload)
     },
+    /** Books a due bill the user says they have paid, once. `dueDate` is the one they saw. */
+    payRecurring: async (userId, publicId, dueDate) => {
+        return await inUserTransaction(userId, async (connection) => {
+            const [[task]] = await connection.query('SELECT * FROM recurring_transactions WHERE publicId = ? AND userId = ? FOR UPDATE', [publicId, userId])
+            if (!task) throw Object.assign(new Error('Task not found'), { clientStatus: 404 })
+            if (Number(task.status) !== 1 || task.type !== 'EXPENSE') throw refusal('This payment is paused or is not an expense')
+            if (dayjs(task.nextDueDate).format('YYYY-MM-DD') !== dueDate) throw refusal('This payment is already recorded')
+
+            const { updatedAccounts } = await databaseService.createTransaction(
+                {
+                    userId,
+                    date: new Date(),
+                    amount: task.amount,
+                    categoryId: task.categoryId,
+                    accountId: task.accountId,
+                    title: task.title,
+                    type: 'expense',
+                    recurringId: task.id
+                },
+                connection
+            )
+            await recurringModel.updateInternal(task.id, userId, { lastProcessedAt: new Date(), nextDueDate: nextOccurrence(task.nextDueDate, task.frequency) }, connection)
+
+            return { updatedAccounts }
+        })
+    },
     updateRecurringInternal: (id, userId, data) => {
         return recurringModel.updateInternal(id, userId, data)
     },
@@ -928,7 +967,7 @@ const databaseService = {
 
     // Asset Methods
     createAsset: async (data) => {
-        return await runInTransaction(async (connection) => {
+        return await inUserTransaction(data.userId, async (connection) => {
             let transactionId = null;
             if (data.associatedAccountId) {
                 const acc = typeof data.associatedAccountId === 'number'
@@ -967,7 +1006,7 @@ const databaseService = {
         return assetModel.update(id, userId, data)
     },
     deleteAsset: async (id, userId) => {
-        return await runInTransaction(async (connection) => {
+        return await inUserTransaction(userId, async (connection) => {
             const assetObj = await assetModel.findByPublicIdInternal(id, userId, connection)
             if (!assetObj) return false
             const asset = await assetModel.findByIdInternal(assetObj.id, userId, connection)
@@ -995,7 +1034,7 @@ const databaseService = {
         return loanModel.countAll(userId)
     },
     settleLoan: async (id, userId) => {
-        return await runInTransaction(async (connection) => {
+        return await inUserTransaction(userId, async (connection) => {
             const loan = await loanModel.findByIdInternal(id, userId, connection)
             if (!loan) throw new Error('Loan not found')
             if (loan.status === 'PAID') throw new Error('Loan is already settled')
@@ -1053,7 +1092,7 @@ const databaseService = {
 
     // Formal Loan Methods
     createFormalLoan: async (userId, loanData) => {
-        return await runInTransaction(async (connection) => {
+        return await inUserTransaction(userId, async (connection) => {
             const { principal, interestRate, tenureMonths, startDate, associatedAccountId } = loanData
 
             let internalAccountId = null;
@@ -1097,7 +1136,7 @@ const databaseService = {
     },
 
     updateFormalLoan: async (id, userId, updateData) => {
-        return await runInTransaction(async (connection) => {
+        return await inUserTransaction(userId, async (connection) => {
             const loan = await formalLoanModel.findByPublicIdInternal(id, userId, connection)
             if (!loan) throw new Error('Loan not found')
 
@@ -1164,7 +1203,7 @@ const databaseService = {
     },
 
     deleteFormalLoan: async (id, userId) => {
-        return await runInTransaction(async (connection) => {
+        return await inUserTransaction(userId, async (connection) => {
             const loan = await formalLoanModel.findByPublicIdInternal(id, userId, connection)
             if (!loan) throw new Error('Loan not found')
 
@@ -1183,7 +1222,7 @@ const databaseService = {
     },
 
     payFormalLoanEMI: async (userId, schedulePublicId, accountId) => {
-        return await runInTransaction(async (connection) => {
+        return await inUserTransaction(userId, async (connection) => {
             const [rows] = await connection.query('SELECT * FROM loan_schedules WHERE publicId = ? AND userId = ?', [schedulePublicId, userId])
             const installment = rows[0]
             if (!installment) throw new Error('Installment not found')
@@ -1225,7 +1264,7 @@ const databaseService = {
     },
 
     prepayFormalLoan: async (userId, payload) => {
-        return await runInTransaction(async (connection) => {
+        return await inUserTransaction(userId, async (connection) => {
             const { loanId, amount, accountId, date = new Date() } = payload
             const loan = await formalLoanModel.findById(loanId, userId, connection)
             if (!loan) throw new Error('Loan not found')
@@ -1417,7 +1456,7 @@ const databaseService = {
         return transactionModel.getReportTrend(userId, startDate, endDate, groupBy)
     },
     getUpcomingTransactions: (userId) => {
-        return recurringModel.findUpcoming(userId)
+        return upcomingModel.findDue(userId)
     },
     hardResetUser: async (userId) => {
         return await runInTransaction(async (connection) => {
@@ -1455,8 +1494,9 @@ const databaseService = {
             const [formal_loans] = await connection.query('SELECT * FROM formal_loans WHERE userId = ?', [userId])
             const [loan_schedules] = await connection.query('SELECT * FROM loan_schedules WHERE userId = ?', [userId])
             
-            if(users.length > 0) {
-                delete users[0].password
+            // Named fields only: the row also holds the password hash and live login and reset tokens
+            if (users.length > 0) {
+                users[0] = Object.fromEntries(EXPORTED_USER_FIELDS.map((field) => [field, users[0][field]]))
             }
 
             return {

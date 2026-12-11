@@ -94,7 +94,7 @@ export default function AddLoanPopup({
   const dispatch = useDispatch();
   const { accounts = [] } = useSelector((state) => state.accounts);
 
-  const { formatDate, decimalPlaces } = useFormat();
+  const { formatDate, formatAmount, currencySymbol, decimalPlaces } = useFormat();
 
   const [loading, setLoading] = useState(false);
   const [parties, setParties] = useState([]);
@@ -284,7 +284,7 @@ export default function AddLoanPopup({
             "flex items-center gap-3 p-4 bg-[var(--bg3)] border rounded-2xl transition-all group focus-within:ring-2 focus-within:ring-[var(--accent)]/20 focus-within:border-[var(--accent)]/40",
             errors.amount ? "border-red-500/50" : "border-[var(--border)]"
           )}>
-            <span className="text-2xl md:text-3xl font-extrabold text-[var(--accent)]">₹</span>
+            <span className="text-2xl md:text-3xl font-extrabold text-[var(--accent)]">{currencySymbol}</span>
             <Input
               id="amount"
               {...moneyProps(decimalPlaces, register('amount'))}
@@ -343,7 +343,7 @@ export default function AddLoanPopup({
               </Label>
               {selectedAccount && (
                 <span className="text-[10px] text-[var(--accent)] font-bold tracking-tight">
-                  Bal: ₹{selectedAccount.balance.toLocaleString('en-IN')}
+                  Bal: {formatAmount(selectedAccount.balance)}
                 </span>
               )}
             </div>
@@ -364,7 +364,7 @@ export default function AddLoanPopup({
                     <SelectItem key={aId} value={aId} className="rounded-lg focus:bg-[var(--bg3)]">
                       <div className="flex items-center justify-between w-full min-w-[200px]">
                         <span className="font-medium">{a.name}</span>
-                        <span className="text-[10px] opacity-40 ml-2">₹{a.balance.toLocaleString('en-IN')}</span>
+                        <span className="text-[10px] opacity-40 ml-2">{formatAmount(a.balance)}</span>
                       </div>
                     </SelectItem>
                   );

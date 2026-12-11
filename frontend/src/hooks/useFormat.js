@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
-import { formatAmount as baseFormatAmount } from '@/utils/format';
+import { formatAmount as baseFormatAmount, getCurrencySymbol } from '@/utils/format';
 import { formatDate as baseFormatDate } from '@/utils/utils';
 
 /**
@@ -9,11 +9,12 @@ import { formatDate as baseFormatDate } from '@/utils/utils';
 export default function useFormat() {
   const { user } = useSelector((state) => state.auth);
 
-  // Support both nested and direct structures safely
-  const preferences = user?.user?.preferences || user?.preferences || {};
+  // Login and the settings page keep the saved choices in `settings`
+  const account = user?.user || user;
+  const preferences = account?.settings || account?.preferences || {};
 
   const currency = preferences.currency || 'INR';
-  const decimalPlaces = preferences.decimalPlaces ?? 2;
+  const decimalPlaces = 2; // money is stored to two places, so it is always shown that way
   const dateFormat = preferences.dateFormat || 'DD/MM/YYYY';
 
   /**
@@ -41,6 +42,7 @@ export default function useFormat() {
     formatDate,
     preferences,
     currency,
+    currencySymbol: getCurrencySymbol(currency),
     decimalPlaces,
     dateFormat,
   };

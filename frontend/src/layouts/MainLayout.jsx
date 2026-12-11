@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import SideMenu from './SideMenu';
+import BottomBar from './BottomBar';
 import Header from './Header';
 import TransactionPopup from '@/features/transactions/components/TransactionPopup';
 import Chatbot from '@/components/chat/Chatbot';
@@ -10,6 +11,13 @@ import { useAppResume } from '@/hooks/useAppResume';
 function MainLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isTransactionOpen, setIsTransactionOpen] = useState(false);
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  // What the popup starts with, e.g. a card bill about to be paid
+  const [prefill, setPrefill] = useState(null);
+  const openTransaction = (values = null) => {
+    setPrefill(values);
+    setIsTransactionOpen(true);
+  };
 
   useSessionBootstrap();
   useAppResume();
@@ -24,7 +32,8 @@ function MainLayout() {
         {/* Top Navbar */}
         <Header
           onMenuToggle={() => setIsSidebarOpen(true)}
-          onNewTransaction={() => setIsTransactionOpen(true)}
+          onNewTransaction={() => openTransaction()}
+          onAssistant={() => setIsChatOpen((open) => !open)}
         />
 
         {/* View Surface */}
@@ -32,21 +41,23 @@ function MainLayout() {
           <div className="mx-auto w-full max-w-8xl">
             <Outlet
               context={{
-                openTransactionPopup: () => setIsTransactionOpen(true),
+                openTransactionPopup: openTransaction,
               }}
             />
           </div>
         </div>
+        <BottomBar onNewTransaction={() => openTransaction()} onMore={() => setIsSidebarOpen(true)} />
       </main>
 
       {/* Global Transaction Popup */}
       <TransactionPopup
         open={isTransactionOpen}
         setOpen={setIsTransactionOpen}
+        prefill={prefill}
       />
 
       {/* Global AI Chatbot */}
-      <Chatbot />
+      <Chatbot isOpen={isChatOpen} setIsOpen={setIsChatOpen} />
     </div>
   );
 }

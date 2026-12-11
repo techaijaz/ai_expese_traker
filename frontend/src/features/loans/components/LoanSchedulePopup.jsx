@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useSelector } from 'react-redux';
 import { toast } from 'sonner';
 import { formatAmount } from '@/utils/format';
 import useFormat from '@/hooks/useFormat';
@@ -40,11 +39,7 @@ import {
 
 export default function LoanSchedulePopup({ open, setOpen, loanId, loanName }) {
   const isDesktop = useMediaQuery('(min-width: 768px)');
-  const preferences = useSelector(
-    (state) => state.auth.user?.user?.preferences,
-  );
-  const { currency = 'INR', decimalPlaces = 2 } = preferences || {};
-  const { formatDate } = useFormat();
+  const { formatDate, currency, decimalPlaces } = useFormat();
 
   const [loading, setLoading] = useState(false);
   const [schedule, setSchedule] = useState([]);

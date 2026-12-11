@@ -20,8 +20,13 @@
     "logout": "Logout",
     "new_transaction": "New Transaction",
     "export": "Export",
-    "finance": "Finance",
-    "insights": "Insights"
+    "finance": "Money",
+    "insights": "Insights",
+    "bill_split": "Bill Split",
+    "administration": "Administration",
+    "users": "Users",
+    "assets": "Assets",
+    "analysis": "Analysis"
   },
   "onboarding": {
     "welcome": "Welcome to Capistat",

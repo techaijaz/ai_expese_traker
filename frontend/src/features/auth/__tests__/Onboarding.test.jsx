@@ -115,7 +115,7 @@ describe('Onboarding Wizard Component', () => {
     start();
     expect(screen.getByText('Step 1 of 2')).toBeInTheDocument();
     expect(screen.queryByText('Financial year')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Language, date, decimals/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Language, date, financial year/ }));
     expect(screen.getByText('Financial year')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.getByText('Step 2 of 2')).toBeInTheDocument();

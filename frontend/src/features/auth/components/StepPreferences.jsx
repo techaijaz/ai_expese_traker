@@ -26,7 +26,6 @@ const CURRENCIES = [
 ];
 const LANGUAGES = [['en', 'English'], ['hi', 'हिंदी']];
 const DATE_FORMATS = ['DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD', 'YYYY/MM/DD', 'DD-MM-YYYY'].map((f) => [f, f]);
-const DECIMALS = [['2', '2'], ['0', '0'], ['3', '3']];
 const FISCAL_YEARS = [['APR-MAR', 'April to March'], ['JAN-DEC', 'January to December']];
 const THEMES = [['light', 'Light'], ['dark', 'Dark'], ['system', 'System']];
 const ACCENTS = [
@@ -56,12 +55,12 @@ export function Pick({ id, label, value, onChange, options }) {
   );
 }
 
-const sample = ({ currency, decimalPlaces }) =>
+const sample = ({ currency }) =>
   new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', {
     style: 'currency',
     currency,
-    minimumFractionDigits: decimalPlaces,
-    maximumFractionDigits: decimalPlaces,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(123456.5);
 
 export default function StepPreferences({ data, update, onNext }) {
@@ -70,7 +69,6 @@ export default function StepPreferences({ data, update, onNext }) {
   const summary = [
     LANGUAGES.find(([v]) => v === data.language)[1],
     data.dateFormat,
-    `${data.decimalPlaces} decimals`,
     FISCAL_YEARS.find(([v]) => v === data.fiscalYear)[1],
   ].join(' · ');
 
@@ -100,7 +98,7 @@ export default function StepPreferences({ data, update, onNext }) {
       {/* a full-width row with a chevron, so it is plain that something opens */}
       <Button variant="ghost" className="ob-more h-auto normal-case tracking-normal" aria-expanded={more} onClick={() => setMore(!more)}>
         <span>
-          <b>Language, date, decimals, financial year</b>
+          <b>Language, date, financial year</b>
           <small>{summary}</small>
         </span>
         <ChevronDown size={20} />
@@ -109,7 +107,6 @@ export default function StepPreferences({ data, update, onNext }) {
         <div className="ob-two">
           <Pick id="language" label="Language" value={data.language} onChange={set('language')} options={LANGUAGES} />
           <Pick id="dateFormat" label="Date format" value={data.dateFormat} onChange={set('dateFormat')} options={DATE_FORMATS} />
-          <Pick id="decimals" label="Decimals" value={String(data.decimalPlaces)} onChange={(v) => update({ decimalPlaces: Number(v) })} options={DECIMALS} />
           <Pick id="fiscalYear" label="Financial year" value={data.fiscalYear} onChange={set('fiscalYear')} options={FISCAL_YEARS} />
         </div>
       )}

@@ -2,8 +2,9 @@ import cron from 'node-cron'
 import databaseService from '../service/databaseService.js'
 import dayjs from 'dayjs'
 import logger from '../util/logger.js'
+import nextOccurrence from '../util/nextOccurrence.js'
 
-const processRecurringTransactions = async () => {
+export const processRecurringTransactions = async () => {
     logger.info('[Cron] Checking for recurring transactions...')
     try {
         const today = dayjs().startOf('day').toDate()
@@ -35,34 +36,14 @@ const processRecurringTransactions = async () => {
 
                     await databaseService.createTransaction(payload)
                     logger.info(`[Cron] Processed auto task: ${task.title} for user ${task.userId}`)
-                } else {
-                    // Just notify if it's manual (for now just log)
-                    logger.info(`[Cron] Manual task due: ${task.title} for user ${task.userId}`)
-                }
-
-                // Update nextDueDate
-                let nextDate = dayjs(task.nextDueDate)
-                switch (task.frequency) {
-                    case 'DAILY':
-                        nextDate = nextDate.add(1, 'day')
-                        break
-                    case 'WEEKLY':
-                        nextDate = nextDate.add(1, 'week')
-                        break
-                    case 'MONTHLY':
-                        nextDate = nextDate.add(1, 'month')
-                        break
-                    case 'QUARTERLY':
-                        nextDate = nextDate.add(3, 'month')
-                        break
-                    case 'YEARLY':
-                        nextDate = nextDate.add(1, 'year')
-                        break
+                } else if (task.type === 'EXPENSE') {
+                    // A bill paid by hand stays due until the user marks it paid
+                    continue
                 }
 
                 await databaseService.updateRecurringInternal(task.id, task.userId, {
                     lastProcessedAt: new Date(),
-                    nextDueDate: nextDate.toDate()
+                    nextDueDate: nextOccurrence(task.nextDueDate, task.frequency)
                 })
             } catch (err) {
                 logger.error(`[Cron] Failed to process task ${task.id}:`, err.message)

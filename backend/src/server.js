@@ -2,7 +2,6 @@ import config from './config/config.js'
 import app from './app.js'
 import logger from './util/logger.js'
 import databaseService from './service/databaseService.js'
-import { initRateLimiter } from './config/rateLimiter.js'
 import { initRecurringJob } from './job/recurringJob.js'
 
 const server = app.listen(config.PORT, () => {
@@ -23,9 +22,6 @@ const server = app.listen(config.PORT, () => {
                 CONNECTION_NAME: connection.options.database
             }
         })
-
-        initRateLimiter(connection)
-        logger.info('RATE LIMITER INITIATE')
 
         initRecurringJob()
         logger.info('RECURRING JOB INITIATE')

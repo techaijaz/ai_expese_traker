@@ -66,7 +66,7 @@ export default {
       ) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: "Classification is required",
+          message: "Category is required",
           path: ["category"],
         });
       }

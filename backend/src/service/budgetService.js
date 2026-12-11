@@ -71,9 +71,9 @@ export default {
                         categoryId,
                         categoryName,
                         categoryIcon,
-                        budgetAmount: b.amount,
+                        budgetAmount: Number(b.amount),
                         spentAmount: 0,
-                        remaining: b.amount,
+                        remaining: Number(b.amount),
                         percent: 0,
                         period: b.period
                     }
@@ -84,7 +84,7 @@ export default {
                     categoryId,
                     categoryName,
                     categoryIcon,
-                    budgetAmount: b.amount,
+                    budgetAmount: Number(b.amount),
                     spentAmount: parseFloat(period.spentAmount),
                     remaining: Math.max(0, b.amount - period.spentAmount),
                     percent: Math.min(100, Math.round((period.spentAmount / b.amount) * 100)),

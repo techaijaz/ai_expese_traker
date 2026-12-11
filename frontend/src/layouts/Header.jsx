@@ -1,18 +1,15 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useSelector, useDispatch } from 'react-redux';
-import { DateRangePicker } from '@/components/common/DateRangePicker';
-import { setDateRange } from '@/features/dashboard/state/dashboardSlice';
+import { useSelector } from 'react-redux';
+import PeriodPicker from '@/components/common/PeriodPicker';
 import NotificationDropdown from '@/components/common/NotificationDropdown';
 import { useTheme } from '@/context/ThemeContext';
-import { logout } from '@/features/auth/state/authSlice';
-import { persistor } from '@/redux/store';
-import api from '@/utils/httpMethods';
+import useLogout from '@/hooks/useLogout';
+import { pageMeta } from './pageMeta';
 import { getBackendOrigin } from '@/utils/backendOrigin';
-import { toLocalDateStartParam, toLocalDateEndParam } from '@/utils/dateRangeParams';
-import { toast } from 'sonner';
 import { 
   Menu, 
+  Bot,
   Plus, 
   Sun, 
   Moon, 
@@ -35,94 +32,40 @@ import {
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
-const getPageMeta = (t) => ({
-  '/dashboard': { title: t('common.dashboard'), sub: 'Global overview' },
-  '/transactions': {
-    title: t('common.transactions'),
-    sub: 'Asset Ledger · All movements',
-  },
-  '/accounts': { title: t('common.accounts'), sub: 'Banks, cards and cash' },
-  '/loans': { title: t('common.loans'), sub: 'Debt & Lending tracker' },
-  '/reports': { title: t('common.reports'), sub: 'Financial analytics' },
-  '/budget': { title: t('common.budget'), sub: 'Monthly spending' },
-  '/recurring': { title: t('common.recurring'), sub: 'Subscriptions' },
-  '/net-worth': { title: t('common.net_worth'), sub: 'Assets vs Liabilities' },
-  '/categories': { title: t('common.categories'), sub: 'Management' },
-  '/settings': {
-    title: t('common.settings'),
-    sub: 'Configuration & Preferences',
-  },
-});
-
 const ACCENTS = [
   { name: 'Light Blue', value: 'lightblue', color: '#3b82f6' },
   { name: 'Tomato', value: 'tomato', color: '#ef4444' },
-  { name: 'Orange', value: 'orange', color: '#f59e0b' },
+  { name: 'Orange', value: 'orange', color: '#f58a38' },
   { name: 'Mint', value: 'mint', color: '#10b981' },
   { name: 'Purple', value: 'purple', color: '#8b5cf6' },
   { name: 'Brown', value: 'brown', color: '#92400e' },
 ];
 
-export default function Header({ onMenuToggle, onNewTransaction }) {
+export default function Header({ onMenuToggle, onNewTransaction, onAssistant }) {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const { theme, setTheme, accentColor, setAccentColor } = useTheme();
   const user = useSelector((state) => state.auth.user);
-  const { dateRange } = useSelector((state) => state.dashboard);
-
-  const meta = getPageMeta(t)[location.pathname] || {
-    title: t('common.dashboard'),
-    sub: 'Global overview',
-  };
+  const handleLogout = useLogout();
+  const onHome = location.pathname === '/dashboard';
+  // The home screen greets instead of naming itself
+  const hour = new Date().getHours();
+  const greeting = `Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}${user?.firstName ? `, ${user.firstName}` : ''}`;
+  const meta = onHome
+    ? { title: greeting, sub: new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }) }
+    : pageMeta(location.pathname, t);
 
   const initials = user
     ? (
         (user.firstName?.[0] || '') + (user.lastName?.[0] || '')
-      ).toUpperCase() || 'JD'
-    : 'JD';
+      ).toUpperCase() || '?'
+    : '?';
 
   const backendBase = getBackendOrigin();
   const avatarUrl = user?.avatar 
     ? (user.avatar.startsWith('http') ? user.avatar : `${backendBase.replace(/\/$/, '')}/${user.avatar.replace(/^\//, '')}`)
     : null;
-
-  const handleDateChange = (range) => {
-    dispatch(setDateRange({
-      from: range?.from ? toLocalDateStartParam(range.from) : null,
-      to: range?.to
-        ? toLocalDateEndParam(range.to)
-        : range?.from
-          ? toLocalDateEndParam(range.from)
-          : null,
-    }));
-  };
-
-  const handleLogout = async (e) => {
-    if (e) e.preventDefault();
-    try {
-      const response = await api.put('/users/logout', {});
-      if (response?.success) {
-        persistor.pause();
-        persistor.purge().then(() => {
-          localStorage.clear();
-          dispatch(logout());
-          toast.success(response.message || 'Logged out successfully');
-          navigate('/');
-        });
-      } else {
-        toast.error(response?.message || 'Failed to log out');
-      }
-    } catch (error) {
-      toast.error(error?.response?.data?.message || 'An error occurred');
-    }
-  };
-
-  const displayDateRange = {
-    from: dateRange.from ? new Date(dateRange.from) : null,
-    to: dateRange.to ? new Date(dateRange.to) : null,
-  };
 
   return (
     <header className="topbar glass-topbar">
@@ -130,8 +73,9 @@ export default function Header({ onMenuToggle, onNewTransaction }) {
       <Button 
         variant="ghost" 
         size="icon" 
-        className="lg:hidden shrink-0" 
+        className="hidden md:inline-flex lg:hidden shrink-0" 
         onClick={onMenuToggle}
+        aria-label="Open menu"
       >
         <Menu className="h-5 w-5" />
       </Button>
@@ -139,27 +83,30 @@ export default function Header({ onMenuToggle, onNewTransaction }) {
       {/* Page Title */}
       <div className="flex-1 min-w-0 mr-4">
         <h1 className="topbar-title truncate">{meta.title}</h1>
-        <p className="topbar-sub truncate hidden sm:block">{meta.sub}</p>
+        <p className={`topbar-sub truncate ${onHome ? '' : 'hidden sm:block'}`}>{meta.sub}</p>
       </div>
 
       {/* Right Actions */}
       <div className="flex items-center gap-2 sm:gap-3">
-        {/* Contextual Actions */}
-        <div className="hidden md:flex items-center gap-2">
-          {location.pathname === '/dashboard' && (
-            <DateRangePicker value={displayDateRange} onChange={handleDateChange} />
-          )}
-          
-        </div>
+        {/* Period of the dashboard totals; on phones it sits in the page */}
+        {onHome && (
+          <div className="hidden md:block">
+            <PeriodPicker />
+          </div>
+        )}
 
         {/* Global Add Button */}
-        <Button 
-          onClick={onNewTransaction} 
-          className="h-10 px-4 sm:px-6 rounded-xl text-white font-black text-[10px] uppercase tracking-widest bg-gradient-to-r from-accent to-accent2 shadow-xl shadow-accent/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 border-none"
+        <Button
+          onClick={onNewTransaction}
+          aria-label={t('common.new_transaction')}
+          className="hidden md:inline-flex h-10 px-5 shrink-0 bg-[image:var(--accent-gradient)]"
         >
           <Plus className="h-4 w-4 stroke-[3px]" />
-          <span className="hidden sm:inline">{t('common.new_transaction')}</span>
-          <span className="sm:hidden">New</span>
+          <span>{t('common.new_transaction')}</span>
+        </Button>
+
+        <Button variant="ghost" size="icon" className="shrink-0 text-text2" onClick={onAssistant} aria-label="AI assistant">
+          <Bot className="h-5 w-5" />
         </Button>
 
         {/* Notifications */}
@@ -168,7 +115,7 @@ export default function Header({ onMenuToggle, onNewTransaction }) {
         {/* Theme & Settings Dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <div className="avatar">
+            <button type="button" className="avatar" aria-label="Account menu">
               <Avatar className="h-10 w-10 shrink-0 overflow-hidden rounded-2xl border border-border/10 shadow-lg transition-colors hover:border-accent/30 cursor-pointer">
                 {avatarUrl && (
                   <AvatarImage src={avatarUrl} alt="User Avatar" referrerPolicy="no-referrer" className="object-cover" />
@@ -177,7 +124,7 @@ export default function Header({ onMenuToggle, onNewTransaction }) {
                   {initials}
                 </AvatarFallback>
               </Avatar>
-            </div>
+            </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56 bg-[color-mix(in_srgb,var(--bg2)_80%,transparent)] backdrop-blur-xl border border-[var(--border2)] shadow-[0_8px_32px_rgba(0,0,0,0.2)]">
             <DropdownMenuLabel>
@@ -242,7 +189,7 @@ export default function Header({ onMenuToggle, onNewTransaction }) {
             <DropdownMenuItem onClick={() => navigate('/settings')} className="cursor-pointer">
               Account Settings
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-500 hover:text-red-600 focus:text-red-600 hover:bg-red-50 focus:bg-red-50 dark:hover:bg-red-950/50 dark:focus:bg-red-950/50">
+            <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-[var(--red)] focus:text-[var(--red)] focus:bg-[var(--red-bg)]">
               Logout
             </DropdownMenuItem>
           </DropdownMenuContent>

@@ -4,6 +4,8 @@ export const CURRENCY_MAP = {
   EUR: '€',
   GBP: '£',
   JPY: '¥',
+  CNY: '¥',
+  AED: 'AED ',
   AUD: 'A$',
   CAD: 'C$',
   SGD: 'S$',
@@ -19,7 +21,7 @@ export const getCurrencySymbol = (code) => CURRENCY_MAP[code] || '$';
  * @param {string} locale - Locale for formatting.
  * @returns {string} - Formatted currency string.
  */
-export const formatAmount = (amount, currency = 'INR', precision = 2, locale = 'en-IN') => {
+export const formatAmount = (amount, currency = 'INR', precision = 2, locale = currency === 'INR' ? 'en-IN' : 'en-US') => {
   try {
     // If currency is JPY, precision is usually 0, but we respect the user setting
     return new Intl.NumberFormat(locale, {

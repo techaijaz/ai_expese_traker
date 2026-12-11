@@ -38,16 +38,14 @@ dayjs.extend(utc)
  *   description: User authentication and management
  */
 
-const sendAuthResponse = async (req, res, user, loginMethod) => {
+// Issues new tokens and stores the refresh token. One is kept per user, so every other session ends
+// when its access token runs out.
+const startSession = async (res, user, updates) => {
     // * generate tokens
     const accessToken = quiker.genrateToken({ userId: user.id, role: user.role }, config.ACCESS_TOKEN.SECRET, config.ACCESS_TOKEN.EXPIRY)
     const refreshToken = quiker.genrateToken({ userId: user.id, role: user.role }, config.REFRESH_TOKEN.SECRET, config.REFRESH_TOKEN.EXPIRY)
 
-    // * update last login and refresh token
-    await databaseService.updateUser(user.id, {
-        lastLoginAt: dayjs().utc().toDate(),
-        refreshToken: refreshToken
-    })
+    await databaseService.updateUser(user.id, { ...updates, refreshToken })
 
     // * cookie options
     const DOMAIN = quiker.getDomainFromUrl(config.SERVER_URL)
@@ -67,6 +65,11 @@ const sendAuthResponse = async (req, res, user, loginMethod) => {
         ...cookieOptions,
         maxAge: 1000 * config.REFRESH_TOKEN.EXPIRY
     })
+    return { accessToken, refreshToken }
+}
+
+const sendAuthResponse = async (req, res, user, loginMethod) => {
+    const { accessToken, refreshToken } = await startSession(res, user, { lastLoginAt: dayjs().utc().toDate() })
 
     // * fetch context data (accounts, categories, settings) to reduce frontend requests
     const [settings, accounts, categoriesList] = await Promise.all([
@@ -832,7 +835,8 @@ export default {
             await databaseService.updateUser(user.id, {
                 password: hashedPassword,
                 passwordResetToken: '',
-                passwordResetExpiry: null
+                passwordResetExpiry: null,
+                refreshToken: null
             })
             logger.audit('USER_PASSWORD_RESET', { userId: user.publicId, email: user.email })
             // * send email
@@ -894,10 +898,8 @@ export default {
                 }
             }
             const hashedPassword = await quiker.hashedPassword(newPassword)
-            await databaseService.updateUser(user.id, {
-                password: hashedPassword,
-                hasPassword: 1
-            })
+            // a new refresh token ends the other sessions; this one carries on with it
+            const tokens = await startSession(res, user, { password: hashedPassword, hasPassword: 1 })
             logger.audit('USER_PASSWORD_CHANGED', { userId: user.publicId, email: user.email })
             // * send email
             const to = [user.email]
@@ -906,7 +908,7 @@ export default {
             emailService.sendEmail(to, subject, htmlBody).catch((error) => {
                 logger.error('EMAIL_SERVICE', { meta: error })
             })
-            httpResponse(req, res, 200, responseMessage.SUCCESS, null)
+            httpResponse(req, res, 200, responseMessage.SUCCESS, tokens)
         } catch (error) {
             httpError(next, error, req, 500)
         }

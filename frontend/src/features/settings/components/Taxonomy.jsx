@@ -1,14 +1,12 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'sonner';
-import { Tag, Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import api from '@/utils/httpMethods';
 import { removeCategory } from '@/features/categories/state/categorySlice';
-import { ConfirmModal } from '@/components/common/SharedComponents';
 import AddCategoryPopup from '@/features/categories/components/AddCategoryPopup';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { cn } from '@/utils/utils';
+import { SettingsCard, PagedList } from './SettingsParts';
 import {
   Dialog,
   DialogContent,
@@ -17,50 +15,16 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
-export default function Taxonomy() {
+const TABS = [['EXPENSE', 'Expense'], ['INCOME', 'Income'], ['TRANSFER', 'Transfer']];
+
+export default function Taxonomy({ className }) {
   const dispatch = useDispatch();
-
-  // Use useMemo to flatten the grouped categories for the list view
   const { categories: groupedCategories } = useSelector((s) => s.category);
-  const categories = useMemo(() => {
-    const {
-      INCOME = [],
-      EXPENSE = [],
-      TRANSFER = [],
-    } = groupedCategories || {};
-    return [...INCOME, ...EXPENSE, ...TRANSFER];
-  }, [groupedCategories]);
-
+  const [tab, setTab] = useState('EXPENSE');
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
   const [deleteCatModal, setDeleteCatModal] = useState(null);
   const [deletingCat, setDeletingCat] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
-
-  const getCatTypeStyles = (type) =>
-    ({
-      INCOME: {
-        icon: 'trending_up',
-        color: 'text-emerald-500',
-        bg: 'bg-emerald-500/10',
-      },
-      EXPENSE: {
-        icon: 'shopping_cart',
-        color: 'text-rose-500',
-        bg: 'bg-rose-500/10',
-      },
-      TRANSFER: {
-        icon: 'sync_alt',
-        color: 'text-indigo-500',
-        bg: 'bg-indigo-500/10',
-      },
-    })[type] || {
-      icon: 'category',
-      color: 'text-slate-500',
-      bg: 'bg-slate-500/10',
-    };
-
 
   const handleDeleteCategory = async () => {
     if (!deleteCatModal) return;
@@ -84,130 +48,34 @@ export default function Taxonomy() {
     setIsCategoryModalOpen(true);
   };
 
+  // Transfer categories are rare: that tab appears only when there are some
+  const tabs = TABS.filter(([key]) => key !== 'TRANSFER' || groupedCategories?.TRANSFER?.length);
+
   return (
-    <Card className="border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm overflow-hidden">
-      <CardHeader className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 py-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-500">
-            <Tag className="w-5 h-5" />
-          </div>
-          <div>
-            <CardTitle className="text-lg font-bold">Categories</CardTitle>
-            <CardDescription className="text-xs">Manage your income and expense categories</CardDescription>
-          </div>
-        </div>
-      </CardHeader>
-
-      <CardContent className="p-6">
-        <div className="p-1 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-          {categories.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-slate-50 dark:bg-slate-900 flex items-center justify-center mb-4">
-                <Tag className="w-6 h-6 text-slate-300" />
-              </div>
-              <div className="text-xs font-bold text-slate-400 uppercase tracking-widest">No categories identified</div>
-              <div className="text-[10px] text-slate-400/60 mt-1">Start by adding your first category below</div>
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800/50">
-              {(() => {
-                const displayableCategories = categories;
-                const totalPages = Math.ceil(displayableCategories.length / itemsPerPage);
-                const paginatedCategories = displayableCategories.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
-                
-                return (
-                  <>
-                    {paginatedCategories.map((cat) => {
-                      const styles = getCatTypeStyles(cat.type);
-                      return (
-                        <div key={cat.id} className="group flex items-center justify-between p-3 hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-all duration-200">
-                    <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <div className={cn(
-                        "w-9 h-9 rounded-xl flex items-center justify-center text-lg shadow-sm",
-                        styles.bg,
-                        styles.color
-                      )}>
-                        {cat.icon || (
-                          <span className="material-symbols-outlined !text-base">
-                            {styles.icon}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-bold text-slate-700 dark:text-slate-200 truncate">
-                          {cat.name}
-                        </div>
-                        <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest opacity-70">
-                          {cat.type}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 rounded-lg hover:bg-indigo-500/10 hover:text-indigo-500"
-                        onClick={() => {
-                          setEditingCategory(cat);
-                          setIsCategoryModalOpen(true);
-                        }}
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 rounded-lg hover:bg-rose-500/10 hover:text-rose-500"
-                        onClick={() => setDeleteCatModal(cat)}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
-                      </div>
-                    </div>
-                  );
-                })}
-                
-                {totalPages > 1 && (
-                  <div className="flex items-center justify-between p-3 bg-slate-50/50 dark:bg-slate-900/30">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 text-[10px] font-bold uppercase tracking-widest"
-                      disabled={currentPage === 1}
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    >
-                      Prev
-                    </Button>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                      Page {currentPage} of {totalPages}
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 text-[10px] font-bold uppercase tracking-widest"
-                      disabled={currentPage === totalPages}
-                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    >
-                      Next
-                    </Button>
-                  </div>
-                )}
-              </>
-            );
-          })()}
-            </div>
-          )}
-        </div>
-
-        <Button
-          onClick={handleAddCategory}
-          variant="outline"
-          className="w-full mt-6 h-11 rounded-xl border-dashed border-2 hover:border-solid transition-all font-bold text-[11px] uppercase tracking-widest gap-2 border-indigo-500/30 text-indigo-500 hover:bg-indigo-500/5 hover:border-indigo-500"
-        >
-          <Plus className="w-4 h-4" />
-          Add New Category
+    <SettingsCard
+      title="Categories"
+      className={className}
+      action={
+        <Button size="sm" onClick={handleAddCategory}>
+          <Plus className="h-4 w-4" />
+          Add category
         </Button>
-      </CardContent>
+      }
+    >
+      <PagedList
+        items={groupedCategories?.[tab] || []}
+        tabs={tabs}
+        tab={tab}
+        onTab={setTab}
+        searchLabel="Search categories"
+        emptyText="No categories yet."
+        mark={(cat) => cat.icon || cat.name.charAt(0).toUpperCase()}
+        onEdit={(cat) => {
+          setEditingCategory(cat);
+          setIsCategoryModalOpen(true);
+        }}
+        onDelete={setDeleteCatModal}
+      />
 
       <AddCategoryPopup
         open={isCategoryModalOpen}
@@ -263,6 +131,6 @@ export default function Taxonomy() {
           </DialogContent>
         </Dialog>
       )}
-    </Card>
+    </SettingsCard>
   );
 }

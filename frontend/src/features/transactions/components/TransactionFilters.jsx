@@ -40,7 +40,7 @@ export default function TransactionFilters({
         <div className="flex flex-col gap-2">
           <label className="text-[9px] text-slate-500 dark:text-slate-400 uppercase tracking-[0.2em] font-black ml-1 flex items-center gap-2">
             <span className="w-1 h-1 rounded-full bg-primary" />
-            Search Records
+            Search
           </label>
           <div className="relative group">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 group-focus-within:text-primary transition-all duration-300" />
@@ -57,7 +57,7 @@ export default function TransactionFilters({
         <div className="flex flex-col gap-2">
           <label className="text-[9px] text-slate-500 dark:text-slate-400 uppercase tracking-[0.2em] font-black ml-1 flex items-center gap-2">
             <span className="w-1 h-1 rounded-full bg-primary" />
-            Time Horizon
+            Dates
           </label>
           <DateRangePicker 
             value={dateRange} 
@@ -70,7 +70,7 @@ export default function TransactionFilters({
         <div className="flex flex-col gap-2">
           <label className="text-[9px] text-slate-500 dark:text-slate-400 uppercase tracking-[0.2em] font-black ml-1 flex items-center gap-2">
             <span className="w-1 h-1 rounded-full bg-primary" />
-            Movement Type
+            Type
           </label>
           <Select
             value={type}
@@ -82,11 +82,11 @@ export default function TransactionFilters({
             <SelectTrigger className="h-11 bg-white dark:bg-slate-950 border-slate-900/30 dark:border-slate-800 focus:border-primary rounded-xl font-bold shadow-sm">
               <div className="flex items-center gap-2">
                 <Filter className="w-3.5 h-3.5 text-primary" />
-                <SelectValue placeholder="All Movements" />
+                <SelectValue placeholder="All types" />
               </div>
             </SelectTrigger>
             <SelectContent className="rounded-xl border-slate-900/20 shadow-xl">
-              <SelectItem value="all" className="font-bold uppercase text-[10px] tracking-wider">All Movements</SelectItem>
+              <SelectItem value="all" className="font-bold uppercase text-[10px] tracking-wider">All types</SelectItem>
               <SelectItem value="expense" className="font-bold uppercase text-[10px] tracking-wider text-rose-600">↑ Expense</SelectItem>
               <SelectItem value="income" className="font-bold uppercase text-[10px] tracking-wider text-emerald-600">↓ Income</SelectItem>
               <SelectItem value="transfer" className="font-bold uppercase text-[10px] tracking-wider text-sky-600">⇄ Transfer</SelectItem>
@@ -99,7 +99,7 @@ export default function TransactionFilters({
         <div className="flex flex-col gap-2">
           <label className="text-[9px] text-slate-500 dark:text-slate-400 uppercase tracking-[0.2em] font-black ml-1 flex items-center gap-2">
             <span className="w-1 h-1 rounded-full bg-primary" />
-            Source Account
+            Account
           </label>
           <Select
             value={account}

@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { toast } from 'sonner';
 import {
   addAccount,
@@ -9,7 +9,7 @@ import {
 } from '@/features/accounts/state/accountSlice';
 import api from '@/utils/httpMethods';
 import accountSchema from '@/schema/accountSchema';
-import { getCurrencySymbol, restrictDecimals, moneyProps, toMoneyText } from '@/utils/format';
+import { restrictDecimals, moneyProps, toMoneyText } from '@/utils/format';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -35,6 +35,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import useFormat from '@/hooks/useFormat';
 
 // Cash is not here: the one Cash account is made at onboarding.
 const NEW_TYPES = { BANK: 'Bank', CREDIT_CARD: 'Card', WALLET: 'Wallet', INVESTMENT: 'Invest' };
@@ -55,9 +56,7 @@ function Field({ label, help, error, children }) {
 
 function AccountForm({ account, initialType, onClose, onSaved }) {
   const isEdit = !!account;
-  const { user } = useSelector((state) => state.auth);
-  const { currency = 'INR', decimalPlaces = 2 } = (user?.user || user)?.preferences || {};
-  const symbol = getCurrencySymbol(currency);
+  const { currencySymbol: symbol, decimalPlaces } = useFormat();
   const [loading, setLoading] = useState(false);
   const [balanceLoading, setBalanceLoading] = useState(isEdit && account.type !== 'INVESTMENT');
 

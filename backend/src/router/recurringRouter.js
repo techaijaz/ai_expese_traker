@@ -8,6 +8,8 @@ router.route('/').post(authentication, recurringController.createRecurringTask).
 
 router.route('/:id').patch(authentication, recurringController.updateRecurringTask).delete(authentication, recurringController.deleteRecurringTask)
 
+router.route('/:id/pay').post(authentication, recurringController.payRecurringTask)
+
 router.route('/:id/toggle').patch(authentication, recurringController.toggleTaskStatus)
 
 router.route('/:id/history').get(authentication, recurringController.getRecurringHistory)

@@ -54,11 +54,7 @@ export default function PayEMIPopup({ open, setOpen, loanId, onPaid }) {
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const dispatch = useDispatch();
   const { accounts = [] } = useSelector((state) => state.accounts);
-  const preferences = useSelector(
-    (state) => state.auth.user?.user?.preferences,
-  );
-  const { currency = 'INR', decimalPlaces = 2 } = preferences || {};
-  const { formatDate } = useFormat();
+  const { formatDate, currency, decimalPlaces } = useFormat();
 
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(false);
@@ -240,7 +236,7 @@ export default function PayEMIPopup({ open, setOpen, loanId, onPaid }) {
             <div className="flex justify-between items-center px-1">
               <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 flex items-center gap-2">
                 <Banknote className="w-4 h-4 text-primary" />
-                Source Account
+                From account
               </Label>
               {selectedAccount && (
                 <span className="text-[10px] font-black text-primary tracking-tight">

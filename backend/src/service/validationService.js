@@ -172,11 +172,14 @@ export const validationUpdatePartyBody = Joi.object({
     netDebt: Joi.number().optional()
 }).unknown(false)
 
+// Money is kept to two places; rounding here gives the entry and the balance the same figure
+const entryAmount = Joi.number().precision(2).greater(0).max(MAX_MONEY)
+
 export const validationTransactionBody = Joi.object({
     date: Joi.date().required(),
     accountId: Joi.string().uuid().required(),
     type: Joi.string().valid('expense', 'income', 'transfer', 'debt', 'repayment').required(),
-    amount: Joi.number().required().min(0),
+    amount: entryAmount.required(),
     title: Joi.string().min(2).max(100).trim().required(),
     description: Joi.string().max(500).trim().allow(null, '').optional(),
     categoryId: Joi.string().uuid().optional().allow(null, ''),
@@ -201,7 +204,7 @@ export const validationTransactionBody = Joi.object({
 
 export const validationUpdateTransactionBody = Joi.object({
     date: Joi.date().optional(),
-    amount: Joi.number().min(0).optional(),
+    amount: entryAmount.optional(),
     title: Joi.string().min(2).max(100).trim().optional(),
     description: Joi.string().max(500).trim().allow(null, '').optional(),
     categoryId: Joi.string().uuid().allow(null, '').optional(),
@@ -242,7 +245,7 @@ export const validationSettingsBody = Joi.object({
     language: Joi.string().valid('en', 'hi').optional(),
     currency: Joi.string().valid('INR', 'USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CAD', 'SGD', 'AED', 'CNY').optional(),
     dateFormat: Joi.string().valid('DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD', 'YYYY/MM/DD', 'DD-MM-YYYY').optional(),
-    decimalPlaces: Joi.number().min(0).max(4).optional(),
+    decimalPlaces: Joi.any().strip(), // always two; older apps still send it
     theme: Joi.string().valid('dark', 'light', 'system').optional(),
     accentColor: Joi.string().valid('lightblue', 'tomato', 'orange', 'mint', 'brown', 'purple', 'green', 'pink').optional(),
     fiscalYear: Joi.string().valid('APR-MAR', 'JAN-DEC').optional(),
@@ -256,7 +259,7 @@ export const validationOnboardingCompleteBody = Joi.object({
         language: Joi.string().valid('en', 'hi').required(),
         currency: Joi.string().valid('INR', 'USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CAD', 'SGD', 'AED', 'CNY').required(),
         dateFormat: Joi.string().valid('DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD', 'YYYY/MM/DD', 'DD-MM-YYYY').required(),
-        decimalPlaces: Joi.number().min(0).max(4).required(),
+        decimalPlaces: Joi.any().strip(),
         theme: Joi.string().valid('dark', 'light', 'system').required(),
         accentColor: Joi.string().valid('lightblue', 'tomato', 'orange', 'mint', 'brown', 'purple', 'green', 'pink').required(),
         fiscalYear: Joi.string().valid('APR-MAR', 'JAN-DEC').required()
@@ -375,6 +378,12 @@ export const validationUpdateAssetBody = Joi.object({
 export const validationFormalLoanEMIPayBody = Joi.object({
     scheduleId: Joi.string().uuid().required(),
     accountId: Joi.string().uuid().required()
+}).unknown(false)
+
+export const validationRecurringPayBody = Joi.object({
+    dueDate: Joi.string()
+        .pattern(/^\d{4}-\d{2}-\d{2}$/)
+        .required()
 }).unknown(false)
 
 export const validationFormalLoanPrepayBody = Joi.object({
