@@ -200,11 +200,7 @@ export function MoveForm({ kind, account, accounts, onDone }) {
     <form onSubmit={submit} className="flex flex-col gap-4">
       <Field label={outward ? 'To' : kind === 'pay' ? 'Pay from' : 'From'}>
         {(id) => (
-          <select id={id} value={other} onChange={(e) => setOther(e.target.value)} className={CONTROL}>
-            {choices.map((a) => (
-              <option key={a.id} value={a.id}>{`${nameOf(a)} (${formatAmount(a.balance)})`}</option>
-            ))}
-          </select>
+          <Choice id={id} value={String(other)} onChange={setOther} items={choices.map((a) => [String(a.id), `${nameOf(a)} (${formatAmount(a.balance)})`])} />
         )}
       </Field>
       <Field label="Amount">{(id) => <MoneyInput id={id} value={amount} onChange={setAmount} />}</Field>

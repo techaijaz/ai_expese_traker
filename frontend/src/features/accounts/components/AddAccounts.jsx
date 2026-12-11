@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import { Checkbox } from '@/components/ui/checkbox';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useDispatch } from 'react-redux';
 import { toast } from 'sonner';
@@ -258,15 +259,10 @@ function AccountForm({ account, initialType, onClose, onSaved }) {
           name="isDefault"
           control={control}
           render={({ field }) => (
-            <label className="flex items-center justify-between gap-3 text-sm text-text cursor-pointer">
-              Use as default account
-              <input
-                type="checkbox"
-                className="h-4 w-4 accent-[var(--accent)]"
-                checked={Number(field.value) === 1}
-                onChange={(e) => field.onChange(e.target.checked ? 1 : 0)}
-              />
-            </label>
+            <div className="flex items-center justify-between gap-3 text-sm text-text">
+              <label htmlFor="isDefault" className="flex-1 cursor-pointer">Use as default account</label>
+              <Checkbox id="isDefault" checked={Number(field.value) === 1} onCheckedChange={(v) => field.onChange(v === true ? 1 : 0)} />
+            </div>
           )}
         />
       )}

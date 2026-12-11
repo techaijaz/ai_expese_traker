@@ -63,11 +63,12 @@ describe('AddAccounts Component', () => {
     type('Name', 'New Savings');
     type('Last 4 digits', '1234');
     type('Balance today', '500');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Use as default account' }));
     submit('Add account');
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith('/accounts', expect.objectContaining({
-        name: 'New Savings', type: 'BANK', accountNumber: '1234', balance: 500,
+        name: 'New Savings', type: 'BANK', accountNumber: '1234', balance: 500, isDefault: 1,
       }));
       expect(toast.success).toHaveBeenCalledWith('Account added');
     });

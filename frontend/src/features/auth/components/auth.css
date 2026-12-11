@@ -172,13 +172,13 @@ a.au-btn { text-decoration: none; }
 .au-meter i { flex: 1; height: 5px; border-radius: 5px; background: #f1e6dc; transition: background .25s; }
 .au-meter span { font-size: 12px; font-weight: 600; min-width: 84px; text-align: right; color: var(--mute); }
 .au-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--mute); margin: 4px 0 14px; line-height: 1.45; cursor: pointer; }
-.au-consent input {
-  appearance: none; -webkit-appearance: none; flex: 0 0 20px; width: 20px; height: 20px; margin-top: 1px; border-radius: 6px;
+.au-consent .au-check {
+  flex: 0 0 20px; width: 20px; height: 20px; padding: 0; margin-top: 1px; border-radius: 6px; box-shadow: none;
   border: 1.5px solid #d9c7b8; background: #fff; display: grid; place-items: center; cursor: pointer; transition: background .15s, border-color .15s;
 }
-.au-consent input:checked { background: linear-gradient(140deg, var(--o1), var(--o3)); border-color: transparent; }
-.au-consent input:checked::after { content: ''; width: 5px; height: 10px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
-.au-consent input:focus-visible { outline: 2px solid var(--o2); outline-offset: 2px; }
+.au-consent .au-check[data-state='checked'] { background: linear-gradient(140deg, var(--o1), var(--o3)); border-color: transparent; color: #fff; }
+.au-consent .au-check svg { width: 14px; height: 14px; stroke-width: 3.5; }
+.au-consent .au-check:focus-visible { outline: 2px solid var(--o2); outline-offset: 2px; }
 .au-consent a { color: var(--link); font-weight: 600; text-decoration: none; }
 
 .au-page a:focus-visible, .au-page button:focus-visible { outline: 2px solid var(--o2); outline-offset: 3px; }

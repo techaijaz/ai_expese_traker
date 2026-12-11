@@ -97,7 +97,8 @@ export default function Accounts() {
   const { accounts = [] } = useSelector((state) => state.accounts);
   const { formatAmount } = useFormat();
   const [loading, setLoading] = useState(false);
-  const [openId, setOpenId] = useState(null);
+  // { id, action }: the panel, opened on its details or straight on one action
+  const [panel, setPanel] = useState(null);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
 
@@ -112,13 +113,13 @@ export default function Accounts() {
 
   // Radix can leave the page unclickable if a dialog unmounts mid-animation.
   useEffect(() => {
-    if (openId || editing || deleting) return undefined;
+    if (panel || editing || deleting) return undefined;
     const timer = setTimeout(() => {
       document.body.style.pointerEvents = '';
       document.body.style.overflow = '';
     }, 200);
     return () => clearTimeout(timer);
-  }, [openId, editing, deleting]);
+  }, [panel, editing, deleting]);
 
   const patch = async (account, changes, done) => {
     try {
@@ -143,10 +144,10 @@ export default function Accounts() {
 
   const { open, sections, net, dues } = summariseAccounts(accounts);
   const inactive = open.filter((a) => Number(a.isActive) === 0);
-  const viewing = open.find((a) => a.id === openId);
+  const viewing = open.find((a) => a.id === panel?.id);
   // The panel closes first, so a dialog is never opened on top of it
   const from = (action) => () => {
-    setOpenId(null);
+    setPanel(null);
     action(viewing);
   };
 
@@ -160,7 +161,27 @@ export default function Accounts() {
     );
   }
 
-  const row = (account) => <AccountRow key={account.id} account={account} onOpen={() => setOpenId(account.id)} />;
+  const makeDefault = (account) => patch(account, { isDefault: 1 }, `${account.name} is now your default account`);
+  const toggleActive = (account) => {
+    const isActive = Number(account.isActive) === 1 ? 0 : 1;
+    patch(account, { isActive }, `${account.name} is now ${isActive ? 'active' : 'inactive'}`);
+  };
+  const cards = (list) => (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(290px,100%),1fr))] gap-3">
+      {list.map((account) => (
+        <AccountRow
+          key={account.id}
+          account={account}
+          onOpen={() => setPanel({ id: account.id })}
+          onAction={(action) => setPanel({ id: account.id, action })}
+          onEdit={() => setEditing(account)}
+          onDelete={() => setDeleting(account)}
+          onSetDefault={() => makeDefault(account)}
+          onToggleActive={() => toggleActive(account)}
+        />
+      ))}
+    </div>
+  );
 
   return (
     <div className="page-body flex flex-col gap-3.5 pt-0">
@@ -182,7 +203,7 @@ export default function Accounts() {
             <span>{s.heading}</span>
             <span className="whitespace-nowrap">{formatAmount(s.total)}</span>
           </h2>
-          {s.list.map(row)}
+          {cards(s.list)}
         </section>
       ))}
 
@@ -191,23 +212,21 @@ export default function Accounts() {
           <summary className="cursor-pointer px-2 py-2 font-bold text-text2">
             {`Inactive (${inactive.length}) · ${formatAmount(inactive.reduce((t, a) => t + Number(a.balance || 0), 0))}`}
           </summary>
-          <div className="opacity-70">{inactive.map(row)}</div>
+          <div className="pt-2">{cards(inactive)}</div>
         </details>
       )}
 
       {viewing && (
         <AccountPanel
-          key={viewing.id}
+          key={`${viewing.id}-${panel.action || ''}`}
           account={viewing}
           accounts={open}
-          onClose={() => setOpenId(null)}
+          initialAction={panel.action}
+          onClose={() => setPanel(null)}
           onEdit={from(setEditing)}
           onDelete={from(setDeleting)}
-          onSetDefault={() => patch(viewing, { isDefault: 1 }, `${viewing.name} is now your default account`)}
-          onToggleActive={() => {
-            const isActive = Number(viewing.isActive) === 1 ? 0 : 1;
-            patch(viewing, { isActive }, `${viewing.name} is now ${isActive ? 'active' : 'inactive'}`);
-          }}
+          onSetDefault={() => makeDefault(viewing)}
+          onToggleActive={() => toggleActive(viewing)}
         />
       )}
       {editing && <AddAccounts editAccount={editing} onEditClose={() => setEditing(null)} />}

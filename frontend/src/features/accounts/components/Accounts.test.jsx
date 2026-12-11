@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeAll, describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
@@ -11,6 +11,8 @@ import api from '@/utils/httpMethods';
 
 vi.mock('@/utils/httpMethods');
 vi.mock('sonner');
+// The shared setup swaps in a plain <select>; the transfer form is tested with the real dropdown
+vi.unmock('@/components/ui/select');
 
 const accounts = [
   { id: 'b1', name: 'HDFC', type: 'BANK', accountNumber: '5678', balance: 42000, isActive: 1, isDefault: 1 },
@@ -62,8 +64,27 @@ const row = (name) => screen.findByRole('button', { name: new RegExp(`^${name}`)
 const openAccount = async (name) => fireEvent.click(await row(name));
 const press = (name) => fireEvent.click(screen.getByRole('button', { name }));
 const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+// A card and its buttons, and the open side panel
+const tile = async (name) => within(await screen.findByRole('group', { name }));
+const pressOn = async (name, button) => fireEvent.click((await tile(name)).getByRole('button', { name: button }));
+const panel = (title) => within(screen.getByRole('heading', { level: 2, name: title }).parentElement.parentElement);
+const submit = (name) => fireEvent.click(screen.getAllByRole('button', { name }).find((b) => b.type === 'submit'));
+const choose = (label, option) => {
+  fireEvent.keyDown(screen.getByRole('combobox', { name: label }), { key: 'Enter' });
+  fireEvent.keyDown(screen.getByRole('option', { name: option }), { key: 'Enter' });
+};
+const openMenu = async (name) => fireEvent.keyDown((await tile(name)).getByRole('button', { name: 'More' }), { key: 'Enter' });
 
 describe('Accounts screen', () => {
+  // jsdom lacks these, and the dropdown calls them
+  beforeAll(() => {
+    window.HTMLElement.prototype.scrollIntoView = vi.fn();
+    window.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  });
   beforeEach(() => vi.clearAllMocks());
 
   it('totals what you have, what the cards are owed and the net', async () => {
@@ -87,7 +108,8 @@ describe('Accounts screen', () => {
   it('says what each account holds on its row', async () => {
     renderPage();
 
-    expect((await row('HDFC')).textContent).toContain('••5678 · Default');
+    expect((await row('HDFC')).textContent).toContain('•••• 5678');
+    expect((await row('HDFC')).textContent).toContain('★ Default');
     expect((await row('SBI Card')).textContent).toContain('$95044 left');
     expect((await row('SBI Card')).textContent).toContain('Pay by');
     expect((await row('Fund')).textContent).toContain('Invested $1500');
@@ -116,11 +138,11 @@ describe('Accounts screen', () => {
 
   it('pays a card bill as a transfer from the default account', async () => {
     renderPage();
-    await openAccount('SBI Card');
-    press('Pay bill');
-    expect(screen.getByLabelText('Pay from').value).toBe('b1');
+    // Straight from the card's own button
+    await pressOn('SBI Card', 'Pay bill');
+    expect(screen.getByRole('combobox', { name: 'Pay from' })).toHaveTextContent('HDFC');
     expect(screen.getByLabelText('Amount').value).toBe('4956.00');
-    press('Pay bill');
+    submit('Pay bill');
 
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith('/accounts/transfer-funds', {
@@ -132,10 +154,10 @@ describe('Accounts screen', () => {
   it('transfers to another account', async () => {
     renderPage();
     await openAccount('HDFC');
-    press('Transfer');
-    type('To', 'cash');
+    fireEvent.click(panel('HDFC').getByRole('button', { name: 'Transfer' }));
+    choose('To', /^Cash/);
     type('Amount', '250');
-    press('Transfer');
+    submit('Transfer');
 
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith('/accounts/transfer-funds', {
@@ -146,8 +168,7 @@ describe('Accounts screen', () => {
 
   it('shows the difference before correcting a balance', async () => {
     renderPage();
-    await openAccount('HDFC');
-    press('Correct balance');
+    await pressOn('HDFC', 'Correct balance');
     type('What does it show today?', '41750');
 
     expect(screen.getByText(/entry of \$-250 will be added/)).toBeDefined();
@@ -157,16 +178,14 @@ describe('Accounts screen', () => {
 
   it('saves nothing when the balance was not changed', async () => {
     renderPage();
-    await openAccount('HDFC');
-    press('Correct balance');
+    await pressOn('HDFC', 'Correct balance');
 
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
   it('updates what an investment is worth', async () => {
     renderPage();
-    await openAccount('Fund');
-    press('Update value');
+    await pressOn('Fund', 'Update value');
     type('What is it worth today?', '2000');
     press('Save');
 
@@ -187,17 +206,18 @@ describe('Accounts screen', () => {
     renderPage();
     await openAccount('Old Wallet');
 
-    expect(screen.queryByRole('button', { name: 'Transfer' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Correct balance' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Set active' })).toBeDefined();
+    expect(panel('Old Wallet').queryByRole('button', { name: 'Transfer' })).toBeNull();
+    expect(panel('Old Wallet').queryByRole('button', { name: 'Correct balance' })).toBeNull();
+    expect(panel('Old Wallet').getByRole('button', { name: 'Set active' })).toBeDefined();
+    expect((await tile('Old Wallet')).queryByRole('button', { name: 'Transfer' })).toBeNull();
   });
 
   it('cannot delete or deactivate cash', async () => {
     renderPage();
     await openAccount('Cash');
 
-    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Set inactive' })).toBeNull();
+    expect(panel('Cash').queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(panel('Cash').queryByRole('button', { name: 'Set inactive' })).toBeNull();
   });
 
   it('asks for missing digits and opens the account to add them', async () => {
@@ -211,7 +231,7 @@ describe('Accounts screen', () => {
   it('says what deleting does before it happens', async () => {
     renderPage();
     await openAccount('HDFC');
-    press('Delete');
+    fireEvent.click(panel('HDFC').getByRole('button', { name: 'Delete' }));
 
     expect(await screen.findByText('Delete HDFC?')).toBeDefined();
     expect(screen.getByText('Balance $42000 will leave your net balance.')).toBeDefined();
@@ -224,5 +244,30 @@ describe('Accounts screen', () => {
     press('Delete account');
 
     await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/accounts/b1'));
+  });
+
+  it('keeps the rarer actions in the card menu', async () => {
+    renderPage();
+    await openMenu('Old Salary');
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Set as default' }));
+    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/accounts/b2', { isDefault: 1 }));
+  });
+
+  it('does not offer a card that is not RuPay as the default', async () => {
+    renderPage();
+    await openMenu('SBI Card');
+
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeDefined();
+    expect(screen.queryByRole('menuitem', { name: 'Set as default' })).toBeNull();
+  });
+
+  it('closes the panel on Back when it was opened from a card button', async () => {
+    renderPage();
+    await pressOn('HDFC', 'Transfer');
+    press('Back');
+
+    expect(screen.queryByRole('combobox', { name: 'To' })).toBeNull();
+    expect(screen.queryByText('Recent entries')).toBeNull();
   });
 });

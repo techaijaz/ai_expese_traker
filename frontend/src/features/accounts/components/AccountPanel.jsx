@@ -10,7 +10,7 @@ import useFormat from '@/hooks/useFormat';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/utils';
 import { BalanceForm, MoveForm } from './AccountActionForm';
-import { missingDigits, nameOf, owedOn } from './AccountRow';
+import { actionsFor, missingDigits, nameOf, owedOn } from './AccountRow';
 
 const PILL = 'h-11 rounded-[999px] border border-border text-sm font-semibold text-text hover:bg-bg3';
 
@@ -62,20 +62,17 @@ function RecentEntries({ account }) {
 }
 
 /** One account: what it holds, what can be done with it and what happened lately. */
-export default function AccountPanel({ account, accounts, onClose, onEdit, onDelete, onSetDefault, onToggleActive }) {
+export default function AccountPanel({ account, accounts, initialAction, onClose, onEdit, onDelete, onSetDefault, onToggleActive }) {
   const { formatAmount } = useFormat();
-  const [action, setAction] = useState(null);
+  const [action, setAction] = useState(initialAction || null);
 
-  const isActive = Number(account.isActive) === 1;
-  const isDefault = Number(account.isDefault) === 1;
-  const isCard = account.type === 'CREDIT_CARD';
   const isInvestment = account.type === 'INVESTMENT';
   const owed = owedOn(account);
-  const canBeDefault = isActive && !isDefault && !isInvestment && (!isCard || account.creditCardType === 'RUPAY');
-  const [kind, label] = isCard ? ['pay', 'Pay bill'] : isInvestment ? ['add', 'Add money'] : ['transfer', 'Transfer'];
-  const back = () => setAction(null);
+  const { isActive, kind, label, fixLabel, canBeDefault, canRemove } = actionsFor(account);
+  // Opened from a button on the card, the panel has no details behind it to go back to
+  const back = initialAction ? onClose : () => setAction(null);
 
-  const titles = { pay: `Pay ${account.name}`, transfer: `Transfer from ${nameOf(account)}`, add: 'Add money', fix: isInvestment ? 'Update value' : 'Correct balance' };
+  const titles = { pay: `Pay ${account.name}`, transfer: `Transfer from ${nameOf(account)}`, add: 'Add money', fix: fixLabel };
 
   return (
     <SidePanel open onClose={onClose} title={titles[action] || nameOf(account)}>
@@ -97,7 +94,7 @@ export default function AccountPanel({ account, accounts, onClose, onEdit, onDel
                   {label}
                 </Button>
                 <button type="button" onClick={() => setAction('fix')} className={PILL}>
-                  {isInvestment ? 'Update value' : 'Correct balance'}
+                  {fixLabel}
                 </button>
               </>
             )}
@@ -114,7 +111,7 @@ export default function AccountPanel({ account, accounts, onClose, onEdit, onDel
 
           <div className="grid gap-2">
             {canBeDefault && <button type="button" onClick={onSetDefault} className={PILL}>Set as default</button>}
-            {account.type !== 'CASH' && (
+            {canRemove && (
               <>
                 <button type="button" onClick={onToggleActive} className={PILL}>{isActive ? 'Set inactive' : 'Set active'}</button>
                 <button type="button" onClick={onDelete} className="h-11 rounded-[999px] border border-red text-sm font-bold text-red">Delete</button>

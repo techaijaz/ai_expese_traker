@@ -90,3 +90,10 @@ vi.mock('@/hooks/useFormat', () => ({
 vi.mock('@/hooks/use-media-query', () => ({
   useMediaQuery: () => true, // Default to desktop
 }));
+
+// jsdom lacks this, and the Radix checkbox measures itself with it
+window.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};

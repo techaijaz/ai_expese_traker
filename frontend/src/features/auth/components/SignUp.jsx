@@ -1,6 +1,7 @@
 import authSchema from '@/schema/authSchema';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
+import { Checkbox } from '@/components/ui/checkbox';
 
 import { Link, useNavigate } from 'react-router-dom';
 import api from '@/utils/httpMethods';
@@ -41,6 +42,7 @@ function SignUp() {
     handleSubmit,
     watch,
     setError,
+    control,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(authSchema.signUpSchema()),
@@ -137,7 +139,11 @@ function SignUp() {
           <StrengthMeter password={password} />
         </Field>
         <label className="au-consent">
-          <input type="checkbox" {...register('consent')} />
+          <Controller
+            name="consent"
+            control={control}
+            render={({ field }) => <Checkbox className="au-check" checked={!!field.value} onCheckedChange={(v) => field.onChange(v === true)} />}
+          />
           <span>I agree to the <b>Terms</b> and <b>Privacy Policy</b>.</span>
         </label>
         {errors.consent && <p className="au-err" style={{ marginTop: -8, marginBottom: 12 }}>{errors.consent.message}</p>}

@@ -54,7 +54,7 @@ describe('SignUp Component', () => {
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
         '/users/register',
-        expect.objectContaining({ email: 'aarav@example.com', phone: '+919876543210' }),
+        expect.objectContaining({ email: 'aarav@example.com', phone: '+919876543210', consent: 1 }),
       ),
     );
   });
