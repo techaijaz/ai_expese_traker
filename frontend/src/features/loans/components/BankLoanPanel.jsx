@@ -5,14 +5,18 @@ import dayjs from 'dayjs';
 import api from '@/utils/httpMethods';
 import SidePanel from '@/features/transactions/components/SidePanel';
 import { updateAccount } from '@/features/accounts/state/accountSlice';
-import { CONTROL, Field, Buttons, MoneyInput } from '@/features/accounts/components/AccountActionForm';
+import { CONTROL, Field, Buttons, MoneyInput, Choice, DateChoice } from '@/features/accounts/components/AccountActionForm';
 import useFormat from '@/hooks/useFormat';
 import { toMoneyText } from '@/utils/format';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { cn } from '@/utils/utils';
+import { resolveEntityId } from '@/utils/transactionFormUtils';
 import { AccountField, momentOf, useAccounts } from './PersonPanel';
 
-const PILL = 'h-11 rounded-[999px] border border-border text-sm font-semibold text-text hover:bg-bg3';
+const PILL = 'border-border text-text';
 const MAIN = 'h-11 flex-1 rounded-[999px] bg-gradient-to-r from-accent to-accent2 font-bold text-white';
 const NOTE = 'rounded-2xl bg-bg3 p-3 text-sm text-text2';
 export const LOAN_TYPES = { HOME: 'Home', CAR: 'Car', PERSONAL: 'Personal', EDUCATION: 'Education', BUSINESS: 'Business', OTHER: 'Other' };
@@ -104,7 +108,7 @@ function PrepayForm({ loan, onBack, onDone }) {
       {value > left && <p className="text-sm text-red">{`That is more than the ${formatAmount(left)} left.`}</p>}
       {saves && value < left && <p className="text-sm text-green">{`Saves ${formatAmount(saves.interestSaved)} of interest and ${saves.emisSaved} EMIs.`}</p>}
       <AccountField label="From account" value={accountId} onChange={setAccountId} options={options} />
-      <Field label="Date">{(id) => <input id={id} type="date" value={day} max={dayjs().format('YYYY-MM-DD')} onChange={(e) => setDay(e.target.value)} className={CONTROL} />}</Field>
+      <Field label="Date">{(id) => <DateChoice id={id} value={day} max={dayjs().format('YYYY-MM-DD')} onChange={setDay} />}</Field>
       <Buttons label="Prepay" onBack={onBack} disabled={busy || !(value >= 1) || value > left || !accountId || !day} />
     </form>
   );
@@ -113,7 +117,10 @@ function PrepayForm({ loan, onBack, onDone }) {
 /** Adds a bank loan, or changes one. Once EMIs are paid here only its name, kind and account can change. */
 function LoanForm({ loan, schedule = [], onBack, onDone }) {
   const { formatAmount, decimalPlaces } = useFormat();
-  const { options } = useAccounts();
+  const { options: active } = useAccounts();
+  // The account the loan has may be inactive now; the dropdown needs it to show it
+  const own = loan?.associatedAccountId;
+  const options = own && !active.some((a) => resolveEntityId(a) === own.id) ? [...active, { publicId: own.id, name: own.name }] : active;
   const today = dayjs().format('YYYY-MM-DD');
   const locked = recordedHere(schedule);
   const [f, setF] = useState({
@@ -148,23 +155,19 @@ function LoanForm({ loan, schedule = [], onBack, onDone }) {
 
   const number = (key, label, props) => (
     <Field label={label}>
-      {(id) => <input id={id} inputMode="decimal" value={f[key]} disabled={locked} onChange={(e) => set(key)(e.target.value.replace(/[^0-9.]/g, ''))} className={cn(CONTROL, 'disabled:opacity-50')} {...props} />}
+      {(id) => <Input id={id} inputMode="decimal" value={f[key]} disabled={locked} onChange={(e) => set(key)(e.target.value.replace(/[^0-9.]/g, ''))} className={CONTROL} {...props} />}
     </Field>
   );
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       {locked && <p className={NOTE}>EMIs of this loan are already paid here, so only its name, kind and account can change.</p>}
-      <Field label="Bank or lender">{(id) => <input id={id} value={f.bankName} onChange={set('bankName')} maxLength={100} className={CONTROL} />}</Field>
       <div className="grid grid-cols-2 gap-3">
+        <div className={cn('col-span-2', !loan && 'md:col-span-1')}>
+          <Field label="Bank or lender">{(id) => <Input id={id} value={f.bankName} onChange={set('bankName')} maxLength={100} className={CONTROL} />}</Field>
+        </div>
         <Field label="Kind">
-          {(id) => (
-            <select id={id} value={f.loanType} onChange={set('loanType')} className={CONTROL}>
-              {Object.entries(LOAN_TYPES).map(([key, label]) => (
-                <option key={key} value={key}>{label}</option>
-              ))}
-            </select>
-          )}
+          {(id) => <Choice id={id} value={f.loanType} onChange={set('loanType')} items={Object.entries(LOAN_TYPES)} />}
         </Field>
         {locked ? (
           number('principal', 'Amount')
@@ -173,17 +176,17 @@ function LoanForm({ loan, schedule = [], onBack, onDone }) {
         )}
         {number('interestRate', 'Interest a year (%)')}
         {number('tenureMonths', 'Months', { inputMode: 'numeric' })}
+        <div className={cn('col-span-2', !loan && 'md:col-span-1')}>
+          <Field label="First EMI date">{(id) => <DateChoice id={id} value={f.startDate} disabled={locked} onChange={set('startDate')} />}</Field>
+        </div>
       </div>
-      <Field label="First EMI date">
-        {(id) => <input id={id} type="date" value={f.startDate} disabled={locked} onChange={set('startDate')} className={cn(CONTROL, 'disabled:opacity-50')} />}
-      </Field>
       {backdated && !locked && (
-        <label className="flex items-start gap-2.5 text-sm text-text">
-          <input type="checkbox" checked={f.pastPaid} onChange={(e) => set('pastPaid')(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--accent)]" />
+        <Label htmlFor="past-paid" className="flex items-start gap-2.5 font-normal leading-normal text-text">
+          <Checkbox id="past-paid" checked={f.pastPaid} onCheckedChange={(v) => set('pastPaid')(v === true)} className="mt-0.5" />
           <span>EMIs due before today are already paid. They are marked paid without taking money from an account.</span>
-        </label>
+        </Label>
       )}
-      <AccountField label="EMIs paid from (optional)" value={f.associatedAccountId} onChange={set('associatedAccountId')} options={options} />
+      <AccountField label="EMIs paid from (optional)" value={f.associatedAccountId} onChange={set('associatedAccountId')} options={options} optional />
       {emi > 0 && !locked && <p className="text-sm text-text3">{`EMI about ${formatAmount(Math.round(emi * 100) / 100)} a month`}</p>}
       <Buttons
         label={loan ? 'Save' : 'Add loan'}
@@ -218,14 +221,14 @@ function Schedule({ schedule }) {
         );
       })}
       {schedule.length > shown.length && (
-        <button type="button" onClick={() => setAll(true)} className={cn(PILL, 'mt-2 w-full')}>{`Show all ${schedule.length} EMIs`}</button>
+        <Button type="button" variant="outline" onClick={() => setAll(true)} className={cn(PILL, 'mt-2 w-full')}>{`Show all ${schedule.length} EMIs`}</Button>
       )}
     </div>
   );
 }
 
 /** One bank loan: what is left, its EMIs, and paying, prepaying, changing or removing it. With no loan it is the Add form. */
-export default function BankLoanPanel({ loanId, onClose, onSaved }) {
+export default function BankLoanPanel({ loanId, onClose }) {
   const { formatAmount } = useFormat();
   const [view, setView] = useState(loanId ? 'detail' : 'form');
   const [data, setData] = useState();
@@ -241,12 +244,10 @@ export default function BankLoanPanel({ loanId, onClose, onSaved }) {
     if (loanId) load();
   }, [loanId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const done = (result) => {
-    onSaved(result?.publicId || result?.loan?.publicId || loanId);
-    if (loanId) {
-      setView('detail');
-      load();
-    }
+  const done = () => {
+    if (!loanId) return onClose();
+    setView('detail');
+    load();
   };
   const back = () => (loanId ? setView('detail') : onClose());
 
@@ -255,7 +256,7 @@ export default function BankLoanPanel({ loanId, onClose, onSaved }) {
     try {
       await api.delete(`/formal-loans/${loanId}`);
       toast.success('Loan removed');
-      onSaved(null);
+      onClose();
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Could not remove the loan');
       setBusy(false);
@@ -267,7 +268,7 @@ export default function BankLoanPanel({ loanId, onClose, onSaved }) {
   const titles = { detail: loan?.bankName, pay: 'Pay EMI', prepay: 'Prepay', form: loanId ? 'Change loan' : 'Add a bank loan', remove: 'Remove loan' };
 
   return (
-    <SidePanel open onClose={onClose} title={titles[view] || 'Bank loan'}>
+    <SidePanel open onClose={onClose} title={titles[view] || 'Bank loan'} center={!loanId} wide>
       {loanId && !data && <div className="h-24 animate-pulse rounded-2xl bg-bg3" aria-label="Loading" />}
       {view === 'form' && (!loanId || data) && <LoanForm loan={loan} schedule={schedule} onBack={back} onDone={done} />}
       {view === 'pay' && data && <PayEmiForm loan={loan} schedule={schedule} onBack={back} onDone={done} />}
@@ -276,7 +277,7 @@ export default function BankLoanPanel({ loanId, onClose, onSaved }) {
         <div className="flex flex-col gap-4">
           <p className={NOTE}>{`This removes ${loan.bankName} and its EMI list. EMIs and prepayments already paid stay in Transactions.`}</p>
           <div className="flex gap-2.5">
-            <button type="button" onClick={back} className={cn(PILL, 'flex-1')}>Back</button>
+            <Button type="button" variant="outline" onClick={back} className={cn(PILL, 'flex-1')}>Back</Button>
             <Button disabled={busy} onClick={remove} className="h-11 flex-1 rounded-[999px] bg-red font-bold text-white">Remove</Button>
           </div>
         </div>
@@ -292,13 +293,13 @@ export default function BankLoanPanel({ loanId, onClose, onSaved }) {
           {loan.status === 'ACTIVE' && (
             <div className="flex gap-2.5">
               <Button onClick={() => setView('pay')} className={MAIN}>{`Pay EMI · ${formatAmount(loan.emiAmount)}`}</Button>
-              <button type="button" onClick={() => setView('prepay')} className={cn(PILL, 'flex-1')}>Prepay</button>
+              <Button type="button" variant="outline" onClick={() => setView('prepay')} className={cn(PILL, 'flex-1')}>Prepay</Button>
             </div>
           )}
           <Schedule schedule={schedule} />
           <div className="flex gap-2.5">
-            <button type="button" onClick={() => setView('form')} className={cn(PILL, 'flex-1')}>Change</button>
-            <button type="button" onClick={() => setView('remove')} className={cn(PILL, 'flex-1 text-red')}>Remove</button>
+            <Button type="button" variant="outline" onClick={() => setView('form')} className={cn(PILL, 'flex-1')}>Change</Button>
+            <Button type="button" variant="outline" onClick={() => setView('remove')} className={cn(PILL, 'flex-1 text-red hover:text-red')}>Remove</Button>
           </div>
         </>
       )}

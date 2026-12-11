@@ -127,7 +127,9 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
   };
 
   const FormContent = (
-    <form autoComplete="off" id="add-party-form" onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    // This popup opens from inside other forms (Lend or borrow). A portal's submit still bubbles
+    // up in React, and would save that form's money entry too.
+    <form autoComplete="off" id="add-party-form" onSubmit={(e) => { e.stopPropagation(); return handleSubmit(onSubmit)(e); }} className="space-y-6">
       {/* ── Type Tabs (Sliding Pill Style) ── */}
       <div className="space-y-2.5">
         <Label className="block text-[10px] font-bold text-text3 uppercase tracking-[0.2em] ml-1">

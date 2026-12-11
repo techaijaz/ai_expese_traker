@@ -7,15 +7,16 @@ import api from '@/utils/httpMethods';
 import SidePanel from '@/features/transactions/components/SidePanel';
 import { saveFilters } from '@/features/transactions/state/transactionSlice';
 import { setAccounts } from '@/features/accounts/state/accountSlice';
-import { CONTROL, Field, Buttons, MoneyInput } from '@/features/accounts/components/AccountActionForm';
+import { CONTROL, Field, Buttons, MoneyInput, Choice, DateChoice } from '@/features/accounts/components/AccountActionForm';
 import AddPartyPopup from '@/features/settings/components/AddPartyPopup';
 import { activeAccounts, resolveEntityId } from '@/utils/transactionFormUtils';
 import useFormat from '@/hooks/useFormat';
 import { toMoneyText } from '@/utils/format';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/utils/utils';
 
-const PILL = 'h-11 rounded-[999px] border border-border text-sm font-semibold text-text hover:bg-bg3';
+const PILL = 'border-border text-text';
 const MAIN = 'h-11 flex-1 rounded-[999px] bg-gradient-to-r from-accent to-accent2 font-bold text-white';
 const NOTE = 'rounded-2xl bg-bg3 p-3 text-sm text-text2';
 
@@ -77,7 +78,7 @@ function History({ party }) {
           </div>
         );
       })}
-      <button type="button" onClick={seeAll} className={cn(PILL, 'mt-2 w-full')}>See all, edit or delete in Transactions</button>
+      <Button type="button" variant="outline" onClick={seeAll} className={cn(PILL, 'mt-2 w-full')}>See all, edit or delete in Transactions</Button>
     </div>
   );
 }
@@ -92,16 +93,18 @@ export function useAccounts() {
   return { options: activeAccounts(accounts), preferred };
 }
 
-export function AccountField({ label, value, onChange, options }) {
+export function AccountField({ label, value, onChange, options, optional }) {
+  const items = options.map((a) => [resolveEntityId(a), a.name]);
   return (
     <Field label={label}>
       {(id) => (
-        <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={CONTROL}>
-          <option value="">Choose an account</option>
-          {options.map((a) => (
-            <option key={resolveEntityId(a)} value={resolveEntityId(a)}>{a.name}</option>
-          ))}
-        </select>
+        <Choice
+          id={id}
+          value={value}
+          onChange={(v) => onChange(v === 'none' ? '' : v)}
+          placeholder="Choose an account"
+          items={optional ? [['none', 'No account'], ...items] : items}
+        />
       )}
     </Field>
   );
@@ -147,7 +150,7 @@ function RepayForm({ party, onBack, onDone }) {
       <Field label={theyPay ? 'Amount received' : 'Amount paid'}>{(id) => <MoneyInput id={id} value={amount} onChange={setAmount} />}</Field>
       {value > due && <p className="text-sm text-red">{`That is more than the ${formatAmount(due)} owed.`}</p>}
       <AccountField label={theyPay ? 'Into account' : 'From account'} value={accountId} onChange={setAccountId} options={options} />
-      <Field label="Date">{(id) => <input id={id} type="date" value={day} max={dayjs().format('YYYY-MM-DD')} onChange={(e) => setDay(e.target.value)} className={CONTROL} />}</Field>
+      <Field label="Date">{(id) => <DateChoice id={id} value={day} max={dayjs().format('YYYY-MM-DD')} onChange={setDay} />}</Field>
       <Buttons label="Save" onBack={onBack} disabled={busy || !(value > 0) || value > due || !accountId || !day} />
     </form>
   );
@@ -195,45 +198,39 @@ export function LendForm({ party, onBack, onDone }) {
   };
 
   const lent = f.type === 'LENT';
+  // With nobody picked in advance this is the wide popup in the middle, so fields sit side by side there
+  const pair = cn('grid gap-3', !party && 'md:grid-cols-2');
+  // A due-back day cannot be before the day the money moved
+  const setDay = (day) => setF((old) => ({ ...old, day, dueDate: old.dueDate && old.dueDate < day ? '' : old.dueDate }));
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <div role="radiogroup" aria-label="Kind" className="flex gap-1 rounded-[999px] bg-bg3 p-1">
-        {[
-          ['LENT', 'I lent'],
-          ['BORROWED', 'I borrowed'],
-        ].map(([type, label]) => (
-          <button
-            key={type}
-            type="button"
-            role="radio"
-            aria-checked={f.type === type}
-            onClick={() => set('type')(type)}
-            className={cn('h-9 flex-1 rounded-[999px] text-sm font-semibold', f.type === type ? 'bg-bg2 text-text shadow-sm' : 'text-text3')}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Tabs value={f.type} onValueChange={set('type')}>
+        <TabsList aria-label="Kind" className="flex h-auto w-full gap-1 rounded-[999px] bg-bg3 p-1">
+          {[
+            ['LENT', 'I lent'],
+            ['BORROWED', 'I borrowed'],
+          ].map(([type, label]) => (
+            <TabsTrigger key={type} value={type} className="h-9 flex-1 rounded-[999px] font-semibold text-text3 data-[state=active]:bg-bg2 data-[state=active]:text-text">
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
       {!party && (
         <div>
           <Field label="Person">
-            {(id) => (
-              <select id={id} value={f.partyId} onChange={set('partyId')} className={CONTROL}>
-                <option value="">Choose a person</option>
-                {people.map((p) => (
-                  <option key={p.publicId} value={p.publicId}>{p.name}</option>
-                ))}
-              </select>
-            )}
+            {(id) => <Choice id={id} value={f.partyId} onChange={set('partyId')} placeholder="Choose a person" items={people.map((p) => [p.publicId, p.name])} />}
           </Field>
-          <button type="button" onClick={() => setAdding(true)} className="mt-1.5 text-sm font-semibold text-accent">+ New person</button>
+          <Button type="button" variant="link" onClick={() => setAdding(true)} className="mt-1.5 h-auto p-0">+ New person</Button>
         </div>
       )}
-      <Field label="Amount">{(id) => <MoneyInput id={id} value={f.amount} onChange={set('amount')} />}</Field>
-      <AccountField label={lent ? 'From account' : 'Into account'} value={f.accountId} onChange={set('accountId')} options={options} />
+      <div className={pair}>
+        <Field label="Amount">{(id) => <MoneyInput id={id} value={f.amount} onChange={set('amount')} />}</Field>
+        <AccountField label={lent ? 'From account' : 'Into account'} value={f.accountId} onChange={set('accountId')} options={options} />
+      </div>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Date">{(id) => <input id={id} type="date" value={f.day} max={dayjs().format('YYYY-MM-DD')} onChange={set('day')} className={CONTROL} />}</Field>
-        <Field label="Due back (optional)">{(id) => <input id={id} type="date" value={f.dueDate} min={f.day} onChange={set('dueDate')} className={CONTROL} />}</Field>
+        <Field label="Date">{(id) => <DateChoice id={id} value={f.day} max={dayjs().format('YYYY-MM-DD')} onChange={setDay} />}</Field>
+        <Field label="Due back (optional)">{(id) => <DateChoice id={id} value={f.dueDate} min={f.day} onChange={set('dueDate')} clearable />}</Field>
       </div>
       <Buttons label="Save" onBack={onBack} disabled={busy || !f.partyId || !(Number(f.amount) > 0) || !f.accountId || !f.day} />
       {adding && (
@@ -252,7 +249,7 @@ export function LendForm({ party, onBack, onDone }) {
 }
 
 /** One person: what is owed either way, its history, and the forms to change it. With no person it is the Lend form. */
-export default function PersonPanel({ party, onClose, onSaved }) {
+export default function PersonPanel({ party, onClose }) {
   const { formatAmount } = useFormat();
   const [view, setView] = useState(party ? 'detail' : 'lend');
   const back = () => (party ? setView('detail') : onClose());
@@ -260,15 +257,12 @@ export default function PersonPanel({ party, onClose, onSaved }) {
   const titles = { detail: party?.name, repay: n > 0 ? `${party?.name} paid back` : `Pay back ${party?.name}`, lend: party ? `Lend or borrow · ${party.name}` : 'Lend or borrow' };
 
   return (
-    <SidePanel open onClose={onClose} title={titles[view]}>
+    <SidePanel open onClose={onClose} title={titles[view]} center={!party} wide>
       {view === 'lend' && (
         <LendForm
           party={party}
           onBack={back}
-          onDone={(id) => {
-            if (party) setView('detail');
-            onSaved(id);
-          }}
+          onDone={() => (party ? setView('detail') : onClose())}
         />
       )}
       {view === 'repay' && <RepayForm party={party} onBack={back} onDone={() => setView('detail')} />}
@@ -284,7 +278,7 @@ export default function PersonPanel({ party, onClose, onSaved }) {
                 {n > 0 ? 'Record repayment' : 'Pay back'}
               </Button>
             )}
-            <button type="button" onClick={() => setView('lend')} className={cn(PILL, 'flex-1')}>Lend or borrow</button>
+            <Button type="button" variant="outline" onClick={() => setView('lend')} className={cn(PILL, 'flex-1')}>Lend or borrow</Button>
           </div>
           <History party={party} />
         </>

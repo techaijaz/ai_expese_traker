@@ -101,8 +101,6 @@ export default function Recurring() {
           key={openId}
           rule={viewing}
           onClose={() => setOpenId(null)}
-          // The page reloads itself after any save, so only which one is open changes
-          onSaved={(id) => setOpenId(id || null)}
         />
       )}
     </div>

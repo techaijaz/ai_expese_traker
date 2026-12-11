@@ -1,12 +1,20 @@
 import { useId, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { toast } from 'sonner';
+import dayjs from 'dayjs';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react';
 import api from '@/utils/httpMethods';
 import { updateAccount } from '@/features/accounts/state/accountSlice';
 import useFormat from '@/hooks/useFormat';
 import { restrictDecimals, toMoneyText } from '@/utils/format';
 import { activeAccounts } from '@/utils/transactionFormUtils';
 import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { cn } from '@/utils/utils';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { nameOf, owedOn } from './AccountRow';
 
 export const CONTROL = 'h-11 w-full rounded-[14px] border border-border bg-bg3 px-3 text-sm text-text';
@@ -17,15 +25,101 @@ export function Field({ label, children }) {
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-bold text-text">{label}</label>
+      <Label htmlFor={id} className="mb-1.5 block font-bold text-text">{label}</Label>
       {children(id)}
     </div>
   );
 }
 
+/** A dropdown of [value, label] pairs. `label` names one that has no Field around it. */
+export function Choice({ id, label, value, onChange, placeholder, items, className, listClassName }) {
+  return (
+    // Radix reports '' when the items change under it; no item here has that value
+    <Select value={value} onValueChange={(v) => v && onChange(v)}>
+      <SelectTrigger id={id} aria-label={label} className={cn(CONTROL, className)}>
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent className={listClassName}>
+        {items.map(([key, text]) => (
+          <SelectItem key={key} value={key}>{text}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+const MONTHS = Array.from({ length: 12 }, (_, i) => [String(i), dayjs().month(i).format('MMMM')]);
+// Inside the calendar's popover, so its list has to sit above that
+const IN_POPOVER = { className: 'h-8 rounded-[10px] bg-bg2 px-2.5 font-semibold', listClassName: 'z-[6000] max-h-64' };
+
+/**
+ * A day as 'YYYY-MM-DD' (`min` and `max` too), read and written in this clock's time: toISOString
+ * would move it a day. `clearable` lets it be left empty.
+ */
+export function DateChoice({ id, value, onChange, min, max, disabled, clearable }) {
+  const [open, setOpen] = useState(false);
+  const [month, setMonth] = useState();
+  const selected = value ? dayjs(value).toDate() : undefined;
+  const shown = month || dayjs(value || min || undefined);
+  const first = Math.min(min ? dayjs(min).year() : dayjs().year() - 30, shown.year());
+  const last = Math.max(max ? dayjs(max).year() : dayjs().year() + 10, shown.year());
+  const years = Array.from({ length: last - first + 1 }, (_, i) => String(first + i));
+  const pick = (day) => {
+    onChange(day);
+    setOpen(false);
+  };
+  const toggle = (next) => {
+    setMonth(undefined);
+    setOpen(next);
+  };
+
+  return (
+    <Popover open={open} onOpenChange={toggle} modal={false}>
+      <PopoverTrigger asChild>
+        <Button id={id} type="button" variant="outline" disabled={disabled} className={cn(CONTROL, 'justify-start font-medium [&_svg]:size-4')}>
+          <CalendarIcon className="opacity-50" />
+          {value ? dayjs(value).format('D MMM YYYY') : <span className="text-text3">No date</span>}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="pointer-events-auto z-[5000] w-auto overflow-hidden rounded-2xl bg-bg3 p-0">
+        <div className="flex items-center justify-between gap-1 px-3 pt-3">
+          <Button type="button" variant="ghost" size="icon" aria-label="Previous month" className="h-8 w-8" onClick={() => setMonth(shown.subtract(1, 'month'))}>
+            <ChevronLeft />
+          </Button>
+          <Choice label="Month" value={String(shown.month())} onChange={(m) => setMonth(shown.month(Number(m)))} items={MONTHS} {...IN_POPOVER} />
+          <Choice label="Year" value={String(shown.year())} onChange={(y) => setMonth(shown.year(Number(y)))} items={years.map((y) => [y, y])} {...IN_POPOVER} />
+          <Button type="button" variant="ghost" size="icon" aria-label="Next month" className="h-8 w-8" onClick={() => setMonth(shown.add(1, 'month'))}>
+            <ChevronRight />
+          </Button>
+        </div>
+        <Calendar
+          mode="single"
+          selected={selected}
+          month={shown.toDate()}
+          onMonthChange={(m) => setMonth(dayjs(m))}
+          disabled={[min && { before: dayjs(min).toDate() }, max && { after: dayjs(max).toDate() }].filter(Boolean)}
+          onSelect={(day) => day && pick(dayjs(day).format('YYYY-MM-DD'))}
+          initialFocus
+          classNames={{
+            caption: 'hidden',
+            // When today is also the picked day the picked colours must win, or it is white on pale
+            day_today: 'bg-[var(--bg4)] text-[var(--accent)] font-bold aria-selected:bg-[var(--accent)] aria-selected:text-white',
+          }}
+        />
+        {clearable && value && (
+          <Button type="button" variant="ghost" className="mx-3 mb-3 flex h-8" onClick={() => pick('')}>
+            Clear date
+          </Button>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 export function Buttons({ label, disabled, onBack }) {
   return (
-    <div className="flex gap-2.5">
+    // Stays at the bottom of the panel when the form is taller than the screen
+    <div className="sticky -bottom-6 z-10 -mb-6 flex gap-2.5 bg-bg2 pb-6 pt-2">
       <Button type="button" variant="outline" onClick={onBack} className="h-11 flex-1 rounded-[999px] border-border bg-transparent text-text">
         Back
       </Button>
@@ -58,7 +152,7 @@ function useSave(onDone) {
 export function MoneyInput({ id, value, onChange }) {
   const { decimalPlaces } = useFormat();
   return (
-    <input
+    <Input
       id={id}
       inputMode="decimal"
       autoComplete="off"

@@ -11,11 +11,13 @@ import { toLocalDateStartParam, toLocalDateEndParam } from '@/utils/dateRangePar
 import useFormat from '@/hooks/useFormat';
 import { toMoneyText } from '@/utils/format';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/utils/utils';
 import { Meter, leftText } from './BudgetRow';
 
-const PILL = 'h-11 rounded-[999px] border border-border text-sm font-semibold text-text hover:bg-bg3';
-const DANGER = 'h-11 flex-1 rounded-[999px] border border-red text-sm font-bold text-red';
+const PILL = 'border-border text-text';
+const DANGER = 'flex-1 border-red font-bold text-red hover:border-red hover:text-red';
 
 function Entries({ budget, month }) {
   const { formatAmount } = useFormat();
@@ -63,7 +65,7 @@ function Entries({ budget, month }) {
           </div>
         );
       })}
-      <button type="button" onClick={seeAll} className={cn(PILL, 'mt-2 w-full')}>See all in Transactions</button>
+      <Button type="button" variant="outline" onClick={seeAll} className={cn(PILL, 'mt-2 w-full')}>See all in Transactions</Button>
     </div>
   );
 }
@@ -77,6 +79,11 @@ function BudgetForm({ budget, budgets, onBack, onSaved }) {
   const [busy, setBusy] = useState(false);
   const taken = new Set(budgets.map((b) => b.categoryId));
   const expense = categories?.EXPENSE || [];
+  // The dropdown shows nothing for a value it has no item for, so keep the budget's own category in it
+  const options =
+    budget && !expense.some((c) => c.id === budget.categoryId)
+      ? [...expense, { id: budget.categoryId, name: budget.categoryName, icon: budget.categoryIcon }]
+      : expense;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -84,9 +91,9 @@ function BudgetForm({ budget, budgets, onBack, onSaved }) {
     const body = { amount: Number(amount), notes: notes.trim() };
     setBusy(true);
     try {
-      const res = budget ? await api.patch(`/budget/${budget.id}`, body) : await api.post('/budget', { categoryId, ...body });
+      await (budget ? api.patch(`/budget/${budget.id}`, body) : api.post('/budget', { categoryId, ...body }));
       toast.success(`${name} budget saved`);
-      onSaved(budget?.id || res?.data?.publicId);
+      onSaved();
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Could not save the budget');
     } finally {
@@ -98,24 +105,28 @@ function BudgetForm({ budget, budgets, onBack, onSaved }) {
     <form onSubmit={submit} className="flex flex-col gap-4">
       <Field label="Category">
         {(id) => (
-          <select id={id} value={categoryId} disabled={!!budget} onChange={(e) => setCategoryId(e.target.value)} className={CONTROL}>
-            {!budget && <option value="">Choose a category</option>}
-            {expense.map((c) => {
-              const has = taken.has(c.id) && c.id !== budget?.categoryId;
-              return (
-                <option key={c.id} value={c.id} disabled={has}>
-                  {`${c.icon || ''} ${c.name}${has ? ' (has a budget)' : ''}`.trim()}
-                </option>
-              );
-            })}
-          </select>
+          <Select value={categoryId} disabled={!!budget} onValueChange={setCategoryId}>
+            <SelectTrigger id={id} className={CONTROL}>
+              <SelectValue placeholder="Choose a category" />
+            </SelectTrigger>
+            <SelectContent>
+              {options.map((c) => {
+                const has = taken.has(c.id) && c.id !== budget?.categoryId;
+                return (
+                  <SelectItem key={c.id} value={c.id} disabled={has}>
+                    {`${c.icon || ''} ${c.name}${has ? ' (has a budget)' : ''}`.trim()}
+                  </SelectItem>
+                );
+              })}
+            </SelectContent>
+          </Select>
         )}
       </Field>
       <p className="rounded-2xl bg-bg3 p-3 text-sm text-text2">Spending in its subcategories counts too.</p>
       <Field label="Monthly limit">{(id) => <MoneyInput id={id} value={amount} onChange={setAmount} />}</Field>
       <Field label="Notes (optional)">
         {(id) => (
-          <textarea id={id} value={notes} maxLength={250} onChange={(e) => setNotes(e.target.value)} className={cn(CONTROL, 'h-20 resize-none py-2.5')} />
+          <Textarea id={id} value={notes} maxLength={250} onChange={(e) => setNotes(e.target.value)} className="h-20 rounded-[14px]" />
         )}
       </Field>
       <Buttons label={budget ? 'Save' : 'Add budget'} onBack={onBack} disabled={busy || !categoryId || !(Number(amount) > 0)} />
@@ -125,9 +136,9 @@ function BudgetForm({ budget, budgets, onBack, onSaved }) {
 
 /**
  * One budget, from the right on a computer and the bottom on a phone: what it spent, then Edit
- * and Delete in the same panel. With no budget it is the Add form.
+ * and Delete in the same panel. With no budget it is the Add form, in the middle of the screen.
  */
-export default function BudgetPanel({ budget, budgets, month, onClose, onSaved }) {
+export default function BudgetPanel({ budget, budgets, month, onClose }) {
   const { formatAmount } = useFormat();
   const [view, setView] = useState(budget ? 'detail' : 'form');
   const [busy, setBusy] = useState(false);
@@ -149,16 +160,13 @@ export default function BudgetPanel({ budget, budgets, month, onClose, onSaved }
   const titles = { form: budget ? 'Edit budget' : 'Add budget', remove: `Delete ${budget?.categoryName} budget?`, detail: name };
 
   return (
-    <SidePanel open onClose={onClose} title={titles[view]}>
+    <SidePanel open onClose={onClose} title={titles[view]} center={!budget}>
       {view === 'form' && (
         <BudgetForm
           budget={budget}
           budgets={budgets}
           onBack={back}
-          onSaved={(id) => {
-            setView('detail');
-            onSaved(id);
-          }}
+          onSaved={() => (budget ? setView('detail') : onClose())}
         />
       )}
 
@@ -168,8 +176,8 @@ export default function BudgetPanel({ budget, budgets, month, onClose, onSaved }
             {`The ${formatAmount(budget.budgetAmount)} monthly limit goes away. Your ${budget.categoryName} spending stays in Transactions.`}
           </p>
           <div className="flex gap-2.5">
-            <button type="button" onClick={back} className={cn(PILL, 'flex-1')}>Back</button>
-            <button type="button" disabled={busy} onClick={remove} className={DANGER}>Delete budget</button>
+            <Button type="button" variant="outline" onClick={back} className={cn(PILL, 'flex-1')}>Back</Button>
+            <Button type="button" variant="outline" disabled={busy} onClick={remove} className={DANGER}>Delete budget</Button>
           </div>
         </>
       )}
@@ -195,7 +203,7 @@ export default function BudgetPanel({ budget, budgets, month, onClose, onSaved }
             <Button onClick={() => setView('form')} className="h-11 flex-1 rounded-[999px] bg-gradient-to-r from-accent to-accent2 font-bold text-white">
               Edit
             </Button>
-            <button type="button" onClick={() => setView('remove')} className={DANGER}>Delete</button>
+            <Button type="button" variant="outline" onClick={() => setView('remove')} className={DANGER}>Delete</Button>
           </div>
         </>
       )}

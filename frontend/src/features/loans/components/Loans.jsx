@@ -104,7 +104,7 @@ export default function Loans() {
           <h2 className="font-headline text-lg font-semibold text-text sm:text-xl">Loans</h2>
           <div className="ml-auto flex gap-2">
             <Button onClick={addPerson} className={ADD}>+ Lend or borrow</Button>
-            <button type="button" onClick={addBank} className="h-10 shrink-0 rounded-[999px] border border-border px-4 font-semibold text-text hover:bg-bg3">+ Bank loan</button>
+            <Button type="button" variant="outline" onClick={addBank} className="h-10 shrink-0 border-border px-4 text-base text-text">+ Bank loan</Button>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
@@ -132,15 +132,13 @@ export default function Loans() {
       </Section>
 
       {open?.kind === 'person' && person !== undefined && (
-        <PersonPanel key={open.id} party={person || undefined} onClose={() => setOpen(null)} onSaved={(id) => setOpen(id ? { kind: 'person', id } : null)} />
+        <PersonPanel key={open.id} party={person || undefined} onClose={() => setOpen(null)} />
       )}
       {open?.kind === 'bank' && (
         <BankLoanPanel
           key={open.id}
           loanId={open.id === 'new' ? null : open.id}
           onClose={() => setOpen(null)}
-          // The page reloads itself after any save, so only which loan is open changes
-          onSaved={(id) => setOpen(id ? { kind: 'bank', id } : null)}
         />
       )}
     </div>

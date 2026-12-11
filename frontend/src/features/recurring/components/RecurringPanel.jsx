@@ -4,18 +4,23 @@ import { toast } from 'sonner';
 import dayjs from 'dayjs';
 import api from '@/utils/httpMethods';
 import SidePanel from '@/features/transactions/components/SidePanel';
-import { CONTROL, Field, Buttons, MoneyInput } from '@/features/accounts/components/AccountActionForm';
+import { CONTROL, Field, Buttons, MoneyInput, Choice, DateChoice } from '@/features/accounts/components/AccountActionForm';
 import { setAccounts } from '@/features/accounts/state/accountSlice';
 import { setCategories } from '@/features/categories/state/categorySlice';
 import { activeAccounts, resolveEntityId } from '@/utils/transactionFormUtils';
 import useFormat from '@/hooks/useFormat';
 import { toMoneyText } from '@/utils/format';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/utils/utils';
 import { DONE, EVERY, SignedAmount, accountsText, isActive, needsYou, whenText, daysUntil } from './RecurringRow';
 
-const PILL = 'h-11 rounded-[999px] border border-border text-sm font-semibold text-text hover:bg-bg3';
-const DANGER = 'h-11 flex-1 rounded-[999px] border border-red text-sm font-bold text-red';
+const PILL = 'border-border text-text';
+const DANGER = 'flex-1 border-red font-bold text-red hover:border-red hover:text-red';
 const MAIN = 'h-11 flex-1 rounded-[999px] bg-gradient-to-r from-accent to-accent2 font-bold text-white';
 const NOTE = 'rounded-2xl bg-bg3 p-3 text-sm text-text2';
 const TYPES = { EXPENSE: 'Expense', INCOME: 'Income', TRANSFER: 'Transfer' };
@@ -124,9 +129,9 @@ function RecurringForm({ rule, onBack, onSaved }) {
 
     setBusy(true);
     try {
-      const res = rule ? await api.patch(`/recurring/${rule.publicId}`, body) : await api.post('/recurring', body);
+      await (rule ? api.patch(`/recurring/${rule.publicId}`, body) : api.post('/recurring', body));
       toast.success(`${body.title} saved`);
-      onSaved(rule?.publicId || res?.data?.publicId);
+      onSaved();
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Could not save it');
     } finally {
@@ -136,91 +141,104 @@ function RecurringForm({ rule, onBack, onSaved }) {
 
   const ready = f.title.trim() && Number(f.amount) > 0 && f.accountId && f.date && (isTransfer ? f.toAccountId : f.categoryId);
 
+  // Adding has the wide popup in the middle, so fields sit side by side there
+  const pair = cn('grid gap-3', !rule && 'md:grid-cols-2');
+  const accountItems = (list) => list.map((a) => [resolveEntityId(a), a.name]);
+  const typeCategories = categories[f.type] || [];
+  // The dropdown shows nothing for a value it has no item for, so keep the rule's own category in it
+  const ownMissing = rule?.category && rule.type === f.type && !typeCategories.some((c) => resolveEntityId(c) === resolveEntityId(rule.category));
+  const categoryItems = (ownMissing ? [...typeCategories, rule.category] : typeCategories).map((c) => [
+    resolveEntityId(c),
+    `${c.icon || ''} ${c.name}`.trim(),
+  ]);
+
+  const category = (
+    <Field label={isTransfer ? 'Category (optional)' : 'Category'}>
+      {(id) => (
+        <Choice
+          id={id}
+          value={isTransfer && !f.categoryId ? 'none' : f.categoryId}
+          onChange={(v) => set('categoryId')(v === 'none' ? '' : v)}
+          placeholder="Choose a category"
+          items={isTransfer ? [['none', 'None'], ...categoryItems] : categoryItems}
+        />
+      )}
+    </Field>
+  );
+
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <div role="radiogroup" aria-label="Kind" className="flex gap-1 rounded-[999px] bg-bg3 p-1">
-        {Object.entries(TYPES).map(([type, label]) => (
-          <button
-            key={type}
-            type="button"
-            role="radio"
-            aria-checked={f.type === type}
-            onClick={() => setF((old) => ({ ...old, type, categoryId: '' }))}
-            className={cn('h-9 flex-1 rounded-[999px] text-sm font-semibold', f.type === type ? 'bg-bg2 text-text shadow-sm' : 'text-text3')}
-          >
-            {label}
-          </button>
-        ))}
+    <form onSubmit={submit} className="flex flex-col gap-3">
+      <Tabs value={f.type} onValueChange={(type) => setF((old) => ({ ...old, type, categoryId: '' }))}>
+        <TabsList aria-label="Kind" className="flex h-auto w-full gap-1 rounded-[999px] bg-bg3 p-1">
+          {Object.entries(TYPES).map(([type, label]) => (
+            <TabsTrigger key={type} value={type} className="h-9 flex-1 rounded-[999px] font-semibold text-text3 data-[state=active]:bg-bg2 data-[state=active]:text-text">
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+      <div className={pair}>
+        <Field label="Name">
+          {(id) => <Input id={id} value={f.title} maxLength={100} placeholder="Rent, salary, SIP…" onChange={set('title')} className={CONTROL} />}
+        </Field>
+        <Field label="Amount">{(id) => <MoneyInput id={id} value={f.amount} onChange={set('amount')} />}</Field>
       </div>
-      <Field label="Name">
-        {(id) => <input id={id} value={f.title} maxLength={100} placeholder="Rent, salary, SIP…" onChange={set('title')} className={CONTROL} />}
-      </Field>
-      <Field label="Amount">{(id) => <MoneyInput id={id} value={f.amount} onChange={set('amount')} />}</Field>
-      <Field label={isTransfer ? 'From account' : f.type === 'INCOME' ? 'Into account' : 'From account'}>
-        {(id) => (
-          <select id={id} value={f.accountId} onChange={set('accountId')} className={CONTROL}>
-            <option value="">Choose an account</option>
-            {options.map((a) => (
-              <option key={resolveEntityId(a)} value={resolveEntityId(a)}>{a.name}</option>
-            ))}
-          </select>
-        )}
-      </Field>
-      {isTransfer && (
-        <Field label="To account">
+      <div className={pair}>
+        <Field label={f.type === 'INCOME' ? 'Into account' : 'From account'}>
           {(id) => (
-            <select id={id} value={f.toAccountId} onChange={set('toAccountId')} className={CONTROL}>
-              <option value="">Choose an account</option>
-              {options
-                .filter((a) => resolveEntityId(a) !== f.accountId)
-                .map((a) => (
-                  <option key={resolveEntityId(a)} value={resolveEntityId(a)}>{a.name}</option>
-                ))}
-            </select>
+            <Choice
+              id={id}
+              value={f.accountId}
+              onChange={(v) => setF((old) => ({ ...old, accountId: v, toAccountId: old.toAccountId === v ? '' : old.toAccountId }))}
+              placeholder="Choose an account"
+              items={accountItems(options)}
+            />
           )}
         </Field>
-      )}
-      <Field label={isTransfer ? 'Category (optional)' : 'Category'}>
-        {(id) => (
-          <select id={id} value={f.categoryId} onChange={set('categoryId')} className={CONTROL}>
-            <option value="">{isTransfer ? 'None' : 'Choose a category'}</option>
-            {(categories[f.type] || []).map((c) => (
-              <option key={resolveEntityId(c)} value={resolveEntityId(c)}>{`${c.icon || ''} ${c.name}`.trim()}</option>
-            ))}
-          </select>
+        {isTransfer ? (
+          <Field label="To account">
+            {(id) => (
+              <Choice
+                id={id}
+                value={f.toAccountId}
+                onChange={set('toAccountId')}
+                placeholder="Choose an account"
+                items={accountItems(options.filter((a) => resolveEntityId(a) !== f.accountId))}
+              />
+            )}
+          </Field>
+        ) : (
+          category
         )}
-      </Field>
-      <div className="grid grid-cols-2 gap-3">
+      </div>
+      <div className={cn('grid grid-cols-2 gap-3', isTransfer && !rule && 'md:grid-cols-3')}>
+        {isTransfer && <div className={cn('col-span-2', !rule && 'md:col-span-1')}>{category}</div>}
         <Field label="Repeats">
-          {(id) => (
-            <select id={id} value={f.frequency} onChange={set('frequency')} className={CONTROL}>
-              {Object.entries(EVERY).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
-          )}
+          {(id) => <Choice id={id} value={f.frequency} onChange={set('frequency')} items={Object.entries(EVERY)} />}
         </Field>
         <Field label={rule ? 'Next date' : 'Starts on'}>
-          {(id) => <input id={id} type="date" value={f.date} min={rule ? undefined : today} onChange={set('date')} className={CONTROL} />}
+          {(id) => <DateChoice id={id} value={f.date} min={rule ? undefined : today} onChange={set('date')} />}
         </Field>
       </div>
-      <fieldset>
-        <legend className="mb-1.5 block text-sm font-bold text-text">How it is added</legend>
-        {[
-          ['auto', 'On its own', 'Added on the day, from the account above.'],
-          ['manual', 'I mark it myself', 'Shows as due here and on the dashboard until you mark it.'],
-        ].map(([value, label, hint]) => (
-          <label key={value} className={cn('mb-2 flex cursor-pointer gap-3 rounded-2xl border p-3', f.entryType === value ? 'border-accent bg-accent/5' : 'border-border')}>
-            <input type="radio" name="entryType" value={value} checked={f.entryType === value} onChange={set('entryType')} className="mt-1 accent-[var(--accent)]" />
-            <span>
-              <span className="block text-sm font-bold text-text">{label}</span>
-              <span className="block text-[13px] text-text3">{hint}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
+      <div>
+        <p className="mb-1.5 text-sm font-bold text-text">How it is added</p>
+        <RadioGroup value={f.entryType} onValueChange={set('entryType')} aria-label="How it is added" className={pair}>
+          {[
+            ['auto', 'On its own', 'Added on the day, from the account above.'],
+            ['manual', 'I mark it myself', 'Shows as due until you mark it.'],
+          ].map(([value, label, hint]) => (
+            <Label key={value} htmlFor={`entry-${value}`} className={cn('flex cursor-pointer gap-3 rounded-2xl border p-3 leading-normal', f.entryType === value ? 'border-accent bg-accent/5' : 'border-border')}>
+              <RadioGroupItem id={`entry-${value}`} value={value} className="mt-0.5" />
+              <span>
+                <span className="block text-sm font-bold text-text">{label}</span>
+                <span className="block text-[13px] font-normal text-text3">{hint}</span>
+              </span>
+            </Label>
+          ))}
+        </RadioGroup>
+      </div>
       <Field label="Notes (optional)">
-        {(id) => <textarea id={id} value={f.notes} maxLength={250} onChange={set('notes')} className={cn(CONTROL, 'h-20 resize-none py-2.5')} />}
+        {(id) => <Textarea id={id} value={f.notes} maxLength={250} onChange={set('notes')} className="h-14 min-h-0 rounded-[14px] py-2" />}
       </Field>
       <Buttons label={rule ? 'Save' : 'Add'} onBack={onBack} disabled={busy || !ready} />
     </form>
@@ -262,9 +280,9 @@ function Status({ rule }) {
 
 /**
  * One repeating payment, from the right on a computer and the bottom on a phone: what it does,
- * what it added, then Edit, Pause and Delete. With no rule it is the Add form.
+ * what it added, then Edit, Pause and Delete. With no rule it is the Add form, in the middle of the screen.
  */
-export default function RecurringPanel({ rule, onClose, onSaved }) {
+export default function RecurringPanel({ rule, onClose }) {
   const [view, setView] = useState(rule ? 'detail' : 'form');
   const [busy, setBusy] = useState(false);
   const back = () => (rule ? setView('detail') : onClose());
@@ -288,15 +306,12 @@ export default function RecurringPanel({ rule, onClose, onSaved }) {
   const titles = { form: rule ? 'Edit repeating payment' : 'Add repeating payment', remove: `Delete ${rule?.title}?`, detail: rule?.title };
 
   return (
-    <SidePanel open onClose={onClose} title={titles[view]}>
+    <SidePanel open onClose={onClose} title={titles[view]} center={!rule} wide>
       {view === 'form' && (
         <RecurringForm
           rule={rule}
           onBack={back}
-          onSaved={(id) => {
-            if (rule) setView('detail');
-            onSaved(id);
-          }}
+          onSaved={() => (rule ? setView('detail') : onClose())}
         />
       )}
 
@@ -304,8 +319,8 @@ export default function RecurringPanel({ rule, onClose, onSaved }) {
         <>
           <p className={NOTE}>{`${rule.title} stops repeating. What it already added stays in Transactions.`}</p>
           <div className="flex gap-2.5">
-            <button type="button" onClick={back} className={cn(PILL, 'flex-1')}>Back</button>
-            <button type="button" disabled={busy} onClick={remove} className={DANGER}>Delete</button>
+            <Button type="button" variant="outline" onClick={back} className={cn(PILL, 'flex-1')}>Back</Button>
+            <Button type="button" variant="outline" disabled={busy} onClick={remove} className={DANGER}>Delete</Button>
           </div>
         </>
       )}
@@ -327,10 +342,10 @@ export default function RecurringPanel({ rule, onClose, onSaved }) {
 
           <div className="flex gap-2.5">
             <Button onClick={() => setView('form')} className={MAIN}>Edit</Button>
-            <button type="button" disabled={busy} onClick={toggle} className={cn(PILL, 'flex-1')}>
+            <Button type="button" variant="outline" disabled={busy} onClick={toggle} className={cn(PILL, 'flex-1')}>
               {isActive(rule) ? 'Pause' : 'Resume'}
-            </button>
-            <button type="button" onClick={() => setView('remove')} className={DANGER}>Delete</button>
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setView('remove')} className={DANGER}>Delete</Button>
           </div>
         </>
       )}

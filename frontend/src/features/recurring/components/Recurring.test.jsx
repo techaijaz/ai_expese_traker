@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
@@ -10,6 +10,10 @@ import { toast } from 'sonner';
 
 vi.mock('@/utils/httpMethods');
 vi.mock('sonner');
+// The shared setup swaps these for stand-ins; the form is tested with the real ones
+vi.unmock('@/components/ui/select');
+vi.unmock('@/components/ui/popover');
+vi.unmock('@/components/ui/calendar');
 
 const hdfc = { publicId: 'hdfc', name: 'HDFC', isActive: 1, isDefault: 1 };
 const sbi = { publicId: 'sbi', name: 'SBI', isActive: 1 };
@@ -50,8 +54,25 @@ const renderPage = (list = rules) => {
 const press = (name) => fireEvent.click(screen.getByRole('button', { name }));
 const open = async (name) => fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^\\S*${name}`) }));
 const section = (name) => within(screen.getByRole('region', { name }));
+const choose = (label, option) => {
+  fireEvent.keyDown(screen.getByRole('combobox', { name: label }), { key: 'Enter' });
+  fireEvent.keyDown(screen.getByRole('option', { name: option }), { key: 'Enter' });
+};
+const pickDay = (label, day) => {
+  fireEvent.click(screen.getByLabelText(label));
+  fireEvent.click(screen.getByRole('gridcell', { name: String(day) }));
+};
 
 describe('Repeating payments', () => {
+  // jsdom lacks these, and the dropdown and radio buttons call them
+  beforeAll(() => {
+    window.HTMLElement.prototype.scrollIntoView = vi.fn();
+    window.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  });
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -115,7 +136,8 @@ describe('Repeating payments', () => {
     renderPage();
     await open('Rent');
     press('Edit');
-    fireEvent.change(screen.getByLabelText('Next date'), { target: { value: '2026-12-25' } });
+    pickDay('Next date', 25);
+    expect(screen.getByLabelText('Next date')).toHaveTextContent('25 Dec 2026');
     press('Save');
     await waitFor(() => expect(api.patch.mock.calls[0][1]).toMatchObject({ nextDueDate: '2026-12-25' }));
   });
@@ -125,17 +147,39 @@ describe('Repeating payments', () => {
     await screen.findByText('Coming up');
     press('+ Add');
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Transfer' }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Transfer' }), { button: 0 });
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'SIP top-up' } });
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '2000' } });
-    fireEvent.change(screen.getByLabelText('To account'), { target: { value: 'sbi' } });
+    expect(screen.getByRole('combobox', { name: 'Category (optional)' })).toHaveTextContent('None');
+    choose('To account', 'SBI');
     expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled();
     press('Add');
 
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/recurring', expect.objectContaining({ type: 'TRANSFER', accountId: 'hdfc', toAccountId: 'sbi', startDate: '2026-12-11', entryType: 'auto' })),
+      expect(api.post).toHaveBeenCalledWith('/recurring', expect.objectContaining({ type: 'TRANSFER', accountId: 'hdfc', toAccountId: 'sbi', categoryId: '', startDate: '2026-12-11', entryType: 'auto' })),
     );
+    // Adding closes the popup
+    await waitFor(() => expect(screen.queryByLabelText('Name')).not.toBeInTheDocument());
   });
+
+  it('adds one on the day picked, to be marked by hand', async () => {
+    renderPage();
+    await screen.findByText('Coming up');
+    press('+ Add');
+
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Water' } });
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '300' } });
+    choose('Category', /Home/);
+    choose('Repeats', 'Weekly');
+    pickDay('Starts on', 15);
+    fireEvent.click(screen.getByRole('radio', { name: /I mark it myself/ }));
+    press('Add');
+
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith('/recurring', expect.objectContaining({ startDate: '2026-12-15', categoryId: 'home', frequency: 'WEEKLY', entryType: 'manual' })),
+    );
+    // Several dropdowns and a calendar: past the 5s default when the whole suite runs
+  }, 20000);
 
   it('pauses, and deletes after asking', async () => {
     renderPage();

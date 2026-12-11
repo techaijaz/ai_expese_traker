@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
@@ -11,6 +11,8 @@ import { toast } from 'sonner';
 
 vi.mock('@/utils/httpMethods');
 vi.mock('sonner');
+// The shared setup swaps in a plain <select>; this screen is tested with the real dropdown
+vi.unmock('@/components/ui/select');
 
 const budgets = [
   { id: 'bf', categoryId: 'fuel', categoryName: 'Fuel', categoryIcon: '⛽', budgetAmount: 3000, spentAmount: 2500, percent: 83, notes: null },
@@ -49,6 +51,10 @@ const press = (name) => fireEvent.click(screen.getByRole('button', { name }));
 const openBudget = async (name) => fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${name}`) }));
 
 describe('Budget screen', () => {
+  // jsdom has no scrollIntoView, and the dropdown calls it when it opens
+  beforeAll(() => {
+    window.HTMLElement.prototype.scrollIntoView = vi.fn();
+  });
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -108,13 +114,15 @@ describe('Budget screen', () => {
     await screen.findByText('December 2026');
     press('+ Add budget');
 
-    expect(screen.getByRole('option', { name: /Food/ })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'health' } });
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Category' }), { key: 'Enter' });
+    expect(screen.getByRole('option', { name: /Food/ })).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.keyDown(screen.getByRole('option', { name: /Health/ }), { key: 'Enter' });
     fireEvent.change(screen.getByLabelText('Monthly limit'), { target: { value: '1500' } });
     press('Add budget');
 
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/budget', { categoryId: 'health', amount: 1500, notes: '' }));
     expect(toast.success).toHaveBeenCalledWith('Health budget saved');
+    await waitFor(() => expect(screen.queryByLabelText('Monthly limit')).not.toBeInTheDocument());
   });
 
   it('edits the limit and notes, keeping the category', async () => {
