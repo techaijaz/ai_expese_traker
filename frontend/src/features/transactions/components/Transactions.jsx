@@ -25,7 +25,7 @@ export default function Transactions() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-3.5 p-4 md:p-8">
+    <div className="page-body flex flex-col gap-3.5 pt-0">
       <MonthSummary
         dateRange={filters.dateRange}
         setDateRange={filters.setDateRange}
