@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import { useRef } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import useFormat from '@/hooks/useFormat';
 import { cn } from '@/utils/utils';
@@ -43,14 +44,17 @@ export const actionsFor = (account) => {
   };
 };
 
-// Four buttons have to share one line of a 270px box
-const ACT = 'h-9 rounded-[999px] px-2 text-xs font-bold';
-const QUIET = cn(ACT, 'flex-auto border-border bg-bg2 text-text');
+const ACT = 'h-9 shrink-0 rounded-xl px-2.5 text-sm font-bold text-text hover:bg-bg3';
 const ITEM = 'cursor-pointer rounded-lg px-3 py-2 font-semibold focus:bg-bg3 focus:text-text';
 
-/** One account drawn as a card, boxed together with its own buttons. */
+/** One account drawn as a card, with its own buttons joined under it inside the one border. */
 export default function AccountRow({ account, onOpen, onAction, onEdit, onDelete, onSetDefault, onToggleActive }) {
   const { formatAmount } = useFormat();
+  const more = useRef(null);
+  // The menu always opens under the card; near the bottom of the screen the page moves up to make room
+  const showMenu = (open) => {
+    if (open && window.innerHeight - more.current.getBoundingClientRect().bottom < 200) more.current.scrollIntoView({ block: 'center' });
+  };
   const [typeName, colours] = FACES[account.type] || FACES.WALLET;
   const balance = Number(account.balance || 0);
   const owed = owedOn(account);
@@ -62,16 +66,16 @@ export default function AccountRow({ account, onOpen, onAction, onEdit, onDelete
   const { isActive, kind, label, fixLabel, canBeDefault, canRemove } = actionsFor(account);
 
   return (
-    <div role="group" aria-label={nameOf(account)} className="flex min-w-0 flex-col gap-2 rounded-[22px] border-2 border-border bg-bg3 p-2">
+    <div role="group" aria-label={nameOf(account)} className="flex min-w-0 flex-col overflow-hidden rounded-[20px] border border-border bg-bg2">
       <button
         type="button"
         onClick={onOpen}
-        className={cn('flex min-h-[170px] flex-1 flex-col rounded-2xl bg-gradient-to-br p-4 text-left text-white', colours, !isActive && 'grayscale')}
+        className={cn('flex min-h-[160px] flex-1 flex-col bg-gradient-to-br p-4 text-left text-white', colours, !isActive && 'grayscale')}
       >
         <span className="flex w-full items-start justify-between gap-2">
           <span className="min-w-0">
             <span className="block truncate text-base font-bold">{nameOf(account)}</span>
-            <span className="block text-[11px] uppercase tracking-wider text-white/80">{typeName}</span>
+            <span className="block text-xs text-white/80">{typeName}</span>
           </span>
           {Number(account.isDefault) === 1 && <span className="shrink-0 rounded-[999px] bg-white/20 px-2.5 py-0.5 text-xs font-bold">★ Default</span>}
         </span>
@@ -82,7 +86,7 @@ export default function AccountRow({ account, onOpen, onAction, onEdit, onDelete
         </span>
         <span className="flex w-full flex-wrap items-end justify-between gap-x-3 gap-y-1">
           <span className="min-w-0">
-            <span className="block text-[11px] text-white/80">{owed ? 'Due' : isInvestment ? 'Value now' : 'Balance'}</span>
+            <span className="block text-xs text-white/80">{owed ? 'Due' : isInvestment ? 'Value now' : 'Balance'}</span>
             <span className="block break-all font-headline text-2xl font-bold">{formatAmount(owed || balance)}</span>
           </span>
           {isCard && (
@@ -105,20 +109,20 @@ export default function AccountRow({ account, onOpen, onAction, onEdit, onDelete
         )}
       </button>
 
-      <div className="flex gap-1">
+      <div className="flex items-center gap-1 p-1.5">
         {isActive ? (
           <>
-            <Button type="button" onClick={() => onAction(kind)} className={cn(ACT, 'flex-auto bg-gradient-to-r from-accent to-accent2 text-white')}>{label}</Button>
-            <Button type="button" variant="outline" onClick={() => onAction('fix')} className={QUIET}>{fixLabel}</Button>
-            {canRemove && <Button type="button" variant="outline" onClick={onEdit} className={QUIET}>Edit</Button>}
+            <Button type="button" variant="ghost" onClick={() => onAction(kind)} className={cn(ACT, 'text-accent hover:text-accent')}>{label}</Button>
+            <Button type="button" variant="ghost" onClick={() => onAction('fix')} className={ACT}>{fixLabel}</Button>
+            {canRemove && <Button type="button" variant="ghost" onClick={onEdit} className={cn(ACT, 'ml-auto')}>Edit</Button>}
             {/* Not modal, so a dialog opened from here does not leave the page unclickable */}
-            <DropdownMenu modal={false}>
+            <DropdownMenu modal={false} onOpenChange={showMenu}>
               <DropdownMenuTrigger asChild>
-                <Button type="button" variant="outline" aria-label="More" className={cn(ACT, 'w-8 shrink-0 border-border bg-bg2 px-0 text-text')}>
+                <Button ref={more} type="button" variant="ghost" aria-label="More" className={cn(ACT, 'w-9 px-0', !canRemove && 'ml-auto')}>
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-[180px] rounded-xl border-border bg-bg2 p-1.5 text-text">
+              <DropdownMenuContent side="bottom" align="end" sideOffset={6} avoidCollisions={false} className="min-w-[180px] rounded-xl border-border bg-bg2 p-1.5 text-text">
                 <DropdownMenuItem className={ITEM} onSelect={onOpen}>Details and entries</DropdownMenuItem>
                 {!canRemove && <DropdownMenuItem className={ITEM} onSelect={onEdit}>Edit</DropdownMenuItem>}
                 {canBeDefault && <DropdownMenuItem className={ITEM} onSelect={onSetDefault}>Set as default</DropdownMenuItem>}
@@ -129,9 +133,9 @@ export default function AccountRow({ account, onOpen, onAction, onEdit, onDelete
           </>
         ) : (
           <>
-            {canRemove && <Button type="button" variant="outline" onClick={onToggleActive} className={QUIET}>Set active</Button>}
-            <Button type="button" variant="outline" onClick={onEdit} className={QUIET}>Edit</Button>
-            {canRemove && <Button type="button" variant="outline" onClick={onDelete} className={cn(QUIET, 'text-red')}>Delete</Button>}
+            {canRemove && <Button type="button" variant="ghost" onClick={onToggleActive} className={ACT}>Set active</Button>}
+            <Button type="button" variant="ghost" onClick={onEdit} className={ACT}>Edit</Button>
+            {canRemove && <Button type="button" variant="ghost" onClick={onDelete} className={cn(ACT, 'ml-auto text-red hover:text-red')}>Delete</Button>}
           </>
         )}
       </div>

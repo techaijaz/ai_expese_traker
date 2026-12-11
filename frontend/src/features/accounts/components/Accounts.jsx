@@ -40,11 +40,11 @@ function DeleteDialog({ account, formatAmount, onClose, onConfirm }) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[420px] bg-bg2 border-border rounded-2xl p-6">
+      <DialogContent className="max-w-[440px] bg-bg2 border-border rounded-2xl p-6">
         <DialogHeader>
           <DialogTitle className="text-lg font-bold text-text">Delete {account.name}?</DialogTitle>
           <DialogDescription asChild>
-            <div className="space-y-1.5 text-[13px] text-text2">
+            <div className="space-y-1.5 text-sm text-text2">
               <p>Balance {formatAmount(Number(account.balance || 0))} will leave your net balance.</p>
               {recurring > 0 && (
                 <p>
@@ -57,7 +57,7 @@ function DeleteDialog({ account, formatAmount, onClose, onConfirm }) {
             </div>
           </DialogDescription>
         </DialogHeader>
-        <label htmlFor="delete-confirm" className="block text-xs text-text2">Type DELETE to confirm</label>
+        <label htmlFor="delete-confirm" className="block text-sm font-bold text-text">Type DELETE to confirm</label>
         <Input
           id="delete-confirm"
           value={typed}
@@ -167,7 +167,7 @@ export default function Accounts() {
     patch(account, { isActive }, `${account.name} is now ${isActive ? 'active' : 'inactive'}`);
   };
   const cards = (list) => (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(290px,100%),1fr))] gap-3">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-3.5">
       {list.map((account) => (
         <AccountRow
           key={account.id}
@@ -184,7 +184,8 @@ export default function Accounts() {
   );
 
   return (
-    <div className="page-body flex flex-col gap-3.5 pt-0">
+    // The room below lets the last card scroll up far enough for its menu
+    <div className="page-body flex flex-col gap-3.5 !pb-48 pt-0">
       <section aria-labelledby="your-money" className={cn(CARD, 'p-3.5 sm:p-5')}>
         <div className="mb-3.5 flex items-center justify-between gap-3">
           <h2 id="your-money" className="font-headline text-xl font-semibold text-text">Your money</h2>
@@ -198,8 +199,9 @@ export default function Accounts() {
       </section>
 
       {sections.map((s) => (
-        <section key={s.type} className={cn(CARD, 'p-2 sm:p-3')}>
-          <h2 className="flex justify-between gap-3 px-1.5 pb-2 pt-2 font-headline text-lg font-semibold text-text sm:px-2 sm:text-xl">
+        // No box around a section: each account's own border is the only one
+        <section key={s.type}>
+          <h2 className="flex justify-between gap-3 px-1 pb-2.5 pt-2 font-headline text-lg font-semibold text-text">
             <span>{s.heading}</span>
             <span className="whitespace-nowrap">{formatAmount(s.total)}</span>
           </h2>
@@ -208,11 +210,11 @@ export default function Accounts() {
       ))}
 
       {inactive.length > 0 && (
-        <details className={cn(CARD, 'p-2 sm:p-3')}>
-          <summary className="cursor-pointer px-2 py-2 font-bold text-text2">
+        <details>
+          <summary className="cursor-pointer px-1 py-2 font-bold text-text2">
             {`Inactive (${inactive.length}) · ${formatAmount(inactive.reduce((t, a) => t + Number(a.balance || 0), 0))}`}
           </summary>
-          <div className="pt-2">{cards(inactive)}</div>
+          <div className="pt-1">{cards(inactive)}</div>
         </details>
       )}
 

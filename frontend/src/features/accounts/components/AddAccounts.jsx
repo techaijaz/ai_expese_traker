@@ -41,13 +41,13 @@ import useFormat from '@/hooks/useFormat';
 // Cash is not here: the one Cash account is made at onboarding.
 const NEW_TYPES = { BANK: 'Bank', CREDIT_CARD: 'Card', WALLET: 'Wallet', INVESTMENT: 'Invest' };
 const NEEDS_DIGITS = ['BANK', 'CREDIT_CARD'];
-const INPUT = 'h-11 bg-bg2 border-border rounded-xl text-sm text-text';
+const INPUT = 'h-11 bg-bg3 border-border rounded-[14px] text-sm text-text';
 
 function Field({ label, help, error, children }) {
   const id = useId();
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="block text-xs text-text2">{label}</label>
+      <label htmlFor={id} className="block text-sm font-bold text-text">{label}</label>
       {children(id)}
       {error && <p className="text-xs text-[var(--red)]">{error}</p>}
       {help && <p className="text-xs text-text3">{help}</p>}
@@ -292,7 +292,7 @@ function AccountModal({ onClose, ...props }) {
         <DialogContent className="max-w-[440px] max-h-[90vh] overflow-y-auto bg-bg2 border-border p-6 rounded-2xl z-[5000]">
           <DialogHeader>
             <DialogTitle className="text-lg font-bold text-text">{title}</DialogTitle>
-            <DialogDescription className="text-xs text-text3">{about}</DialogDescription>
+            <DialogDescription className="text-sm text-text3">{about}</DialogDescription>
           </DialogHeader>
           {form}
         </DialogContent>

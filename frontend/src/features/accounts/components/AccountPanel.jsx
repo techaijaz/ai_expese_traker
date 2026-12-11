@@ -75,7 +75,7 @@ export default function AccountPanel({ account, accounts, initialAction, onClose
   const titles = { pay: `Pay ${account.name}`, transfer: `Transfer from ${nameOf(account)}`, add: 'Add money', fix: fixLabel };
 
   return (
-    <SidePanel open onClose={onClose} title={titles[action] || nameOf(account)}>
+    <SidePanel open center onClose={onClose} title={titles[action] || nameOf(account)}>
       {action === 'fix' && <BalanceForm account={account} onDone={back} />}
       {action && action !== 'fix' && <MoveForm kind={action} account={account} accounts={accounts} onDone={back} />}
       {!action && (
