@@ -56,14 +56,14 @@ export default {
             .min(0, { message: 'Invested amount cannot be negative' }),
         )
         .optional(),
-      currentAmount: z
-        .preprocess(
-          (v) => (v === '' || v === undefined || v === null ? 0 : Number(v)),
-          z
-            .number({ invalid_type_error: 'Current amount must be a number' })
-            .min(0, { message: 'Current amount cannot be negative' }),
-        )
-        .optional(),
+      // Left empty it stays unset, so the form can fall back to the invested figure
+      currentAmount: z.preprocess(
+        (v) => (v === '' || v === undefined || v === null ? undefined : Number(v)),
+        z
+          .number({ invalid_type_error: 'Current amount must be a number' })
+          .min(0, { message: 'Current amount cannot be negative' })
+          .optional(),
+      ),
       creditCardType: z.preprocess(
         (v) => (v === '' ? undefined : v),
         z.enum(['VISA', 'RUPAY', 'MASTERCARD']).optional().nullable(),

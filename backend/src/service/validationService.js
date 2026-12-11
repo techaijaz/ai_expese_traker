@@ -92,7 +92,7 @@ export const validationAccountBody = Joi.object({
     statementDay: Joi.number().min(1).max(31).optional().allow(null),
     dueDay: Joi.number().min(1).max(31).optional().allow(null),
     investedAmount: limit.optional().default(0),
-    currentAmount: limit.optional().default(0),
+    currentAmount: limit.optional(),
     creditCardType: Joi.string().valid('VISA', 'RUPAY', 'MASTERCARD').optional().allow(null, '')
 })
     .unknown(false)

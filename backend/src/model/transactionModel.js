@@ -62,6 +62,16 @@ const transactionModel = {
         return rows[0] || null
     },
 
+    /** Every live entry that touches an account, in the order they were made. */
+    findByAccountInternal: async (accountId, userId, connection = pool) => {
+        const [rows] = await connection.query(
+            `SELECT id, type, debtType, amount, accountId, targetAccountId FROM transactions
+             WHERE userId = ? AND isDeleted = 0 AND (accountId = ? OR targetAccountId = ?) ORDER BY id`,
+            [userId, accountId, accountId]
+        )
+        return rows
+    },
+
     findByTitleInternal: async (userId, accountId, title, connection = pool) => {
         const [rows] = await connection.query(
             `SELECT 

@@ -123,6 +123,31 @@ const assertActive = (...accounts) => {
     if (off) throw refusal(`${off.name} is inactive`)
 }
 
+// What was invested never drops below 0, so taking out more than was put in cannot be
+// undone by adding it back. When that happened, replay the entries instead.
+// ponytail: a hand-corrected figure after a full withdrawal is replayed from the entries.
+const replayInvested = (entries, accountId) =>
+    entries.reduce(
+        ({ value, floored }, entry) => {
+            const next = diff(value, -(entryEffects(entry).accounts[accountId] || 0))
+            return { value: Math.max(0, next), floored: floored || next < 0 }
+        },
+        { value: 0, floored: false }
+    )
+
+/** Call before the change is written. newEntry is null when the entry is being deleted. */
+const investedAfter = async (accountId, userId, oldEntry, newEntry, connection) => {
+    const account = await accountModel.findByIdInternal(accountId, userId, connection, true)
+    if (account?.type !== 'INVESTMENT') return null
+    const entries = await transactionModel.findByAccountInternal(accountId, userId, connection)
+    const changed = entries.filter((e) => e.id !== oldEntry.id)
+    if (newEntry) changed.push({ ...newEntry, id: oldEntry.id })
+    changed.sort((a, b) => a.id - b.id)
+    const before = replayInvested(entries, accountId)
+    const after = replayInvested(changed, accountId)
+    return before.floored || after.floored ? after.value : null
+}
+
 const databaseService = {
     connect: async () => {
         try {
@@ -650,13 +675,22 @@ const databaseService = {
 
             const updatedAccounts = []
             const balances = {}
-            for (const accountId of new Set([...Object.keys(before.accounts), ...Object.keys(after.accounts)].map(Number))) {
+            const touched = [...new Set([...Object.keys(before.accounts), ...Object.keys(after.accounts)].map(Number))]
+            const invested = {}
+            for (const accountId of touched) {
+                if (diff(after.accounts[accountId], before.accounts[accountId])) {
+                    invested[accountId] = await investedAfter(accountId, userId, oldTransaction, internalPayload, connection)
+                }
+            }
+            for (const accountId of touched) {
                 const delta = diff(after.accounts[accountId], before.accounts[accountId])
                 const snap = delta
                     ? await accountModel.updateBalanceInternal(accountId, userId, delta, connection)
                     : await accountModel.findByIdInternal(accountId, userId, connection, true)
                 balances[accountId] = balanceOf(snap)
-                updatedAccounts.push(toUpdatedAccount(rows[accountId], snap))
+                const fixed = invested[accountId]
+                if (fixed != null) await accountModel.updateInternal(accountId, userId, { investedAmount: fixed }, connection)
+                updatedAccounts.push(toUpdatedAccount(rows[accountId], fixed != null ? { ...snap, investedAmount: fixed } : snap))
             }
             const balanceSnapshot = balances[internalPayload.accountId]
             const targetBalanceSnapshot = internalPayload.type === 'transfer' ? balances[internalPayload.targetAccountId] : null
@@ -755,6 +789,11 @@ const databaseService = {
                 throw Object.assign(new Error('This is a loan prepayment, so it cannot be deleted. The loan would still count it as paid.'), { clientStatus: 409 })
             }
 
+            const invested = []
+            for (const accountId of [transaction.accountId, transaction.targetAccountId].filter(Boolean)) {
+                invested.push([accountId, await investedAfter(accountId, userId, transaction, null, connection)])
+            }
+
             // Reverse Balances
             if (transaction.type === 'expense') {
                 await accountModel.updateBalanceInternal(transaction.accountId, userId, transaction.amount, connection)
@@ -779,6 +818,10 @@ const databaseService = {
                     const debtChange = isRepayIn ? transaction.amount : -transaction.amount
                     await partyModel.updateNetDebtInternal(transaction.partyId, userId, debtChange, connection)
                 }
+            }
+
+            for (const [accountId, value] of invested) {
+                if (value != null) await accountModel.updateInternal(accountId, userId, { investedAmount: value }, connection)
             }
 
             // Soft Delete Transaction

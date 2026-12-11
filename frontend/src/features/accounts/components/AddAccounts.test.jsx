@@ -108,4 +108,61 @@ describe('AddAccounts Component', () => {
     fireEvent.blur(limit);
     expect(limit.value).toBe('5.00');
   });
+  it('sends the invested figure as the current value when none is typed', async () => {
+    api.post.mockResolvedValue({ data: { id: 'sip', name: 'SIP' } });
+    open();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Invest' }), { button: 0 });
+    type('Name', 'SIP');
+    type('Invested', '5000');
+    submit('Add account');
+
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith('/accounts', expect.objectContaining({
+        investedAmount: 5000, currentAmount: 5000,
+      }))
+    );
+  });
+
+  describe('opening balance when editing', () => {
+    const bank = { id: 'b', name: 'HDFC', type: 'BANK', accountNumber: '5678', balance: 42000 };
+    const edit = () => {
+      api.patch.mockResolvedValue({ data: bank });
+      renderWithProviders(<AddAccounts editAccount={bank} />);
+      return screen.findByLabelText('Balance when you added it');
+    };
+    const sent = async () => {
+      submit('Save changes');
+      await waitFor(() => expect(api.patch).toHaveBeenCalled());
+      return api.patch.mock.calls[0][1];
+    };
+
+    it('is not sent back when it was not changed', async () => {
+      api.get.mockResolvedValue({ data: { amount: 10000 } });
+      const field = await edit();
+      await waitFor(() => expect(field.value).toBe('10000.00'));
+      type('Name', 'HDFC 2');
+
+      expect(await sent()).not.toHaveProperty('balance');
+    });
+
+    it('is sent when it was changed', async () => {
+      api.get.mockResolvedValue({ data: { amount: 10000 } });
+      const field = await edit();
+      await waitFor(() => expect(field).not.toBeDisabled());
+      type('Balance when you added it', '12000');
+
+      expect((await sent()).balance).toBe(12000);
+    });
+
+    it("never takes today's balance in its place when it cannot be loaded", async () => {
+      api.get.mockRejectedValue(new Error('down'));
+      const field = await edit();
+
+      expect(await screen.findByText(/Could not load it/)).toBeDefined();
+      expect(field.value).toBe('');
+      expect(field).toBeDisabled();
+      type('Name', 'HDFC 2');
+      expect(await sent()).not.toHaveProperty('balance');
+    });
+  });
 });

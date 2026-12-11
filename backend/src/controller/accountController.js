@@ -57,6 +57,9 @@ const accountController = {
                 await databaseService.unsetDefaultAccounts(userId)
             }
 
+            // No current value given means it is still worth what was put in
+            value.currentAmount = value.type === 'INVESTMENT' ? (value.currentAmount ?? value.investedAmount) : 0
+
             // Handle Balance for Credit Card (store as negative debt)
             let initialBalance = Number(value.balance || 0)
             if (value.type === 'CREDIT_CARD' && initialBalance !== 0) {
@@ -204,11 +207,29 @@ const accountController = {
                 updateFields.currentAmount = currentAmount
             }
 
-            if (balance !== undefined) {
-                let initialTransaction = await databaseService.findTransactionByTitle(userId, accountId, 'Opening Balance')
-                if (!initialTransaction) {
-                    initialTransaction = await databaseService.findTransactionByTitle(userId, accountId, 'Initial Balance')
+            const findOpening = async () =>
+                (await databaseService.findTransactionByTitle(userId, accountId, 'Opening Balance')) ||
+                (await databaseService.findTransactionByTitle(userId, accountId, 'Initial Balance'))
+
+            // An investment's opening entry is not its invested total: later additions are
+            // separate entries, so it only moves by as much as the figure was corrected.
+            if (current.type === 'INVESTMENT' && investedAmount !== undefined) {
+                const change = Math.round((investedAmount - Number(current.investedAmount)) * 100) / 100
+                const opening = change ? await findOpening() : null
+                if (opening) {
+                    const amount = Math.max(0, Number(opening.amount) + change)
+                    await databaseService.updateTransaction(opening.publicId, userId, {
+                        amount,
+                        type: 'income',
+                        title: 'Opening Balance',
+                        balanceSnapshot: amount
+                    })
+                    updateFields.balance = Number(current.balance) + change
                 }
+            }
+
+            if (balance !== undefined && current.type !== 'INVESTMENT') {
+                const initialTransaction = await findOpening()
                 let targetBalance = Number(balance)
                 if (current.type === 'CREDIT_CARD' && targetBalance !== 0) {
                     targetBalance = -Math.abs(targetBalance)

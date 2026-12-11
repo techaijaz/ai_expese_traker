@@ -59,6 +59,9 @@ function AccountForm({ account, initialType, onClose, onSaved }) {
   const { currencySymbol: symbol, decimalPlaces } = useFormat();
   const [loading, setLoading] = useState(false);
   const [balanceLoading, setBalanceLoading] = useState(isEdit && account.type !== 'INVESTMENT');
+  // The opening balance as saved; null until it has loaded
+  const [opening, setOpening] = useState(null);
+  const [openingFailed, setOpeningFailed] = useState(false);
 
   const {
     register,
@@ -94,8 +97,16 @@ function AccountForm({ account, initialType, onClose, onSaved }) {
     // The form edits the opening balance, not today's balance.
     api
       .get(`/accounts/${account.publicId || account.id}/opening-balance`)
-      .then((res) => setValue('balance', toMoneyText(res?.data?.amount ?? account.balance ?? 0, decimalPlaces)))
-      .catch(() => toast.error('Could not load the opening balance'))
+      .then((res) => {
+        const amount = Number(res?.data?.amount ?? 0);
+        setOpening(amount);
+        setValue('balance', toMoneyText(amount, decimalPlaces));
+      })
+      .catch(() => {
+        // Today's balance must not be saved as the opening one
+        setValue('balance', '');
+        setOpeningFailed(true);
+      })
       .finally(() => setBalanceLoading(false));
   }, [account, balanceLoading, setValue, decimalPlaces]);
 
@@ -113,8 +124,10 @@ function AccountForm({ account, initialType, onClose, onSaved }) {
       statementDay: card && data.statementDay ? Number(data.statementDay) : null,
       dueDay: card && data.dueDay ? Number(data.dueDay) : null,
       investedAmount: investment ? Number(data.investedAmount || 0) : 0,
-      currentAmount: investment ? Number(data.currentAmount || 0) : 0,
+      currentAmount: investment ? Number(data.currentAmount ?? data.investedAmount ?? 0) : 0,
     };
+    // Saving an untouched opening balance would rewrite the account's history
+    if (isEdit && (investment || opening === null || payload.balance === opening)) delete payload.balance;
 
     setLoading(true);
     try {
@@ -131,8 +144,8 @@ function AccountForm({ account, initialType, onClose, onSaved }) {
     }
   };
 
-  const money = (name, label, props) => (
-    <Field label={label} error={errors[name]?.message}>
+  const money = (name, label, props, help) => (
+    <Field label={label} help={help} error={errors[name]?.message}>
       {(id) => (
         <div className="relative">
           <span aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-text3">{symbol}</span>
@@ -204,7 +217,8 @@ function AccountForm({ account, initialType, onClose, onSaved }) {
             isCard
               ? isEdit ? 'Owed when you added it' : 'Owed today'
               : isEdit ? 'Balance when you added it' : 'Balance today',
-            { disabled: balanceLoading },
+            { disabled: balanceLoading || openingFailed },
+            openingFailed ? 'Could not load it. Close and open again to change it.' : undefined,
           )
         )}
         {isCard && (
