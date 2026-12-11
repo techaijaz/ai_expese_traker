@@ -57,7 +57,7 @@ export default {
     .superRefine((data, ctx) => {
       const description = (data.description || '').trim().toLowerCase();
       const isOpeningBalance =
-        description === 'opening balance' || description === 'initial balance';
+        ['opening balance', 'initial balance', 'balance correction'].includes(description);
 
       if (
         ["expense", "income"].includes(data.type) &&

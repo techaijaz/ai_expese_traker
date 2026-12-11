@@ -465,7 +465,7 @@ const transactionModel = {
             LEFT JOIN accounts ta ON t.targetAccountId = ta.id
             LEFT JOIN parties p ON t.partyId = p.id
             WHERE t.userId = ? AND t.date >= ? AND t.date <= ? AND t.isDeleted = 0 AND t.amount > 0
-              AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance')
+              AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance', 'balance correction')
         `
         const params = [userId, startDate, endDate]
 
@@ -506,7 +506,7 @@ const transactionModel = {
              FROM transactions t
              LEFT JOIN categories c ON t.categoryId = c.id
              WHERE t.userId = ? AND t.date >= ? AND t.date <= ? AND t.type = ? AND t.isDeleted = 0 AND t.amount > 0
-               AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance')
+               AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance', 'balance correction')
              GROUP BY c.id, c.name, c.publicId
              ORDER BY totalAmount DESC`,
             [userId, startDate, endDate, type]
@@ -530,8 +530,8 @@ const transactionModel = {
         const [rows] = await connection.query(
             `SELECT 
                 DATE_FORMAT(DATE_ADD(t.date, INTERVAL ? MINUTE), ?) as label,
-                SUM(CASE WHEN t.type = 'income' AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance') THEN t.amount ELSE 0 END) as income,
-                SUM(CASE WHEN t.type = 'expense' AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance') THEN t.amount ELSE 0 END) as expense,
+                SUM(CASE WHEN t.type = 'income' AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance', 'balance correction') THEN t.amount ELSE 0 END) as income,
+                SUM(CASE WHEN t.type = 'expense' AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance', 'balance correction') THEN t.amount ELSE 0 END) as expense,
                 -- how the month moved the money in all accounts together
                 SUM(CASE
                         WHEN t.type = 'income' THEN t.amount

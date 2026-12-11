@@ -3,7 +3,7 @@ import { CARD } from '@/features/dashboard/components/Panel';
 import { readEntry } from '@/features/transactions/entry';
 import useFormat from '@/hooks/useFormat';
 import { cn } from '@/utils/utils';
-import { isOpeningBalanceTransaction } from '@/utils/transactionFormUtils';
+import { isBalanceEntry } from '@/utils/transactionFormUtils';
 
 const PILL = 'rounded-[999px] border border-border px-4 py-2 text-sm font-semibold text-text hover:bg-bg3 disabled:opacity-35';
 
@@ -27,7 +27,7 @@ const byDay = (rows) =>
     }, []);
 
 const sum = (rows, type) =>
-  rows.filter((t) => t.type === type && !isOpeningBalanceTransaction(t)).reduce((total, t) => total + Number(t.amount || 0), 0);
+  rows.filter((t) => t.type === type && !isBalanceEntry(t)).reduce((total, t) => total + Number(t.amount || 0), 0);
 
 function Message({ title, text, action, onAction }) {
   return (

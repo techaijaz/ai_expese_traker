@@ -416,7 +416,8 @@ const databaseService = {
     },
 
     // Transaction Methods
-    createTransaction: async (payload, existingConnection = null) => {
+    // A correction records what the bank already shows, so no spending limit applies to it
+    createTransaction: async (payload, existingConnection = null, { correction = false } = {}) => {
         const callback = async (connection) => {
             const { userId, type, amount, debtType } = payload
 
@@ -463,7 +464,7 @@ const databaseService = {
                 partyId: party ? party.id : null
             }
 
-            if (takesMoney(type, debtType)) assertCanPay(account, amount)
+            if (!correction && takesMoney(type, debtType)) assertCanPay(account, amount)
 
             // 2. Update Balances
             const updatedAccounts = []
@@ -557,6 +558,27 @@ const databaseService = {
             return await inUserTransaction(payload.userId, callback)
         }
     },
+    /** Brings an account to what it really holds, as one entry for the difference. */
+    correctBalance: (accountPublicId, userId, balance) =>
+        inUserTransaction(userId, async (connection) => {
+            const account = await accountModel.findByPublicIdInternal(accountPublicId, userId, connection)
+            if (!account) throw new Error('Account not found')
+            const change = diff(balance, Number(account.balance))
+            if (!change) return
+
+            await databaseService.createTransaction(
+                {
+                    userId,
+                    accountId: account.id,
+                    type: change > 0 ? 'income' : 'expense',
+                    amount: Math.abs(change),
+                    title: 'Balance Correction',
+                    date: new Date()
+                },
+                connection,
+                { correction: true }
+            )
+        }),
     findTransactionByTitle: (userId, accountId, title) => {
         return transactionModel.findByTitle(userId, accountId, title)
     },

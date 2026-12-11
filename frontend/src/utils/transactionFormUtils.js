@@ -35,6 +35,10 @@ export const isOpeningBalanceTransaction = (transaction) => {
   return title === 'opening balance' || title === 'initial balance';
 };
 
+/** Entries that set a balance rather than earn or spend, and so have no category. */
+export const isBalanceEntry = (transaction) =>
+  isOpeningBalanceTransaction(transaction) || (transaction?.title || transaction?.description || '').trim().toLowerCase() === 'balance correction';
+
 export const findCategoryByName = (groupedCategories, name) => {
   const target = (name || '').trim().toLowerCase();
   if (!target) return null;

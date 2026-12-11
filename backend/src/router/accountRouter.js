@@ -8,6 +8,8 @@ router.route('/').post(authentication, accountController.createAccount).get(auth
 
 router.route('/:id').patch(authentication, accountController.updateAccount).delete(authentication, accountController.deleteAccount)
 
+router.route('/:id/correct-balance').post(authentication, accountController.correctBalance)
+
 router.route('/:id/opening-balance').get(authentication, accountController.getOpeningBalance)
 
 router.route('/transfer-funds').post(authentication, accountController.transferFunds)

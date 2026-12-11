@@ -8,6 +8,7 @@ import {
     validationIdParam,
     validationTransferBody,
     validationAddAmountBody,
+    validationCorrectBalanceBody,
     NEEDS_DIGITS,
     isLast4
 } from '../service/validationService.js'
@@ -334,6 +335,42 @@ const accountController = {
             const responseData = { ...account, id: account.publicId, pausedRecurring }
             delete responseData.publicId
             httpResponse(req, res, 200, 'Account deleted successfully', responseData)
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    /**
+     * @openapi
+     * /accounts/{id}/correct-balance:
+     *   post:
+     *     summary: Record the difference between the app and the real balance
+     *     tags: [Accounts]
+     */
+    correctBalance: async (req, res, next) => {
+        try {
+            const { error: idError } = validateJoiSchema(validationIdParam, req.params)
+            if (idError) return httpError(next, new Error(idError), req, 400)
+            const { error, value } = validateJoiSchema(validationCorrectBalanceBody, req.body)
+            if (error) return httpError(next, new Error(error), req, 422)
+
+            const userId = req.authenticatedUser.id
+            const accountId = req.params.id
+            const account = await databaseService.findAccountById(accountId, userId)
+            if (!account) return httpError(next, new Error('Account not found'), req, 404)
+            if (account.type === 'INVESTMENT') {
+                return httpError(next, new Error('Update the current value of an investment instead.'), req, 400)
+            }
+
+            const balance = account.type === 'CREDIT_CARD' ? 0 - value.balance : value.balance
+            await databaseService.correctBalance(accountId, userId, balance)
+
+            logger.audit('BALANCE_CORRECTED', { userId: req.authenticatedUser.publicId, accountId })
+
+            const updated = await databaseService.findAccountById(accountId, userId)
+            const responseData = { ...updated, id: updated.publicId }
+            delete responseData.publicId
+            httpResponse(req, res, 200, 'Balance corrected', responseData)
         } catch (error) {
             httpError(next, error, req, 500)
         }

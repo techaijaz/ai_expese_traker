@@ -1,6 +1,6 @@
 import useFormat from '@/hooks/useFormat';
 import { safeToSpend, netHistory } from '@/utils/dashboardMath';
-import { summariseAccounts } from '@/features/accounts/components/NetBalance';
+import { summariseAccounts } from '@/features/accounts/state/summariseAccounts';
 
 function Graph({ points }) {
   const values = points.map((p) => p.value);

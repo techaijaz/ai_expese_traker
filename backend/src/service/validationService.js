@@ -447,6 +447,9 @@ export const validateJoiSchema = (schema, value) => {
 
 const amountAdded = Joi.number().positive().max(MAX_MONEY).required()
 
+// What the account shows today; for a card, what is owed
+export const validationCorrectBalanceBody = Joi.object({ balance: Joi.number().min(0).max(MAX_MONEY).required() })
+
 export const validationAddAmountBody = Joi.object({ amount: amountAdded })
 
 export const validationTransferBody = Joi.object({

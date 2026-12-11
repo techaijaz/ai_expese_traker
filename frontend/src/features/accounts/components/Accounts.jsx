@@ -8,8 +8,12 @@ import {
   removeAccount,
 } from '@/features/accounts/state/accountSlice';
 import AddAccounts from './AddAccounts';
-import NetBalance, { summariseAccounts } from './NetBalance';
+import AccountRow from './AccountRow';
+import AccountPanel from './AccountPanel';
+import { summariseAccounts } from '@/features/accounts/state/summariseAccounts';
+import { CARD } from '@/features/dashboard/components/Panel';
 import useFormat from '@/hooks/useFormat';
+import { cn } from '@/utils/utils';
 import {
   Dialog,
   DialogContent,
@@ -19,121 +23,6 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Play, Pause, Star, Edit, Trash2, MoreVertical } from 'lucide-react';
-
-const NEEDS_DIGITS = ['BANK', 'CREDIT_CARD'];
-const MENU_ITEM = 'gap-2.5 px-3 py-2 text-[13px] cursor-pointer focus:bg-bg3 data-[disabled]:opacity-50';
-
-const nextDueDate = (day) => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  let due = new Date(today.getFullYear(), today.getMonth(), day);
-  if (due < today) due = new Date(today.getFullYear(), today.getMonth() + 1, day);
-  return due.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-};
-
-function AccountMenu({ account, onSetDefault, onToggleActive, onEdit, onDelete }) {
-  const isCash = account.type === 'CASH';
-  const isActive = Number(account.isActive) === 1;
-  const isDefault = Number(account.isDefault) === 1;
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger aria-label={`Options for ${account.name}`} className="p-1 -mr-1 rounded-md hover:bg-bg3">
-        <MoreVertical className="w-4 h-4 text-text2" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-[200px] bg-bg2 border-border text-text">
-        <DropdownMenuItem onClick={onEdit} className={MENU_ITEM}>
-          <Edit className="w-3.5 h-3.5" /> Edit
-        </DropdownMenuItem>
-        {account.type !== 'INVESTMENT' && (
-          <DropdownMenuItem
-            disabled={isDefault || !isActive || (account.type === 'CREDIT_CARD' && account.creditCardType !== 'RUPAY')}
-            onClick={onSetDefault}
-            className={MENU_ITEM}
-          >
-            <Star className="w-3.5 h-3.5" /> {isDefault ? 'Default account' : 'Set as default'}
-          </DropdownMenuItem>
-        )}
-        {!isCash && (
-          <>
-            <DropdownMenuItem onClick={onToggleActive} className={MENU_ITEM}>
-              {isActive ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-              {isActive ? 'Set inactive' : 'Set active'}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator className="bg-border" />
-            <DropdownMenuItem onClick={onDelete} className={`${MENU_ITEM} text-[var(--red)] focus:text-[var(--red)]`}>
-              <Trash2 className="w-3.5 h-3.5" /> Delete
-            </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-function AccountCard({ account, formatAmount, onEdit, ...menu }) {
-  const balance = Number(account.balance || 0);
-  const isCard = account.type === 'CREDIT_CARD';
-  const isActive = Number(account.isActive) === 1;
-  const owed = isCard ? Math.max(0, -balance) : 0;
-  const limit = Number(account.creditLimit || 0);
-  const about = [
-    account.accountNumber && `••${account.accountNumber}`,
-    Number(account.isDefault) === 1 && 'default',
-  ].filter(Boolean).join(', ');
-  const noDigits = NEEDS_DIGITS.includes(account.type) && !/^\d{4}$/.test(account.accountNumber || '');
-
-  return (
-    <div className={`flex flex-col gap-1.5 bg-bg2 border border-border rounded-2xl p-4 ${isActive ? '' : 'opacity-60'}`}>
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-semibold text-text truncate">
-          {account.type === 'CASH' ? 'Cash' : account.name}
-        </span>
-        <AccountMenu account={account} onEdit={onEdit} {...menu} />
-      </div>
-      {about && <div className="text-xs text-text3">{about}</div>}
-      {!isActive && <div className="text-xs text-text2">Inactive. Not offered for new entries.</div>}
-
-      <div className={`text-[22px] font-bold font-mono mt-1 ${owed ? 'text-[var(--red)]' : 'text-text'}`}>
-        {owed ? `${formatAmount(owed)} due` : formatAmount(balance)}
-      </div>
-
-      {isCard && limit > 0 && (
-        <>
-          <div className="h-1.5 rounded-full bg-bg3 overflow-hidden">
-            <div className="h-full bg-accent" style={{ width: `${Math.min(100, (owed / limit) * 100)}%` }} />
-          </div>
-          <div className="text-xs text-text3">
-            <span>{`${formatAmount(Math.max(0, limit - owed))} of ${formatAmount(limit)} left.`}</span>
-            {owed > 0 && account.dueDay ? <span> Pay by {nextDueDate(account.dueDay)}.</span> : null}
-          </div>
-        </>
-      )}
-
-      {account.type === 'INVESTMENT' && (
-        <div className="text-xs text-text3">Invested {formatAmount(account.investedAmount || 0)}</div>
-      )}
-
-      {noDigits && (
-        <button
-          type="button"
-          onClick={onEdit}
-          className="mt-1.5 text-left text-xs text-[var(--amber)] border border-dashed border-current rounded-lg px-2.5 py-1.5"
-        >
-          Add last 4 digits so SMS can find this account
-        </button>
-      )}
-    </div>
-  );
-}
 
 function DeleteDialog({ account, formatAmount, onClose, onConfirm }) {
   const [typed, setTyped] = useState('');
@@ -194,11 +83,21 @@ function DeleteDialog({ account, formatAmount, onClose, onConfirm }) {
   );
 }
 
+function Total({ label, value, tone = 'text-text', className }) {
+  return (
+    <div className={cn('min-w-0 rounded-[18px] bg-bg3 px-3 py-2.5 sm:px-4 sm:py-3', className)}>
+      <div className="text-sm text-text3">{label}</div>
+      <div className={cn('break-words font-headline text-xl font-bold sm:text-2xl', tone)}>{value}</div>
+    </div>
+  );
+}
+
 export default function Accounts() {
   const dispatch = useDispatch();
   const { accounts = [] } = useSelector((state) => state.accounts);
   const { formatAmount } = useFormat();
   const [loading, setLoading] = useState(false);
+  const [openId, setOpenId] = useState(null);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
 
@@ -213,13 +112,13 @@ export default function Accounts() {
 
   // Radix can leave the page unclickable if a dialog unmounts mid-animation.
   useEffect(() => {
-    if (editing || deleting) return undefined;
+    if (openId || editing || deleting) return undefined;
     const timer = setTimeout(() => {
       document.body.style.pointerEvents = '';
       document.body.style.overflow = '';
     }, 200);
     return () => clearTimeout(timer);
-  }, [editing, deleting]);
+  }, [openId, editing, deleting]);
 
   const patch = async (account, changes, done) => {
     try {
@@ -242,46 +141,75 @@ export default function Accounts() {
     }
   };
 
-  const { open, sections } = summariseAccounts(accounts);
+  const { open, sections, net, dues } = summariseAccounts(accounts);
+  const inactive = open.filter((a) => Number(a.isActive) === 0);
+  const viewing = open.find((a) => a.id === openId);
+  // The panel closes first, so a dialog is never opened on top of it
+  const from = (action) => () => {
+    setOpenId(null);
+    action(viewing);
+  };
 
   if (loading && open.length === 0) {
     return (
-      <div className="page-body pt-0 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="page-body flex flex-col gap-3.5 pt-0">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-32 rounded-2xl bg-bg2 border border-border animate-pulse" />
+          <div key={i} className="h-32 animate-pulse rounded-[26px] border border-border bg-bg2" />
         ))}
       </div>
     );
   }
 
+  const row = (account) => <AccountRow key={account.id} account={account} onOpen={() => setOpenId(account.id)} />;
+
   return (
-    <div className="page-body pt-0 space-y-6">
-      <NetBalance accounts={accounts}>
-        <AddAccounts />
-      </NetBalance>
+    <div className="page-body flex flex-col gap-3.5 pt-0">
+      <section aria-labelledby="your-money" className={cn(CARD, 'p-3.5 sm:p-5')}>
+        <div className="mb-3.5 flex items-center justify-between gap-3">
+          <h2 id="your-money" className="font-headline text-xl font-semibold text-text">Your money</h2>
+          <AddAccounts />
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <Total label="You have" value={formatAmount(net + dues)} tone="text-green" />
+          <Total label="Card dues" value={formatAmount(dues)} tone={dues ? 'text-red' : 'text-text'} />
+          <Total className="col-span-2 sm:col-span-1" label="Net balance" value={formatAmount(net)} tone={net < 0 ? 'text-red' : 'text-text'} />
+        </div>
+      </section>
 
       {sections.map((s) => (
-        <section key={s.type}>
-          <h2 className="text-sm font-semibold text-text2 mb-2.5">{s.heading}</h2>
-          <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(250px,1fr))] items-start">
-            {s.list.map((account) => (
-              <AccountCard
-                key={account.id}
-                account={account}
-                formatAmount={formatAmount}
-                onEdit={() => setEditing(account)}
-                onDelete={() => setDeleting(account)}
-                onSetDefault={() => patch(account, { isDefault: 1 }, `${account.name} is now your default account`)}
-                onToggleActive={() => {
-                  const isActive = Number(account.isActive) === 1 ? 0 : 1;
-                  patch(account, { isActive }, `${account.name} is now ${isActive ? 'active' : 'inactive'}`);
-                }}
-              />
-            ))}
-          </div>
+        <section key={s.type} className={cn(CARD, 'p-2 sm:p-3')}>
+          <h2 className="flex justify-between gap-3 px-1.5 pb-2 pt-2 font-headline text-lg font-semibold text-text sm:px-2 sm:text-xl">
+            <span>{s.heading}</span>
+            <span className="whitespace-nowrap">{formatAmount(s.total)}</span>
+          </h2>
+          {s.list.map(row)}
         </section>
       ))}
 
+      {inactive.length > 0 && (
+        <details className={cn(CARD, 'p-2 sm:p-3')}>
+          <summary className="cursor-pointer px-2 py-2 font-bold text-text2">
+            {`Inactive (${inactive.length}) · ${formatAmount(inactive.reduce((t, a) => t + Number(a.balance || 0), 0))}`}
+          </summary>
+          <div className="opacity-70">{inactive.map(row)}</div>
+        </details>
+      )}
+
+      {viewing && (
+        <AccountPanel
+          key={viewing.id}
+          account={viewing}
+          accounts={open}
+          onClose={() => setOpenId(null)}
+          onEdit={from(setEditing)}
+          onDelete={from(setDeleting)}
+          onSetDefault={() => patch(viewing, { isDefault: 1 }, `${viewing.name} is now your default account`)}
+          onToggleActive={() => {
+            const isActive = Number(viewing.isActive) === 1 ? 0 : 1;
+            patch(viewing, { isActive }, `${viewing.name} is now ${isActive ? 'active' : 'inactive'}`);
+          }}
+        />
+      )}
       {editing && <AddAccounts editAccount={editing} onEditClose={() => setEditing(null)} />}
       {deleting && (
         <DeleteDialog
