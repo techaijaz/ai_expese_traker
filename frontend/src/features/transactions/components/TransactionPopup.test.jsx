@@ -64,3 +64,16 @@ describe('TransactionPopup keeps what the user entered', () => {
     expect(screen.getByText(/Bal:/)).toHaveTextContent('500');
   });
 });
+
+describe('TransactionPopup types', () => {
+  it('offers the five as tabs and marks the chosen one', async () => {
+    open();
+
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Expense', 'Income', 'Transfer', 'Debt', 'Repay']);
+    await act(async () => {
+      fireEvent.mouseDown(screen.getByRole('tab', { name: 'Income' }));
+    });
+
+    expect(screen.getByRole('tab', { name: 'Income' })).toHaveAttribute('aria-selected', 'true');
+  });
+});

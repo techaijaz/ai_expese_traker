@@ -8,7 +8,7 @@ import notificationReducer from '@/features/notifications/state/notificationSlic
 import api from '@/utils/httpMethods';
 import NotificationDropdown from '../NotificationDropdown';
 
-vi.mock('@/utils/httpMethods', () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn() } }));
+vi.mock('@/utils/httpMethods', () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
 
 const sms = {
   pendingSmsId: 's1', status: 'PENDING', amount: 4956, type: 'expense', merchant: 'RAZFacebookIndia',
@@ -82,5 +82,58 @@ describe('SMS notification', () => {
     await openWith({ status: 'APPROVED' });
     expect(screen.getByText('✓ Added to SBI Card ••1234')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ignore' })).not.toBeInTheDocument();
+  });
+});
+
+const info = (publicId, title, isRead) => ({ publicId, type: 'INFO', title, message: 'm', isRead, createdAt: sms.receivedAt });
+
+const openList = async (notifications) => {
+  api.get.mockImplementation(async (url) =>
+    url === '/categories' ? { data: { grouped: { EXPENSE: [] } } } : { data: { notifications, unreadCount: notifications.filter((n) => !n.isRead).length } });
+  const store = configureStore({ reducer: { notifications: notificationReducer } });
+  render(<MemoryRouter><Provider store={store}><NotificationDropdown /></Provider></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+  await screen.findByText(notifications[0]?.title ?? 'You’re all caught up');
+  return store;
+};
+
+describe('Clearing notifications', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api.delete.mockResolvedValue({});
+  });
+
+  test('× removes that one and keeps the rest', async () => {
+    const store = await openList([info('n1', 'Budget', false), info('n2', 'Rent', true)]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Budget' }));
+
+    await waitFor(() => expect(screen.queryByText('Budget')).not.toBeInTheDocument());
+    expect(api.delete).toHaveBeenCalledWith('/notifications/n1');
+    expect(screen.getByText('Rent')).toBeInTheDocument();
+    expect(store.getState().notifications.unreadCount).toBe(0);
+  });
+
+  test('Clear read asks the server and reloads the list', async () => {
+    await openList([info('n2', 'Rent', true)]);
+    api.get.mockResolvedValue({ data: { notifications: [], unreadCount: 0 } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear read' }));
+
+    expect(await screen.findByText('You’re all caught up')).toBeInTheDocument();
+    expect(api.delete).toHaveBeenCalledWith('/notifications/read');
+  });
+
+  test('has nothing to clear or remove while an SMS waits for an answer', async () => {
+    const waiting = { publicId: 'n3', type: 'ACTION', title: 'New SMS Transaction Detected', isRead: true, createdAt: sms.receivedAt, message: '{}', sms };
+    api.get.mockImplementation(async (url) =>
+      url === '/categories' ? { data: { grouped: { EXPENSE: [] } } } : { data: { notifications: [waiting], unreadCount: 0 } });
+    const store = configureStore({ reducer: { notifications: notificationReducer } });
+    render(<MemoryRouter><Provider store={store}><NotificationDropdown /></Provider></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+    await screen.findByText('RAZFacebookIndia');
+
+    expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear read' })).not.toBeInTheDocument();
   });
 });

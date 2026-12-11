@@ -6,6 +6,9 @@ import accountModel from '../model/accountModel.js'
 import smsParserService from '../service/smsParserService.js'
 import { validateJoiSchema, validationIdParam } from '../service/validationService.js'
 
+// Read notifications are not kept longer than this
+const KEEP_READ_DAYS = 30
+
 const pendingSmsId = (notification) => {
     if (notification.type !== 'ACTION') return null
     try {
@@ -29,6 +32,7 @@ export default {
     getNotifications: async (req, res, next) => {
         try {
             const userId = req.authenticatedUser.id
+            await notificationModel.clearRead(userId, KEEP_READ_DAYS)
             const notifications = await withSms(await notificationModel.findAll(userId), userId)
             const unreadCount = await notificationModel.countUnread(userId)
             
@@ -60,6 +64,16 @@ export default {
             await notificationModel.markAllAsRead(userId)
             
             httpResponse(req, res, 200, 'All notifications marked as read', null)
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    clearRead: async (req, res, next) => {
+        try {
+            await notificationModel.clearRead(req.authenticatedUser.id)
+
+            httpResponse(req, res, 200, 'Read notifications cleared', null)
         } catch (error) {
             httpError(next, error, req, 500)
         }

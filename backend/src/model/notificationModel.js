@@ -51,6 +51,19 @@ const notificationModel = {
         return true
     },
 
+    // Removes read notifications, all of them or only those older than `olderThanDays`.
+    // An SMS still waiting for the user's answer stays.
+    clearRead: async (userId, olderThanDays) => {
+        const query = `DELETE n FROM system_notifications n
+            WHERE n.user_id = ? AND n.is_read = TRUE${olderThanDays ? ' AND n.created_at < NOW() - INTERVAL ? DAY' : ''}
+              AND NOT (n.type = 'ACTION' AND EXISTS (
+                  SELECT 1 FROM pending_sms_transactions p
+                  WHERE p.user_id = n.user_id AND p.status = 'PENDING' AND n.message LIKE CONCAT('%', p.publicId, '%')
+              ))`
+        await pool.query(query, olderThanDays ? [userId, olderThanDays] : [userId])
+        return true
+    },
+
     countUnread: async (userId) => {
         const query = `SELECT COUNT(*) as count FROM system_notifications WHERE user_id = ? AND is_read = FALSE`
         const [rows] = await pool.query(query, [userId])

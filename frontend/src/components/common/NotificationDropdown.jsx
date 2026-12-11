@@ -1,16 +1,21 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchNotifications, markAsRead, markAllAsRead } from '@/features/notifications/state/notificationSlice';
-import { Bell, Check, Trash2, Info, AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
+import { fetchNotifications, markAsRead, markAllAsRead, removeNotification, clearReadNotifications } from '@/features/notifications/state/notificationSlice';
+import { Bell, X, Check, Info, AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
 import dayjs from 'dayjs';
 import SmsCard from '@/features/notifications/components/SmsCard';
+import { Button } from '@/components/ui/button';
 import relativeTime from 'dayjs/plugin/relativeTime';
 
 dayjs.extend(relativeTime);
 
+// An SMS the user has not answered yet is never removed
+const isWaiting = (notification) => notification.sms?.status === 'PENDING';
+
 const NotificationDropdown = () => {
   const dispatch = useDispatch();
   const { notifications, unreadCount, loading } = useSelector((state) => state.notifications);
+  const canClear = notifications.some((n) => n.isRead && !isWaiting(n));
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -54,7 +59,7 @@ const NotificationDropdown = () => {
   };
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="sm:relative" ref={dropdownRef}>
       <button 
         className="relative p-2 text-gray-500 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500 rounded-full hover:bg-gray-100 transition-colors"
         onClick={() => {
@@ -72,16 +77,18 @@ const NotificationDropdown = () => {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-[var(--border2)] bg-[var(--bg2)] shadow-2xl z-50 overflow-hidden">
-          <div className="flex items-center justify-between border-b border-[var(--border2)] px-4 py-3">
+        <div className="absolute left-3 right-3 top-16 z-50 overflow-hidden rounded-2xl border border-[var(--border2)] bg-[var(--bg2)] shadow-2xl sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96">
+          <div className="border-b border-[var(--border2)] px-4 py-3">
             <h3 className="text-sm font-semibold text-[var(--text)]">Notifications</h3>
-            {unreadCount > 0 && (
-              <button
-                onClick={handleMarkAllAsRead}
-                className="text-xs text-primary-600 hover:text-primary-800 font-medium transition-colors"
-              >
-                Mark all as read
-              </button>
+            {(unreadCount > 0 || canClear) && (
+              <div className="mt-2 flex gap-2">
+                {unreadCount > 0 && (
+                  <Button variant="secondary" size="sm" onClick={handleMarkAllAsRead}>Mark all as read</Button>
+                )}
+                {canClear && (
+                  <Button variant="secondary" size="sm" onClick={() => dispatch(clearReadNotifications())}>Clear read</Button>
+                )}
+              </div>
             )}
           </div>
 
@@ -93,8 +100,9 @@ const NotificationDropdown = () => {
               </div>
             ) : notifications.length === 0 ? (
               <div className="p-6 text-center text-sm text-gray-500">
-                <Bell className="h-8 w-8 mx-auto text-gray-300 mb-2" />
-                No new notifications
+                <Bell className="h-8 w-8 mx-auto text-text3 mb-2" />
+                <p className="font-semibold text-text">You’re all caught up</p>
+                <p className="text-xs">New alerts will show here.</p>
               </div>
             ) : (
               <ul className="divide-y divide-[var(--border2)]">
@@ -102,7 +110,7 @@ const NotificationDropdown = () => {
                   return (
                   <li 
                     key={notification.publicId} 
-                    className="relative flex items-start space-x-4 px-4 py-4"
+                    className={`relative flex items-start gap-3 px-4 py-4 ${notification.isRead ? '' : 'bg-bg3'}`}
                     onClick={() => !notification.isRead && handleMarkAsRead(notification.publicId, { stopPropagation: () => {} })}
                   >
                     {notification.sms ? (
@@ -123,17 +131,29 @@ const NotificationDropdown = () => {
                         </div>
                       </>
                     )}
-                    {!notification.isRead && notification.type !== 'ACTION' && (
-                      <div className="flex-shrink-0">
+                    <div className="flex flex-shrink-0 items-center gap-1">
+                      {!notification.isRead && notification.type !== 'ACTION' && (
                         <button
                           onClick={(e) => handleMarkAsRead(notification.publicId, e)}
-                          className="rounded-full p-1 text-primary-600 hover:bg-primary-50 transition-colors"
+                          className="rounded-full p-1 text-accent hover:bg-bg4 transition-colors"
                           title="Mark as read"
                         >
                           <Check className="h-4 w-4" />
                         </button>
-                      </div>
-                    )}
+                      )}
+                      {!isWaiting(notification) && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            dispatch(removeNotification(notification.publicId));
+                          }}
+                          className="rounded-full p-1 text-text3 hover:bg-bg4 hover:text-text transition-colors"
+                          aria-label={`Remove ${notification.title}`}
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
                   </li>
                 )})}
               </ul>

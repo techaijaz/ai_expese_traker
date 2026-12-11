@@ -37,6 +37,32 @@ export const markAllAsRead = createAsyncThunk(
   }
 );
 
+export const removeNotification = createAsyncThunk(
+  'notifications/remove',
+  async (id, { rejectWithValue }) => {
+    try {
+      await api.delete(`/notifications/${id}`);
+      return id;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to remove the notification');
+    }
+  }
+);
+
+// The server decides what may go, so the list is loaded again afterwards.
+export const clearReadNotifications = createAsyncThunk(
+  'notifications/clearRead',
+  async (_, { dispatch, rejectWithValue }) => {
+    try {
+      await api.delete('/notifications/read');
+      await dispatch(fetchNotifications());
+      return true;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to clear notifications');
+    }
+  }
+);
+
 export const approveSmsTransaction = createAsyncThunk(
   'notifications/approveSms',
   async ({ publicId, categoryId }, { rejectWithValue }) => {
@@ -94,6 +120,11 @@ const notificationSlice = createSlice({
           notification.isRead = true;
           state.unreadCount = Math.max(0, state.unreadCount - 1);
         }
+      })
+      .addCase(removeNotification.fulfilled, (state, action) => {
+        const removed = state.notifications.find((n) => n.publicId === action.payload);
+        if (removed && !removed.isRead) state.unreadCount = Math.max(0, state.unreadCount - 1);
+        state.notifications = state.notifications.filter((n) => n.publicId !== action.payload);
       })
       .addCase(markAllAsRead.fulfilled, (state) => {
         state.notifications.forEach((n) => {

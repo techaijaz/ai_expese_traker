@@ -10,6 +10,9 @@ router.route('/')
 router.route('/mark-all-read')
     .post(authentication, notificationController.markAllAsRead)
 
+router.route('/read')
+    .delete(authentication, notificationController.clearRead)
+
 router.route('/:id')
     .patch(authentication, notificationController.markAsRead)
     .delete(authentication, notificationController.deleteNotification)

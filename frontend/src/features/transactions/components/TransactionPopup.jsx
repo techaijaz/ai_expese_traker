@@ -3,6 +3,8 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { useDispatch, useSelector } from 'react-redux';
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Undo2, UserPlus } from 'lucide-react';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { z } from 'zod';
 import transactionSchemaObj from '@/schema/transactionSchema';
 const { popupTransactionSchema } = transactionSchemaObj;
@@ -64,45 +66,13 @@ import {
 import { setCategories } from '@/features/categories/state/categorySlice';
 
 
-const TAB_CONFIG = {
-  expense: {
-    label: '💸 Expense',
-    activeColor: 'var(--red)',
-    bg: 'var(--red-bg)',
-    border: 'var(--red-border)',
-    glow: 'rgba(239,68,68,0.18)',
-  },
-  income: {
-    label: '💵 Income',
-    activeColor: 'var(--green)',
-    bg: 'var(--green-bg)',
-    border: 'var(--green-border)',
-    glow: 'rgba(34,197,94,0.18)',
-  },
-  transfer: {
-    label: '⇄ Transfer',
-    activeColor: 'var(--accent)',
-    bg: 'var(--accent-glow)',
-    border: 'rgba(91,141,239,0.25)',
-    glow: 'rgba(91,141,239,0.18)',
-  },
-  debt: {
-    label: '🤝 Debt',
-    activeColor: 'var(--amber)',
-    bg: 'var(--amber-bg)',
-    border: 'var(--amber-border)',
-    glow: 'rgba(245,158,11,0.18)',
-  },
-  repayment: {
-    label: '↩ Repay',
-    activeColor: 'var(--purple)',
-    bg: 'rgba(168,85,247,0.12)',
-    border: 'rgba(168,85,247,0.35)',
-    glow: 'rgba(168,85,247,0.18)',
-  },
-};
-
-const TAB_KEYS = Object.keys(TAB_CONFIG);
+const TYPES = [
+  { value: 'expense', label: 'Expense', Icon: ArrowUpRight },
+  { value: 'income', label: 'Income', Icon: ArrowDownLeft },
+  { value: 'transfer', label: 'Transfer', Icon: ArrowLeftRight },
+  { value: 'debt', label: 'Debt', Icon: UserPlus },
+  { value: 'repayment', label: 'Repay', Icon: Undo2 },
+];
 
 const TransactionPopup = ({
   open,
@@ -428,62 +398,29 @@ const TransactionPopup = ({
   const formContent = (
     <form autoComplete="off" id="txn-form" onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       {/* ── Type Tabs ── */}
-      {(() => {
-        const activeIdx = TAB_KEYS.indexOf(transactionType);
-        const safeIdx = activeIdx === -1 ? 0 : activeIdx;
-        const activeCfg = TAB_CONFIG[transactionType] || TAB_CONFIG.expense;
-        const tabWidthPct = 100 / TAB_KEYS.length;
-        return (
-          <div
-            className="relative flex bg-bg3 p-1 rounded-2xl gap-1 overflow-hidden"
-            style={{
-              border: `1.5px solid ${activeCfg.border}`,
-              transition: 'border-color 0.35s ease',
-            }}
-          >
-            {/* Sliding Colored Pill */}
-            <div
-              style={{
-                position: 'absolute',
-                top: 4,
-                bottom: 4,
-                left: `calc(${safeIdx * tabWidthPct}% + 4px)`,
-                width: `calc(${tabWidthPct}% - 8px)`,
-                background: activeCfg.bg,
-                border: `1.5px solid ${activeCfg.border}`,
-                boxShadow: `0 0 16px 2px ${activeCfg.glow}`,
-                borderRadius: 10,
-                transition:
-                  'left 0.35s cubic-bezier(0.34,1.56,0.64,1), background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease',
-              }}
-            />
-            {Object.entries(TAB_CONFIG).map(([type, cfg]) => {
-              const isActive = transactionType === type;
-              return (
-                <button
-                  key={type}
-                  type="button"
-                  onClick={() => {
-                    setValue('type', type);
-                    setValue('category', '');
-                    setValue('toaccount', '');
-                    if (type === 'debt') setValue('debttype', 'LENT');
-                    if (type === 'repayment') setValue('debttype', 'REPAY_IN');
-                  }}
-                  className="relative z-10 flex-1 py-2 md:py-2.5 px-1 min-w-[70px] text-[10px] md:text-[11px] font-bold uppercase tracking-wider rounded-[10px]"
-                  style={{
-                    color: isActive ? cfg.activeColor : 'var(--text3)',
-                    transition: 'color 0.25s ease',
-                    textShadow: isActive ? `0 0 12px ${cfg.glow}` : 'none',
-                  }}
-                >
-                  {cfg.label}
-                </button>
-              );
-            })}
-          </div>
-        );
-      })()}
+      <Tabs
+        value={transactionType}
+        onValueChange={(type) => {
+          setValue('type', type);
+          setValue('category', '');
+          setValue('toaccount', '');
+          if (type === 'debt') setValue('debttype', 'LENT');
+          if (type === 'repayment') setValue('debttype', 'REPAY_IN');
+        }}
+      >
+        <TabsList className="grid h-auto w-full grid-cols-5 gap-1 rounded-2xl bg-bg3 p-1">
+          {TYPES.map(({ value, label, Icon }) => (
+            <TabsTrigger
+              key={value}
+              value={value}
+              className="min-w-0 flex-col gap-1 rounded-xl px-0 py-2 text-[11px] font-bold text-text3 data-[state=active]:bg-accent data-[state=active]:text-white"
+            >
+              <Icon size={18} />
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       {/* ── Amount Input ── */}
       <div className="space-y-2">
@@ -968,7 +905,7 @@ const TransactionPopup = ({
 
       {/* Action Buttons for Mobile */}
       {!isDesktop && (
-        <div className="flex gap-3 pt-2">
+        <div className="sticky bottom-0 -mx-1 flex gap-3 border-t border-border bg-bg2 px-1 pt-3">
           <DrawerClose asChild>
             <Button
               variant="outline"
@@ -986,7 +923,7 @@ const TransactionPopup = ({
               ? 'Processing…'
               : editTransaction
                 ? 'Update Record'
-                : 'Save'}
+                : `Save ${TYPES.find((type) => type.value === transactionType)?.label.toLowerCase() ?? ''}`}
           </Button>
         </div>
       )}
