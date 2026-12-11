@@ -34,15 +34,12 @@ export default function SideMenu({ isOpen, setIsOpen }) {
       <Link
         to={to}
         onClick={() => setIsOpen(false)}
-        className={`nav-item group relative ${active ? 'active' : ''}`}
+        className={`nav-item group ${active ? 'active' : ''}`}
       >
-        <span className={`nav-icon transition-transform duration-200 group-hover:scale-110 ${active ? 'text-accent' : 'text-text3 group-hover:text-text'}`}>
-          <Icon size={18} />
+        <span className={`nav-icon transition-transform duration-200 group-hover:scale-110 ${active ? '' : 'text-text3 group-hover:text-text'}`}>
+          <Icon size={20} />
         </span>
-        <span className="flex-1 font-medium">{label}</span>
-        {active && (
-          <div className="absolute left-0 top-[20%] bottom-[20%] w-1 bg-accent rounded-r-full shadow-[0_0_15px_var(--accent)] animate-in fade-in slide-in-from-left-1 duration-300" />
-        )}
+        <span className="flex-1">{label}</span>
       </Link>
     );
   };
@@ -57,9 +54,9 @@ export default function SideMenu({ isOpen, setIsOpen }) {
       )}
 
       <aside
-        className={`sidebar fixed inset-y-0 left-0 z-[999] transform transition-all duration-300 ease-in-out premium-shadow ${
-          isOpen ? 'translate-x-0' : '-translate-x-full'
-        } lg:relative lg:translate-x-0 lg:border-r border-border`}
+        className={`sidebar fixed inset-y-0 left-0 z-[999] transform transition-all duration-300 ease-in-out ${
+          isOpen ? 'translate-x-0 premium-shadow' : '-translate-x-[calc(100%+12px)]'
+        } lg:relative lg:translate-x-0 lg:premium-shadow`}
       >
         <div className="sidebar-logo flex items-center justify-between">
           <Link to="/dashboard" className="logo-wrap hover:opacity-80 transition-opacity">
@@ -78,37 +75,37 @@ export default function SideMenu({ isOpen, setIsOpen }) {
           </button>
         </div>
 
-        <nav className="sidebar-nav overflow-y-auto hide-scrollbar px-3 py-4">
+        <nav className="sidebar-nav overflow-y-auto hide-scrollbar">
           <NavItem to="/dashboard" icon={LayoutDashboard} label={t('common.dashboard')} />
           <NavItem to="/transactions" icon={ArrowLeftRight} label={t('common.transactions')} />
           <NavItem to="/accounts" icon={Building2} label={t('common.accounts')} />
 
-          <div className="nav-section px-2 mt-6 mb-2">{t('common.finance')}</div>
+          <div className="nav-section">{t('common.finance')}</div>
           <NavItem to="/budget" icon={Wallet} label={t('common.budget')} />
           <NavItem to="/recurring" icon={RefreshCcw} label={t('common.recurring')} />
           <NavItem to="/loans" icon={Handshake} label={t('common.loans')} />
           <NavItem to="/split" icon={Users} label={t('common.bill_split')} />
           <NavItem to="/net-worth" icon={TrendingUp} label={t('common.net_worth')} />
 
-          <div className="nav-section px-2 mt-6 mb-2">{t('common.insights')}</div>
+          <div className="nav-section">{t('common.insights')}</div>
           <NavItem to="/reports" icon={FileText} label={t('common.reports')} />
 
           {userData?.role === 'admin' && (
             <>
-              <div className="nav-section px-2 mt-6 mb-2">{t('common.administration')}</div>
+              <div className="nav-section">{t('common.administration')}</div>
               <NavItem to="/admin/dashboard" icon={ShieldCheck} label={t('common.dashboard')} />
               <NavItem to="/admin/users" icon={Users} label={t('common.users')} />
             </>
           )}
         </nav>
 
-        <div className="sidebar-bottom px-3 py-4 mt-auto border-t border-border">
+        <div className="sidebar-bottom mt-auto">
           <NavItem to="/settings" icon={Settings} label={t('common.settings')} />
           <button 
             onClick={handleLogout} 
-            className="flex items-center gap-3 w-full px-3 py-2.5 text-text3 hover:text-red hover:bg-red-bg rounded-lg transition-all duration-200 font-medium text-sm"
+            className="nav-item w-full !mb-0 hover:!bg-red-bg hover:!text-red"
           >
-            <LogOut size={18} />
+            <LogOut size={20} />
             <span>{t('common.logout')}</span>
           </button>
         </div>

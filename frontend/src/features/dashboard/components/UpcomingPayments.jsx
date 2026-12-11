@@ -40,17 +40,17 @@ export default function UpcomingPayments({ payments, onPay }) {
               </>
             }
             right={
-              <button type="button" onClick={() => onPay(p)} aria-label={`Mark ${p.title} paid`} className="min-h-11 shrink-0 rounded-[999px] bg-text px-3.5 text-[13px] font-bold text-bg2">
+              <button type="button" onClick={() => onPay(p)} aria-label={`Mark ${p.title} paid`} className="min-h-11 shrink-0 rounded-[999px] bg-text px-3.5 text-sm font-bold text-bg2">
                 Mark paid
               </button>
             }
           >
-            <div className="font-headline text-[17px] font-bold text-text">{formatAmount(p.amount)}</div>
-            <div className={`text-xs font-bold ${words}`}>{whenText(days)}</div>
+            <div className="font-headline text-lg font-bold text-text">{formatAmount(p.amount)}</div>
+            <div className={`text-sm font-bold ${words}`}>{whenText(days)}</div>
           </Row>
         );
       })}
-      {payments.length > SHOWN && <p className="pt-2 text-xs text-text3">{`${payments.length - SHOWN} more due later`}</p>}
+      {payments.length > SHOWN && <p className="pt-2 text-sm text-text3">{`${payments.length - SHOWN} more due later`}</p>}
     </div>
   );
 }

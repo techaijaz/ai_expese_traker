@@ -28,11 +28,11 @@ export default function CategoryBars({ categories }) {
         ))}
       </div>
       {rows.map((r, i) => (
-        <div key={r.name} className="flex items-center gap-2.5 py-2 text-sm">
+        <div key={r.name} className="flex items-center gap-2.5 py-2 text-base">
           <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded" style={{ background: SHADES[i] }} />
           <span className="min-w-0 flex-1 truncate text-text">{r.name}</span>
-          <span className="text-xs text-text3">{`${Math.round((r.value / total) * 100)}%`}</span>
-          <b className="shrink-0 font-headline text-text">{formatAmount(r.value)}</b>
+          <span className="text-sm text-text3">{`${Math.round((r.value / total) * 100)}%`}</span>
+          <b className="shrink-0 font-headline text-lg text-text">{formatAmount(r.value)}</b>
         </div>
       ))}
     </>

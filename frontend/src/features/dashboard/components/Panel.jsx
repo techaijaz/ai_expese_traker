@@ -28,21 +28,21 @@ export default function Panel({ title, note, aside, to, linkText = 'View all', d
   return (
     <section className={`${CARD} ${className}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h2 className="font-headline text-lg font-semibold text-text">{title}</h2>
-        {aside && !failed && !waiting && <span className="text-xs text-text3">{aside}</span>}
+        <h2 className="font-headline text-xl font-semibold text-text">{title}</h2>
+        {aside && !failed && !waiting && <span className="text-sm text-text3">{aside}</span>}
         {to && (
-          <Link to={to} className="shrink-0 text-[13px] font-bold text-accent">
+          <Link to={to} className="shrink-0 text-sm font-bold text-accent">
             {linkText}
           </Link>
         )}
       </div>
-      {note && <p className="text-xs text-text3">{note}</p>}
+      {note && <p className="text-sm text-text3">{note}</p>}
       {body}
     </section>
   );
 }
 
-export const Empty = ({ children }) => <p className="py-6 text-center text-xs text-text3">{children}</p>;
+export const Empty = ({ children }) => <p className="py-6 text-center text-sm text-text3">{children}</p>;
 
 /** A row of a card list: a square mark, two or three lines, and something on the right. */
 export function Row({ mark, tone = 'bg-bg3 text-text2', title, children, right }) {
@@ -50,7 +50,7 @@ export function Row({ mark, tone = 'bg-bg3 text-text2', title, children, right }
     <div className="flex items-center gap-3 border-t border-border py-3">
       <div className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-[15px] font-headline font-bold ${tone}`}>{mark}</div>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-bold text-text">{title}</div>
+        <div className="truncate text-base font-bold text-text">{title}</div>
         {children}
       </div>
       {right}

@@ -29,8 +29,8 @@ export default function BudgetOverview({ budgets }) {
               <circle cx="50" cy="50" r="40" fill="none" stroke={ringColor(percent)} strokeWidth="11" strokeLinecap="round" strokeDasharray={`${(Math.min(percent, 100) * 251.3) / 100} 251.3`} transform="rotate(-90 50 50)" />
               <text x="50" y="57" textAnchor="middle" fontSize="21" fontWeight="700" fill="currentColor">{`${percent}%`}</text>
             </svg>
-            <div className="w-full truncate text-sm font-bold text-text">{name}</div>
-            <div className={`text-xs ${over ? 'text-[var(--red)]' : 'text-text3'}`}>
+            <div className="w-full truncate text-base font-bold text-text">{name}</div>
+            <div className={`text-sm ${over ? 'text-[var(--red)]' : 'text-text3'}`}>
               {over ? `${formatAmount(spent - limit)} over` : `${formatAmount(Math.floor((limit - spent) / daysLeft))} a day left`}
             </div>
           </div>

@@ -60,9 +60,9 @@ export default function Hero({ accounts, upcoming, trend, onRetry }) {
           {safe > 0 ? `${formatAmount(perDay)} a day for the next ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}` : 'Nothing spare until more money comes in'}
         </div>
         {rows.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-3 border-t border-white/20 py-2.5 text-sm">
+          <div key={label} className="flex justify-between gap-3 border-t border-white/20 py-2.5 text-base">
             <span>{label}</span>
-            <b className="whitespace-nowrap font-headline text-base">{value}</b>
+            <b className="whitespace-nowrap font-headline text-lg">{value}</b>
           </div>
         ))}
       </div>

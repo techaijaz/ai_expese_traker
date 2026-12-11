@@ -23,13 +23,13 @@ export default function RecentTransactionsMini({ transactions }) {
             mark={<span aria-hidden="true" className="text-[17px] uppercase">{String(txn.title || '?').trim().charAt(0)}</span>}
             tone={isIn && !isTransfer ? 'bg-[var(--green-bg)] text-[var(--green)]' : 'bg-accent-glow text-accent'}
             right={
-              <div className={`shrink-0 font-headline text-base font-semibold ${color}`}>
+              <div className={`shrink-0 font-headline text-lg font-semibold ${color}`}>
                 {isTransfer ? '' : isIn ? '+' : '-'}
                 {formatAmount(txn.amount)}
               </div>
             }
           >
-            <div className="truncate text-xs text-text3">{about.filter(Boolean).join(', ')}</div>
+            <div className="truncate text-sm text-text3">{about.filter(Boolean).join(', ')}</div>
           </Row>
         );
       })}

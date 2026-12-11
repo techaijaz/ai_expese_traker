@@ -76,7 +76,7 @@
   --r2: 10px;
   --r3: 24px;
   --r4: 28px;
-  --sidebar: 240px;
+  --sidebar: 264px;
 
   /* The big card on the home screen; white text sits on it in light and dark */
   --hero-from: #ff9d4d;
@@ -356,8 +356,10 @@ body {
 }
 .sidebar {
   width: var(--sidebar);
+  margin: 12px 0 12px 12px;
   background: var(--bg2);
-  border-right: 1px solid var(--border);
+  border: 1px solid var(--border);
+  border-radius: 28px;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
@@ -369,12 +371,12 @@ body {
   display: none;
 }
 .sidebar-logo {
-  height: 64px;
-  padding: 0 16px;
+  height: 76px;
+  flex-shrink: 0;
+  padding: 0 20px;
   display: flex;
   align-items: center;
   gap: 10px;
-  border-bottom: 1px solid var(--border);
 }
 .sidebar-logo .logo-wrap {
   display: flex;
@@ -395,7 +397,8 @@ body {
   font-family: var(--mono);
 }
 .logo-text {
-  font-size: 16px;
+  font-family: var(--font-head);
+  font-size: 23px;
   font-weight: 700;
   letter-spacing: -0.3px;
   color: var(--text);
@@ -410,27 +413,26 @@ body {
 
 .sidebar-nav {
   flex: 1;
-  padding: 12px 8px;
+  padding: 4px 8px;
 }
 .nav-section {
-  font-size: 10px;
+  font-family: var(--font-head);
+  font-size: 14px;
   color: var(--text3);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
   font-weight: 600;
-  padding: 8px 8px 4px;
-  margin-top: 8px;
+  padding: 0 16px;
+  margin: 12px 0 4px;
 }
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 10px;
-  border-radius: var(--r2);
+  gap: 12px;
+  padding: 8px 16px;
+  border-radius: 999px;
   cursor: pointer;
   transition: all 0.15s;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 600;
   color: var(--text2);
   margin-bottom: 2px;
   text-decoration: none;
@@ -440,12 +442,9 @@ body {
   color: var(--text);
 }
 .nav-item.active {
-  background: var(--accent-glow);
-  color: var(--accent);
-  border: 1px solid rgba(91, 141, 239, 0.15);
-}
-.nav-item.active .nav-icon {
-  color: var(--accent);
+  background: var(--accent-gradient);
+  color: #fff;
+  box-shadow: 0 10px 20px -10px var(--accent);
 }
 .nav-icon {
   font-size: 16px;
@@ -455,8 +454,10 @@ body {
 }
 
 .sidebar-bottom {
-  padding: 12px 8px;
-  border-top: 1px solid var(--border);
+  margin: 8px 12px 12px;
+  padding: 6px;
+  background: var(--bg3);
+  border-radius: 22px;
 }
 .plan-badge {
   background: var(--bg3);

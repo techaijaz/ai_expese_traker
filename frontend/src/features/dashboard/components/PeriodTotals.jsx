@@ -27,9 +27,9 @@ export default function PeriodTotals({ overview }) {
           title={label}
           mark={<span aria-hidden="true" className="text-xl">{mark}</span>}
           tone={tone}
-          right={<div className={`shrink-0 font-headline text-xl font-bold ${value < 0 ? 'text-[var(--red)]' : 'text-text'}`}>{formatAmount(value || 0)}</div>}
+          right={<div className={`shrink-0 font-headline text-lg font-bold ${value < 0 ? 'text-[var(--red)]' : 'text-text'}`}>{formatAmount(value || 0)}</div>}
         >
-          <div className="text-xs text-text3">{note}</div>
+          <div className="text-sm text-text3">{note}</div>
         </Row>
       ))}
     </div>
