@@ -22,6 +22,9 @@ const applySearchFilter = (search, queryRef) => {
     queryRef.query += ` AND ${clause}`
 }
 
+// A category picks up its subcategories' entries too, as its budget counts them
+const CATEGORY_AND_SUBS = ' AND (c.publicId = ? OR c.parentId = (SELECT id FROM categories WHERE publicId = ?))'
+
 const transactionModel = {
     create: async (transactionData, connection = pool) => {
         const publicId = uuidv4()
@@ -204,8 +207,8 @@ const transactionModel = {
             params.push(dateTo)
         }
         if (categoryId && categoryId !== 'all') {
-            query += ' AND c.publicId = ?'
-            params.push(categoryId)
+            query += CATEGORY_AND_SUBS
+            params.push(categoryId, categoryId)
         }
         if (accountId && accountId !== 'all') {
             query += ' AND (a.publicId = ? OR ta.publicId = ?)'
@@ -369,8 +372,8 @@ const transactionModel = {
             params.push(dateTo)
         }
         if (categoryId && categoryId !== 'all') {
-            query += ' AND c.publicId = ?'
-            params.push(categoryId)
+            query += CATEGORY_AND_SUBS
+            params.push(categoryId, categoryId)
         }
         if (accountId && accountId !== 'all') {
             query += ' AND (a.publicId = ? OR ta.publicId = ?)'
@@ -403,17 +406,6 @@ const transactionModel = {
             totalsIncome: Number(rows[0].totalIncome || 0),
             totalsExpense: Number(rows[0].totalExpense || 0)
         }
-    },
-
-    getMonthlySpentByCategory: async (userId, categoryId, startOfMonth, endOfMonth, connection = pool) => {
-        const [rows] = await connection.query(
-            `SELECT SUM(amount) as total 
-             FROM transactions 
-             WHERE userId = ? AND categoryId = ? AND type = 'expense' 
-             AND date >= ? AND date <= ? AND isDeleted = 0`,
-            [userId, categoryId, startOfMonth, endOfMonth]
-        )
-        return Number(rows[0].total || 0)
     },
 
     findByRecurringId: async (recurringId, userId, connection = pool) => {
@@ -475,8 +467,8 @@ const transactionModel = {
             query = q.query
         }
         if (categoryId && categoryId !== 'all') {
-            query += ' AND c.publicId = ?'
-            params.push(categoryId)
+            query += CATEGORY_AND_SUBS
+            params.push(categoryId, categoryId)
         }
         if (accountId && accountId !== 'all') {
             query += ' AND (a.publicId = ? OR ta.publicId = ?)'

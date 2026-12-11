@@ -1,0 +1,204 @@
+import { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import dayjs from 'dayjs';
+import api from '@/utils/httpMethods';
+import SidePanel from '@/features/transactions/components/SidePanel';
+import { saveFilters } from '@/features/transactions/state/transactionSlice';
+import { CONTROL, Field, Buttons, MoneyInput } from '@/features/accounts/components/AccountActionForm';
+import { toLocalDateStartParam, toLocalDateEndParam } from '@/utils/dateRangeParams';
+import useFormat from '@/hooks/useFormat';
+import { toMoneyText } from '@/utils/format';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/utils/utils';
+import { Meter, leftText } from './BudgetRow';
+
+const PILL = 'h-11 rounded-[999px] border border-border text-sm font-semibold text-text hover:bg-bg3';
+const DANGER = 'h-11 flex-1 rounded-[999px] border border-red text-sm font-bold text-red';
+
+function Entries({ budget, month }) {
+  const { formatAmount } = useFormat();
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const [rows, setRows] = useState();
+  const range = { from: month.startOf('month').toDate(), to: month.endOf('month').toDate() };
+
+  useEffect(() => {
+    api
+      .get('/transactions', {
+        categoryId: budget.categoryId,
+        type: 'expense',
+        dateFrom: toLocalDateStartParam(range.from),
+        dateTo: toLocalDateEndParam(range.to),
+        limit: 5,
+      })
+      .then((res) => setRows(res?.data?.transactions || []))
+      .catch(() => setRows(null));
+    // spentAmount moves whenever an entry does, so it says when to fetch again
+  }, [budget.categoryId, budget.spentAmount, month.valueOf()]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const seeAll = () => {
+    const dateRange = { from: range.from.toISOString(), to: range.to.toISOString() };
+    dispatch(saveFilters({ search: '', category: budget.categoryId, account: 'all', type: 'expense', party: 'all', page: 1, dateRange }));
+    navigate('/transactions');
+  };
+
+  return (
+    <div>
+      <h3 className="font-headline text-base font-semibold text-text">Recent entries</h3>
+      {rows === undefined && <div className="mt-2 h-16 animate-pulse rounded-2xl bg-bg3" aria-label="Loading" />}
+      {rows === null && <p className="py-3 text-sm text-text3">Could not load the entries.</p>}
+      {rows?.length === 0 && <p className="py-3 text-sm text-text3">{`No spending in ${month.format('MMMM')} yet.`}</p>}
+      {rows?.map((t) => {
+        // An entry from a subcategory says which one
+        const sub = t.categoryId?.publicId !== budget.categoryId && t.categoryId?.name;
+        return (
+          <div key={t.id || t.publicId} className="flex items-start justify-between gap-3 border-t border-border py-2.5">
+            <div className="min-w-0">
+              <div className="truncate text-sm font-bold text-text">{t.title}</div>
+              <div className="text-[13px] text-text3">{[sub, dayjs(t.date).format('D MMM')].filter(Boolean).join(' · ')}</div>
+            </div>
+            <div className="shrink-0 font-headline font-bold text-text">{formatAmount(t.amount)}</div>
+          </div>
+        );
+      })}
+      <button type="button" onClick={seeAll} className={cn(PILL, 'mt-2 w-full')}>See all in Transactions</button>
+    </div>
+  );
+}
+
+function BudgetForm({ budget, budgets, onBack, onSaved }) {
+  const { decimalPlaces } = useFormat();
+  const { categories } = useSelector((state) => state.category);
+  const [categoryId, setCategoryId] = useState(budget?.categoryId || '');
+  const [amount, setAmount] = useState(budget ? toMoneyText(budget.budgetAmount, decimalPlaces) : '');
+  const [notes, setNotes] = useState(budget?.notes || '');
+  const [busy, setBusy] = useState(false);
+  const taken = new Set(budgets.map((b) => b.categoryId));
+  const expense = categories?.EXPENSE || [];
+
+  const submit = async (e) => {
+    e.preventDefault();
+    const name = expense.find((c) => c.id === categoryId)?.name || budget?.categoryName;
+    const body = { amount: Number(amount), notes: notes.trim() };
+    setBusy(true);
+    try {
+      const res = budget ? await api.patch(`/budget/${budget.id}`, body) : await api.post('/budget', { categoryId, ...body });
+      toast.success(`${name} budget saved`);
+      onSaved(budget?.id || res?.data?.publicId);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not save the budget');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <Field label="Category">
+        {(id) => (
+          <select id={id} value={categoryId} disabled={!!budget} onChange={(e) => setCategoryId(e.target.value)} className={CONTROL}>
+            {!budget && <option value="">Choose a category</option>}
+            {expense.map((c) => {
+              const has = taken.has(c.id) && c.id !== budget?.categoryId;
+              return (
+                <option key={c.id} value={c.id} disabled={has}>
+                  {`${c.icon || ''} ${c.name}${has ? ' (has a budget)' : ''}`.trim()}
+                </option>
+              );
+            })}
+          </select>
+        )}
+      </Field>
+      <p className="rounded-2xl bg-bg3 p-3 text-sm text-text2">Spending in its subcategories counts too.</p>
+      <Field label="Monthly limit">{(id) => <MoneyInput id={id} value={amount} onChange={setAmount} />}</Field>
+      <Field label="Notes (optional)">
+        {(id) => (
+          <textarea id={id} value={notes} maxLength={250} onChange={(e) => setNotes(e.target.value)} className={cn(CONTROL, 'h-20 resize-none py-2.5')} />
+        )}
+      </Field>
+      <Buttons label={budget ? 'Save' : 'Add budget'} onBack={onBack} disabled={busy || !categoryId || !(Number(amount) > 0)} />
+    </form>
+  );
+}
+
+/**
+ * One budget, from the right on a computer and the bottom on a phone: what it spent, then Edit
+ * and Delete in the same panel. With no budget it is the Add form.
+ */
+export default function BudgetPanel({ budget, budgets, month, onClose, onSaved }) {
+  const { formatAmount } = useFormat();
+  const [view, setView] = useState(budget ? 'detail' : 'form');
+  const [busy, setBusy] = useState(false);
+  const back = () => (budget ? setView('detail') : onClose());
+
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await api.delete(`/budget/${budget.id}`);
+      toast.success(`${budget.categoryName} budget deleted`);
+      onClose();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not delete the budget');
+      setBusy(false);
+    }
+  };
+
+  const name = budget && `${budget.categoryIcon} ${budget.categoryName}`;
+  const titles = { form: budget ? 'Edit budget' : 'Add budget', remove: `Delete ${budget?.categoryName} budget?`, detail: name };
+
+  return (
+    <SidePanel open onClose={onClose} title={titles[view]}>
+      {view === 'form' && (
+        <BudgetForm
+          budget={budget}
+          budgets={budgets}
+          onBack={back}
+          onSaved={(id) => {
+            setView('detail');
+            onSaved(id);
+          }}
+        />
+      )}
+
+      {view === 'remove' && (
+        <>
+          <p className="rounded-2xl bg-bg3 p-3 text-sm text-text2">
+            {`The ${formatAmount(budget.budgetAmount)} monthly limit goes away. Your ${budget.categoryName} spending stays in Transactions.`}
+          </p>
+          <div className="flex gap-2.5">
+            <button type="button" onClick={back} className={cn(PILL, 'flex-1')}>Back</button>
+            <button type="button" disabled={busy} onClick={remove} className={DANGER}>Delete budget</button>
+          </div>
+        </>
+      )}
+
+      {view === 'detail' && (
+        <>
+          <div>
+            <div className="font-headline text-3xl font-bold text-text">
+              {formatAmount(budget.spentAmount)}{' '}
+              <span className="font-body text-base font-semibold text-text3">{`spent of ${formatAmount(budget.budgetAmount)}`}</span>
+            </div>
+            <Meter percent={budget.percent} className="mt-3 h-2" />
+            <div className="mt-1.5 flex justify-between gap-3 text-sm text-text3">
+              <span className={cn(budget.spentAmount > budget.budgetAmount && 'text-red')}>{leftText(budget, formatAmount)}</span>
+              <span className="font-bold text-text">{`${budget.percent}%`}</span>
+            </div>
+            {budget.notes && <p className="mt-3 text-sm text-text3">{budget.notes}</p>}
+          </div>
+
+          <Entries budget={budget} month={month} />
+
+          <div className="flex gap-2.5">
+            <Button onClick={() => setView('form')} className="h-11 flex-1 rounded-[999px] bg-gradient-to-r from-accent to-accent2 font-bold text-white">
+              Edit
+            </Button>
+            <button type="button" onClick={() => setView('remove')} className={DANGER}>Delete</button>
+          </div>
+        </>
+      )}
+    </SidePanel>
+  );
+}

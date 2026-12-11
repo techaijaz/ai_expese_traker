@@ -9,11 +9,11 @@ import { activeAccounts } from '@/utils/transactionFormUtils';
 import { Button } from '@/components/ui/button';
 import { nameOf, owedOn } from './AccountRow';
 
-const CONTROL = 'h-11 w-full rounded-[14px] border border-border bg-bg3 px-3 text-sm text-text';
+export const CONTROL = 'h-11 w-full rounded-[14px] border border-border bg-bg3 px-3 text-sm text-text';
 // Accounts money can be paid out of
 const SPENDABLE = ['CASH', 'BANK', 'WALLET'];
 
-function Field({ label, children }) {
+export function Field({ label, children }) {
   const id = useId();
   return (
     <div>
@@ -23,7 +23,7 @@ function Field({ label, children }) {
   );
 }
 
-function Buttons({ label, disabled, onBack }) {
+export function Buttons({ label, disabled, onBack }) {
   return (
     <div className="flex gap-2.5">
       <Button type="button" variant="outline" onClick={onBack} className="h-11 flex-1 rounded-[999px] border-border bg-transparent text-text">
@@ -55,7 +55,7 @@ function useSave(onDone) {
   return { busy, save };
 }
 
-function MoneyInput({ id, value, onChange }) {
+export function MoneyInput({ id, value, onChange }) {
   const { decimalPlaces } = useFormat();
   return (
     <input

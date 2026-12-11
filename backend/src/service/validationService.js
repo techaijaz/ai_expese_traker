@@ -300,18 +300,20 @@ export const validationUpdateFormalLoanBody = Joi.object({
 export const validationBudgetBody = Joi.object({
     categoryId: Joi.string().uuid().required(),
     amount: Joi.number().required().min(1).max(100000000),
-    period: Joi.string().valid('Weekly', 'Monthly', 'Quarterly', 'Yearly').default('Monthly'),
-    alertThreshold: Joi.number().min(1).max(100).default(80).optional(),
-    rollover: Joi.number().valid(0, 1).default(0),
+    // Older apps still send these; they are no longer kept
+    period: Joi.any().strip(),
+    alertThreshold: Joi.any().strip(),
+    rollover: Joi.any().strip(),
     notes: Joi.string().max(250).allow(null, '').optional()
 }).unknown(false)
 
 export const validationUpdateBudgetBody = Joi.object({
     categoryId: Joi.string().uuid().optional(),
     amount: Joi.number().min(1).max(100000000).optional(),
-    period: Joi.string().valid('Weekly', 'Monthly', 'Quarterly', 'Yearly').optional(),
-    alertThreshold: Joi.number().min(1).max(100).optional(),
-    rollover: Joi.number().valid(0, 1).optional(),
+    // Older apps still send these; they are no longer kept
+    period: Joi.any().strip(),
+    alertThreshold: Joi.any().strip(),
+    rollover: Joi.any().strip(),
     notes: Joi.string().max(250).allow(null, '').optional()
 }).unknown(false)
 

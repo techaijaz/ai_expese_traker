@@ -145,9 +145,6 @@ const options = {
                     properties: {
                         categoryId: { type: 'string' },
                         amount: { type: 'number', minimum: 1, maximum: 100000000 },
-                        period: { type: 'string', enum: ['Weekly', 'Monthly', 'Quarterly', 'Yearly'], default: 'Monthly' },
-                        alertThreshold: { type: 'number', minimum: 1, maximum: 100, default: 80 },
-                        rollover: { type: 'boolean', default: false },
                         notes: { type: 'string', maxLength: 250, nullable: true }
                     }
                 },
@@ -303,9 +300,6 @@ const options = {
                     type: 'object',
                     properties: {
                         amount: { type: 'number', minimum: 1, maximum: 100000000 },
-                        period: { type: 'string', enum: ['Weekly', 'Monthly', 'Quarterly', 'Yearly'] },
-                        alertThreshold: { type: 'number', minimum: 1, maximum: 100 },
-                        rollover: { type: 'boolean' },
                         notes: { type: 'string', maxLength: 250, nullable: true }
                     }
                 },

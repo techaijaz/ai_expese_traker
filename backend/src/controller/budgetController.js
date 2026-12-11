@@ -1,11 +1,11 @@
 import databaseService from '../service/databaseService.js'
 import budgetService from '../service/budgetService.js'
-import budgetModel from '../model/budgetModel.js'
 import categoryModel from '../model/categoryModel.js'
 import { validateJoiSchema, validationBudgetBody, validationUpdateBudgetBody, validationIdParam } from '../service/validationService.js'
 import httpError from '../util/httpError.js'
 import httpResponse from '../util/httpResponse.js'
 import logger from '../util/logger.js'
+import { clientOffset } from '../util/clientTime.js'
 
 export default {
     /**
@@ -51,22 +51,14 @@ export default {
                 return httpError(next, new Error('A budget already exists for this category. Please update the existing one.'), req, 409)
             }
 
-            const { amount, period, alertThreshold, rollover, notes } = value
-
             const result = await databaseService.createBudget({
                 userId,
                 categoryId: internalCategoryId,
-                amount,
-                period,
-                alertThreshold,
-                rollover,
-                notes
+                amount: value.amount,
+                notes: value.notes
             })
 
-            // Trigger progress update for current month
-            await budgetService.updateBudgetProgress(userId, internalCategoryId, new Date())
-
-            logger.audit('BUDGET_CREATED', { userId: req.authenticatedUser.publicId, categoryId: internalCategoryId, amount })
+            logger.audit('BUDGET_CREATED', { userId: req.authenticatedUser.publicId, categoryId: internalCategoryId, amount: value.amount })
 
             httpResponse(req, res, 201, 'Financial budget established!', result)
         } catch (error) {
@@ -118,18 +110,14 @@ export default {
             if (value.categoryId) {
                 const category = await categoryModel.findByPublicIdInternal(value.categoryId, userId)
                 if (!category) return httpError(next, new Error('Category not found'), req, 404)
+                const taken = await databaseService.findBudget({ userId, categoryId: category.id, isActive: 1 })
+                if (taken && taken.publicId !== publicId) {
+                    return httpError(next, new Error('This category already has a budget. Edit that one instead.'), req, 409)
+                }
                 value.categoryId = category.id
             }
 
             const updatedBudget = await databaseService.updateBudget(publicId, userId, value)
-
-            // Trigger progress update if amount or period changed (or just always to be safe)
-            if (value.amount || value.period) {
-                // We need the internal categoryId
-                const internalBudget = await budgetModel.findByPublicIdInternal(publicId, userId)
-                const fullBudget = await budgetModel.findByIdInternal(internalBudget.id, userId)
-                await budgetService.updateBudgetProgress(userId, fullBudget.categoryId, new Date())
-            }
 
             logger.audit('BUDGET_UPDATED', { userId: req.authenticatedUser.publicId, publicId })
 
@@ -148,6 +136,13 @@ export default {
      *     summary: Get budget performance
      *     security:
      *       - cookieAuth: []
+     *     parameters:
+     *       - in: query
+     *         name: month
+     *         schema:
+     *           type: string
+     *           example: '2026-11'
+     *         description: Month to read (YYYY-MM). Defaults to the current month.
      *     responses:
      *       200:
      *         description: Budget performance retrieved
@@ -155,7 +150,8 @@ export default {
     getBudgetPerformance: async (req, res, next) => {
         try {
             const userId = req.authenticatedUser.id
-            const progress = await budgetService.getBudgetProgress(userId)
+            const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(req.query.month) ? req.query.month : null
+            const progress = await budgetService.getBudgetProgress(userId, clientOffset(req), month)
             httpResponse(req, res, 200, 'Budget performance retrieved', progress)
         } catch (error) {
             httpError(next, error, req, 500)

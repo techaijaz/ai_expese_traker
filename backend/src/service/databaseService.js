@@ -7,7 +7,6 @@ import transactionModel from '../model/transactionModel.js'
 import partyModel from '../model/partyModel.js'
 import loanModel from '../model/loanModel.js'
 import budgetModel from '../model/budgetModel.js'
-import budgetService from './budgetService.js'
 import recurringModel from '../model/recurringModel.js'
 import upcomingModel from '../model/upcomingModel.js'
 import assetModel from '../model/assetModel.js'
@@ -544,11 +543,6 @@ const databaseService = {
                 )
             }
 
-            // 5. Update Budget Progress if category is present
-            if (transaction.categoryId) {
-                await budgetService.updateBudgetProgress(userId, transaction.categoryId, transaction.date, connection)
-            }
-
             return { transaction, updatedAccounts }
         }
 
@@ -781,14 +775,6 @@ const databaseService = {
                 await loanModel.deleteByTransactionIdInternal(oldTransaction.id, userId, connection)
             }
 
-            // 7. Update Budget Progress if category is present or was present
-            if (internalPayload.categoryId) {
-                await budgetService.updateBudgetProgress(userId, internalPayload.categoryId, internalPayload.date, connection)
-            }
-            if (oldTransaction.categoryId && oldTransaction.categoryId !== internalPayload.categoryId) {
-                await budgetService.updateBudgetProgress(userId, oldTransaction.categoryId, oldTransaction.date, connection)
-            }
-
             const updatedTx = await transactionModel.findById(oldTransaction.publicId, userId, connection)
             return { transaction: updatedTx, updatedAccounts }
         })
@@ -859,11 +845,6 @@ const databaseService = {
 
             // Soft Delete Linked Asset
             await assetModel.deleteByTransactionId(transaction.id, userId, connection)
-
-            // 6. Update Budget Progress
-            if (transaction.categoryId) {
-                await budgetService.updateBudgetProgress(userId, transaction.categoryId, transaction.date, connection)
-            }
 
             return { success: true, ...(emi && { reopenedEmi: emi.installmentNo }) }
         })

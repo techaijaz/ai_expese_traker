@@ -4,7 +4,6 @@ import app from '../src/app.js'
 import databaseService from '../src/service/databaseService.js'
 import budgetService from '../src/service/budgetService.js'
 import budgetModel from '../src/model/budgetModel.js'
-import budgetPeriodModel from '../src/model/budgetPeriodModel.js'
 import upcomingModel from '../src/model/upcomingModel.js'
 import quiker from '../src/util/quiker.js'
 import recurringModel from '../src/model/recurringModel.js'
@@ -52,8 +51,7 @@ describe('Dashboard data', () => {
     })
 
     test('budget amounts are numbers, so they can be added up', async () => {
-        jest.spyOn(budgetModel, 'findAll').mockResolvedValue([{ id: 1, publicId: 'b1', amount: '12000.00' }])
-        jest.spyOn(budgetPeriodModel, 'findOne').mockResolvedValue({ spentAmount: '5000.00' })
+        jest.spyOn(budgetModel, 'findAllWithSpent').mockResolvedValue([{ id: 1, publicId: 'b1', amount: '12000.00', spent: '5000.00' }])
 
         const [budget] = await budgetService.getBudgetProgress('user-1')
 

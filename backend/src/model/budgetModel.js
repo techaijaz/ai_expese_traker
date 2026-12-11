@@ -177,6 +177,25 @@ const budgetModel = {
         return rows[0].count
     },
 
+    /** Every live budget, with what its category and subcategories spent between from and to. */
+    findAllWithSpent: async (userId, from, to) => {
+        const [rows] = await pool.query(
+            `SELECT b.id, b.publicId, b.amount, b.notes,
+                    c.publicId AS cat_publicId, c.name AS cat_name, c.icon AS cat_icon,
+                    (SELECT COALESCE(SUM(t.amount), 0) FROM transactions t
+                     WHERE t.userId = b.userId AND t.isDeleted = 0 AND t.type = 'expense'
+                       AND t.date >= ? AND t.date <= ?
+                       AND t.categoryId IN (SELECT s.id FROM categories s WHERE s.id = b.categoryId OR s.parentId = b.categoryId)
+                    ) AS spent
+             FROM budgets b
+             JOIN categories c ON c.id = b.categoryId AND c.isDeleted = 0
+             WHERE b.userId = ? AND b.isActive = 1
+             ORDER BY b.createdAt`,
+            [from, to, userId]
+        )
+        return rows
+    },
+
     findAll: async (userId) => {
         const query = `
             SELECT 
