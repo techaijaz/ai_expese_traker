@@ -75,6 +75,29 @@ const toUpdatedAccount = (account, snap) => {
     return payload
 }
 
+/** What one entry does to account balances (by account id) and to what its party owes. */
+const entryEffects = ({ type, debtType, amount, accountId, targetAccountId }) => {
+    const value = Number(amount)
+    const out = { accounts: {}, party: 0 }
+    if (type === 'expense') out.accounts[accountId] = -value
+    else if (type === 'income') out.accounts[accountId] = value
+    else if (type === 'transfer') {
+        out.accounts[accountId] = -value
+        out.accounts[targetAccountId] = value
+    } else if (type === 'debt') {
+        const isLending = debtType === 'LENT'
+        out.accounts[accountId] = isLending ? -value : value
+        out.party = isLending ? value : -value
+    } else if (type === 'repayment') {
+        out.accounts[accountId] = debtType === 'REPAY_OUT' || debtType === 'REPAYMENT_OUT' ? -value : value
+        out.party = debtType === 'REPAY_IN' || debtType === 'REPAYMENT_IN' ? -value : value
+    }
+    return out
+}
+
+/** Money difference, without floating point leftovers. */
+const diff = (next = 0, previous = 0) => Math.round((next - previous) * 100) / 100
+
 /** A "no" the user should see, not a server fault. */
 const refusal = (message) => Object.assign(new Error(message), { clientStatus: 400 })
 
@@ -600,105 +623,46 @@ const databaseService = {
                 debtType: payload.debtType !== undefined ? payload.debtType : oldTransaction.debtType
             }
 
-            const updatedAccounts = []
-
-            // 3. Reverse Old Balances
-            if (oldTransaction.type === 'expense') {
-                await accountModel.updateBalanceInternal(oldTransaction.accountId, userId, oldTransaction.amount, connection)
-            } else if (oldTransaction.type === 'income') {
-                await accountModel.updateBalanceInternal(oldTransaction.accountId, userId, -oldTransaction.amount, connection)
-            } else if (oldTransaction.type === 'transfer') {
-                await accountModel.updateBalanceInternal(oldTransaction.accountId, userId, oldTransaction.amount, connection)
-                await accountModel.updateBalanceInternal(oldTransaction.targetAccountId, userId, -oldTransaction.amount, connection)
-            } else if (oldTransaction.type === 'debt') {
-                const balanceChange = oldTransaction.debtType === 'LENT' ? oldTransaction.amount : -oldTransaction.amount
-                await accountModel.updateBalanceInternal(oldTransaction.accountId, userId, balanceChange, connection)
-                if (oldTransaction.partyId) {
-                    const debtChange = oldTransaction.debtType === 'LENT' ? -oldTransaction.amount : oldTransaction.amount
-                    await partyModel.updateNetDebtInternal(oldTransaction.partyId, userId, debtChange, connection)
-                }
-            } else if (oldTransaction.type === 'repayment') {
-                const isRepayOut = oldTransaction.debtType === 'REPAY_OUT' || oldTransaction.debtType === 'REPAYMENT_OUT'
-                const balanceChange = isRepayOut ? oldTransaction.amount : -oldTransaction.amount
-                await accountModel.updateBalanceInternal(oldTransaction.accountId, userId, balanceChange, connection)
-                if (oldTransaction.partyId) {
-                    const isRepayIn = oldTransaction.debtType === 'REPAY_IN' || oldTransaction.debtType === 'REPAYMENT_IN'
-                    const debtChange = isRepayIn ? oldTransaction.amount : -oldTransaction.amount
-                    await partyModel.updateNetDebtInternal(oldTransaction.partyId, userId, debtChange, connection)
-                }
+            if (internalPayload.type === 'transfer' && !internalPayload.targetAccountId) {
+                throw new Error('Target account required for transfer')
             }
 
-            // 4. Apply New Balances
-            // Refetch account to get latest balance after reversal
-            const currentAccount = await accountModel.findByIdInternal(internalPayload.accountId, userId, connection, true)
-            let balanceSnapshot = currentAccount.balance
-            let targetBalanceSnapshot = null
+            // 3. Move only the difference between the old entry and the new one.
+            // Undoing and redoing it is not safe: an investment balance stops at 0,
+            // so the undo can be cut short and the redo would then create money.
+            const before = entryEffects(oldTransaction)
+            const after = entryEffects(internalPayload)
 
             // Only an edit that takes more out of the account than before is checked,
             // so renaming an old entry still works on an account that has since run low.
             const alreadyOut = oldTransaction.accountId === account.id && takesMoney(oldTransaction.type, oldTransaction.debtType) ? Number(oldTransaction.amount) : 0
             if (takesMoney(internalPayload.type, internalPayload.debtType) && Number(internalPayload.amount) > alreadyOut) {
-                assertCanPay(currentAccount, internalPayload.amount)
+                const current = await accountModel.findByIdInternal(account.id, userId, connection, true)
+                assertCanPay({ ...current, balance: diff(Number(current.balance), before.accounts[account.id]) }, internalPayload.amount)
             }
 
-            if (internalPayload.type === 'expense') {
-                const snap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -internalPayload.amount, connection)
-                balanceSnapshot = balanceOf(snap)
-                updatedAccounts.push(toUpdatedAccount(account, snap))
-            } else if (internalPayload.type === 'income') {
-                const snap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, internalPayload.amount, connection)
-                balanceSnapshot = balanceOf(snap)
-                updatedAccounts.push(toUpdatedAccount(account, snap))
-            } else if (internalPayload.type === 'transfer') {
-                if (!internalPayload.targetAccountId) throw new Error('Target account required for transfer')
-                const sourceSnap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, -internalPayload.amount, connection)
-                const targetSnap = await accountModel.updateBalanceInternal(
-                    internalPayload.targetAccountId,
-                    userId,
-                    internalPayload.amount,
-                    connection
-                )
-                balanceSnapshot = balanceOf(sourceSnap)
-                targetBalanceSnapshot = balanceOf(targetSnap)
-                updatedAccounts.push(
-                    toUpdatedAccount(account, sourceSnap),
-                    toUpdatedAccount(targetAccount, targetSnap)
-                )
-            } else if (internalPayload.type === 'debt') {
-                const isLending = internalPayload.debtType === 'LENT'
-                const balanceChange = isLending ? -internalPayload.amount : internalPayload.amount
-                const snap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, balanceChange, connection)
-                balanceSnapshot = balanceOf(snap)
-                updatedAccounts.push(toUpdatedAccount(account, snap))
-                if (internalPayload.partyId) {
-                    const debtChange = isLending ? internalPayload.amount : -internalPayload.amount
-                    await partyModel.updateNetDebtInternal(internalPayload.partyId, userId, debtChange, connection)
-                }
-            } else if (internalPayload.type === 'repayment') {
-                const isRepayOut = internalPayload.debtType === 'REPAY_OUT' || internalPayload.debtType === 'REPAYMENT_OUT'
-                const balanceChange = isRepayOut ? -internalPayload.amount : internalPayload.amount
-                const snap = await accountModel.updateBalanceInternal(internalPayload.accountId, userId, balanceChange, connection)
-                balanceSnapshot = balanceOf(snap)
-                updatedAccounts.push(toUpdatedAccount(account, snap))
-                if (internalPayload.partyId) {
-                    const isRepayIn = internalPayload.debtType === 'REPAY_IN' || internalPayload.debtType === 'REPAYMENT_IN'
-                    const debtChange = isRepayIn ? -internalPayload.amount : internalPayload.amount
-                    await partyModel.updateNetDebtInternal(internalPayload.partyId, userId, debtChange, connection)
-                }
-            }
+            const rows = { ...own }
+            for (const used of [account, targetAccount]) if (used) rows[used.id] = used
 
-            // Capture balance of old accounts if they differ from new ones
-            if (oldTransaction.accountId !== internalPayload.accountId) {
-                const oldAcc = await accountModel.findByIdInternal(oldTransaction.accountId, userId, connection)
-                if (oldAcc) {
-                    updatedAccounts.push(toUpdatedAccount(oldAcc, oldAcc))
-                }
+            const updatedAccounts = []
+            const balances = {}
+            for (const accountId of new Set([...Object.keys(before.accounts), ...Object.keys(after.accounts)].map(Number))) {
+                const delta = diff(after.accounts[accountId], before.accounts[accountId])
+                const snap = delta
+                    ? await accountModel.updateBalanceInternal(accountId, userId, delta, connection)
+                    : await accountModel.findByIdInternal(accountId, userId, connection, true)
+                balances[accountId] = balanceOf(snap)
+                updatedAccounts.push(toUpdatedAccount(rows[accountId], snap))
             }
-            if (oldTransaction.targetAccountId && oldTransaction.targetAccountId !== internalPayload.targetAccountId) {
-                const oldTargetAcc = await accountModel.findByIdInternal(oldTransaction.targetAccountId, userId, connection)
-                if (oldTargetAcc) {
-                    updatedAccounts.push(toUpdatedAccount(oldTargetAcc, oldTargetAcc))
-                }
+            const balanceSnapshot = balances[internalPayload.accountId]
+            const targetBalanceSnapshot = internalPayload.type === 'transfer' ? balances[internalPayload.targetAccountId] : null
+
+            // The old party gives back its part and the new one takes it.
+            const partyChange = {}
+            if (oldTransaction.partyId) partyChange[oldTransaction.partyId] = -before.party
+            if (internalPayload.partyId) partyChange[internalPayload.partyId] = diff(after.party + (partyChange[internalPayload.partyId] || 0))
+            for (const [partyId, change] of Object.entries(partyChange)) {
+                if (change) await partyModel.updateNetDebtInternal(Number(partyId), userId, change, connection)
             }
 
             // 5. Update Transaction

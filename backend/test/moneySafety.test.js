@@ -6,6 +6,7 @@ import accountModel from '../src/model/accountModel.js'
 import transactionModel from '../src/model/transactionModel.js'
 import loanModel from '../src/model/loanModel.js'
 import assetModel from '../src/model/assetModel.js'
+import partyModel from '../src/model/partyModel.js'
 import pool from '../src/config/database.js'
 import { validationTransactionBody, validationUpdateTransactionBody, validationSettingsBody, validationOnboardingCompleteBody } from '../src/service/validationService.js'
 
@@ -30,6 +31,22 @@ const books = ({ bankBalance }) => {
     jest.spyOn(transactionModel, 'findById').mockResolvedValue(old)
 }
 
+// An investment that took in 1000 and was later marked down to 600
+const markedDown = () => {
+    const old = { id: 9, publicId: 'tx', amount: '1000.00', type: 'income', accountId: 1, targetAccountId: null, title: 'Buy', date: new Date() }
+    const fund = { id: 1, publicId: 'fund', type: 'INVESTMENT', balance: 600, isActive: 1 }
+    connect()
+    jest.spyOn(transactionModel, 'findByIdInternal').mockResolvedValue(old)
+    jest.spyOn(accountModel, 'findByIdInternal').mockImplementation(async () => ({ ...fund }))
+    jest.spyOn(accountModel, 'updateBalanceInternal').mockImplementation(async (_id, _userId, amount) => {
+        fund.balance = Math.max(0, fund.balance + Number(amount))
+        return { ...fund }
+    })
+    jest.spyOn(transactionModel, 'update').mockResolvedValue(true)
+    jest.spyOn(transactionModel, 'findById').mockResolvedValue(old)
+    return fund
+}
+
 const locksUserFirst = (connection) => {
     const [sql, values] = connection.query.mock.calls[0]
     expect(sql).toMatch(/FROM users WHERE id = \? FOR UPDATE/)
@@ -49,6 +66,38 @@ describe('Money safety', () => {
         }
         const blocked = await request(app).post('/api/v1/users/login').send({})
         expect(blocked.status).toBe(429)
+    })
+
+    test('renaming an investment entry leaves the balance alone', async () => {
+        const fund = markedDown()
+
+        const { updatedAccounts } = await databaseService.updateTransaction(9, 'user-1', { title: 'Bought gold' })
+
+        expect(fund.balance).toBe(600)
+        expect(updatedAccounts).toEqual([expect.objectContaining({ publicId: 'fund', balance: 600 })])
+    })
+
+    test('changing an investment amount moves only the difference', async () => {
+        const fund = markedDown()
+
+        await databaseService.updateTransaction(9, 'user-1', { amount: 900 })
+
+        expect(fund.balance).toBe(500)
+    })
+
+    test('moving a loan to another person moves what each owes', async () => {
+        const fund = markedDown()
+        Object.assign(await transactionModel.findByIdInternal(), { type: 'debt', debtType: 'LENT', amount: '100.00', partyId: 5 })
+        jest.spyOn(partyModel, 'findByPublicIdInternal').mockResolvedValue({ id: 6 })
+        jest.spyOn(partyModel, 'findByIdInternal').mockResolvedValue({ id: 5 })
+        jest.spyOn(partyModel, 'updateNetDebtInternal').mockResolvedValue(true)
+        jest.spyOn(loanModel, 'findByTransactionIdInternal').mockResolvedValue({ id: 3 })
+        jest.spyOn(loanModel, 'updateInternal').mockResolvedValue(true)
+
+        await databaseService.updateTransaction(9, 'user-1', { amount: 150, partyId: 'other' })
+
+        expect(partyModel.updateNetDebtInternal.mock.calls.map(([id, , change]) => [id, change])).toEqual([[5, -100], [6, 150]])
+        expect(fund.balance).toBe(550)
     })
 
     test('an edit cannot move more than the account holds', async () => {
