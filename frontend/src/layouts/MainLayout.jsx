@@ -37,7 +37,7 @@ function MainLayout() {
         />
 
         {/* View Surface */}
-        <div className="flex-1 overflow-y-auto relative outline-none">
+        <div className="main-scroll flex-1 overflow-y-auto relative outline-none">
           <div className="mx-auto w-full max-w-8xl">
             <Outlet
               context={{
