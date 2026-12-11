@@ -98,18 +98,23 @@ const formalLoanModel = {
         return true
     },
 
-    /** Whether a transaction is an EMI or a prepayment of a loan that still exists. */
-    isPayment: async (transaction, userId, connection = pool) => {
-        // A prepayment keeps no link to its loan, only the title it was recorded with
-        const prepaymentTitle = transaction.type === 'repayment' ? transaction.title : null
-        const [rows] = await connection.query(
-            `SELECT 1 FROM formal_loans f
-             LEFT JOIN loan_schedules s ON s.loanId = f.id AND s.transactionId = ?
-             WHERE f.userId = ? AND f.isDeleted = 0 AND (s.id IS NOT NULL OR CONCAT('Prepayment - ', f.bankName) = ?)
-             LIMIT 1`,
-            [transaction.id, userId, prepaymentTitle]
-        )
+    /** A prepayment of a loan that still exists. It keeps no link to the loan, only the title it was recorded with. */
+    isPrepayment: async (transaction, userId, connection = pool) => {
+        if (transaction.type !== 'repayment') return false
+        const [rows] = await connection.query(`SELECT 1 FROM formal_loans WHERE userId = ? AND isDeleted = 0 AND CONCAT('Prepayment - ', bankName) = ? LIMIT 1`, [
+            userId,
+            transaction.title
+        ])
         return rows.length > 0
+    },
+
+    /** Gives back principal that a payment had taken off, which reopens a closed loan. */
+    restoreBalanceInternal: async (id, userId, principalAmount, connection = pool) => {
+        await connection.query(`UPDATE formal_loans SET outstandingBalance = outstandingBalance + ?, status = 'ACTIVE' WHERE id = ? AND userId = ?`, [
+            principalAmount,
+            id,
+            userId
+        ])
     },
 
     deleteInternal: async (id, userId, connection = pool) => {

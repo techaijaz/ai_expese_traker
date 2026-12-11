@@ -748,9 +748,11 @@ const databaseService = {
             const transaction = await resolveTx(id)
             if (!transaction) throw new Error('Transaction not found')
 
-            // The loan would still count the payment as made, and it has no way to take it back yet
-            if (await formalLoanModel.isPayment(transaction, userId, connection)) {
-                throw Object.assign(new Error('This is a loan payment, so it cannot be deleted. The loan would still show it as paid.'), { clientStatus: 409 })
+            const emi = await loanScheduleModel.findByTransactionIdInternal(transaction.id, userId, connection)
+
+            // A prepayment redraws the whole schedule, so there is nothing to simply put back
+            if (!emi && (await formalLoanModel.isPrepayment(transaction, userId, connection))) {
+                throw Object.assign(new Error('This is a loan prepayment, so it cannot be deleted. The loan would still count it as paid.'), { clientStatus: 409 })
             }
 
             // Reverse Balances
@@ -782,6 +784,11 @@ const databaseService = {
             // Soft Delete Transaction
             await transactionModel.deleteInternal(transaction.id, userId, connection)
 
+            if (emi) {
+                await loanScheduleModel.markAsPendingInternal(emi.id, userId, connection)
+                await formalLoanModel.restoreBalanceInternal(emi.loanId, userId, emi.principalComponent, connection)
+            }
+
             // Soft Delete Linked Loan
             await loanModel.deleteByTransactionIdInternal(transaction.id, userId, connection)
 
@@ -793,7 +800,7 @@ const databaseService = {
                 await budgetService.updateBudgetProgress(userId, transaction.categoryId, transaction.date, connection)
             }
 
-            return { success: true }
+            return { success: true, ...(emi && { reopenedEmi: emi.installmentNo }) }
         })
     },
 

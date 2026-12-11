@@ -185,7 +185,8 @@ export default function useTransactionData(filters) {
           dispatch(updateAccount(acc)),
         );
       }
-      toast.success('Transaction deleted');
+      const emi = res?.data?.reopenedEmi;
+      toast.success(emi ? `Deleted. EMI #${emi} is due again.` : 'Transaction deleted');
       onSuccess?.();
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to delete transaction');

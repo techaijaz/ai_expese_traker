@@ -144,6 +144,23 @@ const loanScheduleModel = {
         }
     },
 
+    /** The instalment a transaction paid, if its loan still exists. */
+    findByTransactionIdInternal: async (transactionId, userId, connection = pool) => {
+        const [rows] = await connection.query(
+            `SELECT s.id, s.loanId, s.installmentNo, s.principalComponent
+             FROM loan_schedules s
+             JOIN formal_loans f ON f.id = s.loanId
+             WHERE s.transactionId = ? AND s.userId = ? AND f.isDeleted = 0
+             LIMIT 1`,
+            [transactionId, userId]
+        )
+        return rows[0] || null
+    },
+
+    markAsPendingInternal: async (id, userId, connection = pool) => {
+        await connection.query(`UPDATE loan_schedules SET status = 'PENDING', transactionId = NULL, paidAt = NULL WHERE id = ? AND userId = ?`, [id, userId])
+    },
+
     markAsPaidInternal: async (id, userId, transactionId, paidAt = new Date(), connection = pool) => {
         await connection.query("UPDATE loan_schedules SET status = 'PAID', transactionId = ?, paidAt = ? WHERE id = ? AND userId = ?", [
             transactionId,

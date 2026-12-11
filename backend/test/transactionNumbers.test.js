@@ -137,11 +137,27 @@ describe('deleting a payment of a running loan', () => {
         await pool.end()
     })
 
-    test.each([
-        ['an EMI', { type: 'expense' }, 'loan_schedules'],
-        ['a prepayment', { type: 'repayment', debtType: 'REPAY_OUT', title: 'Prepayment - HDFC' }, 'formal_loans']
-    ])('%s is refused and no money moves', async (_name, old, table) => {
-        books(old, (sql) => (sql.includes(table) ? [{ 1: 1 }] : []))
+    const emi = (sql) => (sql.includes('FROM loan_schedules') ? [{ id: 7, loanId: 4, installmentNo: 3, principalComponent: '80.00' }] : [])
+    const writes = (connection, table) => connection.query.mock.calls.filter(([sql]) => sql.includes(`UPDATE ${table}`))
+
+    test('an EMI gives the money back and makes the instalment due again', async () => {
+        books({ type: 'repayment', debtType: 'REPAY_OUT', title: 'EMI Payment - HDFC (Inst#3)' }, emi)
+        const connection = await pool.getConnection()
+
+        const result = await databaseService.deleteTransaction(9, 'user-1')
+
+        expect(result).toEqual({ success: true, reopenedEmi: 3 })
+        expect(accountModel.updateBalanceInternal.mock.calls[0].slice(0, 3)).toEqual([1, 'user-1', '100.00'])
+        const [[instalment, instalmentValues]] = writes(connection, 'loan_schedules')
+        expect(instalment).toMatch(/status = 'PENDING', transactionId = NULL, paidAt = NULL/)
+        expect(instalmentValues).toEqual([7, 'user-1'])
+        const [[loan, loanValues]] = writes(connection, 'formal_loans')
+        expect(loan).toMatch(/outstandingBalance = outstandingBalance \+ \?, status = 'ACTIVE'/)
+        expect(loanValues).toEqual(['80.00', 4, 'user-1'])
+    })
+
+    test('a prepayment is refused and no money moves', async () => {
+        books({ type: 'repayment', debtType: 'REPAY_OUT', title: 'Prepayment - HDFC' }, (sql) => (sql.includes('CONCAT') ? [{ 1: 1 }] : []))
 
         await expect(databaseService.deleteTransaction(9, 'user-1')).rejects.toMatchObject({ clientStatus: 409 })
 
@@ -149,11 +165,14 @@ describe('deleting a payment of a running loan', () => {
         expect(transactionModel.deleteInternal).not.toHaveBeenCalled()
     })
 
-    test('any other entry is still deleted', async () => {
+    test('any other entry is deleted and no loan is touched', async () => {
         books({ type: 'expense' })
+        const connection = await pool.getConnection()
 
-        await databaseService.deleteTransaction(9, 'user-1')
+        const result = await databaseService.deleteTransaction(9, 'user-1')
 
+        expect(result).toEqual({ success: true })
         expect(transactionModel.deleteInternal).toHaveBeenCalled()
+        expect([...writes(connection, 'loan_schedules'), ...writes(connection, 'formal_loans')]).toEqual([])
     })
 })

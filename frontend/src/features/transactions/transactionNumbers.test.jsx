@@ -173,3 +173,12 @@ describe('a delete the server refuses', () => {
     expect(toast.error).toHaveBeenCalledWith('This is a loan payment');
   });
 });
+
+describe('deleting an EMI entry', () => {
+  it('says the instalment is due again', async () => {
+    api.delete.mockResolvedValue({ data: { success: true, reopenedEmi: 3 } });
+    const { result } = load();
+    await act(() => result.current.confirmDelete('t1'));
+    expect(toast.success).toHaveBeenCalledWith('Deleted. EMI #3 is due again.');
+  });
+});
