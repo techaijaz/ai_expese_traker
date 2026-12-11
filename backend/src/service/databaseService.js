@@ -11,8 +11,8 @@ import recurringModel from '../model/recurringModel.js'
 import upcomingModel from '../model/upcomingModel.js'
 import assetModel from '../model/assetModel.js'
 import settingsModel from '../model/settingsModel.js'
-import formalLoanModel from '../model/formalLoanModel.js'
-import loanScheduleModel from '../model/loanScheduleModel.js'
+import formalLoanModel, { publicLoan } from '../model/formalLoanModel.js'
+import loanScheduleModel, { publicInstallment } from '../model/loanScheduleModel.js'
 import loanUtils from '../util/loanUtils.js'
 import nextOccurrence from '../util/nextOccurrence.js'
 import dayjs from 'dayjs'
@@ -170,6 +170,44 @@ const postRecurring = async (task, date, title, connection) => {
         connection
     )
     return updatedAccounts
+}
+
+/** A bank loan's account, as a row id; a new choice must be one the user can pay from. */
+const loanAccountId = async (publicId, userId, connection, current = null) => {
+    if (!publicId) return null
+    const account = await accountModel.findByPublicIdInternal(publicId, userId, connection)
+    if (!account) throw refusal('Account not found')
+    if (account.id !== current) assertActive(account)
+    return account.id
+}
+
+/**
+ * A bank loan's installments and totals. With `pastPaid`, EMIs due before `today` were paid
+ * before the app knew of the loan: they count as paid and take nothing from any account.
+ */
+const planLoan = ({ principal, interestRate, tenureMonths, startDate }, pastPaid, today) => {
+    const schedule = loanUtils.generateAmortizationSchedule(principal, interestRate, tenureMonths, startDate)
+    const before = pastPaid ? schedule.filter((row) => row.dueDate < today) : []
+    for (const row of before) row.status = 'PAID'
+    const outstandingBalance = before.length ? before.at(-1).remainingBalance : Number(principal)
+    const total = (key) => Math.round(schedule.reduce((sum, row) => sum + row[key], 0) * 100) / 100
+    return {
+        schedule,
+        terms: {
+            emiAmount: loanUtils.calculateEMI(principal, interestRate, tenureMonths),
+            totalRepayment: total('emiAmount'),
+            totalInterest: total('interestComponent'),
+            outstandingBalance,
+            status: outstandingBalance > 0 ? 'ACTIVE' : 'CLOSED'
+        }
+    }
+}
+
+/** The installments left on `balance` at the loan's EMI, numbered on from the last one paid. */
+const rescheduled = (loan, balance, schedules) => {
+    const paid = schedules.filter((s) => s.status === 'PAID').map((s) => s.installmentNo)
+    const fromNo = Math.max(0, ...paid) + 1
+    return loanUtils.recalculateScheduleAfterPrepayment(balance, loan.interestRate, loan.emiAmount, loan.startDate, fromNo)
 }
 
 // What was invested never drops below 0, so taking out more than was put in cannot be
@@ -798,8 +836,9 @@ const databaseService = {
                             amount: internalPayload.amount,
                             type: internalPayload.debtType,
                             date: internalPayload.date || existingLoan.date,
-                            interestRate: internalPayload.interestRate || existingLoan.interestRate,
-                            dueDate: internalPayload.dueDate || existingLoan.dueDate
+                            // 0% and an emptied due date are real answers, not "keep the old one"
+                            interestRate: internalPayload.interestRate ?? existingLoan.interestRate,
+                            dueDate: internalPayload.dueDate === undefined ? existingLoan.dueDate : internalPayload.dueDate || null
                         },
                         connection
                     )
@@ -1071,41 +1110,6 @@ const databaseService = {
     countLoans: (userId) => {
         return loanModel.countAll(userId)
     },
-    settleLoan: async (id, userId) => {
-        return await inUserTransaction(userId, async (connection) => {
-            const loan = await loanModel.findByIdInternal(id, userId, connection)
-            if (!loan) throw new Error('Loan not found')
-            if (loan.status === 'PAID') throw new Error('Loan is already settled')
-
-            // Create Repayment Transaction
-            // If BORROWED originally (money in), settlement is an EXPENSE (money out) -> REPAYMENT_OUT
-            // If LENT originally (money out), settlement is an INCOME (money in) -> REPAYMENT_IN
-            const debtType = loan.type === 'BORROWED' ? 'REPAYMENT_OUT' : 'REPAYMENT_IN'
-
-            const transactionPayload = {
-                userId,
-                amount: loan.amount,
-                accountId: loan.accountId,
-                partyId: loan.partyId,
-                title: `Settled: ${loan.type === 'LENT' ? 'Repayment Received' : 'Repayment Paid'}`,
-                type: 'repayment',
-                debtType,
-                date: new Date(),
-                loanId: loan.id
-            }
-
-            const result = await databaseService.createTransaction(transactionPayload, connection)
-
-            // Mark Loan as PAID
-            await loanModel.updateInternal(id, userId, { status: 'PAID' }, connection)
-
-            return {
-                loan: await loanModel.findById(id, userId, connection),
-                transaction: result.transaction,
-                updatedAccounts: result.updatedAccounts
-            }
-        })
-    },
 
     // Transaction Summary Methods
     getTotals: (userId) => {
@@ -1129,43 +1133,16 @@ const databaseService = {
     },
 
     // Formal Loan Methods
-    createFormalLoan: async (userId, loanData) => {
+    /** `today` is the person's date: EMIs before it count as paid already when `pastPaid` is set. */
+    createFormalLoan: async (userId, loanData, today) => {
         return await inUserTransaction(userId, async (connection) => {
-            const { principal, interestRate, tenureMonths, startDate, associatedAccountId } = loanData
+            const { pastPaid, ...data } = loanData
+            data.associatedAccountId = await loanAccountId(data.associatedAccountId, userId, connection)
+            const { schedule, terms } = planLoan(data, pastPaid, today)
 
-            let internalAccountId = null;
-            if (associatedAccountId) {
-                const acc = typeof associatedAccountId === 'number'
-                    ? await accountModel.findByIdInternal(associatedAccountId, userId, connection)
-                    : await accountModel.findByPublicIdInternal(associatedAccountId, userId, connection)
-                if (acc) {
-                    internalAccountId = acc.id
-                } else {
-                    throw new Error('Associated account not found')
-                }
-            }
-
-            const emiAmount = loanUtils.calculateEMI(principal, interestRate, tenureMonths)
-            const schedule = loanUtils.generateAmortizationSchedule(principal, interestRate, tenureMonths, new Date(startDate))
-
-            const totalRepayment = emiAmount * tenureMonths
-            const totalInterest = totalRepayment - principal
-
-            const savedLoan = await formalLoanModel.create(
-                {
-                    ...loanData,
-                    associatedAccountId: internalAccountId,
-                    userId,
-                    emiAmount,
-                    totalRepayment,
-                    totalInterest,
-                    outstandingBalance: principal
-                },
-                connection
-            )
-
-            await loanScheduleModel.bulkCreate(savedLoan.id, userId, schedule, connection)
-            return savedLoan
+            const saved = await formalLoanModel.create({ ...data, ...terms, userId }, connection)
+            await loanScheduleModel.bulkCreate(saved.id, userId, schedule, connection)
+            return publicLoan(saved)
         })
     },
 
@@ -1173,70 +1150,53 @@ const databaseService = {
         return formalLoanModel.findAll(userId)
     },
 
-    updateFormalLoan: async (id, userId, updateData) => {
+    updateFormalLoan: async (id, userId, updateData, today) => {
         return await inUserTransaction(userId, async (connection) => {
             const loan = await formalLoanModel.findByPublicIdInternal(id, userId, connection)
             if (!loan) throw new Error('Loan not found')
+            const { pastPaid, ...data } = updateData
+            data.associatedAccountId = await loanAccountId(data.associatedAccountId, userId, connection, loan.associatedAccountId)
 
-            if (updateData.associatedAccountId) {
-                const acc = typeof updateData.associatedAccountId === 'number'
-                    ? await accountModel.findByIdInternal(updateData.associatedAccountId, userId, connection)
-                    : await accountModel.findByPublicIdInternal(updateData.associatedAccountId, userId, connection)
-                if (acc) {
-                    updateData.associatedAccountId = acc.id
-                } else {
-                    throw new Error('Associated account not found')
+            const same = (a, b) => Number(a) === Number(b)
+            const termsChanged =
+                !same(data.principal, loan.principal) ||
+                !same(data.interestRate, loan.interestRate) ||
+                !same(data.tenureMonths, loan.tenureMonths) ||
+                data.startDate !== dayjs(loan.startDate).format('YYYY-MM-DD')
+
+            // Saying past EMIs were paid fixes a loan added before that choice existed
+            const [[{ backdated }]] = await connection.query("SELECT COUNT(*) AS backdated FROM loan_schedules WHERE loanId = ? AND status = 'PENDING' AND dueDate < ?", [
+                loan.id,
+                today
+            ])
+
+            if (termsChanged || (pastPaid && Number(backdated))) {
+                // Money already paid here, as EMIs or a prepayment, belongs to the plan it was paid against
+                const [[{ booked }]] = await connection.query('SELECT COUNT(*) AS booked FROM loan_schedules WHERE loanId = ? AND transactionId IS NOT NULL', [loan.id])
+                const [[{ prepaid }]] = await connection.query(
+                    "SELECT COUNT(*) AS prepaid FROM transactions WHERE userId = ? AND isDeleted = 0 AND type = 'repayment' AND title = ?",
+                    [userId, `Prepayment - ${loan.bankName}`]
+                )
+                if (Number(booked) || Number(prepaid)) {
+                    throw refusal('Payments of this loan are already recorded here, so its amount, rate, months and first EMI date stay as they are. Use Prepay, or delete the loan and add it again.')
                 }
-            } else if (updateData.associatedAccountId === null) {
-                updateData.associatedAccountId = null;
-            }
-
-            // If key terms are updated, we might need to regenerate schedules
-            // For simplicity, if principal, interestRate, tenureMonths or startDate changed,
-            // we will regenerate the schedule if no EMI is paid, or just recalculate future
-            let needsScheduleUpdate = false;
-            if (updateData.principal && updateData.principal !== loan.principal) needsScheduleUpdate = true;
-            if (updateData.interestRate && updateData.interestRate !== loan.interestRate) needsScheduleUpdate = true;
-            if (updateData.tenureMonths && updateData.tenureMonths !== loan.tenureMonths) needsScheduleUpdate = true;
-            if (updateData.startDate && updateData.startDate !== loan.startDate) needsScheduleUpdate = true;
-
-            let emiAmount = loan.emiAmount;
-            let totalRepayment = loan.totalRepayment;
-            let totalInterest = loan.totalInterest;
-            let outstandingBalance = loan.outstandingBalance;
-
-            if (needsScheduleUpdate) {
-                const schedules = await loanScheduleModel.findByLoanIdInternal(loan.id, userId)
-                const paidCount = schedules.filter(s => s.status === 'PAID').length
-                
-                if (paidCount > 0) {
-                    throw new Error('Cannot modify core loan terms after payments have been made. Use Prepayment instead.')
-                }
-
-                // Recalculate
-                const p = updateData.principal || loan.principal;
-                const r = updateData.interestRate !== undefined ? updateData.interestRate : loan.interestRate;
-                const t = updateData.tenureMonths || loan.tenureMonths;
-                const sDate = updateData.startDate || loan.startDate;
-
-                emiAmount = loanUtils.calculateEMI(p, r, t);
-                const schedule = loanUtils.generateAmortizationSchedule(p, r, t, new Date(sDate));
-                totalRepayment = emiAmount * t;
-                totalInterest = totalRepayment - p;
-                outstandingBalance = p;
-
-                updateData.emiAmount = emiAmount;
-                updateData.totalRepayment = totalRepayment;
-                updateData.totalInterest = totalInterest;
-                updateData.outstandingBalance = outstandingBalance;
-
-                // Delete old schedules and create new
+                const { schedule, terms } = planLoan(data, pastPaid, today)
+                Object.assign(data, terms)
                 await connection.query('DELETE FROM loan_schedules WHERE loanId = ? AND userId = ?', [loan.id, userId])
                 await loanScheduleModel.bulkCreate(loan.id, userId, schedule, connection)
             }
 
-            await formalLoanModel.updateInternal(loan.id, userId, updateData, connection)
-            return await formalLoanModel.findById(loan.publicId, userId, connection)
+            if (data.bankName !== loan.bankName) {
+                // ponytail: a prepayment is known by its title, so the title follows the loan's name
+                await connection.query("UPDATE transactions SET title = ? WHERE userId = ? AND type = 'repayment' AND title = ?", [
+                    `Prepayment - ${data.bankName}`,
+                    userId,
+                    `Prepayment - ${loan.bankName}`
+                ])
+            }
+
+            await formalLoanModel.updateInternal(loan.id, userId, data, connection)
+            return publicLoan(await formalLoanModel.findById(loan.publicId, userId, connection))
         })
     },
 
@@ -1246,17 +1206,15 @@ const databaseService = {
             if (!loan) throw new Error('Loan not found')
 
             await formalLoanModel.deleteInternal(loan.id, userId, connection)
-            // Soft delete schedules or just leave them since loan is soft-deleted
             return true
         })
     },
-
 
     getFormalLoanDetails: async (id, userId) => {
         const loan = await formalLoanModel.findById(id, userId)
         if (!loan) return null
         const schedule = await loanScheduleModel.findByLoanIdInternal(loan.id, userId)
-        return { loan, schedule }
+        return { loan: publicLoan(loan), schedule: schedule.map(publicInstallment) }
     },
 
     payFormalLoanEMI: async (userId, schedulePublicId, accountId) => {
@@ -1264,19 +1222,18 @@ const databaseService = {
             const [rows] = await connection.query('SELECT * FROM loan_schedules WHERE publicId = ? AND userId = ?', [schedulePublicId, userId])
             const installment = rows[0]
             if (!installment) throw new Error('Installment not found')
-            if (installment.status === 'PAID') throw new Error('EMI already paid')
+            if (installment.status === 'PAID') throw refusal('This EMI is already paid')
 
             const [loanRows] = await connection.query('SELECT publicId FROM formal_loans WHERE id = ?', [installment.loanId])
             if (!loanRows[0]) throw new Error('Loan not found')
-            
+
             const loan = await formalLoanModel.findById(loanRows[0].publicId, userId, connection)
             if (!loan) throw new Error('Loan not found')
 
-            // Create Transaction Entry
             const result = await databaseService.createTransaction(
                 {
                     userId,
-                    accountId: accountId || loan.associatedAccountId,
+                    accountId,
                     type: 'repayment',
                     amount: installment.emiAmount,
                     title: `EMI Payment - ${loan.bankName} (Inst#${installment.installmentNo})`,
@@ -1287,15 +1244,17 @@ const databaseService = {
                 connection
             )
 
-            // Update Installment
             await loanScheduleModel.markAsPaidInternal(installment.id, userId, result.transaction.id, new Date(), connection)
-
-            // Update Loan Outstanding Balance
             await formalLoanModel.updateBalanceInternal(loan.id, userId, installment.principalComponent, connection)
 
+            // The last EMI closes the loan, even one left a few paise over by older rounding
+            const [[{ pending }]] = await connection.query("SELECT COUNT(*) AS pending FROM loan_schedules WHERE loanId = ? AND status = 'PENDING'", [loan.id])
+            if (!Number(pending)) await formalLoanModel.updateInternal(loan.id, userId, { status: 'CLOSED', outstandingBalance: 0 }, connection)
+
+            const [[paid]] = await connection.query('SELECT * FROM loan_schedules WHERE id = ?', [installment.id])
             return {
-                loan: await formalLoanModel.findById(loan.publicId, userId, connection),
-                installment: (await connection.query('SELECT * FROM loan_schedules WHERE id = ?', [installment.id]))[0][0],
+                loan: publicLoan(await formalLoanModel.findById(loan.publicId, userId, connection)),
+                installment: publicInstallment(paid),
                 updatedAccounts: result.updatedAccounts
             }
         })
@@ -1306,9 +1265,9 @@ const databaseService = {
             const { loanId, amount, accountId, date = new Date() } = payload
             const loan = await formalLoanModel.findById(loanId, userId, connection)
             if (!loan) throw new Error('Loan not found')
-            if (amount > loan.outstandingBalance) throw new Error('Prepayment amount exceeds outstanding balance')
+            if (loan.status !== 'ACTIVE') throw refusal('This loan is already closed')
+            if (amount > Number(loan.outstandingBalance)) throw refusal('Prepayment amount exceeds outstanding balance')
 
-            // 1. Create Ledger Transaction
             const result = await databaseService.createTransaction(
                 {
                     userId,
@@ -1323,40 +1282,18 @@ const databaseService = {
                 connection
             )
 
-            // 2. Update Loan Balance
             await formalLoanModel.updateBalanceInternal(loan.id, userId, amount, connection)
-
             const updatedLoan = await formalLoanModel.findById(loan.publicId, userId, connection)
 
-            // 3. Recalculate Schedule if loan still active
+            // What is left is paid at the same EMI, so the loan ends sooner
+            await loanScheduleModel.deleteFutureSchedulesInternal(loan.id, userId, 1, connection)
             if (updatedLoan.status === 'ACTIVE') {
-                // Remove all pending installments
-                await loanScheduleModel.deleteFutureSchedulesInternal(loan.id, userId, 1, connection) // Simplified logic: delete all PENDING
-
-                // Generate new schedule
-                const schedules = await loanScheduleModel.findByLoanIdInternal(loan.id, userId)
-                const lastPaid = schedules.filter((s) => s.status === 'PAID').sort((a, b) => b.installmentNo - a.installmentNo)[0]
-
-                const nextInstNo = (lastPaid?.installmentNo || 0) + 1
-                const nextDueDate = new Date(lastPaid?.dueDate || loan.startDate)
-                nextDueDate.setMonth(nextDueDate.getMonth() + 1)
-
-                const newSchedule = loanUtils.recalculateScheduleAfterPrepayment(
-                    updatedLoan.outstandingBalance,
-                    updatedLoan.interestRate,
-                    updatedLoan.emiAmount,
-                    nextDueDate,
-                    nextInstNo
-                )
-
-                await loanScheduleModel.bulkCreate(loan.id, userId, newSchedule, connection)
-            } else {
-                // If closed, just remove all pending
-                await loanScheduleModel.deleteFutureSchedulesInternal(loan.id, userId, 1, connection)
+                const schedules = await loanScheduleModel.findByLoanIdInternal(loan.id, userId, connection)
+                await loanScheduleModel.bulkCreate(loan.id, userId, rescheduled(updatedLoan, Number(updatedLoan.outstandingBalance), schedules), connection)
             }
 
             return {
-                loan: updatedLoan,
+                loan: publicLoan(updatedLoan),
                 updatedAccounts: result.updatedAccounts
             }
         })
@@ -1366,39 +1303,22 @@ const databaseService = {
         const loan = await formalLoanModel.findById(loanId, userId)
         if (!loan) throw new Error('Loan not found')
 
-        const currentOutstanding = loan.outstandingBalance
+        const currentOutstanding = Number(loan.outstandingBalance)
         const newOutstanding = Math.max(0, currentOutstanding - extraAmount)
 
         const schedules = await loanScheduleModel.findByLoanIdInternal(loan.id, userId)
-        const currentPendingRecords = schedules.filter((s) => s.status === 'PENDING')
-        const currentPendingCount = currentPendingRecords.length
+        const pending = schedules.filter((s) => s.status === 'PENDING')
+        const simulated = rescheduled(loan, newOutstanding, schedules)
 
-        const lastPaid = schedules.filter((s) => s.status === 'PAID').sort((a, b) => b.installmentNo - a.installmentNo)[0]
-        const nextInstNo = (lastPaid?.installmentNo || 0) + 1
-        const nextDueDate = new Date(lastPaid?.dueDate || loan.startDate)
-        nextDueDate.setMonth(nextDueDate.getMonth() + 1)
-
-        const simulatedSchedule = loanUtils.recalculateScheduleAfterPrepayment(
-            newOutstanding,
-            loan.interestRate,
-            loan.emiAmount,
-            nextDueDate,
-            nextInstNo
-        )
-
-        const newPendingCount = simulatedSchedule.length
-        const emisSaved = Math.max(0, currentPendingCount - newPendingCount)
-
-        const currentInterestTotal = currentPendingRecords.reduce((s, r) => s + parseFloat(r.interestComponent), 0)
-        const newInterestTotal = simulatedSchedule.reduce((s, r) => s + r.interestComponent, 0)
-        const interestSaved = Math.max(0, currentInterestTotal - newInterestTotal)
+        const currentInterest = pending.reduce((s, r) => s + Number(r.interestComponent), 0)
+        const newInterest = simulated.reduce((s, r) => s + r.interestComponent, 0)
 
         return {
             currentOutstanding,
             newOutstanding,
-            emisSaved,
-            interestSaved,
-            newTenureMonths: newPendingCount
+            emisSaved: Math.max(0, pending.length - simulated.length),
+            interestSaved: Math.max(0, Math.round((currentInterest - newInterest) * 100) / 100),
+            newTenureMonths: simulated.length
         }
     },
 

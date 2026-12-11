@@ -8,6 +8,4 @@ router.route('/').post(authentication, loanController.createLoan).get(authentica
 
 router.route('/:id').patch(authentication, loanController.updateLoan).delete(authentication, loanController.deleteLoan)
 
-router.route('/:id/settle').post(authentication, loanController.settleLoan)
-
 export default router

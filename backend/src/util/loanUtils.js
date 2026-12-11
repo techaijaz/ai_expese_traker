@@ -1,94 +1,57 @@
-/**
- * Calculates Monthly EMI and generates a full amortization schedule.
- * @param {number} principal - Loan amount
- * @param {number} annualRate - Annual interest rate (e.g., 10.5 for 10.5%)
- * @param {number} tenureMonths - Total months
- * @param {Date} startDate - First EMI date
- */
+import dayjs from 'dayjs'
+
+const money = (n) => Math.round(n * 100) / 100
+
+/** Monthly EMI for a loan; `annualRate` is a percentage such as 10.5. */
 export const calculateEMI = (principal, annualRate, tenureMonths) => {
-    if (annualRate === 0) return Math.round((principal / tenureMonths) * 100) / 100
-
-    const monthlyRate = annualRate / (12 * 100)
-    const emi = (principal * monthlyRate * Math.pow(1 + monthlyRate, tenureMonths)) / (Math.pow(1 + monthlyRate, tenureMonths) - 1)
-    return Math.round(emi * 100) / 100
+    const p = Number(principal)
+    const n = Number(tenureMonths)
+    const r = Number(annualRate) / 1200
+    if (!r) return money(p / n)
+    return money((p * r * (1 + r) ** n) / ((1 + r) ** n - 1))
 }
 
-export const generateAmortizationSchedule = (principal, annualRate, tenureMonths, startDate) => {
-    const monthlyRate = (annualRate || 0) / (12 * 100)
-    const emi = calculateEMI(principal, annualRate, tenureMonths)
-    let remainingBalance = principal
-    const schedule = []
-    const baseDate = new Date(startDate)
+/** Due date of installment `no`, counted from the first EMI so the 31st stays each month's last day. */
+export const dueDateOf = (firstDue, no) => dayjs(firstDue).add(no - 1, 'month').format('YYYY-MM-DD')
 
-    for (let i = 1; i <= tenureMonths; i++) {
-        const interestComponent = monthlyRate > 0 ? remainingBalance * monthlyRate : 0
-        const principalComponent = emi - interestComponent
-        remainingBalance -= principalComponent
-
-        // Ensure we don't have scientific notation or tiny leftovers
-        const currentPrincipal = Math.round(principalComponent * 100) / 100
-        const currentInterest = Math.round(interestComponent * 100) / 100
-        const currentBalance = Math.max(0, Math.round(remainingBalance * 100) / 100)
-
-        const dueDate = new Date(baseDate.getFullYear(), baseDate.getMonth() + i - 1, baseDate.getDate())
-
-        schedule.push({
-            installmentNo: i,
-            dueDate,
-            emiAmount: emi,
-            principalComponent: currentPrincipal,
-            interestComponent: currentInterest,
-            remainingBalance: currentBalance,
+/**
+ * Installments paying `balance` off at `emi` a month, numbered from `fromNo`. With `count` the
+ * last one is number `count`; without, they run until the balance is gone. The last installment
+ * takes exactly what is left, so the loan ends at zero, not a few paise either side.
+ */
+const buildSchedule = ({ balance, annualRate, emi, firstDue, fromNo = 1, count = Infinity }) => {
+    const r = Number(annualRate || 0) / 1200
+    const rows = []
+    let left = money(Number(balance))
+    // ponytail: 1200 rows (100 years) stops an EMI that never covers the interest
+    for (let no = fromNo; left > 0 && rows.length < Math.min(count, 1200); no++) {
+        const interest = money(left * r)
+        const last = rows.length === count - 1 || money(emi - interest) >= left
+        const principal = last ? left : money(emi - interest)
+        left = money(left - principal)
+        rows.push({
+            installmentNo: no,
+            dueDate: dueDateOf(firstDue, no),
+            emiAmount: money(principal + interest),
+            principalComponent: principal,
+            interestComponent: interest,
+            remainingBalance: left,
             status: 'PENDING'
         })
     }
-    return schedule
+    return rows
 }
 
-export const recalculateScheduleAfterPrepayment = (remainingPrincipal, annualRate, monthlyEMI, nextDueDate, startInstallmentNo) => {
-    const monthlyRate = (annualRate || 0) / (12 * 100)
-    let remainingBalance = remainingPrincipal
-    const schedule = []
-    const baseDate = new Date(nextDueDate)
+export const generateAmortizationSchedule = (principal, annualRate, tenureMonths, firstDue) =>
+    buildSchedule({ balance: principal, annualRate, emi: calculateEMI(principal, annualRate, tenureMonths), firstDue, count: Number(tenureMonths) })
 
-    let i = startInstallmentNo
-    while (remainingBalance > 0.01) {
-        // Process until negligible balance
-        const interestComponent = monthlyRate > 0 ? remainingBalance * monthlyRate : 0
-        let principalComponent = monthlyEMI - interestComponent
-
-        // Final adjustment if principal exceeds remaining balance
-        if (principalComponent > remainingBalance) {
-            principalComponent = remainingBalance
-        }
-
-        remainingBalance -= principalComponent
-
-        const currentPrincipal = Math.round(principalComponent * 100) / 100
-        const currentInterest = Math.round(interestComponent * 100) / 100
-        const currentBalance = Math.max(0, Math.round(remainingBalance * 100) / 100)
-
-        const dueDate = new Date(baseDate.getFullYear(), baseDate.getMonth() + (i - startInstallmentNo), baseDate.getDate())
-
-        schedule.push({
-            installmentNo: i,
-            dueDate,
-            emiAmount: Math.round((currentPrincipal + currentInterest) * 100) / 100,
-            principalComponent: currentPrincipal,
-            interestComponent: currentInterest,
-            remainingBalance: currentBalance,
-            status: 'PENDING'
-        })
-        i++
-
-        // Safety break to prevent infinite loops (e.g. if EMI < Interest)
-        if (i > 1000) break
-    }
-    return schedule
-}
+/** What is left after a prepayment, at the same EMI, so the loan ends sooner. */
+export const recalculateScheduleAfterPrepayment = (remainingPrincipal, annualRate, monthlyEMI, firstDue, fromNo) =>
+    buildSchedule({ balance: remainingPrincipal, annualRate, emi: Number(monthlyEMI), firstDue, fromNo })
 
 export default {
     calculateEMI,
+    dueDateOf,
     generateAmortizationSchedule,
     recalculateScheduleAfterPrepayment
 }

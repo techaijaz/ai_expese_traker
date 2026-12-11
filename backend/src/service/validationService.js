@@ -194,7 +194,6 @@ export const validationTransactionBody = Joi.object({
     notes: Joi.string().max(500).trim().allow(null, '').optional(),
     tags: Joi.array().items(Joi.string().trim()).optional(),
     billUrl: Joi.string().uri().allow(null, '').optional(),
-    loanId: Joi.string().uuid().optional().allow(null, ''),
     recurringId: Joi.string().uuid().optional().allow(null, ''),
     debtType: Joi.string().optional().allow(null, ''),
     dueDate: Joi.date().optional().allow(null, ''),
@@ -227,14 +226,14 @@ export const validationLoanBody = Joi.object({
     amount: Joi.number().required().min(1),
     type: Joi.string().valid('BORROWED', 'LENT').required(),
     date: Joi.date().required(),
-    interestRate: Joi.number().optional().default(0),
+    interestRate: Joi.number().min(0).max(100).optional().default(0),
     dueDate: Joi.date().optional().allow(null, '')
 }).unknown(false)
 
 export const validationUpdateLoanBody = Joi.object({
     amount: Joi.number().min(1).optional(),
     date: Joi.date().optional(),
-    interestRate: Joi.number().optional(),
+    interestRate: Joi.number().min(0).max(100).optional(),
     dueDate: Joi.date().optional().allow(null, ''),
     accountId: Joi.string().uuid().optional(),
     partyId: Joi.string().uuid().optional(),
@@ -285,16 +284,13 @@ export const validationFormalLoanBody = Joi.object({
     bankName: Joi.string().required().min(2).max(100).trim(),
     loanType: Joi.string().valid('HOME', 'CAR', 'PERSONAL', 'EDUCATION', 'BUSINESS', 'OTHER').required(),
     principal: Joi.number().required().min(1),
-    interestRate: Joi.number().required().min(0),
-    tenureMonths: Joi.number().required().min(1),
-    startDate: Joi.date().required(),
-    associatedAccountId: Joi.string().uuid().optional().allow(null, '')
-}).unknown(false)
-
-export const validationUpdateFormalLoanBody = Joi.object({
-    bankName: Joi.string().min(2).max(100).trim().optional(),
-    interestRate: Joi.number().min(0).optional(),
-    tenureMonths: Joi.number().min(1).optional()
+    interestRate: Joi.number().required().min(0).max(100),
+    tenureMonths: Joi.number().integer().required().min(1).max(600),
+    // The first EMI's date
+    startDate: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).required(),
+    associatedAccountId: Joi.string().uuid().optional().allow(null, ''),
+    // EMIs due before today were paid before the loan was added here
+    pastPaid: Joi.boolean().default(false)
 }).unknown(false)
 
 export const validationBudgetBody = Joi.object({

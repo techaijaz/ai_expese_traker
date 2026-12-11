@@ -1,0 +1,109 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { MemoryRouter } from 'react-router-dom';
+import { configureStore } from '@reduxjs/toolkit';
+import Loans from './Loans';
+import authReducer from '@/features/auth/state/authSlice';
+import api from '@/utils/httpMethods';
+
+vi.mock('@/utils/httpMethods');
+vi.mock('sonner');
+
+const hdfc = { publicId: 'hdfc', name: 'HDFC', isActive: 1, isDefault: 1 };
+const parties = [
+  { publicId: 'ravi', name: 'Ravi', netDebt: '5000.00' },
+  { publicId: 'asha', name: 'Asha', netDebt: '-2000.00' },
+  { publicId: 'old', name: 'Old friend', netDebt: '0.00' },
+];
+const bank = (over) => ({
+  publicId: 'home', bankName: 'SBI Home', loanType: 'HOME', principal: 400000, interestRate: 9, tenureMonths: 24, emiAmount: 18000,
+  outstandingBalance: 300000, status: 'ACTIVE', startDate: '2026-01-05', nextDueDate: '2027-01-05', emisLeft: 13, associatedAccountId: { id: 'hdfc', name: 'HDFC' }, ...over,
+});
+const loans = [bank(), bank({ publicId: 'car', bankName: 'Car loan', outstandingBalance: 200000, emiAmount: 9000 }), bank({ publicId: 'gone', bankName: 'Old loan', status: 'CLOSED', outstandingBalance: 0 })];
+const row = (no, over) => ({ publicId: `s${no}`, installmentNo: no, dueDate: `2026-${String(no).padStart(2, '0')}-05`, emiAmount: 18000, principalComponent: 15000, interestComponent: 3000, status: 'PENDING', paidBefore: false, ...over });
+
+const renderPage = (schedule) => {
+  api.get.mockImplementation(async (url) => {
+    if (url === '/parties') return { data: parties };
+    if (url === '/formal-loans') return { data: loans };
+    if (url.startsWith('/formal-loans/')) return { data: { loan: loans.find((l) => url.endsWith(l.publicId)), schedule } };
+    return { data: { transactions: [] } };
+  });
+  api.post.mockResolvedValue({ data: {} });
+  api.patch.mockResolvedValue({ data: { publicId: 'home' } });
+  const store = configureStore({
+    reducer: { auth: authReducer, accounts: (s = { accounts: [hdfc] }) => s },
+    preloadedState: { auth: { user: { user: { preferences: { currency: 'INR' } } } } },
+  });
+  return render(
+    <Provider store={store}>
+      <MemoryRouter>
+        <Loans />
+      </MemoryRouter>
+    </Provider>,
+  );
+};
+
+const total = (label) => screen.getByText(label).parentElement.textContent;
+const press = (name) => fireEvent.click(screen.getByRole('button', { name }));
+
+describe('Loans', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 11, 10));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('adds the totals up as numbers, leaving out settled people and closed loans', async () => {
+    renderPage([]);
+    await screen.findByText('Car loan');
+    expect(total('Others owe you')).toMatch(/\D5,?000$/);
+    expect(total('You owe people')).toMatch(/\D2,?000$/);
+    expect(total('Bank loans left')).toMatch(/\D5,?00,?000$/);
+    expect(total('EMIs a month')).toMatch(/\D27,?000$/);
+    expect(within(screen.getByRole('region', { name: 'People' })).queryByText('Old friend')).toBeNull();
+  });
+
+  it('records money coming back, never more than is owed', async () => {
+    renderPage([]);
+    fireEvent.click(await screen.findByRole('button', { name: /Ravi/ }));
+    press('Record repayment');
+    const amount = screen.getByLabelText('Amount received');
+    expect(Number(amount.value)).toBe(5000);
+    fireEvent.change(amount, { target: { value: '6000' } });
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    fireEvent.change(amount, { target: { value: '1500' } });
+    press('Save');
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/transactions', expect.objectContaining({ type: 'repayment', debtType: 'REPAY_IN', partyId: 'ravi', accountId: 'hdfc', amount: 1500 })));
+  });
+
+  it('pays the first EMI still due', async () => {
+    renderPage([row(1, { status: 'PAID' }), row(2), row(3)]);
+    fireEvent.click(await screen.findByRole('button', { name: /SBI Home/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Pay EMI/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pay EMI' }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/formal-loans/pay-emi', { scheduleId: 's2', accountId: 'hdfc' }));
+  });
+
+  it('sends the first EMI date as a day, and keeps EMIs paid before as paid', async () => {
+    renderPage([row(1, { status: 'PAID', paidBefore: true }), row(2)]);
+    fireEvent.click(await screen.findByRole('button', { name: /SBI Home/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Change' }));
+    expect(screen.getByRole('checkbox')).toBeChecked();
+    fireEvent.change(screen.getByLabelText('Interest a year (%)'), { target: { value: '8.5' } });
+    press('Save');
+    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/formal-loans/home', expect.objectContaining({ startDate: '2026-01-05', interestRate: 8.5, pastPaid: true, associatedAccountId: 'hdfc' })));
+  });
+
+  it('once EMIs are paid here, still lets the loan be renamed', async () => {
+    renderPage([row(1, { status: 'PAID' }), row(2)]);
+    fireEvent.click(await screen.findByRole('button', { name: /SBI Home/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Change' }));
+    expect(screen.getByLabelText('Months')).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Bank or lender'), { target: { value: 'SBI Housing' } });
+    press('Save');
+    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/formal-loans/home', expect.objectContaining({ bankName: 'SBI Housing', principal: 400000, tenureMonths: 24 })));
+  });
+});

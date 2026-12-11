@@ -6,29 +6,11 @@ import useFormat from '@/hooks/useFormat';
 import { CARD } from '@/features/dashboard/components/Panel';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/utils';
+import { ADD, Section, Total } from '@/components/common/PageParts';
 import RecurringRow, { DONE, PER_MONTH, isActive, needsYou, whenText } from './RecurringRow';
 import RecurringPanel, { recordNow } from './RecurringPanel';
 
-const ADD = 'h-10 shrink-0 rounded-[999px] bg-gradient-to-r from-accent to-accent2 px-4 font-bold text-white';
 const byDate = (a, b) => a.nextDueDate.localeCompare(b.nextDueDate);
-
-function Total({ label, value, tone = 'text-text', className }) {
-  return (
-    <div className={cn('min-w-0 rounded-[18px] bg-bg3 px-3 py-2.5 sm:px-4 sm:py-3', className)}>
-      <div className="text-sm text-text3">{label}</div>
-      <div className={cn('truncate font-headline text-xl font-bold sm:text-2xl', tone)}>{value}</div>
-    </div>
-  );
-}
-
-function Section({ title, children }) {
-  return (
-    <section aria-label={title} className={cn(CARD, 'p-2 sm:p-3')}>
-      <h2 className="px-1.5 pb-2 pt-2 font-headline text-lg font-semibold text-text sm:px-2 sm:text-xl">{title}</h2>
-      {children}
-    </section>
-  );
-}
 
 /** The button beside a row that waits on the person. */
 function RecordButton({ rule }) {

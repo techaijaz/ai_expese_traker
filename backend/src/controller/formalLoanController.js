@@ -10,6 +10,10 @@ import {
 import httpError from '../util/httpError.js'
 import httpResponse from '../util/httpResponse.js'
 import logger from '../util/logger.js'
+import { clientNow, clientOffset } from '../util/clientTime.js'
+
+/** The person's own date today. */
+const today = (req) => clientNow(clientOffset(req)).format('YYYY-MM-DD')
 
 /**
  * @openapi
@@ -45,7 +49,7 @@ export default {
             if (error) return httpError(next, new Error(error), req, 422)
 
             const userId = req.authenticatedUser.id
-            const result = await databaseService.createFormalLoan(userId, value)
+            const result = await databaseService.createFormalLoan(userId, value, today(req))
             logger.audit('FORMAL_LOAN_CREATED', { userId: req.authenticatedUser.publicId, loanId: result.publicId, amount: value.principal })
             httpResponse(req, res, 201, 'Formal loan created and schedule generated', result)
         } catch (error) {
@@ -242,7 +246,7 @@ export default {
             const { id } = req.params
             const userId = req.authenticatedUser.id
 
-            const result = await databaseService.updateFormalLoan(id, userId, value)
+            const result = await databaseService.updateFormalLoan(id, userId, value, today(req))
             logger.audit('FORMAL_LOAN_UPDATED', { userId: req.authenticatedUser.publicId, loanId: id })
             httpResponse(req, res, 200, 'Formal loan updated', result)
         } catch (error) {

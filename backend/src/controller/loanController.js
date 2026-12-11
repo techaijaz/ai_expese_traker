@@ -4,6 +4,9 @@ import databaseService from '../service/databaseService.js'
 import { validateJoiSchema, validationLoanBody, validationUpdateLoanBody, validationIdParam } from '../service/validationService.js'
 import logger from '../util/logger.js'
 
+/** "Money lent to Asha": the entry names the person, as Transactions shows it. */
+const loanTitle = (type, party) => `${type === 'LENT' ? 'Money lent to' : 'Money borrowed from'} ${party.name}`
+
 export default {
     /**
      * @openapi
@@ -34,6 +37,8 @@ export default {
             if (error) return httpError(next, new Error(error), req, 422)
 
             const userId = req.authenticatedUser.id
+            const party = await databaseService.findPartyById(value.partyId, userId)
+            if (!party) return httpError(next, new Error('Person not found'), req, 404)
 
             // Create Transaction via databaseService to ensure ledger sync
             // The databaseService.createTransaction already handles creating the loan record
@@ -42,7 +47,7 @@ export default {
                 amount: value.amount,
                 accountId: value.accountId,
                 partyId: value.partyId,
-                title: `${value.type === 'LENT' ? 'Money Lent to' : 'Money Borrowed from'} Party`,
+                title: loanTitle(value.type, party),
                 type: 'debt',
                 debtType: value.type,
                 date: value.date || new Date(),
@@ -126,15 +131,20 @@ export default {
             const loan = await databaseService.findLoanById(req.params.id, userId)
             if (!loan) return httpError(next, new Error('Loan not found'), req, 404)
 
+            const partyId = value.partyId || loan.party?.publicId
+            const party = await databaseService.findPartyById(partyId, userId)
+            if (!party) return httpError(next, new Error('Person not found'), req, 404)
+
             const txPayload = {
-                accountId: value.accountId || loan.accountId,
-                partyId: value.partyId || loan.partyId,
+                accountId: value.accountId || loan.account?.publicId,
+                partyId,
                 amount: value.amount !== undefined ? value.amount : loan.amount,
                 date: value.date || loan.date,
                 type: 'debt',
                 debtType: value.type || loan.type,
-                title: `${(value.type || loan.type) === 'LENT' ? 'Money Lent to' : 'Money Borrowed from'} Party`,
-                dueDate: value.dueDate !== undefined ? value.dueDate : loan.dueDate,
+                title: loanTitle(value.type || loan.type, party),
+                // An emptied due date is cleared, not kept
+                dueDate: value.dueDate !== undefined ? value.dueDate || null : loan.dueDate,
                 interestRate: value.interestRate !== undefined ? value.interestRate : loan.interestRate
             }
 
@@ -190,44 +200,6 @@ export default {
         } catch (error) {
             httpError(next, error, req, 500)
         }
-    },
-
-    /**
-     * @openapi
-     * /loans/{id}/settle:
-     *   post:
-     *     tags:
-     *       - Loans
-     *     summary: Settle an informal loan
-     *     security:
-     *       - cookieAuth: []
-     *     parameters:
-     *       - in: path
-     *         name: id
-     *         required: true
-     *         schema:
-     *           type: string
-     *     responses:
-     *       200:
-     *         description: Loan settled successfully
-     *       404:
-     *         description: Loan not found
-     *       422:
-     *         description: Validation error
-     */
-    settleLoan: async (req, res, next) => {
-        try {
-            const { error: paramError } = validateJoiSchema(validationIdParam, req.params)
-            if (paramError) return httpError(next, new Error(paramError), req, 422)
-
-            const userId = req.authenticatedUser.id
-            const result = await databaseService.settleLoan(req.params.id, userId)
-
-            logger.audit('LOAN_SETTLED', { userId: req.authenticatedUser.publicId, loanId: req.params.id })
-
-            httpResponse(req, res, 200, 'Loan settled successfully', result)
-        } catch (error) {
-            httpError(next, error, req, error.message === 'Loan not found' ? 404 : 500)
-        }
     }
+
 }

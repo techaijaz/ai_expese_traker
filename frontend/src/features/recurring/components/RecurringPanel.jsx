@@ -294,7 +294,7 @@ export default function RecurringPanel({ rule, onClose, onSaved }) {
           rule={rule}
           onBack={back}
           onSaved={(id) => {
-            setView('detail');
+            if (rule) setView('detail');
             onSaved(id);
           }}
         />

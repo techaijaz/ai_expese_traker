@@ -1,5 +1,22 @@
 import pool from '../config/database.js'
 import { v4 as uuidv4 } from 'uuid'
+import dayjs from 'dayjs'
+
+/** An installment as the app sees it: numbers as numbers, dates as dates, no row ids. */
+export const publicInstallment = (row) => ({
+    publicId: row.publicId,
+    installmentNo: Number(row.installmentNo),
+    dueDate: dayjs(row.dueDate).format('YYYY-MM-DD'),
+    emiAmount: Number(row.emiAmount),
+    principalComponent: Number(row.principalComponent),
+    interestComponent: Number(row.interestComponent),
+    remainingBalance: Number(row.remainingBalance),
+    status: row.status,
+    paidAt: row.paidAt,
+    // Paid before the loan was added here: nothing was taken from an account
+    paidBefore: row.status === 'PAID' && !row.transactionId,
+    transaction: row.t_publicId ? { id: row.t_publicId } : null
+})
 
 const loanScheduleModel = {
     bulkCreate: async (loanId, userId, schedule, connection = pool) => {
@@ -71,8 +88,8 @@ const loanScheduleModel = {
         return rows[0] || null
     },
 
-    findByLoanIdInternal: async (loanId, userId) => {
-        const [rows] = await pool.query(
+    findByLoanIdInternal: async (loanId, userId, connection = pool) => {
+        const [rows] = await connection.query(
             `SELECT ls.*,
                     fl.publicId as fl_publicId, fl.bankName as fl_bankName,
                     t.publicId as t_publicId

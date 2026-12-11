@@ -7,20 +7,11 @@ import useFormat from '@/hooks/useFormat';
 import { CARD } from '@/features/dashboard/components/Panel';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/utils';
+import { ADD, Total } from '@/components/common/PageParts';
 import BudgetRow from './BudgetRow';
 import BudgetPanel from './BudgetPanel';
 
 const ROUND = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-[999px] border border-border text-lg text-text disabled:opacity-35 sm:h-10 sm:w-10';
-const ADD = 'h-10 shrink-0 rounded-[999px] bg-gradient-to-r from-accent to-accent2 px-4 font-bold text-white';
-
-function Total({ label, value, tone = 'text-text', className }) {
-  return (
-    <div className={cn('min-w-0 rounded-[18px] bg-bg3 px-3 py-2.5 sm:px-4 sm:py-3', className)}>
-      <div className="text-sm text-text3">{label}</div>
-      <div className={cn('break-words font-headline text-xl font-bold sm:text-2xl', tone)}>{value}</div>
-    </div>
-  );
-}
 
 export default function Budget() {
   const { formatAmount } = useFormat();

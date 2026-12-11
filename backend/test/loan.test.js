@@ -61,17 +61,5 @@ describe('Loan API BOLA Checks', () => {
             expect(deleteLoanSpy).not.toHaveBeenCalled()
         })
 
-        test("should prevent User B from settling User A's loan", async () => {
-            setupAuth(mockUserB)
-
-            // Mock settleLoan to return null or throw error if not authorized
-            // Actually, settleLoan should also check ownership
-            const _settleLoanSpy = jest.spyOn(databaseService, 'settleLoan').mockRejectedValue(new Error('Loan not found'))
-
-            const response = await request(app).post(`/api/v1/loans/${loanId}/settle`).set('Cookie', ['accessToken=mock-token'])
-
-            expect(response.statusCode).toBe(404)
-            // But ideally it should be 404 if not found for that user.
-        })
     })
 })

@@ -1,0 +1,307 @@
+import { useEffect, useState } from 'react';
+import { useDispatch } from 'react-redux';
+import { toast } from 'sonner';
+import dayjs from 'dayjs';
+import api from '@/utils/httpMethods';
+import SidePanel from '@/features/transactions/components/SidePanel';
+import { updateAccount } from '@/features/accounts/state/accountSlice';
+import { CONTROL, Field, Buttons, MoneyInput } from '@/features/accounts/components/AccountActionForm';
+import useFormat from '@/hooks/useFormat';
+import { toMoneyText } from '@/utils/format';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/utils/utils';
+import { AccountField, momentOf, useAccounts } from './PersonPanel';
+
+const PILL = 'h-11 rounded-[999px] border border-border text-sm font-semibold text-text hover:bg-bg3';
+const MAIN = 'h-11 flex-1 rounded-[999px] bg-gradient-to-r from-accent to-accent2 font-bold text-white';
+const NOTE = 'rounded-2xl bg-bg3 p-3 text-sm text-text2';
+export const LOAN_TYPES = { HOME: 'Home', CAR: 'Car', PERSONAL: 'Personal', EDUCATION: 'Education', BUSINESS: 'Business', OTHER: 'Other' };
+
+/** The monthly payment for a loan, as the bank works it out. */
+export const emiOf = (principal, rate, months) => {
+  const r = rate / 1200;
+  if (!(principal > 0) || !(months > 0)) return 0;
+  return r ? (principal * r * (1 + r) ** months) / ((1 + r) ** months - 1) : principal / months;
+};
+
+/** EMIs paid through this app, as opposed to ones paid before the loan was added. */
+const recordedHere = (schedule) => schedule.some((s) => s.status === 'PAID' && !s.paidBefore);
+
+function useSave(onDone) {
+  const dispatch = useDispatch();
+  const [busy, setBusy] = useState(false);
+  const save = async (request, done) => {
+    setBusy(true);
+    try {
+      const res = await request();
+      (res?.data?.updatedAccounts || []).forEach((a) => dispatch(updateAccount(a)));
+      toast.success(done);
+      onDone(res?.data);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not save');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, save };
+}
+
+/** Pays the first EMI still due. */
+export function PayEmiForm({ loan, schedule, onBack, onDone }) {
+  const { formatAmount, formatDate } = useFormat();
+  const { options, preferred } = useAccounts();
+  const next = schedule.find((s) => s.status === 'PENDING');
+  const [accountId, setAccountId] = useState(loan.associatedAccountId?.id || preferred);
+  const { busy, save } = useSave(onDone);
+
+  if (!next) return <p className={NOTE}>Every EMI of this loan is paid.</p>;
+  const submit = (e) => {
+    e.preventDefault();
+    save(() => api.post('/formal-loans/pay-emi', { scheduleId: next.publicId, accountId }), `EMI ${next.installmentNo} paid`);
+  };
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <div className={NOTE}>
+        <div className="font-headline text-2xl font-bold text-text">{formatAmount(next.emiAmount)}</div>
+        <div>{`EMI ${next.installmentNo} of ${schedule.length} · due ${formatDate(next.dueDate)}`}</div>
+        <div>{`${formatAmount(next.principalComponent)} pays off the loan, ${formatAmount(next.interestComponent)} is interest`}</div>
+      </div>
+      <AccountField label="From account" value={accountId} onChange={setAccountId} options={options} />
+      <Buttons label="Pay EMI" onBack={onBack} disabled={busy || !accountId} />
+    </form>
+  );
+}
+
+/** Extra money against the loan: the EMI stays, the loan ends sooner. */
+function PrepayForm({ loan, onBack, onDone }) {
+  const { formatAmount } = useFormat();
+  const { options, preferred } = useAccounts();
+  const left = loan.outstandingBalance;
+  const [amount, setAmount] = useState('');
+  const [accountId, setAccountId] = useState(loan.associatedAccountId?.id || preferred);
+  const [day, setDay] = useState(dayjs().format('YYYY-MM-DD'));
+  const [saves, setSaves] = useState(null);
+  const { busy, save } = useSave(onDone);
+  const value = Number(amount);
+
+  useEffect(() => {
+    setSaves(null);
+    if (!(value >= 1) || value > left) return undefined;
+    const timer = setTimeout(() => {
+      api.post('/formal-loans/simulate-prepayment', { loanId: loan.publicId, extraAmount: value }).then((res) => setSaves(res?.data)).catch(() => {});
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [value, left, loan.publicId]);
+
+  const submit = (e) => {
+    e.preventDefault();
+    save(() => api.post('/formal-loans/prepay', { loanId: loan.publicId, amount: value, accountId, date: momentOf(day) }), value === left ? 'Loan paid off' : 'Prepayment saved');
+  };
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <p className={NOTE}>{`${formatAmount(left)} is left on this loan. The EMI stays the same and the loan ends sooner.`}</p>
+      <Field label="Amount">{(id) => <MoneyInput id={id} value={amount} onChange={setAmount} />}</Field>
+      {value > left && <p className="text-sm text-red">{`That is more than the ${formatAmount(left)} left.`}</p>}
+      {saves && value < left && <p className="text-sm text-green">{`Saves ${formatAmount(saves.interestSaved)} of interest and ${saves.emisSaved} EMIs.`}</p>}
+      <AccountField label="From account" value={accountId} onChange={setAccountId} options={options} />
+      <Field label="Date">{(id) => <input id={id} type="date" value={day} max={dayjs().format('YYYY-MM-DD')} onChange={(e) => setDay(e.target.value)} className={CONTROL} />}</Field>
+      <Buttons label="Prepay" onBack={onBack} disabled={busy || !(value >= 1) || value > left || !accountId || !day} />
+    </form>
+  );
+}
+
+/** Adds a bank loan, or changes one. Once EMIs are paid here only its name, kind and account can change. */
+function LoanForm({ loan, schedule = [], onBack, onDone }) {
+  const { formatAmount, decimalPlaces } = useFormat();
+  const { options } = useAccounts();
+  const today = dayjs().format('YYYY-MM-DD');
+  const locked = recordedHere(schedule);
+  const [f, setF] = useState({
+    bankName: loan?.bankName || '',
+    loanType: loan?.loanType || 'PERSONAL',
+    principal: loan ? toMoneyText(loan.principal, decimalPlaces) : '',
+    interestRate: loan ? String(loan.interestRate) : '',
+    tenureMonths: loan ? String(loan.tenureMonths) : '',
+    startDate: loan?.startDate || dayjs().add(1, 'month').format('YYYY-MM-DD'),
+    associatedAccountId: loan?.associatedAccountId?.id || '',
+    pastPaid: loan ? schedule.some((s) => s.paidBefore) : true,
+  });
+  const set = (key) => (value) => setF((old) => ({ ...old, [key]: value?.target ? value.target.value : value }));
+  const { busy, save } = useSave(onDone);
+  const emi = emiOf(Number(f.principal), Number(f.interestRate), Number(f.tenureMonths));
+  const backdated = f.startDate < today;
+
+  const submit = (e) => {
+    e.preventDefault();
+    const body = {
+      bankName: f.bankName.trim(),
+      loanType: f.loanType,
+      principal: Number(f.principal),
+      interestRate: Number(f.interestRate),
+      tenureMonths: Number(f.tenureMonths),
+      startDate: f.startDate,
+      associatedAccountId: f.associatedAccountId || null,
+      pastPaid: backdated && f.pastPaid,
+    };
+    save(() => (loan ? api.patch(`/formal-loans/${loan.publicId}`, body) : api.post('/formal-loans', body)), loan ? 'Loan saved' : 'Loan added');
+  };
+
+  const number = (key, label, props) => (
+    <Field label={label}>
+      {(id) => <input id={id} inputMode="decimal" value={f[key]} disabled={locked} onChange={(e) => set(key)(e.target.value.replace(/[^0-9.]/g, ''))} className={cn(CONTROL, 'disabled:opacity-50')} {...props} />}
+    </Field>
+  );
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      {locked && <p className={NOTE}>EMIs of this loan are already paid here, so only its name, kind and account can change.</p>}
+      <Field label="Bank or lender">{(id) => <input id={id} value={f.bankName} onChange={set('bankName')} maxLength={100} className={CONTROL} />}</Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Kind">
+          {(id) => (
+            <select id={id} value={f.loanType} onChange={set('loanType')} className={CONTROL}>
+              {Object.entries(LOAN_TYPES).map(([key, label]) => (
+                <option key={key} value={key}>{label}</option>
+              ))}
+            </select>
+          )}
+        </Field>
+        {locked ? (
+          number('principal', 'Amount')
+        ) : (
+          <Field label="Amount">{(id) => <MoneyInput id={id} value={f.principal} onChange={set('principal')} />}</Field>
+        )}
+        {number('interestRate', 'Interest a year (%)')}
+        {number('tenureMonths', 'Months', { inputMode: 'numeric' })}
+      </div>
+      <Field label="First EMI date">
+        {(id) => <input id={id} type="date" value={f.startDate} disabled={locked} onChange={set('startDate')} className={cn(CONTROL, 'disabled:opacity-50')} />}
+      </Field>
+      {backdated && !locked && (
+        <label className="flex items-start gap-2.5 text-sm text-text">
+          <input type="checkbox" checked={f.pastPaid} onChange={(e) => set('pastPaid')(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--accent)]" />
+          <span>EMIs due before today are already paid. They are marked paid without taking money from an account.</span>
+        </label>
+      )}
+      <AccountField label="EMIs paid from (optional)" value={f.associatedAccountId} onChange={set('associatedAccountId')} options={options} />
+      {emi > 0 && !locked && <p className="text-sm text-text3">{`EMI about ${formatAmount(Math.round(emi * 100) / 100)} a month`}</p>}
+      <Buttons
+        label={loan ? 'Save' : 'Add loan'}
+        onBack={onBack}
+        disabled={busy || f.bankName.trim().length < 2 || !(Number(f.principal) >= 1) || f.interestRate === '' || Number(f.interestRate) > 100 || !(Number(f.tenureMonths) >= 1) || Number(f.tenureMonths) > 600 || !Number.isInteger(Number(f.tenureMonths)) || !f.startDate}
+      />
+    </form>
+  );
+}
+
+function Schedule({ schedule }) {
+  const { formatAmount, formatDate } = useFormat();
+  const [all, setAll] = useState(false);
+  const paid = schedule.filter((s) => s.status === 'PAID').length;
+  const today = dayjs().format('YYYY-MM-DD');
+  const shown = all ? schedule : schedule.filter((s) => s.status === 'PENDING').slice(0, 6);
+  return (
+    <div>
+      <h3 className="font-headline text-base font-semibold text-text">{`EMIs · ${paid} of ${schedule.length} paid`}</h3>
+      {shown.map((s) => {
+        const late = s.status === 'PENDING' && s.dueDate < today;
+        return (
+          <div key={s.publicId} className="flex items-center justify-between gap-3 border-t border-border py-2.5">
+            <div className="min-w-0">
+              <div className="text-sm font-bold text-text">{`EMI ${s.installmentNo} · ${formatDate(s.dueDate)}`}</div>
+              <div className={cn('text-[13px]', late ? 'text-red' : 'text-text3')}>
+                {s.status === 'PAID' ? (s.paidBefore ? 'Paid before it was added here' : 'Paid') : late ? 'Late' : `${formatAmount(s.interestComponent)} interest`}
+              </div>
+            </div>
+            <div className={cn('shrink-0 font-headline font-bold', s.status === 'PAID' ? 'text-text3' : 'text-text')}>{formatAmount(s.emiAmount)}</div>
+          </div>
+        );
+      })}
+      {schedule.length > shown.length && (
+        <button type="button" onClick={() => setAll(true)} className={cn(PILL, 'mt-2 w-full')}>{`Show all ${schedule.length} EMIs`}</button>
+      )}
+    </div>
+  );
+}
+
+/** One bank loan: what is left, its EMIs, and paying, prepaying, changing or removing it. With no loan it is the Add form. */
+export default function BankLoanPanel({ loanId, onClose, onSaved }) {
+  const { formatAmount } = useFormat();
+  const [view, setView] = useState(loanId ? 'detail' : 'form');
+  const [data, setData] = useState();
+  const [busy, setBusy] = useState(false);
+
+  const load = () =>
+    api
+      .get(`/formal-loans/${loanId}`)
+      .then((res) => setData(res?.data))
+      .catch(() => toast.error('Could not load this loan'));
+
+  useEffect(() => {
+    if (loanId) load();
+  }, [loanId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const done = (result) => {
+    onSaved(result?.publicId || result?.loan?.publicId || loanId);
+    if (loanId) {
+      setView('detail');
+      load();
+    }
+  };
+  const back = () => (loanId ? setView('detail') : onClose());
+
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await api.delete(`/formal-loans/${loanId}`);
+      toast.success('Loan removed');
+      onSaved(null);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not remove the loan');
+      setBusy(false);
+    }
+  };
+
+  const loan = data?.loan;
+  const schedule = data?.schedule || [];
+  const titles = { detail: loan?.bankName, pay: 'Pay EMI', prepay: 'Prepay', form: loanId ? 'Change loan' : 'Add a bank loan', remove: 'Remove loan' };
+
+  return (
+    <SidePanel open onClose={onClose} title={titles[view] || 'Bank loan'}>
+      {loanId && !data && <div className="h-24 animate-pulse rounded-2xl bg-bg3" aria-label="Loading" />}
+      {view === 'form' && (!loanId || data) && <LoanForm loan={loan} schedule={schedule} onBack={back} onDone={done} />}
+      {view === 'pay' && data && <PayEmiForm loan={loan} schedule={schedule} onBack={back} onDone={done} />}
+      {view === 'prepay' && data && <PrepayForm loan={loan} onBack={back} onDone={done} />}
+      {view === 'remove' && data && (
+        <div className="flex flex-col gap-4">
+          <p className={NOTE}>{`This removes ${loan.bankName} and its EMI list. EMIs and prepayments already paid stay in Transactions.`}</p>
+          <div className="flex gap-2.5">
+            <button type="button" onClick={back} className={cn(PILL, 'flex-1')}>Back</button>
+            <Button disabled={busy} onClick={remove} className="h-11 flex-1 rounded-[999px] bg-red font-bold text-white">Remove</Button>
+          </div>
+        </div>
+      )}
+      {view === 'detail' && data && (
+        <>
+          <div>
+            <div className="font-headline text-3xl font-bold text-text">{loan.status === 'CLOSED' ? 'Paid off' : formatAmount(loan.outstandingBalance)}</div>
+            <p className="mt-1 text-sm text-text3">
+              {[loan.status === 'CLOSED' ? null : 'left to pay', `${formatAmount(loan.principal)} at ${loan.interestRate}%`, LOAN_TYPES[loan.loanType], loan.associatedAccountId?.name].filter(Boolean).join(' · ')}
+            </p>
+          </div>
+          {loan.status === 'ACTIVE' && (
+            <div className="flex gap-2.5">
+              <Button onClick={() => setView('pay')} className={MAIN}>{`Pay EMI · ${formatAmount(loan.emiAmount)}`}</Button>
+              <button type="button" onClick={() => setView('prepay')} className={cn(PILL, 'flex-1')}>Prepay</button>
+            </div>
+          )}
+          <Schedule schedule={schedule} />
+          <div className="flex gap-2.5">
+            <button type="button" onClick={() => setView('form')} className={cn(PILL, 'flex-1')}>Change</button>
+            <button type="button" onClick={() => setView('remove')} className={cn(PILL, 'flex-1 text-red')}>Remove</button>
+          </div>
+        </>
+      )}
+    </SidePanel>
+  );
+}

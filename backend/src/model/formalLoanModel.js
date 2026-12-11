@@ -1,5 +1,23 @@
 import pool from '../config/database.js'
 import { v4 as uuidv4 } from 'uuid'
+import dayjs from 'dayjs'
+
+const MONEY = ['principal', 'interestRate', 'emiAmount', 'totalRepayment', 'totalInterest', 'outstandingBalance']
+
+/** A loan as the app sees it: numbers as numbers, the first EMI as a date, no row ids. */
+export const publicLoan = (row) => {
+    const { id: _id, userId: _u, isDeleted: _d, acc_publicId, acc_name, associatedAccountId, ...rest } = row
+    for (const key of MONEY) rest[key] = Number(rest[key])
+    rest.tenureMonths = Number(rest.tenureMonths)
+    rest.startDate = dayjs(rest.startDate).format('YYYY-MM-DD')
+    // Only the list carries these: the next EMI date and how many are still to pay
+    if ('emisLeft' in rest) {
+        rest.emisLeft = Number(rest.emisLeft)
+        rest.nextDueDate = rest.nextDueDate ? dayjs(rest.nextDueDate).format('YYYY-MM-DD') : null
+    }
+    const account = acc_publicId ? { id: acc_publicId, name: acc_name } : associatedAccountId?.id ? associatedAccountId : null
+    return { ...rest, associatedAccountId: account }
+}
 
 const formalLoanModel = {
     create: async (loanData, connection = pool) => {
@@ -61,22 +79,16 @@ const formalLoanModel = {
     findAll: async (userId, connection = pool) => {
         const [rows] = await connection.query(
             `SELECT fl.*,
-                    a.publicId as acc_publicId, a.name as acc_name
+                    a.publicId as acc_publicId, a.name as acc_name,
+                    (SELECT MIN(s.dueDate) FROM loan_schedules s WHERE s.loanId = fl.id AND s.status = 'PENDING') AS nextDueDate,
+                    (SELECT COUNT(*) FROM loan_schedules s WHERE s.loanId = fl.id AND s.status = 'PENDING') AS emisLeft
              FROM formal_loans fl
              LEFT JOIN accounts a ON fl.associatedAccountId = a.id
              WHERE fl.userId = ? AND fl.isDeleted = FALSE
              ORDER BY fl.createdAt DESC`,
             [userId]
         )
-        return rows.map((row) => ({
-            ...row,
-            associatedAccountId: row.acc_publicId
-                ? {
-                      id: row.acc_publicId,
-                      name: row.acc_name
-                  }
-                : null
-        }))
+        return rows.map(publicLoan)
     },
 
     findByIdInternal: async (id, userId, connection = pool) => {
