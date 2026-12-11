@@ -1,11 +1,17 @@
 import { createSlice } from '@reduxjs/toolkit';
+import { logout } from '@/features/auth/state/authSlice';
 
 const transactionsSlice = createSlice({
   name: 'transactions',
   initialState: {
     transactions: [],
+    // The page's filters, so that coming back to it shows the same list
+    filters: null,
   },
   reducers: {
+    saveFilters: (state, action) => {
+      state.filters = action.payload;
+    },
     setTransactions: (state, action) => {
       state.transactions = Array.isArray(action.payload) 
         ? action.payload.filter(Boolean) 
@@ -40,8 +46,15 @@ const transactionsSlice = createSlice({
       );
     },
   },
+  // The next person to sign in on this device starts afresh
+  extraReducers: (builder) => {
+    builder.addCase(logout, (state) => {
+      state.transactions = [];
+      state.filters = null;
+    });
+  },
 });
 
-export const { setTransactions, addTransaction, updateTransaction, deleteTransaction } = transactionsSlice.actions;
+export const { saveFilters, setTransactions, addTransaction, updateTransaction, deleteTransaction } = transactionsSlice.actions;
 export default transactionsSlice.reducer;
 

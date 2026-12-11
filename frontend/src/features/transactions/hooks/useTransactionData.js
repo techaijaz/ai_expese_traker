@@ -32,6 +32,7 @@ export default function useTransactionData(filters) {
   const { accounts = [] } = useSelector((state) => state.accounts);
   const [listData, setListData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [listError, setListError] = useState(false);
   const [parties, setParties] = useState([]);
   const [overview, setOverview] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -76,6 +77,7 @@ export default function useTransactionData(filters) {
       const generation = ++fetchGenerationRef.current;
       const params = buildTransactionParams(overrides);
       setLoading(true);
+      setListError(false);
 
       try {
         const res = await api.get('/transactions', params);
@@ -90,6 +92,7 @@ export default function useTransactionData(filters) {
         if (params.page > lastPage) setPage(lastPage);
       } catch (e) {
         if (generation !== fetchGenerationRef.current) return;
+        setListError(true);
         if (!e?.isNetworkError) {
           console.error('Failed to fetch transactions', e);
         }
@@ -141,14 +144,15 @@ export default function useTransactionData(filters) {
     await Promise.all([fetchTransactions(), fetchOverview()]);
   }, [fetchTransactions, fetchOverview]);
 
-  const refreshAfterMutation = useCallback(async () => {
-    await Promise.all([fetchTransactions({ page: 1 }), fetchOverview()]);
-  }, [fetchTransactions, fetchOverview]);
-
   useDataChanged(() => refreshList().catch(() => {}));
 
   // 4. Derived Data
-  const transactionsList = useMemo(() => (Array.isArray(transactions) ? transactions : []), [transactions]);
+  // Until this page's own answer arrives, the store still holds the rows of an earlier visit
+  const waiting = listData === null && !listError;
+  const transactionsList = useMemo(
+    () => (listData !== null && Array.isArray(transactions) ? transactions : []),
+    [listData, transactions],
+  );
 
   const categoriesList = useMemo(() => {
     const { INCOME = [], EXPENSE = [], TRANSFER = [] } = groupedCategories || {};
@@ -159,11 +163,6 @@ export default function useTransactionData(filters) {
   const inflow = overview?.currentMonth?.income ?? null;
   const outflow = overview?.currentMonth?.expense ?? null;
   const netPrecision = inflow === null ? null : inflow - outflow;
-
-  const from = dateRange?.from;
-  const to = dateRange?.to || from;
-  const fromTheFirst = from?.getDate() === 1 && to.getMonth() === from.getMonth() && to.getFullYear() === from.getFullYear();
-  const periodLabel = fromTheFirst ? 'vs last month' : 'vs previous period';
 
   const totalRecords =
     listData?.pagination?.total ?? transactionsList.length;
@@ -202,11 +201,11 @@ export default function useTransactionData(filters) {
     accounts,
     parties,
     overview,
-    loading,
+    loading: loading || waiting,
+    listError,
     inflow,
     outflow,
     netPrecision,
-    periodLabel,
     totalRecords,
     totalPages,
     startRecord,
@@ -215,7 +214,6 @@ export default function useTransactionData(filters) {
     // Actions
     fetchTransactions,
     refreshList,
-    refreshAfterMutation,
     confirmDelete,
   };
 }

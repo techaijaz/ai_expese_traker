@@ -1,32 +1,27 @@
-import { render, screen, act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import instance from '@/utils/axiosInstance';
 import api from '@/utils/httpMethods';
-import TransactionTable from './components/TransactionTable';
-import TransactionSummary from './components/TransactionSummary';
-import TransactionFilters from './components/TransactionFilters';
 import useTransactionData from './hooks/useTransactionData';
 import useTransactionFilters from './hooks/useTransactionFilters';
+import transactions, { saveFilters } from './state/transactionSlice';
+import { logout } from '@/features/auth/state/authSlice';
+
+const result = (hook) => hook.result.current;
 
 vi.mock('@/utils/httpMethods', () => ({ default: { get: vi.fn(), delete: vi.fn() } }));
 const dispatch = vi.hoisted(() => vi.fn());
+const saved = vi.hoisted(() => ({ filters: null }));
 vi.mock('react-redux', () => ({
   useDispatch: () => dispatch,
   useSelector: (pick) => pick({
-    transactions: { transactions: [{ id: 't1', type: 'income', amount: 70 }] },
+    transactions: { transactions: [{ id: 't1', type: 'income', amount: 70 }], filters: saved.filters },
     category: { categories: {} },
     accounts: { accounts: [] },
   }),
 }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('sonner', () => ({ toast }));
-// The arrow and its colour are the card's props
-vi.mock('@/components/ui/PremiumKpiCard', () => ({
-  default: ({ title, value, trend }) => (
-    <div data-testid={title}>{`${value}|${trend?.direction}|${trend?.sentiment}|${trend?.label}`}</div>
-  ),
-}));
-
 const filters = (over = {}) => ({
   debouncedSearch: '', category: 'all', account: 'all', type: 'all', party: 'all',
   dateRange: { from: new Date(2026, 11, 1), to: new Date(2026, 11, 11) },
@@ -46,6 +41,7 @@ const answer = ({ pages = 1, overview = { currentMonth: { income: 5, expense: 3 
 
 beforeEach(() => {
   vi.clearAllMocks();
+  saved.filters = null;
   answer();
 });
 
@@ -68,60 +64,6 @@ describe('every request says how far the person’s clock is from UTC', () => {
   });
 });
 
-describe('money that comes back is not shown as spent', () => {
-  const row = (debtType) => ({ id: debtType, type: 'repayment', debtType, amount: 500, title: 'Ravi', date: '2026-12-01' });
-  const list = (transactions) => render(
-    <TransactionTable transactions={transactions} page={1} totalPages={1} setPage={() => {}} />,
-  );
-
-  it('marks a repayment received with a plus', () => {
-    list([row('REPAY_IN')]);
-    expect(screen.getAllByText('REPAYMENT')).not.toHaveLength(0);
-    expect(screen.getAllByText('+$500')).not.toHaveLength(0);
-    expect(screen.queryByText('EXPENSE')).toBeNull();
-  });
-
-  it('marks a repayment given with a minus', () => {
-    list([row('REPAY_OUT')]);
-    expect(screen.getAllByText('-$500')).not.toHaveLength(0);
-  });
-
-  it('can be filtered for', () => {
-    render(
-      <TransactionFilters
-        search="" dateRange={{}} type="all" account="all" category="all" party="all"
-        accounts={[]} categoriesList={[]} parties={[]}
-      />,
-    );
-    expect(screen.getByRole('option', { name: /repayment/i })).toHaveValue('repayment');
-  });
-});
-
-describe('what the comparison arrow says', () => {
-  const show = (expenseChange, periodLabel) => render(
-    <TransactionSummary
-      inflow={10} outflow={10} netPrecision={0} periodLabel={periodLabel}
-      overview={{ comparison: { incomeChange: 4, expenseChange, savingsChange: 1 } }}
-    />,
-  );
-
-  it('points down, in green, when less was spent', () => {
-    show(-8, 'vs last month');
-    expect(screen.getByTestId('Money out')).toHaveTextContent('down|positive|vs last month');
-  });
-
-  it('points up, in red, when more was spent', () => {
-    show(8, 'vs previous period');
-    expect(screen.getByTestId('Money out')).toHaveTextContent('up|negative|vs previous period');
-  });
-
-  it('shows a dash while the totals are not known', () => {
-    render(<TransactionSummary inflow={null} outflow={null} netPrecision={null} overview={null} />);
-    expect(screen.getByTestId('Money in')).toHaveTextContent('—');
-    expect(screen.getByTestId('Saved')).toHaveTextContent('—');
-  });
-});
-
 describe('the totals match the list', () => {
   const overviewParams = () => api.get.mock.calls.find(([url]) => url === '/reports/overview')[1];
 
@@ -137,15 +79,6 @@ describe('the totals match the list', () => {
     await act(async () => {});
     expect(result.current.inflow).toBeNull();
     expect(result.current.netPrecision).toBeNull();
-  });
-
-  it.each([
-    [{ from: new Date(2026, 11, 1), to: new Date(2026, 11, 11) }, 'vs last month'],
-    [{ from: new Date(2026, 11, 5), to: new Date(2026, 11, 11) }, 'vs previous period'],
-  ])('names what it compares with', async (dateRange, label) => {
-    const { result } = load({ dateRange });
-    expect(result.current.periodLabel).toBe(label);
-    await act(async () => {});
   });
 });
 
@@ -180,5 +113,55 @@ describe('deleting an EMI entry', () => {
     const { result } = load();
     await act(() => result.current.confirmDelete('t1'));
     expect(toast.success).toHaveBeenCalledWith('Deleted. EMI #3 is due again.');
+  });
+});
+
+describe('coming back to the page', () => {
+  it('remembers the filters that were set', () => {
+    const first = renderHook(() => useTransactionFilters());
+    act(() => result(first).setType('debt'));
+    const [action] = dispatch.mock.calls.at(-1);
+    expect(action.type).toBe('transactions/saveFilters');
+    saved.filters = action.payload;
+    first.unmount();
+
+    const second = renderHook(() => useTransactionFilters());
+    expect(result(second).type).toBe('debt');
+    expect(result(second).dateRange.from).toBeInstanceOf(Date);
+  });
+
+  it('forgets them when the person signs out', () => {
+    const kept = transactions(undefined, saveFilters({ type: 'debt' }));
+    expect(transactions(kept, logout()).filters).toBeNull();
+  });
+
+  it('starts on the whole of this month, and clearing filters keeps the dates', () => {
+    const hook = renderHook(() => useTransactionFilters());
+    const { to } = result(hook).dateRange;
+    expect(new Date(to.getFullYear(), to.getMonth(), to.getDate() + 1).getDate()).toBe(1);
+    const range = { from: new Date(2026, 0, 1), to: new Date(2026, 0, 31) };
+    act(() => result(hook).setDateRange(range));
+    act(() => result(hook).setType('debt'));
+    act(() => result(hook).resetFilters());
+    expect(result(hook).type).toBe('all');
+    expect(result(hook).dateRange).toEqual(range);
+  });
+});
+
+describe('a list that has not arrived', () => {
+  it('is loading, not empty, and shows no rows left over from before', () => {
+    api.get.mockImplementation(() => new Promise(() => {}));
+    const { result: hook } = load();
+    expect(hook.current.loading).toBe(true);
+    expect(hook.current.transactionsList).toEqual([]);
+  });
+
+  it('says so when it could not be loaded', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    api.get.mockRejectedValue(new Error('down'));
+    const { result: hook } = load();
+    await act(async () => {});
+    expect(hook.current.listError).toBe(true);
+    expect(hook.current.loading).toBe(false);
   });
 });

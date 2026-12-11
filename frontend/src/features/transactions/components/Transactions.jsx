@@ -1,118 +1,83 @@
-import React from 'react';
+import { useState } from 'react';
 import useTransactionFilters from '@/features/transactions/hooks/useTransactionFilters';
 import useTransactionData from '@/features/transactions/hooks/useTransactionData';
 import useTransactionUI from '@/features/transactions/hooks/useTransactionUI';
-import TransactionSummary from './TransactionSummary';
-import TransactionFilters from './TransactionFilters';
-import TransactionTable from './TransactionTable';
+import MonthSummary from './MonthSummary';
+import TransactionToolbar from './TransactionToolbar';
+import TransactionList from './TransactionList';
+import TransactionDetail from './TransactionDetail';
 import TransactionPopup from './TransactionPopup';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import useFormat from '@/hooks/useFormat';
 
 export default function Transactions() {
   const filters = useTransactionFilters();
-
   const data = useTransactionData(filters);
-
   const ui = useTransactionUI();
+  const { formatAmount } = useFormat();
+  const [viewing, setViewing] = useState(null);
+
+  // The details close first, so one panel is never opened on top of another
+  const from = (action) => (transaction) => {
+    setViewing(null);
+    action(transaction);
+  };
 
   return (
-    <div className="p-4 md:p-8 flex flex-col gap-6 bg-background min-h-full max-w-[1600px] mx-auto w-full animate-in fade-in duration-700">
-      {/* ── SUMMARY KPI CARDS ── */}
-      <TransactionSummary
-        inflow={data.inflow}
-        outflow={data.outflow}
-        netPrecision={data.netPrecision}
-        totalRecords={data.totalRecords}
-        overview={data.overview}
-        periodLabel={data.periodLabel}
-      />
-
-      {/* ── CONTROL CENTER (Filters) ── */}
-      <TransactionFilters
-        search={filters.search}
-        setSearch={filters.setSearch}
+    <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-3.5 p-4 md:p-8">
+      <MonthSummary
         dateRange={filters.dateRange}
         setDateRange={filters.setDateRange}
-        type={filters.type}
-        setType={filters.setType}
-        account={filters.account}
-        setAccount={filters.setAccount}
-        category={filters.category}
-        setCategory={filters.setCategory}
-        party={filters.party}
-        setParty={filters.setParty}
-        accounts={data.accounts}
-        categoriesList={data.categoriesList}
-        parties={data.parties}
-        resetFilters={filters.resetFilters}
-        setPage={filters.setPage}
+        inflow={data.inflow}
+        outflow={data.outflow}
+        saved={data.netPrecision}
+        overview={data.overview}
       />
 
-      {/* ── TRANSACTION LIST ── */}
-      <TransactionTable
+      <TransactionToolbar {...filters} accounts={data.accounts} categoriesList={data.categoriesList} parties={data.parties} />
+
+      <TransactionList
         transactions={data.transactionsList}
         loading={data.loading}
+        error={data.listError}
         page={filters.page}
-        setPage={filters.setPage}
         totalPages={data.totalPages}
         startRecord={data.startRecord}
         endRecord={data.endRecord}
         totalRecords={data.totalRecords}
-        handleEdit={ui.handleEdit}
-        handleDeleteClick={ui.handleDeleteClick}
+        setPage={filters.setPage}
+        onOpen={setViewing}
+        onClearFilters={filters.resetFilters}
+        onRetry={data.refreshList}
       />
 
-      {/* ── MODALS ── */}
+      <TransactionDetail
+        transaction={viewing}
+        onClose={() => setViewing(null)}
+        onEdit={from(ui.handleEdit)}
+        onDelete={from(ui.handleDeleteClick)}
+      />
+
       {ui.isEditOpen && (
-        <TransactionPopup
-          open={ui.isEditOpen}
-          setOpen={ui.setIsEditOpen}
-          editTransaction={ui.editingTransaction}
-          onSuccess={async () => {
-            if (!ui.editingTransaction) {
-              filters.setPage(1);
-              await data.refreshAfterMutation();
-            } else {
-              await data.refreshList();
-            }
-            ui.setIsEditOpen(false);
-          }}
-        />
+        <TransactionPopup open={ui.isEditOpen} setOpen={ui.setIsEditOpen} editTransaction={ui.editingTransaction} />
       )}
 
       <Dialog open={ui.isDeleteOpen} onOpenChange={ui.setIsDeleteOpen}>
-        <DialogContent className="max-w-[400px] p-6 bg-[var(--bg2)] border-[var(--border)] rounded-3xl shadow-2xl z-[1002]">
-          <DialogHeader className="mb-4">
-            <DialogTitle className="text-xl font-bold text-[var(--text)]">
-              Confirm Delete
-            </DialogTitle>
-            <DialogDescription className="text-sm text-[var(--text3)] mt-2">
-              Are you sure you want to permanently remove this transaction? This
-              action cannot be undone.
+        <DialogContent className="z-[1002] max-w-[400px] rounded-3xl border-border bg-bg2 p-6">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold text-text">Confirm Delete</DialogTitle>
+            <DialogDescription className="text-sm text-text3">
+              Delete “{ui.deleting?.title || 'Untitled'}” of {formatAmount(ui.deleting?.amount || 0)}? This cannot be undone.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex gap-3 justify-end mt-4">
-            <Button
-              variant="outline"
-              onClick={() => ui.setIsDeleteOpen(false)}
-              className="rounded-xl bg-[var(--bg3)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--bg4)] hover:text-[var(--text)]"
-            >
+          <div className="mt-2 flex justify-end gap-3">
+            <Button variant="outline" onClick={() => ui.setIsDeleteOpen(false)} className="rounded-xl border-border bg-bg3 text-text">
               Cancel
             </Button>
             <Button
               variant="destructive"
-              onClick={() =>
-                data.confirmDelete(ui.deletingId, () =>
-                  ui.setIsDeleteOpen(false),
-                )
-              }
+              onClick={() => data.confirmDelete(ui.deleting.id, () => ui.setIsDeleteOpen(false))}
               disabled={data.isDeleting}
               className="rounded-xl"
             >
