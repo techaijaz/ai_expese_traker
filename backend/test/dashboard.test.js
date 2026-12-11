@@ -113,11 +113,13 @@ describe('Dashboard data', () => {
     })
 
     test('a bill the user pays by hand stays due until it is marked paid', async () => {
-        jest.spyOn(databaseService, 'findDueRecurring').mockResolvedValue([{ ...task, entryType: 'manual' }])
-        jest.spyOn(databaseService, 'updateRecurringInternal').mockResolvedValue(true)
+        const connection = taskConnection()
+        connection.query.mockResolvedValue([[{ ...task, entryType: 'manual' }]])
+        jest.spyOn(databaseService, 'findDueRecurring').mockResolvedValue([{ id: 7, userId: 'user-1' }])
 
         await processRecurringTransactions()
 
-        expect(databaseService.updateRecurringInternal).not.toHaveBeenCalled()
+        expect(databaseService.createTransaction).not.toHaveBeenCalled()
+        expect(recurringModel.updateInternal).not.toHaveBeenCalled()
     })
 })

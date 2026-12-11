@@ -1,17 +1,5 @@
 import { z } from "zod";
 
-const startOfToday = () => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return today;
-};
-
-const isTodayOrFuture = (date) => {
-  const value = new Date(date);
-  value.setHours(0, 0, 0, 0);
-  return value >= startOfToday();
-};
-
 export default {
   // Zod Validation Schema
   addTransactionSchema: z.object({
@@ -105,35 +93,5 @@ export default {
           path: ["debttype"],
         });
       }
-    }),
-  recurringSchema: z
-    .object({
-      title: z.string().min(3, "Description must be at least 3 characters"),
-      amount: z.coerce.number().positive("Amount must be positive"),
-      type: z.enum(["INCOME", "EXPENSE", "TRANSFER"]).default("EXPENSE"),
-      frequency: z
-        .enum(["DAILY", "WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"])
-        .default("MONTHLY"),
-      startDate: z.date({
-        required_error: "Start date is required",
-      }),
-      categoryId: z.string().min(1, "Category is required"),
-      accountId: z.string().min(1, "Account is required"),
-      toAccountId: z.string().optional().nullable(),
-      entryType: z.enum(["auto", "manual"]).default("auto"),
-      notes: z
-        .string()
-        .max(250, "Notes cannot exceed 250 characters")
-        .optional(),
     })
-    .refine(
-      (data) => {
-        if (data.type === "TRANSFER" && !data.toAccountId) return false;
-        return true;
-      },
-      {
-        message: "Target account is required for transfers",
-        path: ["toAccountId"],
-      },
-    ),
 };

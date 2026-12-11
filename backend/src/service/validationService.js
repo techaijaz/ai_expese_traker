@@ -317,23 +317,14 @@ export const validationUpdateBudgetBody = Joi.object({
     notes: Joi.string().max(250).allow(null, '').optional()
 }).unknown(false)
 
-const validateNotPastDate = (value, helpers) => {
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const date = new Date(value)
-    date.setHours(0, 0, 0, 0)
-    if (date < today) {
-        return helpers.message('Start date cannot be in the past')
-    }
-    return value
-}
+const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 export const validationRecurringBody = Joi.object({
     title: Joi.string().required().min(3).max(100).trim(),
     amount: Joi.number().required().min(1),
     type: Joi.string().valid('INCOME', 'EXPENSE', 'TRANSFER').required(),
     frequency: Joi.string().valid('DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY').required(),
-    startDate: Joi.date().required().custom(validateNotPastDate),
+    startDate: Joi.string().pattern(DAY).required(),
     categoryId: Joi.string().uuid().optional().allow(null, ''),
     accountId: Joi.string().uuid().required(),
     toAccountId: Joi.string().uuid().optional().allow(null, ''),
@@ -347,7 +338,7 @@ export const validationUpdateRecurringBody = Joi.object({
     amount: Joi.number().min(1).optional(),
     type: Joi.string().valid('INCOME', 'EXPENSE', 'TRANSFER').optional(),
     frequency: Joi.string().valid('DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY').optional(),
-    startDate: Joi.date().optional(),
+    nextDueDate: Joi.string().pattern(DAY).optional(),
     categoryId: Joi.string().uuid().optional().allow(null, ''),
     accountId: Joi.string().uuid().optional(),
     toAccountId: Joi.string().uuid().optional().allow(null, ''),
@@ -383,9 +374,7 @@ export const validationFormalLoanEMIPayBody = Joi.object({
 }).unknown(false)
 
 export const validationRecurringPayBody = Joi.object({
-    dueDate: Joi.string()
-        .pattern(/^\d{4}-\d{2}-\d{2}$/)
-        .required()
+    dueDate: Joi.string().pattern(DAY).required()
 }).unknown(false)
 
 export const validationFormalLoanPrepayBody = Joi.object({

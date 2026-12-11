@@ -1,52 +1,35 @@
 import cron from 'node-cron'
-import databaseService from '../service/databaseService.js'
 import dayjs from 'dayjs'
+import utc from 'dayjs/plugin/utc.js'
+import timezone from 'dayjs/plugin/timezone.js'
+import databaseService from '../service/databaseService.js'
 import logger from '../util/logger.js'
-import nextOccurrence from '../util/nextOccurrence.js'
 
-export const processRecurringTransactions = async () => {
-    logger.info('[Cron] Checking for recurring transactions...')
+dayjs.extend(utc)
+dayjs.extend(timezone)
+
+/** Today's date where the person lives; the server's own when their zone is unknown. */
+export const todayIn = (zone, now = dayjs()) => {
     try {
-        const today = dayjs().startOf('day').toDate()
+        if (zone) return now.tz(zone).format('YYYY-MM-DD')
+    } catch {
+        // an unknown zone name falls back to the server's day
+    }
+    return now.format('YYYY-MM-DD')
+}
 
-        // Find all active recurring transactions that are due
-        const recurringTasks = await databaseService.findDueRecurring(today)
-
-        if (recurringTasks.length === 0) {
-            logger.info('[Cron] No recurring tasks found.')
-            return
-        }
-
-        logger.info(`[Cron] Found ${recurringTasks.length} tasks to process.`)
-
-        for (const task of recurringTasks) {
+/** Books every date an automatic rule has reached, including days the server was down. */
+export const processRecurringTransactions = async () => {
+    try {
+        // A day ahead of the server, so people east of it are caught on their own morning
+        const tasks = await databaseService.findDueRecurring(dayjs().add(1, 'day').format('YYYY-MM-DD'))
+        for (const task of tasks) {
             try {
-                if (task.entryType === 'auto') {
-                    // Create ledger entry
-                    const payload = {
-                        userId: task.userId,
-                        date: task.nextDueDate,
-                        amount: task.amount,
-                        categoryId: task.categoryId,
-                        accountId: task.accountId,
-                        title: `[Auto] ${task.title}`,
-                        type: task.type.toLowerCase(),
-                        recurringId: task.id
-                    }
-
-                    await databaseService.createTransaction(payload)
-                    logger.info(`[Cron] Processed auto task: ${task.title} for user ${task.userId}`)
-                } else if (task.type === 'EXPENSE') {
-                    // A bill paid by hand stays due until the user marks it paid
-                    continue
-                }
-
-                await databaseService.updateRecurringInternal(task.id, task.userId, {
-                    lastProcessedAt: new Date(),
-                    nextDueDate: nextOccurrence(task.nextDueDate, task.frequency)
-                })
+                const today = todayIn(task.timezone)
+                while (await databaseService.postDueRecurring(task.id, task.userId, today));
             } catch (err) {
-                logger.error(`[Cron] Failed to process task ${task.id}:`, err.message)
+                // Stays due: the Recurring page shows it as not added, with the reason when retried
+                logger.error(`[Cron] Could not add recurring ${task.id}: ${err.message}`)
             }
         }
     } catch (error) {
@@ -54,10 +37,10 @@ export const processRecurringTransactions = async () => {
     }
 }
 
-// Run every day at midnight (00:00)
 export const initRecurringJob = () => {
-    cron.schedule('0 0 * * *', processRecurringTransactions)
-    logger.info('[Cron] Recurring transaction job initialized (daily at 00:00).')
+    // Hourly, so each time zone's midnight is reached soon after it passes
+    cron.schedule('5 * * * *', processRecurringTransactions)
+    logger.info('[Cron] Recurring transaction job initialized (hourly).')
 
     // Also run once on startup to catch up if server was down
     processRecurringTransactions()

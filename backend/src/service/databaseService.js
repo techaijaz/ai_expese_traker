@@ -122,6 +122,56 @@ const assertActive = (...accounts) => {
     if (off) throw refusal(`${off.name} is inactive`)
 }
 
+/** A transfer goes from one account to another; nothing else has a second account. */
+const checkRuleAccounts = ({ type, accountId, toAccountId }) => {
+    if (type !== 'TRANSFER') return
+    if (!toAccountId) throw refusal('Choose the account the transfer goes to')
+    if (toAccountId === accountId) throw refusal('A transfer needs two different accounts')
+}
+
+/** A rule's public ids as row ids, refusing any the user does not own or cannot use. */
+const ruleIds = async (data, userId) => {
+    const out = { ...data }
+    for (const key of ['accountId', 'toAccountId']) {
+        if (!data[key]) continue
+        const account = await accountModel.findByPublicIdInternal(data[key], userId)
+        if (!account) throw refusal('Account not found')
+        assertActive(account)
+        out[key] = account.id
+    }
+    if (data.categoryId) {
+        const category = await categoryModel.findByPublicIdInternal(data.categoryId, userId)
+        if (!category) throw refusal('Category not found')
+        out.categoryId = category.id
+    }
+    return out
+}
+
+/** Books one due date of a locked rule row as an entry on `date`, then moves the rule on. */
+const postRecurring = async (task, date, title, connection) => {
+    const { updatedAccounts } = await databaseService.createTransaction(
+        {
+            userId: task.userId,
+            date,
+            amount: task.amount,
+            categoryId: task.categoryId,
+            accountId: task.accountId,
+            targetAccountId: task.toAccountId,
+            title,
+            type: task.type.toLowerCase(),
+            recurringId: task.id
+        },
+        connection
+    )
+    await recurringModel.updateInternal(
+        task.id,
+        task.userId,
+        { lastProcessedAt: new Date(), nextDueDate: nextOccurrence(task.startDate || task.nextDueDate, task.frequency, task.nextDueDate) },
+        connection
+    )
+    return updatedAccounts
+}
+
 // What was invested never drops below 0, so taking out more than was put in cannot be
 // undone by adding it back. When that happened, replay the entries instead.
 // ponytail: a hand-corrected figure after a full withdrawal is replayed from the entries.
@@ -869,30 +919,9 @@ const databaseService = {
 
     // Recurring Methods
     createRecurring: async (data) => {
-        const payload = { ...data }
-        
-        if (payload.accountId) {
-            const acc = typeof payload.accountId === 'number' 
-                ? await accountModel.findByIdInternal(payload.accountId, payload.userId) 
-                : await accountModel.findByPublicIdInternal(payload.accountId, payload.userId)
-            if (acc) payload.accountId = acc.id
-        }
-        
-        if (payload.categoryId) {
-            const cat = typeof payload.categoryId === 'number'
-                ? await categoryModel.findByIdInternal(payload.categoryId, payload.userId)
-                : await categoryModel.findByPublicIdInternal(payload.categoryId, payload.userId)
-            if (cat) payload.categoryId = cat.id
-        }
-        
-        if (payload.toAccountId) {
-            const toAcc = typeof payload.toAccountId === 'number'
-                ? await accountModel.findByIdInternal(payload.toAccountId, payload.userId)
-                : await accountModel.findByPublicIdInternal(payload.toAccountId, payload.userId)
-            if (toAcc) payload.toAccountId = toAcc.id
-        }
-
-        return recurringModel.create(payload)
+        checkRuleAccounts(data)
+        const rule = data.type === 'TRANSFER' ? data : { ...data, toAccountId: null }
+        return recurringModel.create(await ruleIds(rule, data.userId))
     },
     findRecurringById: (id, userId) => {
         return recurringModel.findById(id, userId)
@@ -900,61 +929,44 @@ const databaseService = {
     getRecurringsByUserId: (userId) => {
         return recurringModel.findAll(userId)
     },
+    /** Null when the user has no such rule. */
     updateRecurring: async (id, userId, data) => {
-        const payload = { ...data }
-        
-        if (payload.accountId !== undefined && payload.accountId !== null) {
-            const acc = typeof payload.accountId === 'number'
-                ? await accountModel.findByIdInternal(payload.accountId, userId)
-                : await accountModel.findByPublicIdInternal(payload.accountId, userId)
-            if (acc) payload.accountId = acc.id
+        const rule = await recurringModel.findById(id, userId)
+        if (!rule) return null
+        if (['type', 'accountId', 'toAccountId'].some((key) => data[key] !== undefined)) {
+            const merged = { type: rule.type, accountId: rule.account?.publicId, toAccountId: rule.toAccount?.publicId, ...data }
+            checkRuleAccounts(merged)
+            // A rule that stops being a transfer keeps no target account
+            if (merged.type !== 'TRANSFER') data = { ...data, toAccountId: null }
         }
-
-        if (payload.categoryId !== undefined && payload.categoryId !== null) {
-            const cat = typeof payload.categoryId === 'number'
-                ? await categoryModel.findByIdInternal(payload.categoryId, userId)
-                : await categoryModel.findByPublicIdInternal(payload.categoryId, userId)
-            if (cat) payload.categoryId = cat.id
-        }
-        
-        if (payload.toAccountId !== undefined && payload.toAccountId !== null) {
-            const toAcc = typeof payload.toAccountId === 'number'
-                ? await accountModel.findByIdInternal(payload.toAccountId, userId)
-                : await accountModel.findByPublicIdInternal(payload.toAccountId, userId)
-            if (toAcc) payload.toAccountId = toAcc.id
-        }
-
-        return recurringModel.update(id, userId, payload)
+        return recurringModel.update(id, userId, await ruleIds(data, userId))
     },
-    /** Books a due bill the user says they have paid, once. `dueDate` is the one they saw. */
+    /**
+     * Books the date a rule is due on, once, now. `dueDate` is the one the user saw, so a second
+     * tap or a second device books nothing.
+     */
     payRecurring: async (userId, publicId, dueDate) => {
         return await inUserTransaction(userId, async (connection) => {
             const [[task]] = await connection.query('SELECT * FROM recurring_transactions WHERE publicId = ? AND userId = ? FOR UPDATE', [publicId, userId])
             if (!task) throw Object.assign(new Error('Task not found'), { clientStatus: 404 })
-            if (Number(task.status) !== 1 || task.type !== 'EXPENSE') throw refusal('This payment is paused or is not an expense')
+            if (Number(task.status) !== 1) throw refusal('This payment is paused')
             if (dayjs(task.nextDueDate).format('YYYY-MM-DD') !== dueDate) throw refusal('This payment is already recorded')
 
-            const { updatedAccounts } = await databaseService.createTransaction(
-                {
-                    userId,
-                    date: new Date(),
-                    amount: task.amount,
-                    categoryId: task.categoryId,
-                    accountId: task.accountId,
-                    title: task.title,
-                    type: 'expense',
-                    recurringId: task.id
-                },
-                connection
-            )
-            await recurringModel.updateInternal(task.id, userId, { lastProcessedAt: new Date(), nextDueDate: nextOccurrence(task.nextDueDate, task.frequency) }, connection)
-
-            return { updatedAccounts }
+            return { updatedAccounts: await postRecurring(task, new Date(), task.title, connection) }
         })
     },
-    updateRecurringInternal: (id, userId, data) => {
-        return recurringModel.updateInternal(id, userId, data)
-    },
+    /**
+     * Books an automatic rule's due date if it is still due on `today`, and says whether it did.
+     * The row is locked and read again first, so two runs never book the same date.
+     */
+    postDueRecurring: (id, userId, today) =>
+        inUserTransaction(userId, async (connection) => {
+            const [[task]] = await connection.query('SELECT * FROM recurring_transactions WHERE id = ? AND userId = ? FOR UPDATE', [id, userId])
+            if (!task || Number(task.status) !== 1 || task.entryType !== 'auto') return false
+            if (dayjs(task.nextDueDate).format('YYYY-MM-DD') > today) return false
+            await postRecurring(task, task.nextDueDate, `[Auto] ${task.title}`, connection)
+            return true
+        }),
     deleteRecurring: (id, userId) => {
         return recurringModel.delete(id, userId)
     },

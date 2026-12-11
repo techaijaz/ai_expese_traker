@@ -3,6 +3,12 @@ import { validateJoiSchema, validationRecurringBody, validationUpdateRecurringBo
 import httpError from '../util/httpError.js'
 import httpResponse from '../util/httpResponse.js'
 import logger from '../util/logger.js'
+import { clientNow, clientOffset } from '../util/clientTime.js'
+import nextOccurrence from '../util/nextOccurrence.js'
+import dayjs from 'dayjs'
+
+/** The person's own date today. */
+const today = (req) => clientNow(clientOffset(req)).format('YYYY-MM-DD')
 
 export default {
     /**
@@ -60,6 +66,7 @@ export default {
             if (error) {
                 return httpError(next, new Error(error), req, 422)
             }
+            if (value.startDate < today(req)) return httpError(next, new Error('Start date cannot be in the past'), req, 422)
 
             const payload = {
                 ...value,
@@ -82,7 +89,7 @@ export default {
     /**
      * @openapi
      * /recurring-transactions/{id}:
-     *   put:
+     *   patch:
      *     tags:
      *       - Recurring Transactions
      *     summary: Update a recurring transaction
@@ -127,10 +134,11 @@ export default {
             }
             if (value.categoryId !== undefined) sanitizedValue.categoryId = value.categoryId === '' ? null : value.categoryId
             if (value.toAccountId !== undefined) sanitizedValue.toAccountId = value.toAccountId === '' ? null : value.toAccountId
-            
-            // If startDate is updated by user, reset nextDueDate to match it
-            if (value.startDate) {
-                sanitizedValue.nextDueDate = value.startDate
+
+            // A new next date also becomes the day later dates are counted from
+            if (value.nextDueDate) {
+                if (value.nextDueDate < today(req)) return httpError(next, new Error('The next date cannot be in the past'), req, 422)
+                sanitizedValue.startDate = value.nextDueDate
             }
 
             const success = await databaseService.updateRecurring(taskId, userId, sanitizedValue)
@@ -278,6 +286,7 @@ export default {
             }
 
             const newStatus = Number(task.status) === 1 ? 0 : 1
+            const change = { status: newStatus }
             if (newStatus === 1) {
                 for (const used of [task.account, task.toAccount].filter(Boolean)) {
                     const account = await databaseService.findAccountById(used.publicId, userId)
@@ -285,12 +294,17 @@ export default {
                         return httpError(next, new Error(`${used.name} is inactive or deleted`), req, 400)
                     }
                 }
+                // Dates missed while paused are skipped, not booked all at once
+                if (task.nextDueDate < today(req)) {
+                    const yesterday = dayjs(today(req)).subtract(1, 'day')
+                    change.nextDueDate = dayjs(nextOccurrence(task.startDate, task.frequency, yesterday)).format('YYYY-MM-DD')
+                }
             }
-            await databaseService.updateRecurring(taskId, userId, { status: newStatus })
+            await databaseService.updateRecurring(taskId, userId, change)
 
             logger.audit('RECURRING_TASK_TOGGLED', { userId: req.authenticatedUser.publicId, taskId, status: newStatus === 1 ? 'ACTIVE' : 'PAUSED' })
 
-            httpResponse(req, res, 200, `Task status updated to ${newStatus === 1 ? 'ACTIVE' : 'PAUSED'}`, { ...task, status: newStatus })
+            httpResponse(req, res, 200, `Task status updated to ${newStatus === 1 ? 'ACTIVE' : 'PAUSED'}`, { ...task, ...change })
         } catch (error) {
             httpError(next, error, req, 500)
         }

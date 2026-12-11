@@ -41,7 +41,8 @@ export default {
     findById: async (publicId, userId, connection = pool) => {
         const query = `
             SELECT 
-                r.publicId, r.title, r.amount, r.type, r.frequency, r.startDate, r.nextDueDate, 
+                r.publicId, r.title, r.amount, r.type, r.frequency,
+                DATE_FORMAT(r.startDate, '%Y-%m-%d') AS startDate, DATE_FORMAT(r.nextDueDate, '%Y-%m-%d') AS nextDueDate,
                 r.status, r.entryType, r.notes, r.lastProcessedAt, r.createdAt, r.updatedAt,
                 c.publicId as cat_publicId, c.name as cat_name, c.icon as cat_icon,
                 a.publicId as acc_publicId, a.name as acc_name,
@@ -80,28 +81,11 @@ export default {
         }
     },
 
-    findByPublicIdInternal: async (publicId, userId, connection = pool) => {
-        const query = 'SELECT id FROM recurring_transactions WHERE publicId = ? AND userId = ?'
-        const [rows] = await connection.execute(query, [publicId, userId])
-        return rows[0] || null
-    },
-
-    findByIdInternal: async (id, userId, connection = pool) => {
-        const query = `
-            SELECT 
-                id, publicId, title, amount, type, frequency, startDate, nextDueDate, 
-                status, entryType, notes, lastProcessedAt, createdAt, updatedAt,
-                categoryId, accountId, toAccountId
-            FROM recurring_transactions 
-            WHERE id = ? AND userId = ?`
-        const [rows] = await connection.execute(query, [id, userId])
-        return rows[0] || null
-    },
-
     findAll: async (userId, connection = pool) => {
         const query = `
             SELECT 
-                r.publicId, r.title, r.amount, r.type, r.frequency, r.startDate, r.nextDueDate, 
+                r.publicId, r.title, r.amount, r.type, r.frequency,
+                DATE_FORMAT(r.startDate, '%Y-%m-%d') AS startDate, DATE_FORMAT(r.nextDueDate, '%Y-%m-%d') AS nextDueDate,
                 r.status, r.entryType, r.notes, r.lastProcessedAt, r.createdAt, r.updatedAt,
                 c.publicId as cat_publicId, c.name as cat_name, c.icon as cat_icon,
                 a.publicId as acc_publicId, a.name as acc_name,
@@ -159,25 +143,7 @@ export default {
         values.push(publicId, userId)
         const query = `UPDATE recurring_transactions SET ${fields.join(', ')} WHERE publicId = ? AND userId = ?`
         await connection.execute(query, values)
-
-        const { userId: _, categoryId: catId, accountId: accId, toAccountId: toAccId, ...cleanUpdateData } = updateData
-        const updatedRecurring = { ...cleanUpdateData, publicId }
-
-        // Fetch nested objects
-        if (catId) {
-            const [rows] = await connection.query('SELECT publicId, name, icon FROM categories WHERE id = ?', [catId])
-            if (rows[0]) updatedRecurring.category = { publicId: rows[0].publicId, name: rows[0].name, icon: rows[0].icon }
-        }
-        if (accId) {
-            const [rows] = await connection.query('SELECT publicId, name FROM accounts WHERE id = ?', [accId])
-            if (rows[0]) updatedRecurring.account = { publicId: rows[0].publicId, name: rows[0].name }
-        }
-        if (toAccId) {
-            const [rows] = await connection.query('SELECT publicId, name FROM accounts WHERE id = ?', [toAccId])
-            if (rows[0]) updatedRecurring.toAccount = { publicId: rows[0].publicId, name: rows[0].name }
-        }
-
-        return updatedRecurring
+        return true
     },
 
     updateInternal: async (id, userId, data, connection = pool) => {
@@ -203,14 +169,8 @@ export default {
 
     delete: async (publicId, userId, connection = pool) => {
         const query = 'DELETE FROM recurring_transactions WHERE publicId = ? AND userId = ?'
-        await connection.execute(query, [publicId, userId])
-        return true
-    },
-
-    deleteInternal: async (id, userId, connection = pool) => {
-        const query = 'DELETE FROM recurring_transactions WHERE id = ? AND userId = ?'
-        await connection.execute(query, [id, userId])
-        return true
+        const [result] = await connection.execute(query, [publicId, userId])
+        return result.affectedRows > 0
     },
 
     countByUserId: async (userId, connection = pool) => {
@@ -230,14 +190,13 @@ export default {
         return result.affectedRows
     },
 
+    /** Automatic rules that may be due by `date`, with their owner's time zone. */
     findDue: async (date, connection = pool) => {
         const query = `
-            SELECT 
-                id, publicId, title, amount, type, frequency, startDate, nextDueDate, 
-                status, entryType, notes, lastProcessedAt, categoryId, accountId, 
-                toAccountId, userId
-            FROM recurring_transactions 
-            WHERE status = 1 AND nextDueDate <= ?`
+            SELECT r.id, r.userId, u.timezone
+            FROM recurring_transactions r
+            JOIN users u ON u.id = r.userId
+            WHERE r.status = 1 AND r.entryType = 'auto' AND DATE(r.nextDueDate) <= ?`
         const [rows] = await connection.execute(query, [date])
         return rows
     },
@@ -245,7 +204,8 @@ export default {
     findUpcoming: async (userId, limit = 5, connection = pool) => {
         const query = `
             SELECT 
-                r.publicId, r.title, r.amount, r.type, r.frequency, r.startDate, r.nextDueDate, 
+                r.publicId, r.title, r.amount, r.type, r.frequency,
+                DATE_FORMAT(r.startDate, '%Y-%m-%d') AS startDate, DATE_FORMAT(r.nextDueDate, '%Y-%m-%d') AS nextDueDate,
                 r.status, r.entryType, r.notes, r.lastProcessedAt, r.createdAt, r.updatedAt,
                 c.publicId as cat_publicId, c.name as cat_name, c.icon as cat_icon
             FROM recurring_transactions r
