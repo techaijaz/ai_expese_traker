@@ -1,3 +1,4 @@
+import colors from 'tailwindcss/colors';
 import tailwindcssAnimate from 'tailwindcss-animate';
 
 /** @type {import('tailwindcss').Config} */
@@ -68,11 +69,11 @@ export default {
         accent: 'var(--accent)',
         accent2: 'var(--accent2)',
         'accent-glow': 'var(--accent-glow)',
-        green: 'var(--green)',
+        green: { ...colors.green, DEFAULT: 'var(--green)' },
         'green-bg': 'var(--green-bg)',
-        red: 'var(--red)',
+        red: { ...colors.red, DEFAULT: 'var(--red)' },
         'red-bg': 'var(--red-bg)',
-        amber: 'var(--amber)',
+        amber: { ...colors.amber, DEFAULT: 'var(--amber)' },
         'amber-bg': 'var(--amber-bg)',
         purple: 'var(--purple)',
         'purple-bg': 'var(--purple-bg)',

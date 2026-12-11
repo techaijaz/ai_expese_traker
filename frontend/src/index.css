@@ -350,6 +350,8 @@ body {
   display: flex;
   overflow: hidden;
   height: 100vh;
+  /* 100vh also counts the space behind a phone's address bar, hiding the bottom menu */
+  height: 100dvh;
   background: var(--bg);
 }
 .sidebar {

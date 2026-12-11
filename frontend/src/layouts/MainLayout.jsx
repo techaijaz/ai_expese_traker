@@ -23,7 +23,7 @@ function MainLayout() {
   useAppResume();
 
   return (
-    <div className="app-layout h-screen overflow-hidden bg-bg">
+    <div className="app-layout overflow-hidden bg-bg">
       {/* Sidebar - Desktop relative, Mobile fixed */}
       <SideMenu isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
 

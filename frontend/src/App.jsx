@@ -5,7 +5,7 @@ import AppRoutes from "@/routes/AppRoutes";
 
 function App() {
   return (
-    <div className="w-full min-h-screen bg-background text-on-surface">
+    <div className="w-full min-h-[100dvh] bg-background text-on-surface">
       <Router>
         <ThemeProvider>
           <AppRoutes />
