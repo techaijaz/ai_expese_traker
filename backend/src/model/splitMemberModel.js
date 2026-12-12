@@ -40,6 +40,16 @@ const splitMemberModel = {
         return rows[0] || null
     },
 
+    /** pending -> accepted/rejected, and only while the event is still active. False means nothing changed. */
+    answerInvite: async (id, status, connection = pool) => {
+        const [result] = await connection.query(
+            `UPDATE split_members sm JOIN split_events e ON e.publicId = sm.event_id
+             SET sm.status = ? WHERE sm.id = ? AND sm.status = 'pending' AND e.status = 'active'`,
+            [status, id]
+        )
+        return result.affectedRows > 0
+    },
+
     updateStatus: async (id, status, connection = pool) => {
         await connection.query(
             'UPDATE split_members SET status = ? WHERE id = ?',

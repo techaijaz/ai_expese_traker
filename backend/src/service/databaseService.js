@@ -236,6 +236,9 @@ const investedAfter = async (accountId, userId, oldEntry, newEntry, connection) 
 }
 
 const databaseService = {
+    // Shared with the bill-split service, which has to write several rows as one unit
+    runInTransaction,
+    inUserTransaction,
     connect: async () => {
         try {
             const connection = await pool.getConnection()

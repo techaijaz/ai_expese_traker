@@ -6,6 +6,7 @@ import {
     getSettlement,
     inviteMember,
     acceptInvite,
+    rejectInvite,
     addSpend,
     updateEventStatus
 } from '../controller/splitEventController.js'
@@ -24,6 +25,7 @@ router.route('/invites/:id/accept').post(acceptInvite)
 // Event-specific routes
 router.route('/:id').get(getEventDetails)
 router.route('/:id/accept').post(acceptInvite) // alias: accept invite by eventId
+router.route('/:id/reject').post(rejectInvite)
 router.route('/:id/status').put(updateEventStatus)
 router.route('/:id/invite').post(inviteMember)
 router.route('/:id/transactions').post(addSpend)

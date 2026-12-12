@@ -7,6 +7,8 @@ import splitSettlementService from '../service/splitSettlementService.js'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
+const COMPLETED_EVENT_MESSAGE = 'Cannot add transactions to a completed event'
+
 const assertEventAccess = async (eventId, userId) => {
     const event = await splitEventModel.findById(eventId)
     if (!event) return { error: 'Event not found', status: 404 }
@@ -53,7 +55,36 @@ export const listEvents = async (req, res, next) => {
     try {
         const userId = req.authenticatedUser.publicId
         const events = await splitEventModel.findByUserId(userId)
-        res.status(200).json({ status: 'success', data: events })
+
+        // Same computeSettlement as the detail page, so list and detail agree to the paisa.
+        // ponytail: 3 queries per accepted event; batch by event ids if lists get long.
+        const data = await Promise.all(
+            events.map(async (event) => {
+                const myStatus = event.my_status || 'accepted' // admin always has an accepted row
+                if (myStatus !== 'accepted') return { ...event, my_status: myStatus, total_spent: null, my_balance: null }
+                const settlement = await splitSettlementService.calculateSettlement(event.publicId)
+                const mine = settlement.memberBalances.find((b) => b.userId === userId)
+                return { ...event, my_status: myStatus, total_spent: settlement.totalSpent, my_balance: mine ? mine.balance : 0 }
+            })
+        )
+
+        // Only open events: a completed event's debts already moved to parties, counting them again would double it.
+        let owedPaise = 0
+        let owePaise = 0
+        let open = 0
+        for (const event of data) {
+            if (event.status !== 'active' || event.my_status !== 'accepted') continue
+            open += 1
+            const paise = Math.round(event.my_balance * 100)
+            if (paise > 0) owedPaise += paise
+            else owePaise -= paise
+        }
+
+        res.status(200).json({
+            status: 'success',
+            data,
+            summary: { owed_to_me: owedPaise / 100, i_owe: owePaise / 100, open_events: open }
+        })
     } catch (error) {
         next(error)
     }
@@ -137,29 +168,48 @@ export const inviteMember = async (req, res, next) => {
 
         res.status(200).json({ status: 'success', message: 'Invite sent successfully' })
     } catch (error) {
+        // Two invites sent at once: the unique (event, user) key lets only one through
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(400).json({ status: 'fail', message: 'User is already a member or has been invited' })
+        }
         next(error)
     }
 }
 
-export const acceptInvite = async (req, res, next) => {
+// Answering an invite is only possible while the event is still open and the invite is pending.
+// A completed event has already been settled, so its members must not change.
+const answerInvite = (newStatus, doneMessage) => async (req, res, next) => {
     try {
         const { id } = req.params // event id
         const userId = req.authenticatedUser.publicId
+
+        const event = await splitEventModel.findById(id)
+        if (!event) return res.status(404).json({ status: 'fail', message: 'Event not found' })
 
         const member = await splitMemberModel.findByUserIdAndEventId(userId, id)
         if (!member) {
             return res.status(404).json({ status: 'fail', message: 'Invite not found' })
         }
-        if (member.status === 'accepted') {
-            return res.status(400).json({ status: 'fail', message: 'Invite already accepted' })
+        if (event.status === 'completed') {
+            return res.status(400).json({ status: 'fail', message: 'This event is completed, so the invite can no longer be answered' })
+        }
+        if (member.status !== 'pending') {
+            return res.status(400).json({ status: 'fail', message: `Invite already ${member.status}` })
         }
 
-        await splitMemberModel.updateStatus(member.id, 'accepted')
-        res.status(200).json({ status: 'success', message: 'Invite accepted! You are now a member of this event.' })
+        // Conditional in the database too: the event may have been completed since the check above
+        const changed = await splitMemberModel.answerInvite(member.id, newStatus)
+        if (!changed) {
+            return res.status(400).json({ status: 'fail', message: 'This invite can no longer be answered' })
+        }
+        res.status(200).json({ status: 'success', message: doneMessage })
     } catch (error) {
         next(error)
     }
 }
+
+export const acceptInvite = answerInvite('accepted', 'Invite accepted! You are now a member of this event.')
+export const rejectInvite = answerInvite('rejected', 'Invite declined.')
 
 export const addSpend = async (req, res, next) => {
     try {
@@ -180,7 +230,7 @@ export const addSpend = async (req, res, next) => {
         const event = await splitEventModel.findById(id)
         if (!event) return res.status(404).json({ status: 'fail', message: 'Event not found' })
         if (event.status === 'completed') {
-            return res.status(400).json({ status: 'fail', message: 'Cannot add transactions to a completed event' })
+            return res.status(400).json({ status: 'fail', message: COMPLETED_EVENT_MESSAGE })
         }
 
         // Must be an accepted member or admin
@@ -190,30 +240,35 @@ export const addSpend = async (req, res, next) => {
             return res.status(403).json({ status: 'fail', message: 'Must be an active member to add spend' })
         }
 
-        // Create main ledger transaction via databaseService (handles balance update + budget sync)
-        // Use internal integer userId — same pattern as transactionController.addTransaction
-        const { transaction: mainTxn } = await databaseService.createTransaction({
-            userId: internalUserId,
-            title: description,
-            amount: Number(amount),
-            type: 'expense',
-            date: date || new Date().toISOString().split('T')[0],
-            categoryId: categoryId || null,
-            accountId,
-            notes: `Bill Split: ${event.name}`
-        })
+        // The expense and its link to the event are written together: either both exist or neither does.
+        // The event row is locked, so the event cannot be completed between the check and the write.
+        const mainTxn = await databaseService.inUserTransaction(internalUserId, async (connection) => {
+            const status = await splitEventModel.lockStatus(id, connection)
+            if (status !== 'active') throw new Error(COMPLETED_EVENT_MESSAGE)
 
-        // Create split_transaction link record
-        await splitTransactionModel.create({
-            event_id: id,
-            transaction_id: mainTxn.publicId,
-            paid_by: userId
+            // Use internal integer userId — same pattern as transactionController.addTransaction
+            const { transaction } = await databaseService.createTransaction(
+                {
+                    userId: internalUserId,
+                    title: description,
+                    amount: Number(amount),
+                    type: 'expense',
+                    date: date || new Date().toISOString().split('T')[0],
+                    categoryId: categoryId || null,
+                    accountId,
+                    notes: `Bill Split: ${event.name}`
+                },
+                connection
+            )
+
+            await splitTransactionModel.create({ event_id: id, transaction_id: transaction.publicId, paid_by: userId }, connection)
+            return transaction
         })
 
         res.status(201).json({ status: 'success', message: 'Spend added successfully', data: mainTxn })
     } catch (error) {
         // Surface known errors (insufficient balance, account not found etc.)
-        if (error.message === 'Insufficient balance' || error.message === 'Account not found') {
+        if (['Insufficient balance', 'Account not found', COMPLETED_EVENT_MESSAGE].includes(error.message)) {
             return res.status(400).json({ status: 'fail', message: error.message })
         }
         next(error)
@@ -226,28 +281,26 @@ export const updateEventStatus = async (req, res, next) => {
         const { status } = req.body
         const adminId = req.authenticatedUser.publicId
 
-        const allowedStatuses = ['completed', 'active']
-        if (!allowedStatuses.includes(status)) {
-            return res.status(400).json({ status: 'fail', message: `Status must be one of: ${allowedStatuses.join(', ')}` })
+        // Completing writes debts into the members' books, and nothing takes them back out,
+        // so a completed event stays completed.
+        if (status === 'active') {
+            return res.status(400).json({ status: 'fail', message: 'A completed event cannot be reopened' })
+        }
+        if (status !== 'completed') {
+            return res.status(400).json({ status: 'fail', message: 'Status must be: completed' })
         }
 
         const event = await splitEventModel.findById(id)
         if (!event) return res.status(404).json({ status: 'fail', message: 'Event not found' })
         if (event.admin !== adminId) return res.status(403).json({ status: 'fail', message: 'Only admin can update status' })
 
-        // Prevent illogical transitions
-        if (event.status === status) {
-            return res.status(400).json({ status: 'fail', message: `Event is already ${status}` })
+        // Status change and P2P debt records go in together; false means it was not active any more
+        const done = await splitSettlementService.completeEventOnce(id, adminId)
+        if (!done) {
+            return res.status(400).json({ status: 'fail', message: 'Event is already completed' })
         }
 
-        await splitEventModel.updateStatus(id, adminId, status)
-
-        // When completing, inject P2P debt records into main ledger
-        if (status === 'completed') {
-            await splitSettlementService.completeEvent(id)
-        }
-
-        res.status(200).json({ status: 'success', message: `Event marked as ${status}` })
+        res.status(200).json({ status: 'success', message: 'Event marked as completed' })
     } catch (error) {
         next(error)
     }
