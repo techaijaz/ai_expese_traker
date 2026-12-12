@@ -1,205 +1,142 @@
-import useDataChanged from '@/hooks/useDataChanged';
-import React, { useState, useEffect } from 'react';
-import { Plus, Users, ArrowRight, Clock, CheckCircle2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import axiosInstance from '@/utils/axiosInstance';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import api from '@/utils/httpMethods';
+import useDataChanged from '@/hooks/useDataChanged';
+import useFormat from '@/hooks/useFormat';
+import { CARD } from '@/features/dashboard/components/Panel';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/utils/utils';
+import { ADD, Section, Total } from '@/components/common/PageParts';
 import CreateEventPopup from './CreateEventPopup';
+import SplitRow from './SplitRow';
+import { toneOf } from './splitTone';
+
+const NO_SUMMARY = { owed_to_me: 0, i_owe: 0, open_events: 0 };
 
 export default function SplitDashboard() {
-  const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const { formatAmount } = useFormat();
   const navigate = useNavigate();
+  const [events, setEvents] = useState();
+  const [summary, setSummary] = useState(NO_SUMMARY);
+  const [creating, setCreating] = useState(false);
 
+  const load = () =>
+    api
+      .get('/split-events')
+      .then((res) => {
+        setEvents(res?.data || []);
+        setSummary(res?.summary || NO_SUMMARY);
+      })
+      .catch(() => toast.error('Could not load your events'));
+
+  useDataChanged(load);
   useEffect(() => {
-    fetchEvents();
+    load();
   }, []);
 
-  const fetchEvents = async ({ silent } = {}) => {
+  const answer = async (event, action, done) => {
     try {
-      if (!silent) setLoading(true);
-      const res = await axiosInstance.get('/split-events');
-      setEvents(res.data.data || []);
+      await api.post(`/split-events/${event.publicId}/${action}`);
+      toast.success(done);
+      load();
     } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
+      toast.error(err?.response?.data?.message || 'Could not answer the invite');
     }
   };
 
-  useDataChanged(() => fetchEvents({ silent: true }));
+  const list = events || [];
+  const open = (e) => () => navigate(`/split/${e.publicId}`);
+  const invites = list.filter((e) => e.status === 'active' && e.my_status === 'pending');
+  const active = list.filter((e) => e.status === 'active' && e.my_status === 'accepted');
+  const completed = list.filter((e) => e.status === 'completed' && e.my_status === 'accepted');
 
-  const handleCreated = (newEvent) => {
-    setEvents((prev) => [newEvent, ...prev]);
-    navigate(`/split/${newEvent.publicId}`);
-  };
+  const people = (e) => `${e.member_count} ${e.member_count === 1 ? 'person' : 'people'}`;
+  const detail = (e) => `${people(e)}${e.pending_count > 0 ? ` + ${e.pending_count} invited` : ''} · ${formatAmount(e.total_spent)} spent`;
+  const caption = (e) => (e.my_balance > 0 ? 'you are owed' : e.my_balance < 0 ? 'you owe' : 'all even');
 
   return (
-    <div className="p-4 md:p-8 flex flex-col gap-6 bg-background min-h-full max-w-[1600px] mx-auto w-full animate-in fade-in duration-700">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-2">
-        <div className="flex items-center gap-4">
-          <div className="relative group">
-            <div className="absolute inset-0 bg-indigo-500/20 blur-xl rounded-full group-hover:bg-indigo-500/30 transition-all duration-700" />
-            <div className="relative w-14 h-14 rounded-2xl bg-indigo-600 flex items-center justify-center border border-indigo-500/30 shadow-2xl shadow-indigo-500/20 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3">
-              <Users className="w-7 h-7 text-white" />
-            </div>
-          </div>
-          <div className="flex flex-col">
-            <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-slate-100 leading-none">
-              Bill <span className="text-indigo-400 italic">Split</span>
-            </h1>
-            <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 mt-1 uppercase tracking-[0.2em]">
-              Shared Expenses &amp; Group Trips
-            </p>
-          </div>
+    <div className="page-body flex flex-col gap-3.5 pt-0">
+      <section aria-label="Bill split" className={cn(CARD, 'p-3.5 sm:p-5')}>
+        <div className="mb-3.5 flex items-center gap-2">
+          <h2 className="font-headline text-lg font-semibold text-text sm:text-xl">Bill split</h2>
+          <Button onClick={() => setCreating(true)} className={cn(ADD, 'ml-auto')}>+ New event</Button>
         </div>
-
-        <Button
-          id="create-event-btn-desktop"
-          onClick={() => setIsCreateOpen(true)}
-          className="hidden md:flex h-12 px-8 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-black uppercase tracking-widest text-[11px] shadow-2xl shadow-indigo-500/20 transition-all active:scale-95 items-center gap-3 border-none"
-        >
-          <div className="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors">
-            <Plus className="w-4 h-4 transition-transform group-hover:rotate-90" />
-          </div>
-          Create Event
-        </Button>
-      </div>
-
-      {/* Stats Row */}
-      {!loading && events.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {[
-            {
-              label: 'Total Events',
-              value: events.length,
-              icon: <Users className="w-4 h-4 text-indigo-400" />,
-              color: 'bg-indigo-500/10 border-indigo-500/20',
-            },
-            {
-              label: 'Active',
-              value: events.filter((e) => e.status === 'active').length,
-              icon: <Clock className="w-4 h-4 text-emerald-400" />,
-              color: 'bg-emerald-500/10 border-emerald-500/20',
-            },
-            {
-              label: 'Completed',
-              value: events.filter((e) => e.status === 'completed').length,
-              icon: <CheckCircle2 className="w-4 h-4 text-slate-400" />,
-              color: 'bg-slate-500/10 border-slate-500/20',
-            },
-          ].map((stat) => (
-            <div
-              key={stat.label}
-              className={`rounded-2xl border p-4 flex items-center gap-3 ${stat.color}`}
-            >
-              <div className="w-8 h-8 rounded-lg bg-black/20 flex items-center justify-center flex-shrink-0">
-                {stat.icon}
-              </div>
-              <div>
-                <p className="text-xl font-black text-white leading-none">{stat.value}</p>
-                <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mt-0.5">
-                  {stat.label}
-                </p>
-              </div>
-            </div>
-          ))}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <Total label="Others owe you" value={formatAmount(summary.owed_to_me)} tone="text-green" />
+          <Total label="You owe" value={formatAmount(summary.i_owe)} tone={summary.i_owe > 0 ? 'text-red' : 'text-text'} />
+          <Total className="col-span-2 sm:col-span-1" label="Open events" value={summary.open_events} />
         </div>
+      </section>
+
+      {events === undefined && <div className={cn(CARD, 'h-32 animate-pulse')} aria-label="Loading" />}
+
+      {events?.length === 0 && (
+        <section className={cn(CARD, 'px-4 py-10 text-center text-text3')}>
+          <h2 className="font-headline text-lg font-semibold text-text">No events yet</h2>
+          <p className="mx-auto mt-1 max-w-sm text-sm">Make an event for a trip or a dinner, add what each person paid, and see who owes whom.</p>
+          <Button onClick={() => setCreating(true)} className={cn(ADD, 'mt-4')}>+ New event</Button>
+        </section>
       )}
 
-      {/* Events Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {loading ? (
-          Array.from({ length: 3 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-36 rounded-2xl bg-slate-900/40 border border-white/5 animate-pulse"
+      {invites.length > 0 && (
+        <Section title="Waiting on you">
+          {invites.map((e) => (
+            <SplitRow
+              key={e.publicId}
+              icon={e.name.charAt(0).toUpperCase()}
+              title={e.name}
+              sub={`${e.admin_name || 'Someone'} invited you · ${people(e)}`}
+              action={
+                <>
+                  <Button variant="outline" onClick={() => answer(e, 'reject', 'Invite declined')} aria-label={`Decline: ${e.name}`} className="h-9 rounded-[999px] border-border bg-transparent px-3 text-sm text-text">
+                    Decline
+                  </Button>
+                  <Button onClick={() => answer(e, 'accept', 'You joined the event')} aria-label={`Accept: ${e.name}`} className={cn(ADD, 'mr-1 h-9 px-3 text-sm')}>
+                    Accept
+                  </Button>
+                </>
+              }
             />
-          ))
-        ) : events.length === 0 ? (
-          <div className="col-span-full flex flex-col items-center justify-center py-20 gap-4">
-            <div className="w-20 h-20 rounded-3xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
-              <Users className="w-10 h-10 text-indigo-400/60" />
-            </div>
-            <div className="text-center">
-              <p className="text-lg font-bold text-slate-300">No events yet</p>
-              <p className="text-sm text-slate-500 mt-1">
-                Create an event to start splitting expenses with your group
-              </p>
-            </div>
-            <Button
-              id="create-event-empty-state-btn"
-              onClick={() => setIsCreateOpen(true)}
-              className="mt-2 h-11 px-8 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm border-none"
-            >
-              <Plus className="w-4 h-4 mr-2" /> Create your first event
-            </Button>
-          </div>
-        ) : (
-          events.map((event) => (
-            <div
-              key={event.publicId}
-              onClick={() => navigate(`/split/${event.publicId}`)}
-              className="group cursor-pointer rounded-2xl bg-slate-900/50 backdrop-blur-md border border-white/5 hover:border-indigo-500/40 hover:bg-slate-900/80 transition-all duration-300 shadow-xl hover:shadow-indigo-500/10 hover:-translate-y-0.5 p-5 flex flex-col gap-3"
-            >
-              {/* Top row */}
-              <div className="flex justify-between items-start gap-3">
-                <h3 className="text-base font-bold text-slate-100 group-hover:text-indigo-300 transition-colors leading-tight line-clamp-1">
-                  {event.name}
-                </h3>
-                <Badge
-                  className={`text-[9px] uppercase tracking-wider font-bold flex-shrink-0 border-0 ${
-                    event.status === 'completed'
-                      ? 'bg-slate-700/60 text-slate-400'
-                      : 'bg-indigo-500/20 text-indigo-300'
-                  }`}
-                >
-                  {event.status === 'completed' ? (
-                    <CheckCircle2 className="w-2.5 h-2.5 mr-1" />
-                  ) : (
-                    <Clock className="w-2.5 h-2.5 mr-1" />
-                  )}
-                  {event.status}
-                </Badge>
-              </div>
+          ))}
+        </Section>
+      )}
 
-              {/* Date */}
-              <p className="text-xs text-slate-500 font-medium">
-                Created {new Date(event.created_at).toLocaleDateString('en-IN', {
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric',
-                })}
-              </p>
+      {active.length > 0 && (
+        <Section title="Active">
+          {active.map((e) => (
+            <SplitRow
+              key={e.publicId}
+              icon={e.name.charAt(0).toUpperCase()}
+              title={e.name}
+              sub={detail(e)}
+              amount={e.my_balance === 0 ? undefined : formatAmount(Math.abs(e.my_balance))}
+              tone={toneOf(e.my_balance)}
+              caption={caption(e)}
+              onOpen={open(e)}
+            />
+          ))}
+        </Section>
+      )}
 
-              {/* Footer */}
-              <div className="flex items-center justify-end pt-2 border-t border-white/5 mt-auto">
-                <span className="flex items-center gap-1 text-[11px] font-bold text-slate-500 group-hover:text-indigo-400 transition-colors uppercase tracking-wider">
-                  View Details <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-1" />
-                </span>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
+      {completed.length > 0 && (
+        <Section title="Completed">
+          {completed.map((e) => (
+            <SplitRow
+              key={e.publicId}
+              icon={e.name.charAt(0).toUpperCase()}
+              title={e.name}
+              sub={detail(e)}
+              amount="Settled"
+              tone="text-text3"
+              caption={e.my_balance > 0 ? `you were owed ${formatAmount(e.my_balance)}` : e.my_balance < 0 ? `you owed ${formatAmount(-e.my_balance)}` : undefined}
+              onOpen={open(e)}
+            />
+          ))}
+        </Section>
+      )}
 
-      {/* Mobile FAB */}
-      <button
-        id="create-event-fab"
-        onClick={() => setIsCreateOpen(true)}
-        className="md:hidden fixed bottom-6 right-6 w-14 h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white shadow-2xl shadow-indigo-500/40 flex items-center justify-center transition-all active:scale-90 z-50 border border-indigo-400/20"
-      >
-        <Plus className="w-6 h-6" />
-      </button>
-
-      <CreateEventPopup
-        open={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        onCreated={handleCreated}
-      />
+      <CreateEventPopup open={creating} onClose={() => setCreating(false)} onCreated={(event) => navigate(`/split/${event.publicId}`)} />
     </div>
   );
 }
