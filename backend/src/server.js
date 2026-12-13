@@ -3,6 +3,7 @@ import app from './app.js'
 import logger from './util/logger.js'
 import databaseService from './service/databaseService.js'
 import { initRecurringJob } from './job/recurringJob.js'
+import { initNetWorthSnapshotJob } from './job/netWorthSnapshotJob.js'
 
 const server = app.listen(config.PORT, () => {
     logger.info('APPLICATION STARTED', {
@@ -24,6 +25,7 @@ const server = app.listen(config.PORT, () => {
         })
 
         initRecurringJob()
+        initNetWorthSnapshotJob()
         logger.info('RECURRING JOB INITIATE')
     } catch (error) {
         logger.error('APPLICATION START ERROR', { meta: error })

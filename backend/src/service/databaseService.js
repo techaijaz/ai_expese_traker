@@ -11,6 +11,7 @@ import recurringModel from '../model/recurringModel.js'
 import upcomingModel from '../model/upcomingModel.js'
 import assetModel from '../model/assetModel.js'
 import settingsModel from '../model/settingsModel.js'
+import netWorthSnapshotModel from '../model/netWorthSnapshotModel.js'
 import formalLoanModel, { publicLoan } from '../model/formalLoanModel.js'
 import loanScheduleModel, { publicInstallment } from '../model/loanScheduleModel.js'
 import loanUtils from '../util/loanUtils.js'
@@ -1415,15 +1416,28 @@ const databaseService = {
             }
         }
     },
+    /** Saves this month's net worth and its parts; saving again in the month replaces them. */
+    recordNetWorthSnapshot: async (userId) => {
+        const o = await databaseService.getNetWorthOverview(userId)
+        const month = dayjs().startOf('month').format('YYYY-MM-DD')
+        await netWorthSnapshotModel.upsert(userId, month, o.netWorth, {
+            liquidAssets: o.liquidAssets,
+            investments: o.investments,
+            physicalAssets: o.physicalAssets,
+            receivables: o.receivables,
+            formalLoans: o.breakdown.formalLoans,
+            creditCardDebt: o.breakdown.creditCardDebt,
+            overdrawn: o.overdrawn,
+            informalDebt: o.breakdown.informalDebt
+        })
+    },
     getNetWorthHistory: async (userId) => {
         const overview = await databaseService.getNetWorthOverview(userId)
-        const now = new Date()
-        return [
-            {
-                date: now.toISOString(),
-                netWorth: overview.netWorth
-            }
-        ]
+        const thisMonth = dayjs().startOf('month').format('YYYY-MM-DD')
+        const saved = await netWorthSnapshotModel.findByUser(userId, 24)
+        // This month's saved figure is replaced by today's live one, so a month never shows twice
+        const past = saved.filter((s) => s.month !== thisMonth).map((s) => ({ date: s.month, netWorth: s.netWorth }))
+        return [...past, { date: new Date().toISOString(), netWorth: overview.netWorth }]
     },
     getReportSummary: (userId, startDate, endDate, filters = {}) => {
         return transactionModel.getReportSummary(userId, startDate, endDate, filters)

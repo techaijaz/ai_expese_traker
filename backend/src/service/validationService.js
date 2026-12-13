@@ -249,6 +249,9 @@ export const validationSettingsBody = Joi.object({
     accentColor: Joi.string().valid('lightblue', 'tomato', 'orange', 'mint', 'brown', 'purple', 'green', 'pink').optional(),
     fiscalYear: Joi.string().valid('APR-MAR', 'JAN-DEC').optional(),
     smsParseMode: Joi.string().valid('regex', 'ai').optional(),
+    growthGoalPct: Joi.number().min(0).max(100).allow(null).optional(),
+    targetAmount: Joi.number().min(0).max(1e12).allow(null).optional(),
+    targetDate: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).allow(null).optional(),
     timezone: Joi.string().optional(),
     country: Joi.string().optional()
 }).unknown(false)
