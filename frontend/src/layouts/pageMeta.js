@@ -8,6 +8,7 @@ const PAGES = {
   '/recurring': ['recurring', 'Repeating payments'],
   '/split': ['bill_split', 'Shared expenses'],
   '/net-worth': ['net_worth', 'What you own and owe'],
+  '/zakat': ['zakat', 'Your yearly giving'],
   '/assets': ['assets', 'Things you own'],
   '/analysis': ['analysis', 'A closer look'],
   '/categories': ['categories', 'Group your entries'],

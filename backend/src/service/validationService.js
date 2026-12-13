@@ -453,3 +453,25 @@ export const validationTransferBody = Joi.object({
     title: Joi.string().max(100).allow(null, '').optional(),
     date: Joi.date().optional()
 })
+
+const zakatKey = Joi.string().pattern(/^(account|asset|party):[0-9a-fA-F-]{36}$/)
+export const validationZakatRulesBody = Joi.object({
+    silverPrice: Joi.number().min(0).max(10000000).allow(null),
+    goldPrice: Joi.number().min(0).max(10000000).allow(null),
+    nisabBasis: Joi.string().valid('silver', 'gold'),
+    debtMode: Joi.string().valid('dues', 'dues_year', 'full'),
+    hijriMonth: Joi.number().integer().min(1).max(12),
+    hijriDay: Joi.number().integer().min(1).max(29),
+    counted: Joi.object().pattern(zakatKey, Joi.boolean())
+})
+    .min(1)
+    .unknown(false)
+
+export const validationZakatPaymentBody = Joi.object({
+    accountId: Joi.string().uuid().required(),
+    forYear: Joi.string().valid('this', 'last').default('this'),
+    paidOn: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).required(),
+    amount: Joi.number().greater(0).max(1000000000000).required(),
+    recipient: Joi.string().trim().max(120).allow('', null),
+    note: Joi.string().trim().max(255).allow('', null)
+}).unknown(false)

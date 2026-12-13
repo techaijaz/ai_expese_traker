@@ -12,6 +12,7 @@ import upcomingModel from '../model/upcomingModel.js'
 import assetModel from '../model/assetModel.js'
 import settingsModel from '../model/settingsModel.js'
 import netWorthSnapshotModel from '../model/netWorthSnapshotModel.js'
+import zakatModel from '../model/zakatModel.js'
 import formalLoanModel, { publicLoan } from '../model/formalLoanModel.js'
 import loanScheduleModel, { publicInstallment } from '../model/loanScheduleModel.js'
 import loanUtils from '../util/loanUtils.js'
@@ -937,6 +938,39 @@ const databaseService = {
             return { transaction: updatedTx, updatedAccounts }
         })
     },
+    /** Zakat given: an expense on the chosen account and a note of it, both saved or neither. */
+    recordZakatPayment: (userId, { accountId, paidOn, amount, recipient, note, forHijriYear }) =>
+        inUserTransaction(userId, async (connection) => {
+            const category =
+                (await categoryModel.findByName(userId, 'Zakat', connection)) ||
+                (await categoryModel.create({ userId, name: 'Zakat', type: 'EXPENSE', icon: '🤲' }, connection))
+            const { transaction } = await databaseService.createTransaction(
+                {
+                    userId,
+                    accountId,
+                    type: 'expense',
+                    amount,
+                    date: paidOn,
+                    title: `Zakat${recipient ? ` - ${recipient}` : ''}`.slice(0, 100),
+                    categoryId: category.publicId,
+                    notes: note || null
+                },
+                connection
+            )
+            return zakatModel.addPayment(userId, { paidOn, amount, recipient, note, transactionId: transaction.id, forHijriYear }, connection)
+        }),
+
+    /** Takes a zakat payment back: the money goes back to the account. */
+    removeZakatPayment: (userId, publicId) =>
+        inUserTransaction(userId, async (connection) => {
+            const payment = await zakatModel.findPaymentInternal(userId, publicId, connection)
+            if (!payment) return false
+            const transaction = await transactionModel.findByIdInternal(payment.transactionId, userId, connection)
+            if (transaction) await removeTransaction(transaction, userId, connection)
+            await zakatModel.deletePayment(userId, publicId, connection)
+            return true
+        }),
+
     deleteTransaction: async (id, userId) => {
         return await inUserTransaction(userId, async (connection) => {
             const resolveTx = async (txId) => {
@@ -1460,7 +1494,10 @@ const databaseService = {
             await connection.query('DELETE FROM budget_periods WHERE userId = ?', [userId])
             await connection.query('DELETE FROM budgets WHERE userId = ?', [userId])
             await connection.query('DELETE FROM loans WHERE userId = ?', [userId])
+            await connection.query('DELETE FROM zakat_payments WHERE userId = ?', [userId])
             await connection.query('DELETE FROM transactions WHERE userId = ?', [userId])
+            await connection.query('DELETE FROM zakat_settings WHERE userId = ?', [userId])
+            await connection.query('DELETE FROM net_worth_snapshots WHERE userId = ?', [userId])
             await connection.query('DELETE FROM parties WHERE userId = ?', [userId])
             await connection.query('DELETE FROM accounts WHERE userId = ?', [userId])
             await connection.query('DELETE FROM categories WHERE userId = ?', [userId])

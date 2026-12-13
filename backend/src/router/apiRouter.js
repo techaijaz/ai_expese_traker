@@ -16,6 +16,7 @@ import formalLoanRouter from './formalLoanRouter.js'
 import reportRouter from './reportRouter.js'
 import onboardingRouter from './onboardingRouter.js'
 import netWorthRouter from './netWorthRouter.js'
+import zakatRouter from './zakatRouter.js'
 import adminRouter from './adminRouter.js'
 import splitEventRouter from './splitEventRouter.js'
 import chatRouter from './chatRouter.js'
@@ -75,6 +76,7 @@ router.use('/onboarding', onboardingRouter)
 
 // Net Worth Routes
 router.use('/net-worth', netWorthRouter)
+router.use('/zakat', zakatRouter)
 
 // Budget Alias (Frontend compatibility)
 router.use('/budget', budgetRouter)

@@ -11,6 +11,7 @@ import {
   RefreshCcw, 
   Handshake, 
   TrendingUp, 
+  HandCoins,
   FileText, 
   Settings,
   ShieldCheck,
@@ -86,6 +87,7 @@ export default function SideMenu({ isOpen, setIsOpen }) {
           <NavItem to="/loans" icon={Handshake} label={t('common.loans')} />
           <NavItem to="/split" icon={Users} label={t('common.bill_split')} />
           <NavItem to="/net-worth" icon={TrendingUp} label={t('common.net_worth')} />
+          <NavItem to="/zakat" icon={HandCoins} label={t('common.zakat')} />
 
           <div className="nav-section">{t('common.insights')}</div>
           <NavItem to="/reports" icon={FileText} label={t('common.reports')} />

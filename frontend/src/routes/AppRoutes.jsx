@@ -44,6 +44,9 @@ const Onboarding = lazyWithOfflineFallback(
 const NetWorth = lazyWithOfflineFallback(
   () => import("@/features/dashboard/components/NetWorth"),
 );
+const Zakat = lazyWithOfflineFallback(
+  () => import("@/features/zakat/components/Zakat"),
+);
 const Assets = lazyWithOfflineFallback(
   () => import("@/features/assets/components/Assets"),
 );
@@ -114,6 +117,9 @@ export default function AppRoutes() {
           </Route>
           <Route path="/net-worth" element={<MainLayout />}>
             <Route index element={<NetWorth />} />
+          </Route>
+          <Route path="/zakat" element={<MainLayout />}>
+            <Route index element={<Zakat />} />
           </Route>
           <Route path="/assets" element={<MainLayout />}>
             <Route index element={<Assets />} />
