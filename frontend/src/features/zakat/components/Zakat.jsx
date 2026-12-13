@@ -71,7 +71,9 @@ export default function Zakat() {
       tone: base < 0 ? 'text-red' : undefined,
     },
     { name: 'Nisab', sub: nisab === null ? 'Needs a price in your rules' : `${z.nisabGrams} g of ${rules.nisabBasis}`, amount: nisab === null ? '—' : money(nisab) },
-    { name: due ? 'Zakat at 2.5%' : 'Zakat', sub: due ? 'Your wealth is at or above the nisab' : 'Not due on today\'s figures', amount: due ? money(z.zakat) : money(0), tone: due ? 'text-green' : undefined },
+    nisab === null
+      ? { name: 'Zakat', sub: 'Can be worked out once the nisab is known', amount: '—' }
+      : { name: due ? 'Zakat at 2.5%' : 'Zakat', sub: due ? 'Your wealth is at or above the nisab' : 'Not due on today\'s figures', amount: due ? money(z.zakat) : money(0), tone: due ? 'text-green' : undefined },
   ];
 
   const rows = [

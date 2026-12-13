@@ -111,7 +111,7 @@ export default function NetWorth() {
   const trend = history.length >= 2 ? history.slice(-12).map((h) => ({ label: dayjs(h.date).format('MMM'), netWorth: h.netWorth })) : null;
   const change = trend ? trend[trend.length - 1].netWorth - trend[0].netWorth : 0;
   const empty = own === 0 && owe === 0;
-  const advice = netWorthAdvice({ totalAssets: o.totalAssets, totalLiabilities: o.totalLiabilities, breakdown: o.breakdown });
+  const advice = netWorthAdvice({ totalAssets: o.totalAssets, totalLiabilities: o.totalLiabilities, liquidAssets: o.liquidAssets, breakdown: o.breakdown });
 
   return (
     <div className="page-body flex flex-col gap-3.5 pt-0">

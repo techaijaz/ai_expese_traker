@@ -2,7 +2,7 @@
  * The one line of advice shown under the net worth totals, from what you own and what you owe.
  * `tone` is a text colour class from the theme. Overdrawn accounts are already inside totalLiabilities.
  */
-export function netWorthAdvice({ totalAssets = 0, totalLiabilities = 0, breakdown = {} }) {
+export function netWorthAdvice({ totalAssets = 0, totalLiabilities = 0, liquidAssets = 0, breakdown = {} }) {
   const ratio = totalAssets > 0 ? totalLiabilities / totalAssets : 0
 
   if (totalAssets === 0) {
@@ -13,11 +13,12 @@ export function netWorthAdvice({ totalAssets = 0, totalLiabilities = 0, breakdow
       tone: 'text-text3'
     }
   }
-  if (breakdown.creditCardDebt > 0) {
+  // Card bills paid in full each month are normal; it is a problem when the cash in accounts cannot cover them
+  if (breakdown.creditCardDebt > liquidAssets) {
     return {
       status: 'Critical',
       title: 'Credit Drain Alert',
-      message: 'High-interest credit card debt detected. We recommend paying it off first, to protect your credit score and cash flow.',
+      message: 'Your credit card dues are more than the money in your accounts. Paying them off first protects your credit score and cash flow.',
       tone: 'text-red'
     }
   }

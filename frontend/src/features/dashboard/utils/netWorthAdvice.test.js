@@ -6,9 +6,19 @@ describe('netWorthAdvice', () => {
     expect(netWorthAdvice({ totalAssets: 0, totalLiabilities: 5000, breakdown: {} }).title).toBe('Architecture Uninitialized')
   })
 
-  test('any credit card debt is critical, however small the ratio', () => {
-    const advice = netWorthAdvice({ totalAssets: 1000000, totalLiabilities: 100, breakdown: { creditCardDebt: 100 } })
+  test('card dues more than the money in accounts are critical', () => {
+    const advice = netWorthAdvice({ totalAssets: 1000000, totalLiabilities: 5100, liquidAssets: 5000, breakdown: { creditCardDebt: 5100 } })
     expect(advice).toMatchObject({ title: 'Credit Drain Alert', status: 'Critical', tone: 'text-red' })
+  })
+
+  test('card dues the accounts can cover are not an alert, equal included', () => {
+    const covered = { totalAssets: 1000000, totalLiabilities: 5000, liquidAssets: 5000, breakdown: { creditCardDebt: 5000 } }
+    expect(netWorthAdvice(covered).title).toBe('Solid Foundation')
+    expect(netWorthAdvice({ ...covered, liquidAssets: 400000 }).title).toBe('Solid Foundation')
+  })
+
+  test('with no liquid figure given, any card dues are critical', () => {
+    expect(netWorthAdvice({ totalAssets: 1000000, totalLiabilities: 100, breakdown: { creditCardDebt: 100 } }).title).toBe('Credit Drain Alert')
   })
 
   test('owing more than 30% of what you own is a warning, exactly 30% is not', () => {
