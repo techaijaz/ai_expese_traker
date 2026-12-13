@@ -66,7 +66,9 @@ export default defineConfig({
     test: {
         globals: true,
         environment: 'jsdom',
-        setupFiles: './vitest.setup.jsx'
+        setupFiles: './vitest.setup.jsx',
+        // Some pages (Recurring, Loans) take 4 to 6 seconds in jsdom when the whole suite runs at once; the default 5 is too tight
+        testTimeout: 20000
     },
     resolve: {
         alias: {
