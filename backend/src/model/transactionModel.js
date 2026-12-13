@@ -25,6 +25,9 @@ const applySearchFilter = (search, queryRef) => {
 // A category picks up its subcategories' entries too, as its budget counts them
 const CATEGORY_AND_SUBS = ' AND (c.publicId = ? OR c.parentId = (SELECT id FROM categories WHERE publicId = ?))'
 
+// Buying an asset swaps money for something owned, so it is not spending. The asset points at its purchase.
+const NOT_ASSET_PURCHASE = 'NOT EXISTS (SELECT 1 FROM assets ast WHERE ast.transactionId = t.id)'
+
 const transactionModel = {
     create: async (transactionData, connection = pool) => {
         const publicId = uuidv4()
@@ -458,6 +461,7 @@ const transactionModel = {
             LEFT JOIN parties p ON t.partyId = p.id
             WHERE t.userId = ? AND t.date >= ? AND t.date <= ? AND t.isDeleted = 0 AND t.amount > 0
               AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance', 'balance correction')
+              AND ${NOT_ASSET_PURCHASE}
         `
         const params = [userId, startDate, endDate]
 
@@ -499,6 +503,7 @@ const transactionModel = {
              LEFT JOIN categories c ON t.categoryId = c.id
              WHERE t.userId = ? AND t.date >= ? AND t.date <= ? AND t.type = ? AND t.isDeleted = 0 AND t.amount > 0
                AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance', 'balance correction')
+               AND ${NOT_ASSET_PURCHASE}
              GROUP BY c.id, c.name, c.publicId
              ORDER BY totalAmount DESC`,
             [userId, startDate, endDate, type]
@@ -523,7 +528,7 @@ const transactionModel = {
             `SELECT 
                 DATE_FORMAT(DATE_ADD(t.date, INTERVAL ? MINUTE), ?) as label,
                 SUM(CASE WHEN t.type = 'income' AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance', 'balance correction') THEN t.amount ELSE 0 END) as income,
-                SUM(CASE WHEN t.type = 'expense' AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance', 'balance correction') THEN t.amount ELSE 0 END) as expense,
+                SUM(CASE WHEN t.type = 'expense' AND LOWER(TRIM(t.title)) NOT IN ('opening balance', 'initial balance', 'balance correction') AND ${NOT_ASSET_PURCHASE} THEN t.amount ELSE 0 END) as expense,
                 -- how the month moved the money in all accounts together
                 SUM(CASE
                         WHEN t.type = 'income' THEN t.amount
