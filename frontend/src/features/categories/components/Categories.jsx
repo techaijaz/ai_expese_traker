@@ -192,7 +192,7 @@ export default function Categories() {
                     {config.label}
                   </h3>
                   <span className="text-[10px] bg-bg3 px-2 py-0.5 rounded-full font-mono text-text3">
-                    {list.length} Category{list.length !== 1 ? 's' : ''}
+                    {list.length} {list.length === 1 ? 'Category' : 'Categories'}
                   </span>
                 </div>
                 <div className="space-y-3.5">

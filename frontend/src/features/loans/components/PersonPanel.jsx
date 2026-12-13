@@ -9,7 +9,7 @@ import { saveFilters } from '@/features/transactions/state/transactionSlice';
 import { setAccounts } from '@/features/accounts/state/accountSlice';
 import { CONTROL, Field, Buttons, MoneyInput, Choice, DateChoice } from '@/features/accounts/components/AccountActionForm';
 import AddPartyPopup from '@/features/settings/components/AddPartyPopup';
-import { activeAccounts, resolveEntityId } from '@/utils/transactionFormUtils';
+import { activeAccounts, resolveEntityId, spendableAccounts } from '@/utils/transactionFormUtils';
 import useFormat from '@/hooks/useFormat';
 import { toMoneyText } from '@/utils/format';
 import { Button } from '@/components/ui/button';
@@ -83,14 +83,23 @@ function History({ party }) {
   );
 }
 
-export function useAccounts() {
+/** `spend` lists only accounts money can be paid from; without it every active account. */
+export function useAccounts(spend = false) {
   const dispatch = useDispatch();
   const { accounts = [] } = useSelector((state) => state.accounts);
   useEffect(() => {
     if (!accounts.length) api.get('/accounts').then((res) => dispatch(setAccounts(res?.data || []))).catch(() => {});
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const preferred = resolveEntityId(activeAccounts(accounts).find((a) => a.isDefault));
-  return { options: activeAccounts(accounts), preferred };
+  const options = spend ? spendableAccounts(accounts) : activeAccounts(accounts);
+  const preferred = resolveEntityId(options.find((a) => a.isDefault));
+  const spendable = spendableAccounts(accounts);
+  const spendablePreferred = resolveEntityId(spendable.find((a) => a.isDefault) || spendable[0]);
+  return { options, spendable, preferred, spendablePreferred };
+}
+
+/** The account a record already uses stays listed even when it is no longer offered for new ones. */
+export function withOwnAccount(options, own) {
+  return own && !options.some((a) => resolveEntityId(a) === own.id) ? [...options, { publicId: own.id, name: own.name }] : options;
 }
 
 export function AccountField({ label, value, onChange, options, optional }) {
@@ -113,11 +122,11 @@ export function AccountField({ label, value, onChange, options, optional }) {
 /** Money coming back, or going back: never more than is owed, so one tap cannot turn the debt around. */
 function RepayForm({ party, onBack, onDone }) {
   const { formatAmount, decimalPlaces } = useFormat();
-  const { options, preferred } = useAccounts();
+  const { options, spendable, preferred, spendablePreferred } = useAccounts();
   const due = Math.abs(owed(party));
   const theyPay = owed(party) > 0;
   const [amount, setAmount] = useState(toMoneyText(due, decimalPlaces));
-  const [accountId, setAccountId] = useState(preferred);
+  const [accountId, setAccountId] = useState(theyPay ? preferred : spendablePreferred);
   const [day, setDay] = useState(dayjs().format('YYYY-MM-DD'));
   const [busy, setBusy] = useState(false);
   const value = Number(amount);
@@ -149,7 +158,7 @@ function RepayForm({ party, onBack, onDone }) {
       <p className={NOTE}>{theyPay ? `${party.name} owes you ${formatAmount(due)}.` : `You owe ${party.name} ${formatAmount(due)}.`}</p>
       <Field label={theyPay ? 'Amount received' : 'Amount paid'}>{(id) => <MoneyInput id={id} value={amount} onChange={setAmount} />}</Field>
       {value > due && <p className="text-sm text-red">{`That is more than the ${formatAmount(due)} owed.`}</p>}
-      <AccountField label={theyPay ? 'Into account' : 'From account'} value={accountId} onChange={setAccountId} options={options} />
+      <AccountField label={theyPay ? 'Into account' : 'From account'} value={accountId} onChange={setAccountId} options={theyPay ? options : spendable} />
       <Field label="Date">{(id) => <DateChoice id={id} value={day} max={dayjs().format('YYYY-MM-DD')} onChange={setDay} />}</Field>
       <Buttons label="Save" onBack={onBack} disabled={busy || !(value > 0) || value > due || !accountId || !day} />
     </form>
@@ -158,14 +167,14 @@ function RepayForm({ party, onBack, onDone }) {
 
 /** Money lent to or borrowed from someone; `party` picks them in advance. */
 export function LendForm({ party, onBack, onDone }) {
-  const { options, preferred } = useAccounts();
+  const { options, spendable, preferred, spendablePreferred } = useAccounts();
   const [people, setPeople] = useState([]);
   const [adding, setAdding] = useState(false);
   const [f, setF] = useState({
     type: owed(party) < 0 ? 'BORROWED' : 'LENT',
     partyId: party?.publicId || '',
     amount: '',
-    accountId: preferred,
+    accountId: owed(party) < 0 ? preferred : spendablePreferred,
     day: dayjs().format('YYYY-MM-DD'),
     dueDate: '',
   });
@@ -175,6 +184,13 @@ export function LendForm({ party, onBack, onDone }) {
   useEffect(() => {
     api.get('/parties').then((res) => setPeople(res?.data || [])).catch(() => {});
   }, []);
+
+  // Lending pays out of a spendable account: step off an investment picked while borrowing
+  useEffect(() => {
+    if (f.type === 'LENT' && f.accountId && !spendable.some((a) => resolveEntityId(a) === f.accountId)) {
+      setF((old) => ({ ...old, accountId: spendablePreferred }));
+    }
+  }, [f.type, f.accountId, spendable, spendablePreferred]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -226,7 +242,7 @@ export function LendForm({ party, onBack, onDone }) {
       )}
       <div className={pair}>
         <Field label="Amount">{(id) => <MoneyInput id={id} value={f.amount} onChange={set('amount')} />}</Field>
-        <AccountField label={lent ? 'From account' : 'Into account'} value={f.accountId} onChange={set('accountId')} options={options} />
+        <AccountField label={lent ? 'From account' : 'Into account'} value={f.accountId} onChange={set('accountId')} options={lent ? spendable : options} />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Date">{(id) => <DateChoice id={id} value={f.day} max={dayjs().format('YYYY-MM-DD')} onChange={setDay} />}</Field>

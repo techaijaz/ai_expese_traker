@@ -21,6 +21,8 @@ const OUTLINE = 'h-10 rounded-[999px] border-border bg-transparent px-4 font-bol
 const list = (res) => (Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : []);
 const balanceOf = (a) => Number(a.balance) || 0;
 const countText = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+// First letter of the name; a name that starts with a digit or symbol falls back to the type's letter
+const initialOf = (a) => (/^\p{L}/u.test(a.name || '') ? a.name[0] : (a.type || '•')[0]).toUpperCase();
 
 export default function NetWorth() {
   const { formatAmount, formatDate } = useFormat();
@@ -194,7 +196,7 @@ export default function NetWorth() {
             return (
               <ListRow
                 key={a.publicId || a.id}
-                icon={(a.name || '?').charAt(0).toUpperCase()}
+                icon={initialOf(a)}
                 title={a.name}
                 sub={`Invested ${money(a.investedAmount || 0)}`}
                 amount={money(balanceOf(a))}
@@ -220,7 +222,7 @@ export default function NetWorth() {
             {assets.map((a) => (
               <ListRow
                 key={a.publicId || a.id}
-                icon={(a.name || '?').charAt(0).toUpperCase()}
+                icon={initialOf(a)}
                 title={a.name}
                 sub={[a.acquiredAt && `Bought ${formatDate(a.acquiredAt)}`, a.initialValue > 0 && money(a.initialValue)].filter(Boolean).join(' · ')}
                 amount={money(a.currentValue)}

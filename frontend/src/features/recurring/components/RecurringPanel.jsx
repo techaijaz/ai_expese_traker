@@ -7,7 +7,7 @@ import SidePanel from '@/features/transactions/components/SidePanel';
 import { CONTROL, Field, Buttons, MoneyInput, Choice, DateChoice } from '@/features/accounts/components/AccountActionForm';
 import { setAccounts } from '@/features/accounts/state/accountSlice';
 import { setCategories } from '@/features/categories/state/categorySlice';
-import { activeAccounts, resolveEntityId } from '@/utils/transactionFormUtils';
+import { activeAccounts, resolveEntityId, spendableAccounts } from '@/utils/transactionFormUtils';
 import useFormat from '@/hooks/useFormat';
 import { toMoneyText } from '@/utils/format';
 import { Button } from '@/components/ui/button';
@@ -102,11 +102,24 @@ function RecurringForm({ rule, onBack, onSaved }) {
   const [busy, setBusy] = useState(false);
   const set = (key) => (e) => setF((old) => ({ ...old, [key]: e?.target ? e.target.value : e }));
   const isTransfer = f.type === 'TRANSFER';
-  const options = activeAccounts(accounts, f.accountId, f.toAccountId);
+  const ownAccountId = resolveEntityId(rule?.account);
+  // An expense is paid from a spendable account; income and transfers keep every account
+  const options = f.type === 'EXPENSE'
+    ? spendableAccounts(accounts, ownAccountId)
+    : activeAccounts(accounts, f.accountId, f.toAccountId);
+
+  // Switching to an expense while an investment is chosen: move to the default spendable account
+  useEffect(() => {
+    if (f.type !== 'EXPENSE' || !f.accountId || f.accountId === ownAccountId) return;
+    if (accounts.find((a) => resolveEntityId(a) === f.accountId)?.type !== 'INVESTMENT') return;
+    const spendable = spendableAccounts(accounts);
+    const next = spendable.find((a) => a.isDefault) || spendable[0];
+    setF((old) => ({ ...old, accountId: next ? resolveEntityId(next) : '' }));
+  }, [f.type, f.accountId, accounts, ownAccountId]);
 
   // A new one starts on the default account, once the accounts are in
   useEffect(() => {
-    const preferred = activeAccounts(accounts).find((a) => a.isDefault);
+    const preferred = activeAccounts(accounts).find((a) => a.isDefault && a.type !== 'INVESTMENT');
     if (!rule && preferred) setF((old) => (old.accountId ? old : { ...old, accountId: resolveEntityId(preferred) }));
   }, [accounts, rule]);
 

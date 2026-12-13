@@ -39,6 +39,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
+const compactAmount = (v) => new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
+
 const Reports = () => {
   const dispatch = useDispatch();
   const { formatAmount, preferences } = useFormat();
@@ -318,7 +320,7 @@ const Reports = () => {
               {activeTab === 'Savings' ? (
                 <AreaChart
                   data={data.trend}
-                  margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                  margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
                 >
                   <defs>
                     <linearGradient
@@ -386,6 +388,8 @@ const Reports = () => {
                     axisLine={false}
                     tickLine={false}
                     tick={{ fill: 'var(--text3)', fontSize: 10 }}
+                    width={44}
+                    tickFormatter={compactAmount}
                   />
                   <Tooltip
                     contentStyle={{
@@ -407,7 +411,7 @@ const Reports = () => {
               ) : (
                 <BarChart
                   data={data.trend}
-                  margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                  margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
                 >
                   <defs>
                     <linearGradient id="barColorAccent" x1="0" y1="0" x2="0" y2="1">
@@ -435,6 +439,8 @@ const Reports = () => {
                     axisLine={false}
                     tickLine={false}
                     tick={{ fill: 'var(--text3)', fontSize: 10 }}
+                    width={44}
+                    tickFormatter={compactAmount}
                   />
                   <Tooltip
                     cursor={{ fill: 'var(--bg4)', opacity: 0.4 }}

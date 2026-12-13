@@ -61,6 +61,7 @@ import {
   mergeAccountOptions,
   mergeCategoryOptions,
   resolveEntityId,
+  spendableAccounts,
   selectFieldValue,
 } from '@/utils/transactionFormUtils';
 import { setCategories } from '@/features/categories/state/categorySlice';
@@ -139,6 +140,32 @@ const TransactionPopup = ({
     [accounts, editTransaction],
   );
 
+  // Money going out (an expense, money lent, a repayment you make) is paid from a spendable account;
+  // transfers and money coming in keep every account
+  const debtNow = watch('debttype');
+  const paysOut =
+    transactionType === 'expense' ||
+    (transactionType === 'debt' && debtNow === 'LENT') ||
+    (transactionType === 'repayment' && debtNow === 'REPAY_OUT');
+  const ownAccountId = editTransaction ? String(resolveEntityId(editTransaction.accountId)) : '';
+  const fromOptions = useMemo(
+    () =>
+      paysOut
+        ? accountOptions.filter((a) => a.type !== 'INVESTMENT' || String(resolveEntityId(a)) === ownAccountId)
+        : accountOptions,
+    [accountOptions, paysOut, ownAccountId],
+  );
+
+  // Switching to money going out while an investment is chosen: move to a spendable account
+  useEffect(() => {
+    if (!paysOut || !selectedAccountId || String(selectedAccountId) === ownAccountId) return;
+    const chosen = accountOptions.find((a) => String(resolveEntityId(a)) === String(selectedAccountId));
+    if (chosen?.type !== 'INVESTMENT') return;
+    const spendable = spendableAccounts(accounts);
+    const next = spendable.find((a) => a.isDefault) || spendable[0];
+    setValue('account', next ? String(resolveEntityId(next)) : '');
+  }, [paysOut, selectedAccountId, ownAccountId, accountOptions, accounts, setValue]);
+
   const targetAccountOptions = useMemo(() => 
     accountOptions.filter((a) => String(resolveEntityId(a)) !== String(selectedAccountId)),
     [accountOptions, selectedAccountId]
@@ -211,7 +238,8 @@ const TransactionPopup = ({
       if (!values) return;
       values = { ...values, amount: toMoneyText(values.amount, decimalPlaces) };
     } else {
-      const defaultAccount = activeAccounts.find((a) => a.isDefault);
+      const preferred = activeAccounts.find((a) => a.isDefault);
+      const defaultAccount = preferred?.type === 'INVESTMENT' ? spendableAccounts(accounts)[0] : preferred;
       values = {
         type: 'expense',
         date: new Date(),
@@ -617,7 +645,7 @@ const TransactionPopup = ({
                   <SelectValue placeholder="Select Account" />
                 </SelectTrigger>
                 <SelectContent className="z-[4000]">
-                  {accountOptions.map((a) => (
+                  {fromOptions.map((a) => (
                     <SelectItem
                       key={resolveEntityId(a)}
                       value={resolveEntityId(a)}

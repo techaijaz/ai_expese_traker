@@ -5,7 +5,7 @@ import accountSchemaObj from '@/schema/accountSchema';
 const { assetSchema } = accountSchemaObj;
 
 import { Loader2, Calendar as CalendarIcon, Building2, Bike, Coins, Sparkles } from 'lucide-react';
-import { activeAccounts } from '@/utils/transactionFormUtils';
+import { spendableAccounts } from '@/utils/transactionFormUtils';
 import useFormat from '@/hooks/useFormat';
 import { toast } from 'sonner';
 import api from '@/utils/httpMethods';
@@ -324,7 +324,7 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
                   <SelectItem value="NONE">
                     <span className="font-semibold text-text3">None (Gift / Inheritance)</span>
                   </SelectItem>
-                  {activeAccounts(accounts).map((account) => (
+                  {spendableAccounts(accounts).map((account) => (
                     <SelectItem key={account.publicId || account.id} value={account.publicId || String(account.id)}>
                       {account.name} ({formatAmount(account.balance)})
                     </SelectItem>
@@ -381,10 +381,10 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
         <DialogContent className="max-w-[480px] bg-bg2 border-border p-6 rounded-3xl shadow-2xl z-[5000]">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold tracking-tight text-text">
-              {assetToEdit ? 'Edit Asset Valuation' : 'Physical Asset Acquisition'}
+              {assetToEdit ? 'Edit Asset Valuation' : 'Add asset'}
             </DialogTitle>
             <DialogDescription className="text-xs text-text3">
-              Update market valuation for physical holdings
+              Gold, vehicles and property you own
             </DialogDescription>
           </DialogHeader>
           {formContent}
@@ -398,10 +398,10 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
       <DrawerContent className="bg-bg2 border-border p-6 rounded-t-3xl min-h-[60vh] z-[5000]">
         <DrawerHeader className="text-left px-0">
           <DrawerTitle className="text-xl font-bold tracking-tight text-text">
-            {assetToEdit ? 'Edit Asset Valuation' : 'Physical Asset Acquisition'}
+            {assetToEdit ? 'Edit Asset Valuation' : 'Add asset'}
           </DrawerTitle>
           <DrawerDescription className="text-xs text-text3">
-            Update market valuation for physical holdings
+            Gold, vehicles and property you own
           </DrawerDescription>
         </DrawerHeader>
         <div className="pb-8">{formContent}</div>

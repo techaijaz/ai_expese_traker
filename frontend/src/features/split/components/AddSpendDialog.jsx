@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
+import { spendableAccounts } from '@/utils/transactionFormUtils';
 import dayjs from 'dayjs';
 import { toast } from 'sonner';
 import api from '@/utils/httpMethods';
@@ -12,7 +13,7 @@ const today = () => dayjs().format('YYYY-MM-DD');
 
 export default function AddSpendDialog({ open, onClose, onAdded, eventId }) {
   const { formatAmount } = useFormat();
-  const accounts = useSelector((s) => s.accounts?.accounts || []).filter((a) => Number(a.isActive) === 1 && !a.isDeleted);
+  const accounts = spendableAccounts(useSelector((s) => s.accounts?.accounts || []));
   const categories = useSelector((s) => s.category?.categories?.EXPENSE || []);
 
   const [busy, setBusy] = useState(false);

@@ -5,7 +5,7 @@ import api from '@/utils/httpMethods';
 import SidePanel from '@/features/transactions/components/SidePanel';
 import { Input } from '@/components/ui/input';
 import useFormat from '@/hooks/useFormat';
-import { activeAccounts } from '@/utils/transactionFormUtils';
+import { spendableAccounts } from '@/utils/transactionFormUtils';
 import { nameOf } from '@/features/accounts/components/AccountRow';
 import { HIJRI_MONTHS } from '../utils/hijriMonths';
 import { Field, Choice, MoneyInput, DateChoice, Buttons, CONTROL } from '@/features/accounts/components/AccountActionForm';
@@ -103,8 +103,6 @@ export function RulesPanel({ rules, onClose, onSaved }) {
   );
 }
 
-const PAYABLE = ['CASH', 'BANK', 'WALLET', 'CREDIT_CARD'];
-
 /** Zakat given: saved as an expense, so the money leaves the account it is paid from. */
 export function PaidPanel({ remaining, zakatDate, rules, onClose, onSaved }) {
   const { formatAmount } = useFormat();
@@ -127,7 +125,7 @@ export function PaidPanel({ remaining, zakatDate, rules, onClose, onSaved }) {
       .get('/accounts')
       .then((res) => {
         const all = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
-        const list = activeAccounts(all).filter((a) => PAYABLE.includes(a.type));
+        const list = spendableAccounts(all);
         setAccounts(list);
         setFrom(String((list.find((a) => Number(a.isDefault) === 1) || list[0])?.id || ''));
       })

@@ -142,6 +142,16 @@ export const activeAccounts = (accounts, ...keepIds) =>
       (Number(a.isActive ?? 1) === 1 || keepIds.includes(resolveEntityId(a))),
   );
 
+/**
+ * Accounts money can be spent from: not an investment, which is put into or redeemed, not paid from.
+ * Transfers use `activeAccounts` instead, so an SIP can still go in and a redemption come out.
+ * `keepIds` stay listed so editing an old entry keeps its account.
+ */
+export const spendableAccounts = (accounts, ...keepIds) =>
+  activeAccounts(accounts, ...keepIds).filter(
+    (a) => a.type !== 'INVESTMENT' || keepIds.includes(resolveEntityId(a)),
+  );
+
 export const mergeAccountOptions = (accounts, transaction) => {
   const active = activeAccounts(accounts);
 

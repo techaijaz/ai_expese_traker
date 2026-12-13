@@ -13,8 +13,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/utils/utils';
-import { resolveEntityId } from '@/utils/transactionFormUtils';
-import { AccountField, momentOf, useAccounts } from './PersonPanel';
+import { AccountField, momentOf, useAccounts, withOwnAccount } from './PersonPanel';
 
 const PILL = 'border-border text-text';
 const MAIN = 'h-11 flex-1 rounded-[999px] bg-gradient-to-r from-accent to-accent2 font-bold text-white';
@@ -53,7 +52,8 @@ function useSave(onDone) {
 /** Pays the first EMI still due. */
 export function PayEmiForm({ loan, schedule, onBack, onDone }) {
   const { formatAmount, formatDate } = useFormat();
-  const { options, preferred } = useAccounts();
+  const { options: spendOptions, preferred } = useAccounts(true);
+  const options = withOwnAccount(spendOptions, loan.associatedAccountId);
   const next = schedule.find((s) => s.status === 'PENDING');
   const [accountId, setAccountId] = useState(loan.associatedAccountId?.id || preferred);
   const { busy, save } = useSave(onDone);
@@ -79,7 +79,8 @@ export function PayEmiForm({ loan, schedule, onBack, onDone }) {
 /** Extra money against the loan: the EMI stays, the loan ends sooner. */
 function PrepayForm({ loan, onBack, onDone }) {
   const { formatAmount } = useFormat();
-  const { options, preferred } = useAccounts();
+  const { options: spendOptions, preferred } = useAccounts(true);
+  const options = withOwnAccount(spendOptions, loan.associatedAccountId);
   const left = loan.outstandingBalance;
   const [amount, setAmount] = useState('');
   const [accountId, setAccountId] = useState(loan.associatedAccountId?.id || preferred);
@@ -117,10 +118,10 @@ function PrepayForm({ loan, onBack, onDone }) {
 /** Adds a bank loan, or changes one. Once EMIs are paid here only its name, kind and account can change. */
 function LoanForm({ loan, schedule = [], onBack, onDone }) {
   const { formatAmount, decimalPlaces } = useFormat();
-  const { options: active } = useAccounts();
+  const { options: active } = useAccounts(true);
   // The account the loan has may be inactive now; the dropdown needs it to show it
   const own = loan?.associatedAccountId;
-  const options = own && !active.some((a) => resolveEntityId(a) === own.id) ? [...active, { publicId: own.id, name: own.name }] : active;
+  const options = withOwnAccount(active, own);
   const today = dayjs().format('YYYY-MM-DD');
   const locked = recordedHere(schedule);
   const [f, setF] = useState({

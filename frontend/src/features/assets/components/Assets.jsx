@@ -41,13 +41,13 @@ const Assets = () => {
     <div className="w-full max-w-7xl mx-auto px-4 md:px-8 py-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
         <div>
-          <h1 className="text-3xl font-extrabold text-text mb-2">Physical Vault</h1>
-          <p className="text-text3 text-sm font-medium">Manage your physical assets and holdings</p>
+          <h1 className="text-3xl font-extrabold text-text mb-2">Physical assets</h1>
+          <p className="text-text3 text-sm font-medium">Gold, vehicles and property you own</p>
         </div>
         <div className="flex items-center gap-3 shrink-0">
           <Button variant="outline" className="h-[42px] px-5 gap-2.5 active:scale-95 transition-transform" onClick={fetchAssets}>
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Sync Vault</span>
+            <span className="hidden sm:inline">Refresh</span>
           </Button>
           <Button className="h-[42px] px-6 rounded-xl flex items-center justify-center gap-2.5 shadow-lg shadow-accent/20 active:scale-95 transition-transform" onClick={() => setShowAddPopup(true)}>
             <Plus className="w-4 h-4 stroke-[3px]" />
@@ -99,7 +99,7 @@ const Assets = () => {
                   </div>
                 </div>
                 <h3 className="text-xl font-bold text-text mb-1">{asset.name}</h3>
-                <p className="text-sm font-medium text-text3 mb-6 truncate">{asset.description || 'Verified Physical Asset'}</p>
+                <p className="text-sm font-medium text-text3 mb-6 truncate">{asset.description || 'Physical asset'}</p>
                 <div className="flex justify-between items-end">
                   <div>
                     <p className="text-[10px] font-bold text-text3 uppercase tracking-widest mb-1">Current Value</p>
@@ -119,10 +119,10 @@ const Assets = () => {
           <div className="w-24 h-24 rounded-full bg-bg3/50 flex items-center justify-center mb-6 text-text3/40 group-hover:scale-110 transition-transform duration-500 shadow-2xl">
             <ShieldCheck size={48} strokeWidth={1} />
           </div>
-          <h4 className="text-xl font-bold text-text mb-2">Physical Vault Empty</h4>
-          <p className="text-[10px] font-black text-text3 uppercase tracking-[0.2em] mb-8">No physical holdings detected in your architecture</p>
+          <h4 className="text-xl font-bold text-text mb-2">No assets yet</h4>
+          <p className="text-[10px] font-black text-text3 uppercase tracking-[0.2em] mb-8">Add gold, a vehicle or property to count it in your net worth</p>
           <Button variant="outline" className="px-8 h-[42px] rounded-xl border-accent/20 text-accent hover:bg-accent/10">
-            Initialize Vault
+            Add an asset
           </Button>
         </div>
       )}
