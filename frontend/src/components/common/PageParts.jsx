@@ -15,9 +15,9 @@ export function Total({ label, value, tone = 'text-text', className }) {
 }
 
 /** A card holding a list of rows under a heading. */
-export function Section({ title, action, children }) {
+export function Section({ title, action, className, children }) {
   return (
-    <section aria-label={title} className={cn(CARD, 'p-2 sm:p-3')}>
+    <section aria-label={title} className={cn(CARD, 'p-2 sm:p-3', className)}>
       <div className="flex items-center gap-2 px-1.5 pb-2 pt-2 sm:px-2">
         <h2 className="font-headline text-lg font-semibold text-text sm:text-xl">{title}</h2>
         {action && <div className="ml-auto">{action}</div>}

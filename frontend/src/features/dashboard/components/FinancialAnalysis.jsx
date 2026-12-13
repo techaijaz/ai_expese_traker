@@ -1,718 +1,318 @@
-import useDataChanged from '@/hooks/useDataChanged';
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import {
-  ArrowLeft,
-  X,
-  ShieldCheck,
-  Target,
-  TrendingUp,
-  TrendingDown,
-  Info,
-  Activity,
-  Zap,
-  Wallet,
-  BarChart3,
-  ArrowRight,
-  PieChart as PieChartIcon,
-  Gem,
-  Landmark,
-  Loader2,
-  RefreshCw,
-} from 'lucide-react';
-import {
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-} from 'recharts';
+import { useCallback, useEffect, useState } from 'react';
+import dayjs from 'dayjs';
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import api from '@/utils/httpMethods';
-import { toast } from 'sonner';
+import useDataChanged from '@/hooks/useDataChanged';
 import useFormat from '@/hooks/useFormat';
+import useOutlook from '../hooks/useOutlook';
+import { CARD } from './Panel';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/utils/utils';
+import { ADD, Section, Total } from '@/components/common/PageParts';
+import ListRow from '@/components/common/ListRow';
+import { CONTROL } from '@/features/accounts/components/AccountActionForm';
+import GoalPanel from './GoalPanel';
+import AiAnalysisPanel from './AiAnalysisPanel';
 
-// AI Typewriter Hook
-const useTypewriter = (text, speed = 30, delay = 0) => {
-  const [displayedText, setDisplayedText] = useState('');
-  const [complete, setComplete] = useState(false);
+const OUTLINE = 'h-10 shrink-0 rounded-[999px] border-border bg-transparent px-4 font-bold text-text';
+const GUESS = 'border-dashed border-accent';
+const HEALTHY_RATIO = 0.3; // the same line the advice card on Net Worth draws
+const when = (months) => dayjs().add(months, 'month').format('MMM YYYY');
+const years = (months) => `${Math.round((months / 12) * 10) / 10}`;
 
+/** Marks a section as a guess about the future, so nobody reads it as their real figures. */
+const GuessBadge = ({ text = 'A GUESS, NOT REAL DATA' }) => <span className="rounded-full bg-bg4 px-3 py-1 text-[13px] font-bold tracking-wide text-accent">{text}</span>;
+
+function GuessSection({ title, badge, children }) {
+  return (
+    <Section title={title} action={<GuessBadge text={badge} />} className={GUESS}>
+      {children}
+    </Section>
+  );
+}
+
+function Cell({ value, today, money, tone = 'text-text' }) {
+  return (
+    <span className="min-w-0 text-right">
+      <span className={cn('block break-words font-headline text-sm font-bold sm:text-base', tone)}>{value == null ? '—' : money(value)}</span>
+      {today != null && <span className="block text-xs text-text3">{money(today)} today</span>}
+    </span>
+  );
+}
+
+/** One line per part with its share of the whole, as a bar. */
+function Shares({ title, total, rows, fill, money }) {
+  return (
+    <>
+      <div className="px-1.5 pb-1 pt-3 text-sm font-bold text-text2 sm:px-2">{`${title} ${money(total)}`}</div>
+      {rows.map((r) => {
+        const pct = total > 0 ? Math.round((r.value / total) * 100) : 0;
+        return (
+          <div key={r.name} className="px-1.5 py-1.5 sm:px-2">
+            <div className="flex justify-between gap-3 text-[15px]">
+              <span className="font-bold text-text">{r.name}</span>
+              <span className="text-text2">{`${money(r.value)} · ${pct}%`}</span>
+            </div>
+            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-bg4">
+              <div className={cn('h-full rounded-full', fill)} style={{ width: `${Math.max(pct, 2)}%` }} />
+            </div>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+/**
+ * Where net worth is heading and how to get there faster. What the person owns and owes today is on the
+ * Net Worth page; here the real pace is set against their goal, and everything about the future is marked as a guess.
+ */
+export default function FinancialAnalysis() {
+  const { formatAmount } = useFormat();
+  const money = (v) => formatAmount(v, null, 0);
+  const [extraText, setExtraText] = useState('');
+  const [extra, setExtra] = useState(0);
+  const { outlook, reload } = useOutlook(extra);
+  const [overview, setOverview] = useState(null);
+  const [editingGoal, setEditingGoal] = useState(false);
+  const [asking, setAsking] = useState(false);
+
+  // Each change of the extra amount asks the server again, so it waits until typing stops
   useEffect(() => {
-    setDisplayedText('');
-    setComplete(false);
+    const timer = setTimeout(() => setExtra(Number(extraText) || 0), 500);
+    return () => clearTimeout(timer);
+  }, [extraText]);
 
-    const timeout = setTimeout(() => {
-      let i = 0;
-      const timer = setInterval(() => {
-        setDisplayedText((prev) => prev + text.charAt(i));
-        i++;
-        if (i >= text.length) {
-          clearInterval(timer);
-          setComplete(true);
-        }
-      }, speed);
-      return () => clearInterval(timer);
-    }, delay);
+  const loadOverview = useCallback(
+    () =>
+      api
+        .get('/net-worth')
+        .then((res) => setOverview(res?.data || res))
+        .catch(() => {}),
+    [],
+  );
+  useDataChanged(loadOverview);
+  useEffect(() => {
+    loadOverview();
+  }, [loadOverview]);
 
-    return () => clearTimeout(timeout);
-  }, [text, speed, delay]);
+  // Radix can leave the page unclickable if a panel unmounts mid-animation.
+  const anyOpen = editingGoal || asking;
+  useEffect(() => {
+    if (anyOpen) return undefined;
+    const timer = setTimeout(() => {
+      document.body.style.pointerEvents = '';
+      document.body.style.overflow = '';
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [anyOpen]);
 
-  return { text: displayedText, complete };
-};
-
-const buildStabilityAdvice = (overview) => {
-  if (!overview) return 'Initializing neural insights...';
-  const { netWorth, totalLiabilities, breakdown } = overview;
-  if ((breakdown?.creditCardDebt || 0) > 0) {
-    return 'Credit card balances detected. Prioritize high-APR card debt to protect cash flow and credit health.';
-  }
-  if (!totalLiabilities) {
-    return 'Your architectural foundation is exceptional. Zero structural liabilities detected.';
-  }
-  if (netWorth / totalLiabilities > 5) {
-    return 'Strong equity cushion relative to liabilities. Maintain trajectory and keep leverage in check.';
-  }
-  return 'Balanced architecture. Maintain trajectory and monitor debt-to-asset ratio.';
-};
-
-const buildMarketInsight = (overview, money) => {
-  if (!overview) return 'Initializing portfolio insight...';
-  const {
-    totalLiabilities = 0,
-    totalAssets = 0,
-    netWorth = 0,
-    receivables = 0,
-    breakdown = {},
-  } = overview;
-  const cc = breakdown.creditCardDebt || 0;
-  const ratio = totalAssets > 0 ? totalLiabilities / totalAssets : 0;
-
-  if (cc > 0) {
-    return `High-cost credit card exposure of about ${money(cc)} is the primary drag. Clearing cards first improves net worth faster than most other moves.`;
-  }
-  if (totalLiabilities === 0) {
-    return 'Zero-liability status detected. Your net worth structure is positioned for compound growth—consider directing surplus into diversified investments.';
-  }
-  if (ratio > 0.5) {
-    return `Leverage is elevated at ${ratio.toFixed(2)}x liabilities-to-assets. Focus on consolidating Taken balances and formal debt while protecting liquid reserves.`;
-  }
-  if (receivables > totalLiabilities) {
-    return `Party receivables exceed liabilities. Collecting Given balances (~${money(receivables)}) would further strengthen net worth of ${money(netWorth)}.`;
-  }
-  return `Portfolio remains constructive with net worth around ${money(netWorth)}. Keep monitoring leverage and reinvest surplus liquid capital.`;
-};
-
-const FinancialAnalysis = () => {
-  const { formatAmount, currency } = useFormat();
-  // headline figures are whole amounts
-  const formatCurrency = (amount) => formatAmount(amount || 0, currency, 0);
-  const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState({
-    overview: null,
-    history: [],
-  });
-  const [logs, setLogs] = useState([]);
-  const bootProgress = 0; // Placeholder
-
-  // Typewriter instances for specific content (MOVED ABOVE CONDITIONAL RETURNS)
-  const stabilityAdvice = useTypewriter(
-    buildStabilityAdvice(data.overview),
-    30,
-    800,
+  const header = (
+    <section aria-label="Analysis" className={cn(CARD, 'p-3.5 sm:p-5')}>
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="font-headline text-lg font-semibold text-text sm:text-xl">Analysis</h2>
+        <Button onClick={() => setAsking(true)} className={cn(ADD, 'ml-auto')}>Analyze with AI</Button>
+      </div>
+      <p className="mt-2 text-sm leading-relaxed text-text3">Where your net worth is heading, and how to get there faster. What you own and owe today is on the Net Worth page; everything dashed below is a guess about the future.</p>
+    </section>
   );
 
-  const marketInsight = useTypewriter(
-    buildMarketInsight(data.overview, formatCurrency),
-    25,
-    1500,
-  );
-
-  const fetchData = async ({ silent } = {}) => {
-    if (!silent) setLoading(true);
-    try {
-      const [nwRes, historyRes] = await Promise.all([
-        api.get('/net-worth'),
-        api.get('/net-worth/history'),
-      ]);
-
-      setData({
-        overview: nwRes.data || nwRes,
-        history: Array.isArray(historyRes.data) ? historyRes.data : historyRes,
-      });
-    } catch (error) {
-      console.error('Error fetching analysis data:', error);
-      toast.error('Failed to load analysis engine');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useDataChanged(() => fetchData({ silent: true }));
-
-  useEffect(() => {
-    fetchData();
-
-    // AI Log Simulation
-    const systemMessages = [
-      'Initializing Neural Architecture...',
-      'Syncing with Global Market APIs...',
-      'Scanning Asset Vaults...',
-      'Analyzing Debt-to-Equity structures...',
-      'Optimizing Growth Trajectories...',
-      'Architect AI Online.',
-    ];
-
-    systemMessages.forEach((msg, i) => {
-      setTimeout(() => {
-        setLogs((prev) => [
-          ...prev.slice(-3),
-          { id: i, msg, time: new Date().toLocaleTimeString() },
-        ]);
-      }, i * 800);
-    });
-  }, []);
-
-  if (loading) {
+  if (!outlook) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-[#06080F] gap-8 relative overflow-hidden">
-        {/* Boot Grid */}
-        <div
-          className="absolute inset-0 opacity-10"
-          style={{
-            backgroundImage: `linear-gradient(rgba(91, 141, 239, 0.2) 1px, transparent 1px), linear-gradient(90deg, rgba(91, 141, 239, 0.2) 1px, transparent 1px)`,
-            backgroundSize: '40px 40px',
-          }}
-        ></div>
-
-        <div className="relative z-10 flex flex-col items-center">
-          <div className="w-24 h-24 rounded-3xl bg-accent/10 border border-accent/20 flex items-center justify-center mb-6 animate-pulse">
-            <Activity className="w-12 h-12 text-accent" />
-          </div>
-          <h2 className="text-2xl font-black text-white tracking-[0.3em] uppercase mb-1">
-            Architect AI
-          </h2>
-          <p className="text-accent text-[10px] font-black uppercase tracking-widest mb-8">
-            Booting Neural Engine
-          </p>
-
-          <div className="w-64 h-1.5 bg-white/5 rounded-full overflow-hidden border border-white/10 mb-4">
-            <div className="h-full bg-accent animate-boot-progress"></div>
-          </div>
-
-          <div className="space-y-2 text-center h-20">
-            {logs.map((log, i) => (
-              <div
-                key={log.id}
-                className="text-[10px] font-mono text-text3 flex items-center gap-3 animate-in fade-in slide-in-from-bottom-2 duration-500"
-              >
-                <span className="text-accent">[{log.time}]</span>
-                <span className="uppercase tracking-widest">{log.msg}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+      <div className="page-body flex flex-col gap-3.5 pt-0">
+        {header}
+        <div className={cn(CARD, 'h-40 animate-pulse')} aria-label="Loading" />
+        {asking && <AiAnalysisPanel onClose={() => setAsking(false)} />}
       </div>
     );
   }
 
-  const { overview, history } = data;
-  if (!overview) return null;
+  const { goalPct, goal, pace, goalCheck, projections, series, notPositive, inflationPct, milestones, target, debtPlan, assumptions } = outlook;
+  const paceOk = pace.status === 'ready';
+  const behind = goalCheck?.pointsBehind > 0;
+  const paceText = paceOk ? `${pace.pct.toFixed(1)}%` : pace.status === 'collecting' ? 'Collecting' : 'Not available';
+  const paceSub = paceOk ? `a year, over ${pace.months} months` : pace.status === 'collecting' ? 'needs 2 months of history' : 'while net worth is zero or less';
 
-  const {
-    liquidAssets = 0,
-    investments = 0,
-    physicalAssets = 0,
-    totalAssets = 0,
-    totalLiabilities = 0,
-    netWorth = 0,
-    breakdown = {},
-  } = overview;
+  const own = overview ? overview.totalAssets + overview.receivables : 0;
+  const ratio = overview && overview.totalAssets > 0 ? overview.totalLiabilities / overview.totalAssets : null;
+  const owns = overview
+    ? [
+        { name: 'Physical assets', value: overview.physicalAssets },
+        { name: 'Investments', value: overview.investments },
+        { name: 'Money in accounts', value: overview.liquidAssets },
+        { name: 'Money others owe you', value: overview.receivables },
+      ].filter((r) => r.value > 0).sort((a, b) => b.value - a.value)
+    : [];
+  const owes = overview
+    ? [
+        { name: 'Bank loans', value: overview.breakdown.formalLoans },
+        { name: 'Credit cards', value: overview.breakdown.creditCardDebt },
+        { name: 'Money you owe people', value: overview.breakdown.informalDebt },
+        { name: 'Overdrawn accounts', value: overview.overdrawn },
+      ].filter((r) => r.value > 0).sort((a, b) => b.value - a.value)
+    : [];
 
-  // 1. Calculate Health Score (0-100)
-  const calculateHealthScore = () => {
-    let score = 70; // Base score
-    const ratio = totalAssets > 0 ? totalLiabilities / totalAssets : 0;
-    if (ratio === 0) score += 20;
-    else if (ratio < 0.1) score += 10;
-    else if (ratio > 0.4) score -= 30;
-    else if (ratio > 0.2) score -= 10;
-    if ((breakdown?.creditCardDebt || 0) > 0) score -= 15;
-    const liquidityRatio = totalAssets > 0 ? liquidAssets / totalAssets : 0;
-    if (liquidityRatio > 0.1) score += 10;
-    return Math.min(100, Math.max(0, score));
-  };
-
-  const healthScore = calculateHealthScore();
-  const laRatio =
-    totalAssets > 0 ? (totalLiabilities / totalAssets).toFixed(2) : '0.00';
-
-  const allocationData = [
-    { name: 'Liquid', value: Number(liquidAssets) || 0, color: '#00C2FF' },
-    { name: 'Investments', value: Number(investments) || 0, color: '#5B8DEF' },
-    { name: 'Physical', value: Number(physicalAssets) || 0, color: '#FCD34D' },
-  ].filter((d) => d.value > 0);
-
-  const getGrowthPrediction = () => {
-    if (!history || history.length < 3) {
-      return (Number(netWorth) || Number(totalAssets) || 0) * 1.02;
-    }
-    const currentHist = history[history.length - 1].netWorth;
-    const prevHist = history[history.length - 3].netWorth;
-    const avgMonthlyGrowth = (currentHist - prevHist) / 2;
-    return currentHist + avgMonthlyGrowth * 6;
-  };
-
-  const forecastedNW = getGrowthPrediction();
-  const liquidityCoverage = totalLiabilities > 0
-    ? ((liquidAssets / totalLiabilities) * 100).toFixed(0)
-    : liquidAssets > 0
-      ? '∞'
-      : '0';
   return (
-    <div className="page-body max-w-[1400px] mx-auto min-h-screen pb-20 animate-in fade-in slide-in-from-bottom-4 duration-700 relative">
-      {/* AI Background Grid */}
-      <div
-        className="fixed inset-0 pointer-events-none opacity-5"
-        style={{
-          backgroundImage: `linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px)`,
-          backgroundSize: '100px 100px',
-        }}
-      ></div>
+    <div className="page-body flex flex-col gap-3.5 pt-0">
+      {header}
 
-      {/* Styles for Animations */}
-      <style>{`
-        @keyframes boot-progress {
-          0% { width: 0% }
-          100% { width: 100% }
-        }
-        .animate-boot-progress {
-          animation: boot-progress 4.5s linear forwards;
-        }
-        @keyframes scan {
-          0% { top: -100% }
-          100% { top: 200% }
-        }
-        .scan-line {
-          height: 50%;
-          width: 100%;
-          background: linear-gradient(to bottom, transparent, rgba(91, 141, 239, 0.05), transparent);
-          position: absolute;
-          left: 0;
-          animation: scan 4s linear infinite;
-          pointer-events: none;
-        }
-        @keyframes neural-pulse {
-          0% { transform: scale(1); opacity: 0.3; }
-          50% { transform: scale(1.15); opacity: 0.1; }
-          100% { transform: scale(1); opacity: 0.3; }
-        }
-        .neural-pulse-glow {
-          animation: neural-pulse 3s ease-in-out infinite;
-        }
-      `}</style>
+      <section aria-label="Growth goal" className={cn(CARD, 'p-3.5 sm:p-5')}>
+        <div className="mb-3.5 flex items-center gap-2">
+          <h2 className="font-headline text-lg font-semibold text-text sm:text-xl">Your growth goal</h2>
+          <Button variant="outline" onClick={() => setEditingGoal(true)} className={cn(OUTLINE, 'ml-auto')}>{goalPct == null ? 'Set a goal' : 'Change goal'}</Button>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <Total label="Your goal" value={goalPct == null ? 'Not set' : `${goalPct}% a year`} />
+          <Total label="Your real pace" value={paceText} />
+          {goalCheck ? (
+            <Total className="col-span-2 sm:col-span-1" label="Against your goal" value={`${Math.abs(goalCheck.pointsBehind).toFixed(1)} points ${behind ? 'behind' : 'ahead'}`} tone={behind ? 'text-red' : 'text-green'} />
+          ) : (
+            <Total className="col-span-2 sm:col-span-1" label="Against your goal" value="—" />
+          )}
+        </div>
+        <p className="mt-3 text-[15px] leading-relaxed text-text2">
+          {goalCheck
+            ? `${goalCheck.months} months ago your net worth was ${money(goalCheck.from)}. Growing ${goalPct}% a year would have made it ${money(goalCheck.shouldBe)} today. It is ${money(outlook.netWorth)}, so you are ${money(Math.abs(goalCheck.short))} ${goalCheck.short > 0 ? 'short of' : 'ahead of'} your goal.`
+            : goalPct == null
+              ? 'Set a yearly growth goal and your real pace will be measured against it.'
+              : `Your real pace is ${paceSub}.`}
+        </p>
+        <p className="mt-1.5 text-[13px] text-text3">Real pace = how much your net worth grew over the last months, from the monthly records.</p>
+      </section>
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-        <div className="flex items-center gap-6">
-          <button
-            onClick={() => navigate('/net-worth')}
-            className="w-12 h-12 rounded-2xl bg-bg2 border border-white/5 flex items-center justify-center text-text3 hover:text-white hover:border-white/20 transition-all active:scale-90"
-          >
-            <ArrowLeft size={20} />
-          </button>
-          <div>
-            <div className="flex items-center gap-2 text-accent text-[10px] font-black uppercase tracking-[0.3em] mb-2">
-              <Activity size={14} />
-              AI Architect Engine
+      {notPositive && (
+        <section className={cn(CARD, GUESS, 'p-3.5 text-sm text-text2 sm:p-5')}>
+          <h2 className="font-headline text-lg font-semibold text-text">Looking ahead</h2>
+          <p className="mt-1">Your net worth is at or below zero, so a yearly growth rate would not mean much. Paying down what you owe is what moves it first.</p>
+        </section>
+      )}
+
+      {projections && (
+        <GuessSection title="What could happen">
+          <p className="px-1.5 pb-2 text-sm text-text3 sm:px-2">Starts from your real net worth of {money(outlook.netWorth)} and grows it at your goal and at your real pace. Nothing here is saved to your accounts, and the future can be different.</p>
+          {series && (
+            <div className="h-40 px-1 sm:px-2" role="img" aria-label="Net worth over the next 15 years at your goal and at your real pace">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={series} margin={{ top: 6, right: 8, left: 8, bottom: 0 }}>
+                  <CartesianGrid vertical={false} stroke="var(--border)" />
+                  <XAxis dataKey="year" tickFormatter={(y) => (y === 0 ? 'Now' : `${y}y`)} ticks={[0, 5, 10, 15]} tickLine={false} axisLine={false} tick={{ fill: 'var(--text3)', fontSize: 12 }} />
+                  <YAxis hide domain={['auto', 'auto']} />
+                  <Tooltip formatter={(v, name) => [money(v), name === 'goal' ? 'Goal' : 'Real pace']} labelFormatter={(y) => (y === 0 ? 'Now' : `In ${y} years`)} contentStyle={{ background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 12 }} />
+                  {goalPct != null && <Line type="monotone" dataKey="goal" stroke="var(--accent)" strokeWidth={3} dot={false} />}
+                  {paceOk && <Line type="monotone" dataKey="pace" stroke="var(--text3)" strokeWidth={3} dot={false} />}
+                </LineChart>
+              </ResponsiveContainer>
             </div>
-            <h1 className="text-4xl font-extrabold text-text tracking-tight">
-              Financial Analysis
-            </h1>
+          )}
+          <div className="flex flex-wrap gap-4 px-2 pb-2 pt-1 text-[13px] text-text2">
+            {goalPct != null && <span><b className="text-accent">━</b> Your goal {goalPct}%</span>}
+            {paceOk && <span><b className="text-text3">━</b> Your real pace {pace.pct.toFixed(1)}%</span>}
           </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            onClick={fetchData}
-            className="h-[42px] px-5 gap-2.5 active:scale-95 transition-transform"
-          >
-            <RefreshCw className="w-4 h-4" />
-            <span className="hidden sm:inline">Refresh Logic</span>
-          </Button>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-8">
-        {/* Row 1: Health Score (4) & Key Metrics (8) */}
-        <div style={{ flex: '1 1 300px', maxWidth: '100%' }} className="lg:max-w-[calc(33.33% - 22px)] w-full">
-          <div className="account-card h-full !p-8 flex flex-col items-center text-center relative overflow-hidden group">
-            <div className="absolute inset-0 bg-gradient-to-b from-accent/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-
-            <div className="relative mb-8 flex items-center justify-center p-2">
-              {/* Neural Pulse Glow */}
-              <div className="absolute w-44 h-44 rounded-full bg-accent/20 blur-2xl neural-pulse-glow"></div>
-
-              <svg
-                className="w-40 h-40 transform -rotate-90 origin-center overflow-visible relative z-10"
-                viewBox="0 0 160 160"
-              >
-                <circle
-                  cx="80"
-                  cy="80"
-                  r="64"
-                  fill="none"
-                  stroke="rgba(255,255,255,0.03)"
-                  strokeWidth="12"
-                />
-                <circle
-                  cx="80"
-                  cy="80"
-                  r="64"
-                  fill="none"
-                  stroke="var(--accent)"
-                  strokeWidth="12"
-                  strokeDasharray={402}
-                  strokeDashoffset={402 - (402 * healthScore) / 100}
-                  strokeLinecap="round"
-                  className="transition-all duration-1000 ease-out"
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-5xl font-black text-white">
-                  {healthScore}
-                </span>
-                <span className="text-[11px] font-bold text-text3 uppercase mt-1">
-                  Health Score
-                </span>
-              </div>
+          <div className="mx-1.5 border-t border-border sm:mx-2">
+            <div className="grid grid-cols-[3.5rem_repeat(3,minmax(0,1fr))] items-center gap-2 py-2 text-[13px] text-text3 sm:grid-cols-[7rem_repeat(3,minmax(0,1fr))]">
+              <span>In</span><span className="text-right">At your goal</span><span className="text-right">At your pace</span><span className="text-right">Gap</span>
             </div>
-
-            <h3 className="text-2xl font-bold text-text mb-3 flex items-center gap-2">
-              Portfolio Stability
-              <div className="w-2 h-2 rounded-full bg-accent animate-pulse"></div>
-            </h3>
-            <p className="text-sm text-text2 leading-relaxed max-w-[280px] min-h-[40px] font-mono">
-              {stabilityAdvice.text}
-              <span className="inline-block w-1.5 h-4 bg-accent ml-1 animate-pulse"></span>
-            </p>
+            {projections.map((p) => (
+              <div key={p.years} className="grid grid-cols-[3.5rem_repeat(3,minmax(0,1fr))] items-center gap-2 border-t border-border py-3 sm:grid-cols-[7rem_repeat(3,minmax(0,1fr))]">
+                <span className="text-[15px] font-bold text-text">{p.years} years</span>
+                <Cell value={p.goal} today={p.goalToday} money={money} tone="text-accent" />
+                <Cell value={p.pace} today={p.paceToday} money={money} />
+                <span className="text-right font-headline text-sm font-bold text-red sm:text-base">{p.gap == null ? '—' : money(p.gap)}</span>
+              </div>
+            ))}
           </div>
-        </div>
+          <p className="px-2 pb-1 pt-2 text-[13px] text-text3">
+            “Today” is what that money would buy in today’s rupees, with prices rising {inflationPct}% a year. Same rate every year, no new money added. Not advice and not a promise.
+          </p>
+        </GuessSection>
+      )}
 
-        <div style={{ flex: '1 1 600px', maxWidth: '100%' }} className="lg:max-w-[calc(66.66% - 22px)] w-full flex flex-col gap-6 relative overflow-hidden group">
-          <div className="scan-line"></div>
-          <div className="flex flex-wrap gap-6 h-full relative z-10">
-            <div style={{ flex: '1 1 300px' }} className="account-card p-8 group hover:border-accent/30 transition-colors cursor-default relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-accent/5 blur-3xl rounded-full"></div>
-              <div className="flex justify-between items-start mb-6">
-                <div className="w-12 h-12 rounded-2xl bg-accent/10 flex items-center justify-center text-accent group-hover:scale-110 transition-transform">
-                  <Target size={24} />
-                </div>
-                <div
-                  className={`text-[10px] font-bold px-3 py-1 rounded-full ${parseFloat(laRatio) < 0.2 ? 'bg-green/10 text-green border border-green/20' : 'bg-red/10 text-red border border-red/20'}`}
-                >
-                  {parseFloat(laRatio) < 0.2 ? 'OPTIMAL' : 'HIGH LEVERAGE'}
-                </div>
-              </div>
-              <div className="text-[11px] font-black text-text3 uppercase tracking-[0.2em] mb-2">
-                Leverage Ratio
-              </div>
-              <div className="text-5xl font-bold text-white font-mono tracking-tighter">
-                {laRatio}x
-              </div>
-              <p className="text-[10px] text-text3 mt-4 leading-relaxed italic opacity-60 font-medium">
-                Debt-to-Asset architecture efficiency
-              </p>
-            </div>
+      {milestones.length > 0 && (goalPct != null || paceOk) && (
+        <GuessSection title="Milestones" badge="A GUESS">
+          {milestones.map((m) => {
+            const label = m.amount >= 1e7 ? `₹${m.amount / 1e7} crore` : `₹${m.amount / 1e5} lakh`;
+            return (
+              <ListRow
+                key={m.amount}
+                icon="★"
+                title={label}
+                sub={m.goalMonths != null && m.paceMonths != null ? `${years(m.paceMonths - m.goalMonths)} years later at your pace` : undefined}
+                amount={m.goalMonths == null ? '—' : when(m.goalMonths)}
+                tone="text-accent"
+                caption={paceOk ? `at your pace ${m.paceMonths == null ? '—' : when(m.paceMonths)}` : 'at your goal'}
+              />
+            );
+          })}
+        </GuessSection>
+      )}
 
-            <div style={{ flex: '1 1 300px' }} className="account-card p-8 group hover:border-purple-500/30 transition-colors cursor-default">
-              <div className="flex justify-between items-start mb-6">
-                <div className="w-12 h-12 rounded-2xl bg-purple-500/10 flex items-center justify-center text-purple-500 group-hover:scale-110 transition-transform">
-                  <Zap size={24} />
-                </div>
-                <div className="text-[10px] font-bold px-3 py-1 rounded-full bg-purple-500/10 text-purple-500 border border-purple-500/20">
-                  RESERVE
-                </div>
-              </div>
-              <div className="text-[11px] font-black text-text3 uppercase tracking-[0.2em] mb-2">
-                Liquidity Coverage
-              </div>
-              <div className="text-5xl font-bold text-white font-mono tracking-tighter">
-                {liquidityCoverage}
-                {liquidityCoverage !== '∞' ? '%' : ''}
-              </div>
-              <p className="text-[10px] text-text3 mt-4 leading-relaxed italic opacity-60 font-medium">
-                Liquid assets vs outstanding liabilities
-              </p>
+      {target && (
+        <GuessSection title="Reach a target" badge="A GUESS">
+          <div className="grid gap-2 px-1.5 pb-2 sm:grid-cols-2 sm:px-2">
+            <Total label="I want" value={`${money(target.targetAmount)} by ${dayjs(target.targetDate).format('MMM YYYY')}`} />
+            <Total label={`At ${target.rateFrom === 'pace' ? 'your pace' : 'your goal'} you will have`} value={target.have == null ? '—' : money(target.have)} />
+          </div>
+          <p className="px-2 pb-1 text-[15px] leading-relaxed text-text2">
+            {target.short > 0
+              ? `You would be ${money(target.short)} short. Putting aside ${money(target.monthlyNeeded)} more every month, growing at ${target.ratePct.toFixed(1)}%, gets you there.`
+              : 'At this rate you reach your target without putting anything more aside.'}
+          </p>
+          <p className="px-2 pb-1 text-[13px] text-text3">A guess from the same {target.ratePct.toFixed(1)}% a year. Not advice and not a promise.</p>
+        </GuessSection>
+      )}
+
+      {debtPlan && (
+        <Section title="Pay off debts, in this order" action={<GuessBadge text="A GUESS" />}>
+          <p className="px-1.5 pb-2 text-sm text-text3 sm:px-2">The debt that costs you the most interest goes first. When one is cleared, its payment moves to the next, so you pay less interest overall.</p>
+          <div className="grid grid-cols-2 gap-2 px-1.5 pb-2 sm:grid-cols-3 sm:px-2">
+            <Total label="Debt-free" value={debtPlan.withPlan.months == null ? 'Not soon' : when(debtPlan.withPlan.months)} className="col-span-2 sm:col-span-1" />
+            <Total label="Interest you save" value={money(debtPlan.interestSaved)} tone="text-green" />
+            <div className="min-w-0 rounded-[18px] bg-bg3 px-3 py-2.5 sm:px-4 sm:py-3">
+              <label htmlFor="extra-pay" className="block text-sm text-text3">Extra each month</label>
+              <Input id="extra-pay" inputMode="decimal" autoComplete="off" placeholder="0" value={extraText} onChange={(e) => setExtraText(e.target.value.replace(/[^0-9]/g, ''))} className={cn(CONTROL, 'mt-1 h-9 bg-bg2 font-headline font-bold')} />
             </div>
           </div>
-        </div>
+          <p className="px-2 pb-2 text-[13px] text-text3">
+            {debtPlan.minimumsOnly.months == null ? 'Paying only the minimums, some of these would never be cleared.' : `Paying only the minimums you would be debt-free in ${when(debtPlan.minimumsOnly.months)}.`}
+          </p>
+          {debtPlan.order.map((d) => (
+            <ListRow
+              key={d.name + d.step}
+              icon={String(d.step)}
+              title={d.name}
+              sub={`${d.kind} · ${d.assumed ? 'assumed ' : ''}${d.apr}% a year · ${money(d.balance)}${d.clearedInMonths ? ` · cleared ${when(d.clearedInMonths)}` : ''}`}
+              amount={d.costIfFirst === 0 ? 'Best first' : `+${money(d.costIfFirst)}`}
+              tone={d.costIfFirst === 0 ? 'text-green' : 'text-red'}
+              caption={d.costIfFirst === 0 ? 'least interest' : 'more interest if first'}
+            />
+          ))}
+          <p className="px-2 pb-1 pt-2 text-[13px] text-text3">
+            Uses each loan’s rate and monthly payment. Credit cards store no rate, so {assumptions.cardApr}% a year and a {assumptions.cardMinPct}% minimum (at least {money(assumptions.cardMinFloor)}) are assumed. Rates can change, so treat dates as a guide.
+          </p>
+        </Section>
+      )}
 
-        {/* Row 2: Asset Allocation (4) & Interest Efficiency (8) */}
-        <div style={{ flex: '1 1 300px', maxWidth: '100%' }} className="lg:max-w-[calc(33.33% - 22px)] w-full">
-          <div className="account-card h-full !p-8">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center text-accent">
-                <PieChartIcon size={20} />
-              </div>
-              <h4 className="font-bold text-text uppercase text-xs tracking-widest">
-                Asset Allocation
-              </h4>
-            </div>
-            <div className="h-[240px] w-full">
-              {allocationData.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-center px-4">
-                  <p className="text-sm text-text3 font-medium">
-                    No assets to allocate yet
-                  </p>
-                  <p className="text-[10px] text-text3 mt-2 uppercase tracking-widest">
-                    Add accounts or physical holdings
-                  </p>
-                </div>
-              ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={allocationData}
-                      innerRadius={60}
-                      outerRadius={90}
-                      paddingAngle={8}
-                      dataKey="value"
-                      stroke="none"
-                    >
-                      {allocationData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#0f172a',
-                        border: 'none',
-                        borderRadius: '16px',
-                        boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
-                      }}
-                      itemStyle={{
-                        color: '#fff',
-                        fontSize: '12px',
-                        fontWeight: 'bold',
-                      }}
-                      formatter={(value) => formatCurrency(value)}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-            <div className="grid grid-cols-1 gap-3 mt-8">
-              {allocationData.map((d, i) => (
-                <div
-                  key={i}
-                  className="flex items-center justify-between p-3 bg-white/[0.02] rounded-xl border border-white/5"
-                >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className="w-3 h-3 rounded-full"
-                      style={{ backgroundColor: d.color }}
-                    ></div>
-                    <span className="text-[12px] font-bold text-text3 uppercase tracking-wider">
-                      {d.name}
-                    </span>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-sm font-bold text-white block">
-                      {totalAssets > 0
-                        ? ((d.value / totalAssets) * 100).toFixed(0)
-                        : 0}
-                      %
-                    </span>
-                    <span className="text-[10px] text-text3 font-mono">
-                      {formatCurrency(d.value)}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+      {overview && own > 0 && (
+        <Section title="What you own and owe" action={ratio != null && <span className={cn('text-sm font-semibold', ratio <= HEALTHY_RATIO ? 'text-green' : 'text-red')}>{`You owe ₹${ratio.toFixed(2)} for every ₹1 you own`}</span>}>
+          {ratio != null && <p className="px-1.5 text-sm text-text3 sm:px-2">{`Under ₹${HEALTHY_RATIO.toFixed(2)} is a healthy balance.`}</p>}
+          <Shares title="You own" total={own} rows={owns} fill="bg-gradient-to-r from-accent to-accent2" money={money} />
+          {owes.length > 0 && <Shares title="You owe" total={overview.totalLiabilities} rows={owes} fill="bg-red" money={money} />}
+        </Section>
+      )}
 
-        <div style={{ flex: '1 1 600px', maxWidth: '100%' }} className="lg:max-w-[calc(66.66% - 22px)] w-full">
-          <div className="account-card h-full !p-8">
-            <div className="flex items-center justify-between mb-10">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-red/10 flex items-center justify-center text-red">
-                  <TrendingDown size={24} />
-                </div>
-                <div>
-                  <h4 className="font-bold text-text text-xl">
-                    Interest Efficiency Audit
-                  </h4>
-                  <p className="text-[10px] text-text3 uppercase font-bold tracking-[0.15em] mt-1">
-                    Capital Erosion Analysis
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-4 mb-8">
-              {[
-                {
-                  label: 'Credit Cards',
-                  val: breakdown?.creditCardDebt,
-                  rate: '36-42% APR',
-                  color: 'border-accent',
-                },
-                {
-                  label: 'Formal Loans',
-                  val: breakdown?.formalLoans,
-                  rate: '8-12% APR',
-                  color: 'border-white/5',
-                },
-                {
-                  label: 'Taken (Parties)',
-                  val: breakdown?.informalDebt,
-                  rate: 'Money you owe',
-                  color: 'border-white/5',
-                },
-              ].map((debt, i) => (
-                <div
-                  key={i}
-                  className={`p-6 bg-white/[0.02] rounded-[24px] border ${debt.color} flex flex-col justify-between min-h-[140px] ${
-                    debt.val > 0 ? 'opacity-100' : 'opacity-40 grayscale'
-                  }`}
-                  style={{ flex: '1 1 200px' }}
-                >
-                  <div>
-                    <div className="text-xs font-bold text-text2 mb-1">
-                      {debt.label}
-                    </div>
-                    <div className="text-[9px] text-text3 font-black uppercase tracking-widest">
-                      {debt.rate}
-                    </div>
-                  </div>
-                  <div className="text-xl font-bold text-white font-mono">
-                    {formatCurrency(debt.val)}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {(breakdown?.creditCardDebt || 0) > 0 ? (
-              <div className="flex items-center gap-3 p-4 bg-red/5 border border-red/10 rounded-2xl text-[11px] text-red font-medium">
-                <Info size={14} />
-                Strategic recommendation: Prioritize credit card balances
-                (typically 36–42% APR) before lower-cost debt.
-              </div>
-            ) : totalLiabilities === 0 ? (
-              <div className="p-10 bg-green/5 border border-green/10 rounded-3xl flex flex-col items-center justify-center text-center">
-                <div className="w-16 h-16 rounded-full bg-green text-black flex items-center justify-center mb-6 shadow-lg shadow-green/20">
-                  <ShieldCheck size={32} />
-                </div>
-                <h5 className="font-extrabold text-white text-lg mb-2">
-                  Maximum Efficiency Detected
-                </h5>
-                <p className="text-xs text-text2 max-w-sm leading-relaxed">
-                  Your architecture is 100% interest-efficient. You are
-                  currently losing {formatCurrency(0)} to financial institutions, allowing for
-                  maximum compound growth.
-                </p>
-              </div>
-            ) : (
-              <div className="flex items-center gap-3 p-4 bg-amber/5 border border-amber/10 rounded-2xl text-[11px] text-amber font-medium">
-                <Info size={14} />
-                No high-APR card debt. Keep Taken and formal loan EMIs on
-                schedule while growing liquid reserves.
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Row 3: Forward Trajectory (12) */}
-        <div style={{ flex: '1 1 100%' }}>
-          <div className="relative overflow-hidden group">
-            <div className="absolute inset-0 bg-gradient-to-r from-accent/20 to-purple-600/20 rounded-[40px] opacity-100 group-hover:scale-105 transition-transform duration-1000"></div>
-            <div className="relative p-10 border border-white/5 rounded-[40px] backdrop-blur-2xl overflow-hidden">
-              <div className="absolute -right-20 -bottom-20 w-80 h-80 bg-accent/20 blur-[100px] rounded-full"></div>
-
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-10 relative z-10">
-                <div className="space-y-6">
-                  <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-accent text-white flex items-center justify-center shadow-xl shadow-accent/30 rotate-3 group-hover:rotate-0 transition-transform">
-                      <TrendingUp size={28} />
-                    </div>
-                    <div>
-                      <h4 className="font-black text-white text-2xl tracking-tight">
-                        Q4 2026 Forecast
-                      </h4>
-                      <p className="text-[11px] text-accent font-black uppercase tracking-[0.25em] mt-1">
-                        Growth Projection Engine
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="text-[10px] font-black text-text3 uppercase tracking-[0.2em] opacity-60">
-                      Estimated Net Worth
-                    </div>
-                    <div className="text-6xl font-black text-white font-mono tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-white to-white/40">
-                      {formatCurrency(forecastedNW)}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex-1 max-w-[320px] bg-white/5 backdrop-blur-xl p-6 rounded-3xl border border-white/10">
-                  <h5 className="text-[10px] font-black text-accent uppercase tracking-widest mb-3 flex items-center gap-2">
-                    <BarChart3 size={12} />
-                    Architect's Insight
-                  </h5>
-                  <p className="text-[12px] text-text2 leading-relaxed font-mono">
-                    {marketInsight.text}
-                    <span className="inline-block w-1.5 h-3 bg-accent ml-1 animate-pulse"></span>
-                  </p>
-                  <button
-                    onClick={() => navigate('/net-worth')}
-                    className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-white mt-6 group/btn"
-                  >
-                    Manage Portfolio{' '}
-                    <ArrowRight
-                      size={14}
-                      className="group-hover/btn:translate-x-1 transition-transform"
-                    />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Real-time System Log Bar */}
-        <div style={{ flex: '1 1 100%' }} className="mt-8 p-4 bg-white/[0.01] border border-white/5 rounded-2xl flex items-center justify-between pointer-events-none opacity-40">
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-green animate-pulse"></div>
-              <span className="text-[9px] font-black uppercase tracking-[0.2em] text-text3">
-                System Online
-              </span>
-            </div>
-            <div className="w-[1px] h-3 bg-white/10"></div>
-            <div className="text-[9px] font-mono text-text3 uppercase flex items-center gap-2">
-              <span className="text-accent">$</span> architect_neural_engine
-              --v1.0.4 --live_analysis
-            </div>
-          </div>
-          <div className="text-[9px] font-mono text-text3 flex items-center gap-4">
-            <span>PING: 14MS</span>
-            <span>LOAD: 0.12%</span>
-            <span>MEM: 24.3MB</span>
-          </div>
-        </div>
-      </div>
+      {editingGoal && (
+        <GoalPanel
+          goal={goal.pct}
+          target={{ amount: goal.targetAmount, date: goal.targetDate }}
+          onClose={() => setEditingGoal(false)}
+          onSaved={() => {
+            setEditingGoal(false);
+            reload();
+          }}
+        />
+      )}
+      {asking && <AiAnalysisPanel onClose={() => setAsking(false)} />}
     </div>
   );
-};
-
-export default FinancialAnalysis;
+}

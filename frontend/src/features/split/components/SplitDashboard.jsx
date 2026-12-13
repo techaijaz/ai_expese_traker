@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/utils';
 import { ADD, Section, Total } from '@/components/common/PageParts';
 import CreateEventPopup from './CreateEventPopup';
-import SplitRow from './SplitRow';
+import ListRow from '@/components/common/ListRow';
 import { toneOf } from './splitTone';
 
 const NO_SUMMARY = { owed_to_me: 0, i_owe: 0, open_events: 0 };
@@ -82,7 +82,7 @@ export default function SplitDashboard() {
       {invites.length > 0 && (
         <Section title="Waiting on you">
           {invites.map((e) => (
-            <SplitRow
+            <ListRow
               key={e.publicId}
               icon={e.name.charAt(0).toUpperCase()}
               title={e.name}
@@ -105,7 +105,7 @@ export default function SplitDashboard() {
       {active.length > 0 && (
         <Section title="Active">
           {active.map((e) => (
-            <SplitRow
+            <ListRow
               key={e.publicId}
               icon={e.name.charAt(0).toUpperCase()}
               title={e.name}
@@ -122,7 +122,7 @@ export default function SplitDashboard() {
       {completed.length > 0 && (
         <Section title="Completed">
           {completed.map((e) => (
-            <SplitRow
+            <ListRow
               key={e.publicId}
               icon={e.name.charAt(0).toUpperCase()}
               title={e.name}

@@ -15,7 +15,7 @@ import { cn } from '@/utils/utils';
 import { ADD, Section, Total } from '@/components/common/PageParts';
 import AddSpendDialog from './AddSpendDialog';
 import InviteMemberDialog from './InviteMemberDialog';
-import SplitRow from './SplitRow';
+import ListRow from '@/components/common/ListRow';
 import { toneOf } from './splitTone';
 
 const OUTLINE = 'h-10 rounded-[999px] border-border bg-transparent px-4 font-bold text-text';
@@ -169,7 +169,7 @@ export default function EventDetail() {
           <p className="border-t border-border px-2 py-4 text-sm text-text3">Everyone is settled up.</p>
         ) : (
           settlement.map((s) => (
-            <SplitRow
+            <ListRow
               key={`${s.from}-${s.to}`}
               icon={initial(s.fromName)}
               title={s.from === myId ? `You pay ${s.toName}` : s.to === myId ? `${s.fromName} pays you` : `${s.fromName} pays ${s.toName}`}
@@ -194,7 +194,7 @@ export default function EventDetail() {
               <span>{formatAmount(day.total)}</span>
             </div>
             {day.items.map((tx) => (
-              <SplitRow key={tx.split_tx_id} icon={iconOf(tx)} title={tx.description} sub={`Paid by ${tx.paid_by === myId ? 'you' : tx.paid_by_name || 'Unknown'}`} amount={formatAmount(tx.amount)} />
+              <ListRow key={tx.split_tx_id} icon={iconOf(tx)} title={tx.description} sub={`Paid by ${tx.paid_by === myId ? 'you' : tx.paid_by_name || 'Unknown'}`} amount={formatAmount(tx.amount)} />
             ))}
           </div>
         ))}
@@ -204,7 +204,7 @@ export default function EventDetail() {
         {members.map((m) => {
           const b = balanceOf(m.user_id);
           return (
-            <SplitRow
+            <ListRow
               key={m.id}
               icon={initial(nameOf(m))}
               title={m.user_id === myId ? `${nameOf(m)} (you)` : nameOf(m)}

@@ -2,7 +2,7 @@ import { cn } from '@/utils/utils';
 
 
 /** One line in a split list: icon tile, title and subtitle on the left, an amount and a caption on the right. `action` sits beside it. */
-export default function SplitRow({ icon, title, sub, amount, caption, tone = 'text-text', onOpen, action }) {
+export default function ListRow({ icon, title, sub, amount, caption, tone = 'text-text', onOpen, action }) {
   const body = (
     <>
       <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[15px] bg-bg3 font-headline text-lg font-bold text-text sm:h-12 sm:w-12">
