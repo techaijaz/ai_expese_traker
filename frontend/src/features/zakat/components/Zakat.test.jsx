@@ -99,6 +99,18 @@ describe('Zakat page', () => {
     await waitFor(() => expect(axiosInstance.post).toHaveBeenCalledWith('/zakat/payments', expect.objectContaining({ forYear: 'last' }), expect.anything()));
   });
 
+  it('removing a payment asks first, and only the second tap deletes it', async () => {
+    await show(sum());
+    axiosInstance.delete.mockResolvedValue({ data: { data: sum({ payments: [], given: 0 }) } });
+    await userEvent.click(screen.getByRole('button', { name: 'Remove and refund' }));
+    expect(axiosInstance.delete).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Keep it' }));
+    expect(axiosInstance.delete).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Remove and refund' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(axiosInstance.delete).toHaveBeenCalledWith('/zakat/payments/p1', expect.anything()));
+  });
+
   it('tapping an item changes whether it counts', async () => {
     await show(sum());
     axiosInstance.put.mockResolvedValue({ data: { data: sum() } });

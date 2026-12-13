@@ -23,6 +23,7 @@ export default function Zakat() {
   const { formatAmount } = useFormat();
   const { zakat: z, setZakat, failed, reload } = useZakat();
   const [panel, setPanel] = useState(null); // 'rules' | 'paid'
+  const [confirmId, setConfirmId] = useState(null); // payment waiting for "Remove" confirmation
   const money = (v) => formatAmount(v, null, 0);
 
   if (!z) {
@@ -45,7 +46,7 @@ export default function Zakat() {
   const date = `${hijriText(z.zakatDate)}, about ${dayjs(z.zakatDate.next).format('D MMM YYYY')}`;
   const save = (call, fail) => call().then((res) => setZakat(res?.data || res)).catch(() => toast.error(fail));
   const toggle = (item) => save(() => api.put('/zakat/rules', { counted: { [item.key]: !item.counted } }), 'Could not change this');
-  const remove = (p) => save(() => api.delete(`/zakat/payments/${p.id}`), 'Could not remove this');
+  const remove = (p) => { setConfirmId(null); return save(() => api.delete(`/zakat/payments/${p.id}`), 'Could not remove this'); };
 
   const verdict =
     due === null
@@ -147,7 +148,17 @@ export default function Zakat() {
             sub={`${dayjs(p.paidOn).format('D MMM YYYY')}${p.accountName ? ` · from ${p.accountName}` : ''}${p.thisYear ? '' : ` · for ${p.forHijriYear}`}${p.note ? ` · ${p.note}` : ''}`}
             amount={money(p.amount)}
             tone="text-green"
-            action={<Button variant="outline" onClick={() => remove(p)} className={OUTLINE}>Remove and refund</Button>}
+            action={
+              confirmId === p.id ? (
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <span className="text-sm text-text2">Put {money(p.amount)} back?</span>
+                  <Button variant="outline" onClick={() => setConfirmId(null)} className={OUTLINE}>Keep it</Button>
+                  <Button onClick={() => remove(p)} className="h-9 rounded-[999px] bg-red px-3 text-sm font-bold text-white">Remove</Button>
+                </div>
+              ) : (
+                <Button variant="outline" onClick={() => setConfirmId(p.id)} className={OUTLINE}>Remove and refund</Button>
+              )
+            }
           />
         ))}
         <p className="px-1.5 pt-2.5 text-[13px] text-text3 sm:px-2">Each one is saved as an expense in the account it was paid from. Removing it here puts the money back.</p>
