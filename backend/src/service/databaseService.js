@@ -235,6 +235,71 @@ const investedAfter = async (accountId, userId, oldEntry, newEntry, connection) 
     return before.floored || after.floored ? after.value : null
 }
 
+/**
+ * Takes a transaction back out of the books, inside the caller's transaction: puts every balance and
+ * party debt right again, then soft-deletes it and what hangs off it (an EMI, a loan record, an asset).
+ * Used by deleteTransaction and by deleteAsset, so an asset's purchase is undone the same way.
+ */
+const removeTransaction = async (transaction, userId, connection) => {
+    const emi = await loanScheduleModel.findByTransactionIdInternal(transaction.id, userId, connection)
+
+    // A prepayment redraws the whole schedule, so there is nothing to simply put back
+    if (!emi && (await formalLoanModel.isPrepayment(transaction, userId, connection))) {
+        throw Object.assign(new Error('This is a loan prepayment, so it cannot be deleted. The loan would still count it as paid.'), { clientStatus: 409 })
+    }
+
+    const invested = []
+    for (const accountId of [transaction.accountId, transaction.targetAccountId].filter(Boolean)) {
+        invested.push([accountId, await investedAfter(accountId, userId, transaction, null, connection)])
+    }
+
+    // Reverse Balances
+    if (transaction.type === 'expense') {
+        await accountModel.updateBalanceInternal(transaction.accountId, userId, transaction.amount, connection)
+    } else if (transaction.type === 'income') {
+        await accountModel.updateBalanceInternal(transaction.accountId, userId, -transaction.amount, connection)
+    } else if (transaction.type === 'transfer') {
+        await accountModel.updateBalanceInternal(transaction.accountId, userId, transaction.amount, connection)
+        await accountModel.updateBalanceInternal(transaction.targetAccountId, userId, -transaction.amount, connection)
+    } else if (transaction.type === 'debt') {
+        const balanceChange = transaction.debtType === 'LENT' ? transaction.amount : -transaction.amount
+        await accountModel.updateBalanceInternal(transaction.accountId, userId, balanceChange, connection)
+        if (transaction.partyId) {
+            const debtChange = transaction.debtType === 'LENT' ? -transaction.amount : transaction.amount
+            await partyModel.updateNetDebtInternal(transaction.partyId, userId, debtChange, connection)
+        }
+    } else if (transaction.type === 'repayment') {
+        const isRepayOut = transaction.debtType === 'REPAY_OUT' || transaction.debtType === 'REPAYMENT_OUT'
+        const balanceChange = isRepayOut ? transaction.amount : -transaction.amount
+        await accountModel.updateBalanceInternal(transaction.accountId, userId, balanceChange, connection)
+        if (transaction.partyId) {
+            const isRepayIn = transaction.debtType === 'REPAY_IN' || transaction.debtType === 'REPAYMENT_IN'
+            const debtChange = isRepayIn ? transaction.amount : -transaction.amount
+            await partyModel.updateNetDebtInternal(transaction.partyId, userId, debtChange, connection)
+        }
+    }
+
+    for (const [accountId, value] of invested) {
+        if (value != null) await accountModel.updateInternal(accountId, userId, { investedAmount: value }, connection)
+    }
+
+    // Soft Delete Transaction
+    await transactionModel.deleteInternal(transaction.id, userId, connection)
+
+    if (emi) {
+        await loanScheduleModel.markAsPendingInternal(emi.id, userId, connection)
+        await formalLoanModel.restoreBalanceInternal(emi.loanId, userId, emi.principalComponent, connection)
+    }
+
+    // Soft Delete Linked Loan
+    await loanModel.deleteByTransactionIdInternal(transaction.id, userId, connection)
+
+    // Soft Delete Linked Asset
+    await assetModel.deleteByTransactionId(transaction.id, userId, connection)
+
+    return { success: true, ...(emi && { reopenedEmi: emi.installmentNo }) }
+}
+
 const databaseService = {
     // Shared with the bill-split service, which has to write several rows as one unit
     runInTransaction,
@@ -882,63 +947,7 @@ const databaseService = {
             const transaction = await resolveTx(id)
             if (!transaction) throw new Error('Transaction not found')
 
-            const emi = await loanScheduleModel.findByTransactionIdInternal(transaction.id, userId, connection)
-
-            // A prepayment redraws the whole schedule, so there is nothing to simply put back
-            if (!emi && (await formalLoanModel.isPrepayment(transaction, userId, connection))) {
-                throw Object.assign(new Error('This is a loan prepayment, so it cannot be deleted. The loan would still count it as paid.'), { clientStatus: 409 })
-            }
-
-            const invested = []
-            for (const accountId of [transaction.accountId, transaction.targetAccountId].filter(Boolean)) {
-                invested.push([accountId, await investedAfter(accountId, userId, transaction, null, connection)])
-            }
-
-            // Reverse Balances
-            if (transaction.type === 'expense') {
-                await accountModel.updateBalanceInternal(transaction.accountId, userId, transaction.amount, connection)
-            } else if (transaction.type === 'income') {
-                await accountModel.updateBalanceInternal(transaction.accountId, userId, -transaction.amount, connection)
-            } else if (transaction.type === 'transfer') {
-                await accountModel.updateBalanceInternal(transaction.accountId, userId, transaction.amount, connection)
-                await accountModel.updateBalanceInternal(transaction.targetAccountId, userId, -transaction.amount, connection)
-            } else if (transaction.type === 'debt') {
-                const balanceChange = transaction.debtType === 'LENT' ? transaction.amount : -transaction.amount
-                await accountModel.updateBalanceInternal(transaction.accountId, userId, balanceChange, connection)
-                if (transaction.partyId) {
-                    const debtChange = transaction.debtType === 'LENT' ? -transaction.amount : transaction.amount
-                    await partyModel.updateNetDebtInternal(transaction.partyId, userId, debtChange, connection)
-                }
-            } else if (transaction.type === 'repayment') {
-                const isRepayOut = transaction.debtType === 'REPAY_OUT' || transaction.debtType === 'REPAYMENT_OUT'
-                const balanceChange = isRepayOut ? transaction.amount : -transaction.amount
-                await accountModel.updateBalanceInternal(transaction.accountId, userId, balanceChange, connection)
-                if (transaction.partyId) {
-                    const isRepayIn = transaction.debtType === 'REPAY_IN' || transaction.debtType === 'REPAYMENT_IN'
-                    const debtChange = isRepayIn ? transaction.amount : -transaction.amount
-                    await partyModel.updateNetDebtInternal(transaction.partyId, userId, debtChange, connection)
-                }
-            }
-
-            for (const [accountId, value] of invested) {
-                if (value != null) await accountModel.updateInternal(accountId, userId, { investedAmount: value }, connection)
-            }
-
-            // Soft Delete Transaction
-            await transactionModel.deleteInternal(transaction.id, userId, connection)
-
-            if (emi) {
-                await loanScheduleModel.markAsPendingInternal(emi.id, userId, connection)
-                await formalLoanModel.restoreBalanceInternal(emi.loanId, userId, emi.principalComponent, connection)
-            }
-
-            // Soft Delete Linked Loan
-            await loanModel.deleteByTransactionIdInternal(transaction.id, userId, connection)
-
-            // Soft Delete Linked Asset
-            await assetModel.deleteByTransactionId(transaction.id, userId, connection)
-
-            return { success: true, ...(emi && { reopenedEmi: emi.installmentNo }) }
+            return removeTransaction(transaction, userId, connection)
         })
     },
 
@@ -1092,8 +1101,11 @@ const databaseService = {
             const asset = await assetModel.findByIdInternal(assetObj.id, userId, connection)
             if (!asset) return false
             
+            // The purchase took money out of an account: give it back the way deleting that transaction does.
+            // One that is already gone was reversed when it went, so then only the asset is left to remove.
             if (asset.transactionId) {
-                await transactionModel.deleteInternal(asset.transactionId, userId, connection)
+                const purchase = await transactionModel.findByIdInternal(Number(asset.transactionId), userId, connection)
+                if (purchase) await removeTransaction(purchase, userId, connection)
             }
             
             return assetModel.delete(id, userId, connection)
@@ -1337,6 +1349,7 @@ const databaseService = {
         let liquidAssets = 0
         let investments = 0
         let creditCardDebt = 0
+        let overdrawn = 0 // a bank, cash, wallet or investment account below zero
 
         accounts.forEach((acc) => {
             const bal = Number(acc.balance) || 0
@@ -1348,9 +1361,12 @@ const databaseService = {
                 }
             } else if (acc.type === 'INVESTMENT') {
                 if (bal > 0) investments += bal
+                else if (bal < 0) overdrawn += Math.abs(bal)
             } else if (bal > 0) {
                 // BANK, CASH, WALLET, BUSINESS, etc.
                 liquidAssets += bal
+            } else if (bal < 0) {
+                overdrawn += Math.abs(bal)
             }
         })
 
@@ -1376,7 +1392,7 @@ const databaseService = {
             }
         })
 
-        const totalLiabilities = formalLoansDebt + creditCardDebt + informalDebt
+        const totalLiabilities = formalLoansDebt + creditCardDebt + informalDebt + overdrawn
         const personalNet = receivables - informalDebt
         const netWorth = totalAssets + receivables - totalLiabilities
 
@@ -1386,11 +1402,13 @@ const databaseService = {
             investments,
             physicalAssets,
             receivables,
+            overdrawn,
             totalLiabilities,
             netWorth,
             breakdown: {
                 formalLoans: formalLoansDebt,
                 creditCardDebt,
+                overdrawn,
                 informalDebt,
                 receivables,
                 personalNet
