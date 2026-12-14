@@ -459,7 +459,7 @@ const executeToolCall = async (call, userId, userPublicId) => {
                     partyId: args.partyId || null,
                     targetAccountId: args.targetAccountId || null,
                     notes: args.notes || null,
-                    debtType: args.debtType || null,
+                    debtType: args.debtType ? String(args.debtType).toUpperCase() : null,
                     date: args.date || new Date().toISOString()
                 }
             }

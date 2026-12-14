@@ -1,4 +1,5 @@
 import Joi from 'joi'
+import { ALL_DEBT_TYPES } from '../util/debtTypes.js'
 
 export const validationIdParam = Joi.object({
     id: Joi.string().uuid().required()
@@ -195,7 +196,7 @@ export const validationTransactionBody = Joi.object({
     tags: Joi.array().items(Joi.string().trim()).optional(),
     billUrl: Joi.string().uri().allow(null, '').optional(),
     recurringId: Joi.string().uuid().optional().allow(null, ''),
-    debtType: Joi.string().optional().allow(null, ''),
+    debtType: Joi.string().valid(...ALL_DEBT_TYPES).optional().allow(null, ''),
     dueDate: Joi.date().optional().allow(null, ''),
     interestRate: Joi.number().optional().default(0),
     pendingStatus: Joi.number().valid(0, 1).default(0)
@@ -211,7 +212,7 @@ export const validationUpdateTransactionBody = Joi.object({
     accountId: Joi.string().uuid().optional(),
     type: Joi.string().valid('expense', 'income', 'transfer', 'debt', 'repayment').optional(),
     targetAccountId: Joi.string().uuid().optional().allow(null, ''),
-    debtType: Joi.string().optional().allow(null, ''),
+    debtType: Joi.string().valid(...ALL_DEBT_TYPES).optional().allow(null, ''),
     dueDate: Joi.date().optional().allow(null, ''),
     interestRate: Joi.number().optional(),
     notes: Joi.string().max(500).trim().allow(null, '').optional(),

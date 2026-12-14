@@ -17,6 +17,7 @@ import formalLoanModel, { publicLoan } from '../model/formalLoanModel.js'
 import loanScheduleModel, { publicInstallment } from '../model/loanScheduleModel.js'
 import loanUtils from '../util/loanUtils.js'
 import nextOccurrence from '../util/nextOccurrence.js'
+import { DEBT_TYPES } from '../util/debtTypes.js'
 import dayjs from 'dayjs'
 
 const EXPORTED_USER_FIELDS = [
@@ -101,6 +102,14 @@ const diff = (next = 0, previous = 0) => Math.round((next - previous) * 100) / 1
 
 /** A "no" the user should see, not a server fault. */
 const refusal = (message) => Object.assign(new Error(message), { clientStatus: 400 })
+
+/** A loan or repayment must say which way the money goes, or the wrong side of the books moves; any other entry has no direction. */
+const directionOf = (type, debtType) => {
+    const allowed = DEBT_TYPES[type]
+    if (!allowed) return null
+    if (!allowed.includes(debtType)) throw refusal(`A ${type} needs a direction: ${allowed.join(', ')}`)
+    return debtType
+}
 
 /** Does an entry of this kind take money out of its account? */
 const takesMoney = (type, debtType) =>
@@ -585,7 +594,8 @@ const databaseService = {
     // A correction records what the bank already shows, so no spending limit applies to it
     createTransaction: async (payload, existingConnection = null, { correction = false } = {}) => {
         const callback = async (connection) => {
-            const { userId, type, amount, debtType } = payload
+            const { userId, type, amount } = payload
+            const debtType = directionOf(type, payload.debtType)
 
             // 1. Resolve IDs (Handle both internal integers and public UUIDs)
             const resolveAccount = async (id) => {
@@ -627,7 +637,8 @@ const databaseService = {
                 accountId: account.id,
                 targetAccountId: targetAccount ? targetAccount.id : null,
                 categoryId: category ? category.id : null,
-                partyId: party ? party.id : null
+                partyId: party ? party.id : null,
+                debtType
             }
 
             if (!correction && spendsFromAccount(type, debtType)) assertSpendable(account)
@@ -835,6 +846,8 @@ const databaseService = {
                 type,
                 debtType: leftPersonal ? null : payload.debtType !== undefined ? payload.debtType : oldTransaction.debtType
             }
+            // Only when the edit touches it, so an old row with an odd value can still be renamed
+            if (payload.type !== undefined || payload.debtType !== undefined) internalPayload.debtType = directionOf(type, internalPayload.debtType)
 
             if (internalPayload.type === 'transfer' && !internalPayload.targetAccountId) {
                 throw new Error('Target account required for transfer')
