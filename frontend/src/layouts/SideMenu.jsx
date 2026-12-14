@@ -13,6 +13,7 @@ import {
   TrendingUp, 
   HandCoins,
   FileText, 
+  ChartLine,
   Settings,
   ShieldCheck,
   Users,
@@ -91,6 +92,7 @@ export default function SideMenu({ isOpen, setIsOpen }) {
 
           <div className="nav-section">{t('common.insights')}</div>
           <NavItem to="/reports" icon={FileText} label={t('common.reports')} />
+          <NavItem to="/analysis" icon={ChartLine} label={t('common.analysis')} />
 
           {userData?.role === 'admin' && (
             <>
