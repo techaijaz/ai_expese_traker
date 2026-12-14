@@ -53,9 +53,10 @@ function useSave(onDone) {
 export function PayEmiForm({ loan, schedule, onBack, onDone }) {
   const { formatAmount, formatDate } = useFormat();
   const { options: spendOptions, preferred } = useAccounts(true);
-  const options = withOwnAccount(spendOptions, loan.associatedAccountId);
+  // Paying out of an investment is refused, so an old investment on the loan is not offered
+  const options = spendOptions;
   const next = schedule.find((s) => s.status === 'PENDING');
-  const [accountId, setAccountId] = useState(loan.associatedAccountId?.id || preferred);
+  const [accountId, setAccountId] = useState(options.some((o) => o.id === loan.associatedAccountId?.id) ? loan.associatedAccountId.id : preferred);
   const { busy, save } = useSave(onDone);
 
   if (!next) return <p className={NOTE}>Every EMI of this loan is paid.</p>;
@@ -80,10 +81,11 @@ export function PayEmiForm({ loan, schedule, onBack, onDone }) {
 function PrepayForm({ loan, onBack, onDone }) {
   const { formatAmount } = useFormat();
   const { options: spendOptions, preferred } = useAccounts(true);
-  const options = withOwnAccount(spendOptions, loan.associatedAccountId);
+  // Paying out of an investment is refused, so an old investment on the loan is not offered
+  const options = spendOptions;
   const left = loan.outstandingBalance;
   const [amount, setAmount] = useState('');
-  const [accountId, setAccountId] = useState(loan.associatedAccountId?.id || preferred);
+  const [accountId, setAccountId] = useState(options.some((o) => o.id === loan.associatedAccountId?.id) ? loan.associatedAccountId.id : preferred);
   const [day, setDay] = useState(dayjs().format('YYYY-MM-DD'));
   const [saves, setSaves] = useState(null);
   const { busy, save } = useSave(onDone);

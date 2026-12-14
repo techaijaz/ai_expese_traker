@@ -118,6 +118,14 @@ const assertCanPay = (account, amount) => {
     }
 }
 
+/** Spending, lending or repaying out of an account; a transfer is not, so an investment can still be cashed out. */
+const spendsFromAccount = (type, debtType) => type !== 'transfer' && takesMoney(type, debtType)
+
+/** An investment account holds money to grow, not to spend: move it to a bank account first. */
+const assertSpendable = (account) => {
+    if (account.type === 'INVESTMENT') throw refusal(`${account.name} is an investment account. Move the money to a bank account first, then pay from there.`)
+}
+
 /** Inactive accounts take no new entries. */
 const assertActive = (...accounts) => {
     const off = accounts.find((a) => a && Number(a.isActive) === 0)
@@ -132,13 +140,14 @@ const checkRuleAccounts = ({ type, accountId, toAccountId }) => {
 }
 
 /** A rule's public ids as row ids, refusing any the user does not own or cannot use. */
-const ruleIds = async (data, userId) => {
+const ruleIds = async (data, userId, { spending = false } = {}) => {
     const out = { ...data }
     for (const key of ['accountId', 'toAccountId']) {
         if (!data[key]) continue
         const account = await accountModel.findByPublicIdInternal(data[key], userId)
         if (!account) throw refusal('Account not found')
         assertActive(account)
+        if (spending && key === 'accountId') assertSpendable(account)
         out[key] = account.id
     }
     if (data.categoryId) {
@@ -621,6 +630,7 @@ const databaseService = {
                 partyId: party ? party.id : null
             }
 
+            if (!correction && spendsFromAccount(type, debtType)) assertSpendable(account)
             if (!correction && takesMoney(type, debtType)) assertCanPay(account, amount)
 
             // 2. Update Balances
@@ -838,6 +848,9 @@ const databaseService = {
 
             // Only an edit that takes more out of the account than before is checked,
             // so renaming an old entry still works on an account that has since run low.
+            // An old entry that already paid from an investment may be edited; a new payout from one may not.
+            const alreadySpent = oldTransaction.accountId === account.id && spendsFromAccount(oldTransaction.type, oldTransaction.debtType)
+            if (spendsFromAccount(internalPayload.type, internalPayload.debtType) && !alreadySpent) assertSpendable(account)
             const alreadyOut = oldTransaction.accountId === account.id && takesMoney(oldTransaction.type, oldTransaction.debtType) ? Number(oldTransaction.amount) : 0
             if (takesMoney(internalPayload.type, internalPayload.debtType) && Number(internalPayload.amount) > alreadyOut) {
                 const current = await accountModel.findByIdInternal(account.id, userId, connection, true)
@@ -1007,7 +1020,7 @@ const databaseService = {
     createRecurring: async (data) => {
         checkRuleAccounts(data)
         const rule = data.type === 'TRANSFER' ? data : { ...data, toAccountId: null }
-        return recurringModel.create(await ruleIds(rule, data.userId))
+        return recurringModel.create(await ruleIds(rule, data.userId, { spending: data.type === 'EXPENSE' }))
     },
     findRecurringById: (id, userId) => {
         return recurringModel.findById(id, userId)
@@ -1024,6 +1037,11 @@ const databaseService = {
             checkRuleAccounts(merged)
             // A rule that stops being a transfer keeps no target account
             if (merged.type !== 'TRANSFER') data = { ...data, toAccountId: null }
+            // A rule posts new payouts every time, so unlike an old entry it gets no exemption
+            if (merged.type === 'EXPENSE' && merged.accountId) {
+                const account = await accountModel.findByPublicIdInternal(merged.accountId, userId)
+                if (account) assertSpendable(account)
+            }
         }
         return recurringModel.update(id, userId, await ruleIds(data, userId))
     },
