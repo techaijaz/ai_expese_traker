@@ -14,6 +14,7 @@ import { HIJRI_MONTHS } from '../utils/hijriMonths';
 
 const OUTLINE = 'h-9 rounded-[999px] border-border bg-transparent px-3 text-sm font-bold text-text';
 const LETTER = { account: 'C', asset: 'G', party: 'R' };
+const DEBT_SHORT = { dues_year: 'Dues + EMIs', dues: 'Dues only', full: 'All owed' };
 const DEBTS = { dues_year: "What you owe now and this year's loan instalments", dues: 'Only what is due now', full: 'Everything still owed, loans in full' };
 const CAPTION = { INVESTMENT: 'Investment', GOLD: 'Gold', SILVER: 'Silver', VEHICLE: 'Vehicle', REAL_ESTATE: 'Property', OTHER: 'Other', RECEIVABLE: 'Owed to you' };
 
@@ -79,7 +80,7 @@ export default function Zakat() {
 
   const rows = [
     ['Nisab is worked out from', rules.nisabBasis === 'gold' ? 'Gold' : 'Silver', rules.nisabBasis === 'gold' ? `Gold ${rules.goldPrice ? money(rules.goldPrice) : 'price not set'} a gram` : `Silver ${rules.silverPrice ? money(rules.silverPrice) : 'price not set'} a gram`],
-    ['Debts you take away', 'Scholars differ on loans, so you choose', DEBTS[rules.debtMode]],
+    ['Debts you take away', DEBTS[rules.debtMode], DEBT_SHORT[rules.debtMode]],
     ['Zakat date', 'The day each year your wealth is counted', `${rules.hijriDay} ${HIJRI_MONTHS[rules.hijriMonth - 1]}`],
     ['Rate', 'Fixed', '2.5%'],
   ];
@@ -134,7 +135,7 @@ export default function Zakat() {
       <Section title="Your rules" action={<Button variant="outline" onClick={() => setPanel('rules')} className={OUTLINE}>Change</Button>}>
         <p className="px-1.5 pb-2 text-sm text-text3 sm:px-2">Scholars differ on these, so you choose. Ask your own scholar if you are unsure.</p>
         {rows.map(([name, sub, value]) => (
-          <ListRow key={name} icon="•" title={name} sub={sub} amount={value} tone="text-accent" />
+          <ListRow key={name} icon="•" title={name} sub={sub} amount={value} tone="text-accent" wrap />
         ))}
       </Section>
 

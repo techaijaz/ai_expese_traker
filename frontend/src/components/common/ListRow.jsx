@@ -1,16 +1,16 @@
 import { cn } from '@/utils/utils';
 
 
-/** One line in a split list: icon tile, title and subtitle on the left, an amount and a caption on the right. `action` sits beside it. */
-export default function ListRow({ icon, title, sub, amount, caption, tone = 'text-text', onOpen, action }) {
+/** One line in a split list: icon tile, title and subtitle on the left, an amount and a caption on the right. `action` sits beside it. `wrap` lets a long title or subtitle run to more lines instead of being cut. */
+export default function ListRow({ icon, title, sub, amount, caption, tone = 'text-text', onOpen, action, wrap }) {
   const body = (
     <>
       <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[15px] bg-bg3 font-headline text-lg font-bold text-text sm:h-12 sm:w-12">
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-base font-bold text-text">{title}</span>
-        {sub && <span className="block truncate text-[13px] text-text3 sm:text-sm">{sub}</span>}
+        <span className={cn('block text-base font-bold text-text', wrap ? 'break-words' : 'truncate')}>{title}</span>
+        {sub && <span className={cn('block text-[13px] text-text3 sm:text-sm', wrap ? 'break-words' : 'truncate')}>{sub}</span>}
       </span>
       {(amount || caption) && (
         <span className="shrink-0 text-right">

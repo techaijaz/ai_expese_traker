@@ -58,6 +58,12 @@ describe('Zakat page', () => {
     expect(screen.getByText(/1 Ramadan 1448/)).toBeInTheDocument();
   });
 
+  it('shows the debt rule as a short label with the full line under it', async () => {
+    await show(sum());
+    expect(screen.getByText('Dues + EMIs')).toBeInTheDocument();
+    expect(screen.getByText("What you owe now and this year's loan instalments")).toBeInTheDocument();
+  });
+
   it('says not due, and does not name the person as someone who may receive zakat', async () => {
     await show(sum({ net: -60000, base: -60000, due: false, zakat: 0, remaining: 0, given: 0, payments: [] }));
     expect(screen.getAllByText('Not due').length).toBeGreaterThan(0);
