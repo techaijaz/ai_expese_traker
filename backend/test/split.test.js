@@ -240,6 +240,21 @@ describe('adding a spend', () => {
         expect(next).toHaveBeenCalledWith(expect.objectContaining({ message: 'link failed' }))
     })
 
+    test('a refusal the user should read, such as an investment account, comes back as a 400 with its message', async () => {
+        const connection = connect()
+        const refusal = Object.assign(new Error('Fund is an investment account. Move the money to a bank account first, then pay from there.'), { clientStatus: 400 })
+        jest.spyOn(databaseService, 'createTransaction').mockRejectedValue(refusal)
+        const res = response()
+        const next = jest.fn()
+
+        await addSpend(request(), res, next)
+
+        expect(connection.rollback).toHaveBeenCalled()
+        expect(res.status).toHaveBeenCalledWith(400)
+        expect(res.json).toHaveBeenCalledWith({ status: 'fail', message: refusal.message })
+        expect(next).not.toHaveBeenCalled()
+    })
+
     test('an event completed while the spend was in flight takes no money', async () => {
         const connection = connect()
         splitEventModel.lockStatus.mockResolvedValue('completed')

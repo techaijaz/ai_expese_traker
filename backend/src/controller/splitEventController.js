@@ -268,8 +268,9 @@ export const addSpend = async (req, res, next) => {
         res.status(201).json({ status: 'success', message: 'Spend added successfully', data: mainTxn })
     } catch (error) {
         // Surface known errors (insufficient balance, account not found etc.)
-        if (['Insufficient balance', 'Account not found', COMPLETED_EVENT_MESSAGE].includes(error.message)) {
-            return res.status(400).json({ status: 'fail', message: error.message })
+        // `clientStatus` marks a refusal the user should read: an investment or inactive account, a bad amount
+        if (error.clientStatus || ['Insufficient balance', 'Account not found', COMPLETED_EVENT_MESSAGE].includes(error.message)) {
+            return res.status(error.clientStatus || 400).json({ status: 'fail', message: error.message })
         }
         next(error)
     }
