@@ -290,7 +290,7 @@ export default function BankLoanPanel({ loanId, onClose }) {
           <div>
             <div className="font-headline text-3xl font-bold text-text">{loan.status === 'CLOSED' ? 'Paid off' : formatAmount(loan.outstandingBalance)}</div>
             <p className="mt-1 text-sm text-text3">
-              {[loan.status === 'CLOSED' ? null : 'left to pay', `${formatAmount(loan.principal)} at ${loan.interestRate}%`, LOAN_TYPES[loan.loanType], loan.associatedAccountId?.name].filter(Boolean).join(' · ')}
+              {[loan.status === 'CLOSED' ? null : 'left to pay', `${formatAmount(loan.principal)} at ${loan.interestRate}%`, LOAN_TYPES[loan.loanType], loan.associatedAccountId && `${loan.associatedAccountId.name}${loan.associatedAccountId.deleted ? ' (deleted)' : ''}`].filter(Boolean).join(' · ')}
             </p>
           </div>
           {loan.status === 'ACTIVE' && (

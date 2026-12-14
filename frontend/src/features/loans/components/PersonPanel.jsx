@@ -99,7 +99,7 @@ export function useAccounts(spend = false) {
 
 /** The account a record already uses stays listed even when it is no longer offered for new ones. */
 export function withOwnAccount(options, own) {
-  return own && !options.some((a) => resolveEntityId(a) === own.id) ? [...options, { publicId: own.id, name: own.name }] : options;
+  return own && !options.some((a) => resolveEntityId(a) === own.id) ? [...options, { publicId: own.id, name: own.deleted ? `${own.name} (deleted)` : own.name }] : options;
 }
 
 export function AccountField({ label, value, onChange, options, optional }) {

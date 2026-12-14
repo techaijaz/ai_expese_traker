@@ -24,7 +24,7 @@ const bank = (over) => ({
   publicId: 'home', bankName: 'SBI Home', loanType: 'HOME', principal: 400000, interestRate: 9, tenureMonths: 24, emiAmount: 18000,
   outstandingBalance: 300000, status: 'ACTIVE', startDate: '2026-01-05', nextDueDate: '2027-01-05', emisLeft: 13, associatedAccountId: { id: 'hdfc', name: 'HDFC' }, ...over,
 });
-const loans = [bank(), bank({ publicId: 'car', bankName: 'Car loan', outstandingBalance: 200000, emiAmount: 9000 }), bank({ publicId: 'gone', bankName: 'Old loan', status: 'CLOSED', outstandingBalance: 0 })];
+const loans = [bank(), bank({ publicId: 'car', bankName: 'Car loan', outstandingBalance: 200000, emiAmount: 9000, associatedAccountId: { id: 'old', name: 'Old bank', deleted: true } }), bank({ publicId: 'gone', bankName: 'Old loan', status: 'CLOSED', outstandingBalance: 0 })];
 const row = (no, over) => ({ publicId: `s${no}`, installmentNo: no, dueDate: `2026-${String(no).padStart(2, '0')}-05`, emiAmount: 18000, principalComponent: 15000, interestComponent: 3000, status: 'PENDING', paidBefore: false, ...over });
 
 const renderPage = (schedule) => {
@@ -201,6 +201,14 @@ describe('Loans', () => {
 
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/formal-loans/prepay', { loanId: 'home', amount: 5000, accountId: 'hdfc', date: at10('2026-12-03') }));
   }, 20000);
+
+  it('marks the account of a loan as deleted, on the card and in the form', async () => {
+    renderPage([row(1), row(2)]);
+    fireEvent.click(await screen.findByRole('button', { name: /Car loan/ }));
+    expect((await screen.findAllByText(/Old bank \(deleted\)/)).length).toBeGreaterThan(0);
+    fireEvent.click(await screen.findByRole('button', { name: 'Change' }));
+    expect(screen.getByRole('combobox', { name: /EMIs paid from/ })).toHaveTextContent('Old bank (deleted)');
+  });
 
   it('once EMIs are paid here, still lets the loan be renamed', async () => {
     renderPage([row(1, { status: 'PAID' }), row(2)]);

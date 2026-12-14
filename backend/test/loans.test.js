@@ -214,12 +214,12 @@ describe('Paying an EMI', () => {
 describe('Bank loans as the app sees them', () => {
     test('carry numbers, not text, so totals add up', async () => {
         jest.spyOn(pool, 'query').mockResolvedValue([
-            [loanRow({ acc_publicId: ID, acc_name: 'HDFC Savings', nextDueDate: new Date(2026, 11, 31), emisLeft: 49 }), loanRow({ outstandingBalance: '200000.00', nextDueDate: null, emisLeft: 0 })]
+            [loanRow({ acc_publicId: ID, acc_name: 'HDFC Savings', acc_gone: 1, nextDueDate: new Date(2026, 11, 31), emisLeft: 49 }), loanRow({ outstandingBalance: '200000.00', nextDueDate: null, emisLeft: 0 })]
         ])
         const res = await call('get', '/formal-loans')
         const [a, b] = res.body.data
         expect(a.outstandingBalance + b.outstandingBalance).toBe(700000)
-        expect(a).toMatchObject({ startDate: '2026-01-31', interestRate: 8.5, nextDueDate: '2026-12-31', emisLeft: 49, associatedAccountId: { id: ID, name: 'HDFC Savings' } })
+        expect(a).toMatchObject({ startDate: '2026-01-31', interestRate: 8.5, nextDueDate: '2026-12-31', emisLeft: 49, associatedAccountId: { id: ID, name: 'HDFC Savings', deleted: true } })
         expect(a).not.toHaveProperty('userId')
     })
 })

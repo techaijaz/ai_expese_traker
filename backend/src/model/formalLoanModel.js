@@ -6,7 +6,7 @@ const MONEY = ['principal', 'interestRate', 'emiAmount', 'totalRepayment', 'tota
 
 /** A loan as the app sees it: numbers as numbers, the first EMI as a date, no row ids. */
 export const publicLoan = (row) => {
-    const { id: _id, userId: _u, isDeleted: _d, acc_publicId, acc_name, associatedAccountId, ...rest } = row
+    const { id: _id, userId: _u, isDeleted: _d, acc_publicId, acc_name, acc_gone, associatedAccountId, ...rest } = row
     for (const key of MONEY) rest[key] = Number(rest[key])
     rest.tenureMonths = Number(rest.tenureMonths)
     rest.startDate = dayjs(rest.startDate).format('YYYY-MM-DD')
@@ -15,7 +15,7 @@ export const publicLoan = (row) => {
         rest.emisLeft = Number(rest.emisLeft)
         rest.nextDueDate = rest.nextDueDate ? dayjs(rest.nextDueDate).format('YYYY-MM-DD') : null
     }
-    const account = acc_publicId ? { id: acc_publicId, name: acc_name } : associatedAccountId?.id ? associatedAccountId : null
+    const account = acc_publicId ? { id: acc_publicId, name: acc_name, deleted: Boolean(Number(acc_gone)) } : associatedAccountId?.id ? associatedAccountId : null
     return { ...rest, associatedAccountId: account }
 }
 
@@ -57,7 +57,7 @@ const formalLoanModel = {
     findById: async (publicId, userId, connection = pool) => {
         const [rows] = await connection.query(
             `SELECT fl.*,
-                    a.publicId as acc_publicId, a.name as acc_name
+                    a.publicId as acc_publicId, a.name as acc_name, a.isDeleted as acc_gone
              FROM formal_loans fl
              LEFT JOIN accounts a ON fl.associatedAccountId = a.id
              WHERE fl.publicId = ? AND fl.userId = ? AND fl.isDeleted = FALSE`,
@@ -70,7 +70,8 @@ const formalLoanModel = {
             associatedAccountId: row.acc_publicId
                 ? {
                       id: row.acc_publicId,
-                      name: row.acc_name
+                      name: row.acc_name,
+                      deleted: Boolean(Number(row.acc_gone))
                   }
                 : null
         }
@@ -79,7 +80,7 @@ const formalLoanModel = {
     findAll: async (userId, connection = pool) => {
         const [rows] = await connection.query(
             `SELECT fl.*,
-                    a.publicId as acc_publicId, a.name as acc_name,
+                    a.publicId as acc_publicId, a.name as acc_name, a.isDeleted as acc_gone,
                     (SELECT MIN(s.dueDate) FROM loan_schedules s WHERE s.loanId = fl.id AND s.status = 'PENDING') AS nextDueDate,
                     (SELECT COUNT(*) FROM loan_schedules s WHERE s.loanId = fl.id AND s.status = 'PENDING') AS emisLeft
              FROM formal_loans fl
