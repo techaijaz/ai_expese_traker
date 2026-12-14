@@ -44,7 +44,7 @@ export default function Zakat() {
   const { rules, nisab, due, debts } = z;
   const base = z.base;
   const date = `${hijriText(z.zakatDate)}, about ${dayjs(z.zakatDate.next).format('D MMM YYYY')}`;
-  const save = (call, fail) => call().then((res) => setZakat(res?.data || res)).catch(() => toast.error(fail));
+  const save = (call, fail) => call().then((res) => setZakat(res?.data || res)).catch((err) => toast.error(err?.response?.data?.message || fail));
   const toggle = (item) => save(() => api.put('/zakat/rules', { counted: { [item.key]: !item.counted } }), 'Could not change this');
   const remove = (p) => { setConfirmId(null); return save(() => api.delete(`/zakat/payments/${p.id}`), 'Could not remove this'); };
 

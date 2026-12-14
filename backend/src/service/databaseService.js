@@ -280,6 +280,12 @@ const removeTransaction = async (transaction, userId, connection) => {
         throw Object.assign(new Error('This is a loan prepayment, so it cannot be deleted. The loan would still count it as paid.'), { clientStatus: 409 })
     }
 
+    // Putting the money back changes a closed account's balance, so it is turned on first (a deleted one is skipped)
+    for (const accountId of [transaction.accountId, transaction.targetAccountId].filter(Boolean)) {
+        const row = await accountModel.findByIdInternal(accountId, userId, connection)
+        if (row && Number(row.isActive) === 0 && Number(transaction.amount) !== 0) throw refusal(`${row.name} is inactive. Turn it back on to delete this.`)
+    }
+
     const invested = []
     for (const accountId of [transaction.accountId, transaction.targetAccountId].filter(Boolean)) {
         invested.push([accountId, await investedAfter(accountId, userId, transaction, null, connection)])
