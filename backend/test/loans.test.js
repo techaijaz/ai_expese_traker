@@ -122,6 +122,30 @@ describe('Editing a bank loan', () => {
         expect(rename[1]).toEqual(['Prepayment - HDFC Bank', 'user-a', 'Prepayment - HDFC'])
     })
 
+    describe('when its account was deleted', () => {
+        const OTHER = '660e8400-e29b-41d4-a716-446655440001'
+        beforeEach(() => {
+            connection((sql) => (sql.includes('COUNT(*) AS') ? [[{ booked: 3, prepaid: 0, backdated: 0 }]] : [[]]))
+            jest.spyOn(formalLoanModel, 'findByPublicIdInternal').mockResolvedValue(loanRow({ associatedAccountId: 3 }))
+            jest.spyOn(formalLoanModel, 'findById').mockResolvedValue(loanRow({ bankName: 'HDFC Bank' }))
+            jest.spyOn(accountModel, 'findByPublicIdInternal').mockResolvedValue(null)
+            jest.spyOn(accountModel, 'findByIdInternal').mockResolvedValue({ id: 3, publicId: ID, name: 'Gone', isDeleted: 1 })
+        })
+
+        test('a rename keeps the link it has', async () => {
+            const update = jest.spyOn(formalLoanModel, 'updateInternal').mockResolvedValue(true)
+            const res = await call('patch', `/formal-loans/${ID}`, { ...same, associatedAccountId: ID })
+            expect(res.statusCode).toBe(200)
+            expect(update.mock.calls[0][2]).toMatchObject({ associatedAccountId: 3 })
+        })
+
+        test('another account that is gone is still refused', async () => {
+            const res = await call('patch', `/formal-loans/${ID}`, { ...same, associatedAccountId: OTHER })
+            expect(res.statusCode).toBe(400)
+            expect(res.body.message).toBe('Account not found')
+        })
+    })
+
     test('refuses new terms once EMIs were paid here', async () => {
         connection((sql) => (sql.includes('COUNT(*) AS') ? [[{ booked: 3, prepaid: 0, backdated: 0 }]] : [[]]))
         jest.spyOn(formalLoanModel, 'findByPublicIdInternal').mockResolvedValue(loanRow())

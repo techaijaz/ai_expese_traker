@@ -211,7 +211,12 @@ const postRecurring = async (task, date, title, connection) => {
 const loanAccountId = async (publicId, userId, connection, current = null) => {
     if (!publicId) return null
     const account = await accountModel.findByPublicIdInternal(publicId, userId, connection)
-    if (!account) throw refusal('Account not found')
+    if (!account) {
+        // The form sends back the loan's own account even after it was deleted: keep that link as it is
+        const own = current ? await accountModel.findByIdInternal(current, userId, connection, true) : null
+        if (own && own.publicId === publicId) return own.id
+        throw refusal('Account not found')
+    }
     if (account.id !== current) assertActive(account)
     return account.id
 }
