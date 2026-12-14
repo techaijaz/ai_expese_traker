@@ -888,6 +888,12 @@ const databaseService = {
             const rows = { ...own }
             for (const used of [account, targetAccount]) if (used) rows[used.id] = used
 
+            // A closed account may keep its old entries renamed or re-dated, but not have its money changed
+            for (const id of Object.keys({ ...before.accounts, ...after.accounts })) {
+                const row = rows[id]
+                if (row && Number(row.isActive) === 0 && diff(after.accounts[id], before.accounts[id])) throw refusal(`${row.name} is inactive. Turn it back on to change this amount.`)
+            }
+
             const updatedAccounts = []
             const balances = {}
             const touched = [...new Set([...Object.keys(before.accounts), ...Object.keys(after.accounts)].map(Number))]

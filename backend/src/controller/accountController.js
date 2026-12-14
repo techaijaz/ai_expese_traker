@@ -208,6 +208,9 @@ const accountController = {
                 updateFields.currentAmount = currentAmount
             }
 
+            // An inactive account takes no money changes, so turning it back on comes first
+            if (Number(isActive) === 1 && Number(current.isActive) === 0) await databaseService.updateAccount(accountId, userId, { isActive: 1 })
+
             const findOpening = async () =>
                 (await databaseService.findTransactionByTitle(userId, accountId, 'Opening Balance')) ||
                 (await databaseService.findTransactionByTitle(userId, accountId, 'Initial Balance'))
