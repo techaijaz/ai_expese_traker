@@ -111,6 +111,18 @@ const directionOf = (type, debtType) => {
     return debtType
 }
 
+/**
+ * An entry moves a real amount: a negative one would run the books backwards. Returns it as a number.
+ * A new entry must be more than zero; an edit may bring an opening balance down to zero.
+ */
+const entryAmountOf = (amount, { allowZero = false } = {}) => {
+    const value = Number(amount)
+    if (amount === null || amount === '' || !Number.isFinite(value) || value < 0 || (value === 0 && !allowZero)) {
+        throw refusal(allowZero ? 'The amount cannot be negative' : 'The amount must be more than zero')
+    }
+    return value
+}
+
 /** Does an entry of this kind take money out of its account? */
 const takesMoney = (type, debtType) =>
     type === 'expense' ||
@@ -594,7 +606,8 @@ const databaseService = {
     // A correction records what the bank already shows, so no spending limit applies to it
     createTransaction: async (payload, existingConnection = null, { correction = false } = {}) => {
         const callback = async (connection) => {
-            const { userId, type, amount } = payload
+            const { userId, type } = payload
+            const amount = entryAmountOf(payload.amount)
             const debtType = directionOf(type, payload.debtType)
 
             // 1. Resolve IDs (Handle both internal integers and public UUIDs)
@@ -638,6 +651,7 @@ const databaseService = {
                 targetAccountId: targetAccount ? targetAccount.id : null,
                 categoryId: category ? category.id : null,
                 partyId: party ? party.id : null,
+                amount,
                 debtType
             }
 
@@ -846,6 +860,7 @@ const databaseService = {
                 type,
                 debtType: leftPersonal ? null : payload.debtType !== undefined ? payload.debtType : oldTransaction.debtType
             }
+            if (payload.amount !== undefined) internalPayload.amount = entryAmountOf(payload.amount, { allowZero: true })
             // Only when the edit touches it, so an old row with an odd value can still be renamed
             if (payload.type !== undefined || payload.debtType !== undefined) internalPayload.debtType = directionOf(type, internalPayload.debtType)
 
@@ -1130,7 +1145,8 @@ const databaseService = {
                     : await accountModel.findByPublicIdInternal(data.associatedAccountId, data.userId, connection)
                 
                 if (acc) {
-                    const result = await databaseService.createTransaction({
+                    // A gift or an inherited asset has no price, so there is nothing to take from the account
+                    const result = Number(data.initialValue) > 0 && await databaseService.createTransaction({
                         userId: data.userId,
                         accountId: acc.id,
                         type: 'expense',
@@ -1139,7 +1155,7 @@ const databaseService = {
                         date: data.acquiredAt || new Date(),
                         notes: 'Automatically generated transaction for physical asset purchase'
                     }, connection)
-                    transactionId = result.transaction.id
+                    transactionId = result ? result.transaction.id : null
                 } else {
                     throw new Error('Associated account not found')
                 }

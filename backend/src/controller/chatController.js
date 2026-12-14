@@ -446,6 +446,8 @@ const executeToolCall = async (call, userId, userPublicId) => {
         })
     }
     if (name === 'add_transaction') {
+        // The model may write the direction in lower case
+        const debtType = args.debtType ? String(args.debtType).toUpperCase() : null
         if (!args.confirmed) {
             return {
                 status: 'pending_confirmation',
@@ -459,7 +461,7 @@ const executeToolCall = async (call, userId, userPublicId) => {
                     partyId: args.partyId || null,
                     targetAccountId: args.targetAccountId || null,
                     notes: args.notes || null,
-                    debtType: args.debtType ? String(args.debtType).toUpperCase() : null,
+                    debtType,
                     date: args.date || new Date().toISOString()
                 }
             }
@@ -468,6 +470,7 @@ const executeToolCall = async (call, userId, userPublicId) => {
         const payload = {
             ...args,
             userId,
+            debtType,
             date: args.date ? dayjs(args.date).toDate() : new Date()
         }
         delete payload.confirmed
