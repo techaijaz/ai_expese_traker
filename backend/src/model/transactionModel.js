@@ -117,6 +117,7 @@ const transactionModel = {
                 c.publicId as cat_publicId, c.name as cat_name, c.icon as cat_icon,
                 a.publicId as acc_publicId, a.name as acc_name, a.type as acc_type,
                 ta.publicId as target_acc_publicId, ta.name as target_acc_name,
+                (COALESCE(a.isDeleted, 0) OR COALESCE(ta.isDeleted, 0)) as acc_gone,
                 p.publicId as party_publicId, p.name as party_name
             FROM transactions t
             LEFT JOIN categories c ON t.categoryId = c.id
@@ -158,6 +159,8 @@ const transactionModel = {
                       type: row.acc_type
                   }
                 : null,
+            // An entry of a deleted account is frozen: it is shown as it was and cannot be changed
+            accountDeleted: Boolean(Number(row.acc_gone)),
             targetAccountId: row.target_acc_publicId
                 ? {
                       publicId: row.target_acc_publicId,
@@ -182,6 +185,7 @@ const transactionModel = {
                 c.publicId as cat_publicId, c.name as cat_name, c.icon as cat_icon,
                 a.publicId as acc_publicId, a.name as acc_name, a.type as acc_type,
                 ta.publicId as target_acc_publicId, ta.name as target_acc_name,
+                (COALESCE(a.isDeleted, 0) OR COALESCE(ta.isDeleted, 0)) as acc_gone,
                 p.publicId as party_publicId, p.name as party_name
             FROM transactions t
             LEFT JOIN categories c ON t.categoryId = c.id
@@ -267,6 +271,8 @@ const transactionModel = {
                       type: row.acc_type
                   }
                 : null,
+            // An entry of a deleted account is frozen: it is shown as it was and cannot be changed
+            accountDeleted: Boolean(Number(row.acc_gone)),
             targetAccountId: row.target_acc_publicId
                 ? {
                       publicId: row.target_acc_publicId,

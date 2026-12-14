@@ -62,14 +62,14 @@ const zakatModel = {
     /** Read through the expense, so changing or deleting it on the Transactions page is seen here too. */
     findPayments: async (userId, connection = pool) => {
         const [rows] = await connection.query(
-            `SELECT zp.publicId AS id, DATE_FORMAT(t.date, '%Y-%m-%d') AS paidOn, t.amount, zp.recipient, zp.note, zp.forHijriYear, a.name AS accountName
+            `SELECT zp.publicId AS id, DATE_FORMAT(t.date, '%Y-%m-%d') AS paidOn, t.amount, zp.recipient, zp.note, zp.forHijriYear, a.name AS accountName, a.isDeleted AS accountGone
              FROM zakat_payments zp
              JOIN transactions t ON t.id = zp.transactionId AND t.isDeleted = 0
              LEFT JOIN accounts a ON a.id = t.accountId
              WHERE zp.userId = ? AND zp.isDeleted = 0 ORDER BY t.date DESC, zp.id DESC LIMIT 200`,
             [userId]
         )
-        return rows.map((r) => ({ ...r, amount: Number(r.amount) }))
+        return rows.map(({ accountGone, ...r }) => ({ ...r, amount: Number(r.amount), accountDeleted: Boolean(Number(accountGone)) }))
     },
 
     findPaymentInternal: async (userId, publicId, connection = pool) => {

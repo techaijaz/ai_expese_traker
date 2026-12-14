@@ -27,7 +27,7 @@ const accountModel = {
 
     findByIdInternal: async (id, userId, connection = pool, includeDeleted = false) => {
         const [rows] = await connection.query(
-            `SELECT id, publicId, name, type, isCash, accountNumber, balance, creditLimit, creditCardType, investedAmount, currentAmount, statementDay, dueDay, currency, isActive, isDefault, icon, lastSyncAt, createdAt, updatedAt FROM accounts WHERE id = ? AND userId = ?${includeDeleted ? '' : ' AND isDeleted = 0'}`,
+            `SELECT id, publicId, name, type, isCash, accountNumber, balance, creditLimit, creditCardType, investedAmount, currentAmount, statementDay, dueDay, currency, isActive, isDefault, isDeleted, icon, lastSyncAt, createdAt, updatedAt FROM accounts WHERE id = ? AND userId = ?${includeDeleted ? '' : ' AND isDeleted = 0'}`,
             [id, userId]
         )
         return rows[0] || null

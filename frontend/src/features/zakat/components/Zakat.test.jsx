@@ -111,6 +111,12 @@ describe('Zakat page', () => {
     await waitFor(() => expect(axiosInstance.delete).toHaveBeenCalledWith('/zakat/payments/p1', expect.anything()));
   });
 
+  it('a payment from a deleted account cannot be removed', async () => {
+    await show(sum({ payments: [{ id: 'p1', paidOn: '2026-03-01', amount: 10000, recipient: 'Orphan fund', note: null, accountName: 'Kotak', accountDeleted: true, forHijriYear: 1448, thisYear: true }] }));
+    expect(screen.getByText('Orphan fund')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove and refund' })).toBeNull();
+  });
+
   it('tapping an item changes whether it counts', async () => {
     await show(sum());
     axiosInstance.put.mockResolvedValue({ data: { data: sum() } });

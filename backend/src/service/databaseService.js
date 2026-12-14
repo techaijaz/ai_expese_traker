@@ -103,6 +103,9 @@ const diff = (next = 0, previous = 0) => Math.round((next - previous) * 100) / 1
 /** A "no" the user should see, not a server fault. */
 const refusal = (message) => Object.assign(new Error(message), { clientStatus: 400 })
 
+/** An entry of a deleted account stays exactly as it was: it can be neither changed nor removed. */
+const frozen = (account) => refusal(`${account.name} was deleted, so this entry can no longer be changed.`)
+
 /** A loan or repayment must say which way the money goes, or the wrong side of the books moves; any other entry has no direction. */
 const directionOf = (type, debtType) => {
     const allowed = DEBT_TYPES[type]
@@ -280,9 +283,11 @@ const removeTransaction = async (transaction, userId, connection) => {
         throw Object.assign(new Error('This is a loan prepayment, so it cannot be deleted. The loan would still count it as paid.'), { clientStatus: 409 })
     }
 
-    // Putting the money back changes a closed account's balance, so it is turned on first (a deleted one is skipped)
+    // An entry of a deleted account stays as it was. Putting money back into a closed one would change
+    // its balance, so that account is turned on first.
     for (const accountId of [transaction.accountId, transaction.targetAccountId].filter(Boolean)) {
-        const row = await accountModel.findByIdInternal(accountId, userId, connection)
+        const row = await accountModel.findByIdInternal(accountId, userId, connection, true)
+        if (row && Number(row.isDeleted) === 1) throw frozen(row)
         if (row && Number(row.isActive) === 0 && Number(transaction.amount) !== 0) throw refusal(`${row.name} is inactive. Turn it back on to delete this.`)
     }
 
@@ -818,6 +823,8 @@ const databaseService = {
                 const found = oldId ? await accountModel.findByIdInternal(oldId, userId, connection, true) : null
                 if (found) own[oldId] = found
             }
+            const gone = Object.values(own).find((a) => Number(a.isDeleted) === 1)
+            if (gone) throw frozen(gone)
             const resolveAccount = async (val, oldId) => {
                 if (val === undefined) return own[oldId] || null
                 if (!val) return null
@@ -1197,9 +1204,11 @@ const databaseService = {
             
             // The purchase took money out of an account: give it back the way deleting that transaction does.
             // One that is already gone was reversed when it went, so then only the asset is left to remove.
+            // If its account has since been deleted, that entry stays as it was and nothing goes back.
             if (asset.transactionId) {
                 const purchase = await transactionModel.findByIdInternal(Number(asset.transactionId), userId, connection)
-                if (purchase) await removeTransaction(purchase, userId, connection)
+                const from = purchase ? await accountModel.findByIdInternal(purchase.accountId, userId, connection, true) : null
+                if (purchase && !(from && Number(from.isDeleted) === 1)) await removeTransaction(purchase, userId, connection)
             }
             
             return assetModel.delete(id, userId, connection)

@@ -47,7 +47,7 @@ export default function NetWorthAssetPanel({ asset, onClose, onEdit }) {
 
       {confirming ? (
         <div className="flex flex-col gap-3 border-t border-border pt-4">
-          <p className="text-sm text-text2">Remove {asset.name}? If it was bought from one of your accounts, the money it cost goes back to that account and the purchase is taken out of your transactions.</p>
+          <p className="text-sm text-text2">Remove {asset.name}? If it was bought from an account you still have, the money it cost goes back to that account and the purchase is taken out of your transactions.</p>
           <div className="flex gap-2.5">
             <Button type="button" variant="outline" disabled={busy} onClick={() => setConfirming(false)} className="h-11 flex-1 rounded-[999px] border-border bg-transparent text-text">
               Keep it

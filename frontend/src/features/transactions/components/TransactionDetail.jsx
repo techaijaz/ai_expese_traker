@@ -40,15 +40,19 @@ export default function TransactionDetail({ transaction: t, onClose, onEdit, onD
         ))}
       </dl>
 
-      <div className="flex gap-3">
-        <Button onClick={() => onEdit(t)} className="h-11 flex-1 rounded-[999px] bg-gradient-to-r from-accent to-accent2 font-bold text-white">
-          Edit
-        </Button>
-        <Button variant="outline" onClick={() => onDelete(t)} className="h-11 flex-1 rounded-[999px] border-red bg-transparent font-bold text-red">
-          Delete
-        </Button>
-      </div>
-      {isEmi && <p className="text-sm text-text3">Deleting this makes the instalment due again.</p>}
+      {t.accountDeleted ? (
+        <p className="text-sm text-text3">This account was deleted, so this entry stays as it is and cannot be changed.</p>
+      ) : (
+        <div className="flex gap-3">
+          <Button onClick={() => onEdit(t)} className="h-11 flex-1 rounded-[999px] bg-gradient-to-r from-accent to-accent2 font-bold text-white">
+            Edit
+          </Button>
+          <Button variant="outline" onClick={() => onDelete(t)} className="h-11 flex-1 rounded-[999px] border-red bg-transparent font-bold text-red">
+            Delete
+          </Button>
+        </div>
+      )}
+      {isEmi && !t.accountDeleted && <p className="text-sm text-text3">Deleting this makes the instalment due again.</p>}
     </SidePanel>
   );
 }

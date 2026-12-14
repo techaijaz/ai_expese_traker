@@ -180,6 +180,13 @@ describe('one entry', () => {
     expect(onDelete).toHaveBeenCalledWith(dinner);
   });
 
+  it('offers no edit or delete for an entry of a deleted account, and says why', () => {
+    show({ ...rows[0], accountDeleted: true });
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(screen.getByText(/This account was deleted, so this entry stays as it is and cannot be changed/)).toBeInTheDocument();
+  });
+
   it('warns that deleting an EMI makes the instalment due again', () => {
     show(entry({ title: 'EMI Payment - HDFC (Inst#3)', type: 'repayment', debtType: 'REPAY_OUT' }));
     expect(screen.getByText(/due again/)).toBeInTheDocument();

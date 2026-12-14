@@ -149,7 +149,7 @@ export default function Zakat() {
             amount={money(p.amount)}
             tone="text-green"
             action={
-              confirmId === p.id ? (
+              p.accountDeleted ? null : confirmId === p.id ? (
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   <span className="text-sm text-text2">Put {money(p.amount)} back?</span>
                   <Button variant="outline" onClick={() => setConfirmId(null)} className={OUTLINE}>Keep it</Button>

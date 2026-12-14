@@ -82,8 +82,48 @@ describe('Deleting an entry whose account is inactive', () => {
         expect(transactionModel.deleteInternal).toHaveBeenCalled()
     })
 
-    test('an entry on a deleted account can still be removed', async () => {
-        delete accounts[2]
-        expect(await errorOf(() => databaseService.deleteTransaction('tx', 'u'))).not.toMatch(/inactive/)
+    describe('on a deleted account', () => {
+        const gone = /was deleted, so this entry can no longer be changed/
+
+        beforeEach(() => {
+            accounts[2].isDeleted = 1
+        })
+
+        test('an expense cannot be deleted, and nothing moves', async () => {
+            const message = await errorOf(() => databaseService.deleteTransaction('tx', 'u'))
+            expect(message).toMatch(gone)
+            expect(accountModel.updateBalanceInternal).not.toHaveBeenCalled()
+            expect(transactionModel.deleteInternal).not.toHaveBeenCalled()
+        })
+
+        test('a transfer whose other side is the deleted account cannot be deleted', async () => {
+            transactionModel.findByIdInternal.mockResolvedValue({ ...expense, type: 'transfer', accountId: 3, targetAccountId: 2 })
+            expect(await errorOf(() => databaseService.deleteTransaction('tx', 'u'))).toMatch(gone)
+            expect(transactionModel.deleteInternal).not.toHaveBeenCalled()
+        })
+
+        test('a zakat payment paid from it cannot be removed', async () => {
+            jest.spyOn(zakatModel, 'findPaymentInternal').mockResolvedValue({ transactionId: 9 })
+            const del = jest.spyOn(zakatModel, 'deletePayment').mockResolvedValue(true)
+            expect(await errorOf(() => databaseService.removeZakatPayment('u', 'p1'))).toMatch(gone)
+            expect(del).not.toHaveBeenCalled()
+        })
+
+        test('an asset bought from it can still be removed, and nothing goes back', async () => {
+            jest.spyOn(assetModel, 'findByPublicIdInternal').mockResolvedValue({ id: 5 })
+            jest.spyOn(assetModel, 'findByIdInternal').mockResolvedValue({ id: 5, transactionId: 9 })
+            const del = jest.spyOn(assetModel, 'delete').mockResolvedValue(true)
+            expect(await errorOf(() => databaseService.deleteAsset('a1', 'u'))).toBe('')
+            expect(del).toHaveBeenCalled()
+            expect(accountModel.updateBalanceInternal).not.toHaveBeenCalled()
+            expect(transactionModel.deleteInternal).not.toHaveBeenCalled()
+        })
+
+        test('an entry on a live account is still deleted', async () => {
+            accounts[2].isDeleted = 0
+            accounts[2].isActive = 1
+            expect(await errorOf(() => databaseService.deleteTransaction('tx', 'u'))).toBe('')
+            expect(transactionModel.deleteInternal).toHaveBeenCalled()
+        })
     })
 })
