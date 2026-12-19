@@ -47,7 +47,7 @@ export default function Hero({ accounts, upcoming, trend, onRetry }) {
   const moved = points ? net - points[0].value : 0;
   const rows = [
     ['In banks and cash', formatAmount(money)],
-    ['Card bill to pay', `− ${formatAmount(cards)}`],
+    ['Total card dues', `− ${formatAmount(cards)}`],
     ['Bills and EMI still due', `− ${formatAmount(bills)}`],
   ];
 

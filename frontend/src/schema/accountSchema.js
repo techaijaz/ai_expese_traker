@@ -48,6 +48,10 @@ export default {
           v === '' || v === undefined || v === null ? undefined : Number(v),
         z.number().min(1).max(31).optional(),
       ),
+      lastBillAmount: z.preprocess(
+        (v) => (v === '' || v === undefined || v === null ? undefined : Number(v)),
+        z.number({ invalid_type_error: 'The bill must be a number' }).min(0, { message: 'The bill cannot be negative' }).optional(),
+      ),
       investedAmount: z
         .preprocess(
           (v) => (v === '' || v === undefined || v === null ? 0 : Number(v)),

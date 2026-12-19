@@ -5,6 +5,7 @@ import databaseService from '../src/service/databaseService.js'
 import budgetService from '../src/service/budgetService.js'
 import budgetModel from '../src/model/budgetModel.js'
 import upcomingModel from '../src/model/upcomingModel.js'
+import { currentStatement } from '../src/util/cardBill.js'
 import quiker from '../src/util/quiker.js'
 import recurringModel from '../src/model/recurringModel.js'
 import { processRecurringTransactions } from '../src/job/recurringJob.js'
@@ -12,8 +13,9 @@ import pool from '../src/config/database.js'
 
 const user = { id: 'user-1', firstName: 'A', lastName: 'B', email: 'a@test.com', role: 'user' }
 
-const db = (due, cards) => ({
-    query: jest.fn().mockResolvedValueOnce([due]).mockResolvedValueOnce([cards])
+// `since` is what a card's own query gives for the entries after its statement day
+const db = (due, cards, since = { net: '0', paid: '0' }) => ({
+    query: jest.fn().mockResolvedValueOnce([due]).mockResolvedValueOnce([cards]).mockResolvedValue([[since]])
 })
 
 describe('Dashboard data', () => {
@@ -48,6 +50,68 @@ describe('Dashboard data', () => {
         const [card] = await upcomingModel.findDue('user-1', today, db([], [{ name: 'SBI', balance: '-1.00', dueDay }]))
 
         expect(card.dueDate).toBe(expected)
+    })
+
+    describe('a card bill is what the statement asked for', () => {
+        // today 19 Dec 2026: statement on the 2nd, due on the 21st
+        const card = { id: 1, name: 'SBI', balance: '-219805.58', statementDay: 2, dueDay: 21, lastBillAmount: null, lastBillDate: null }
+        const bill = async (c, since, today = '2026-12-19') => (await upcomingModel.findDue('u1', today, db([], [{ ...card, ...c }], since)))[0]
+
+        test('is what was owed on the statement day, not what is owed now', async () => {
+            // spent 196,806 since the statement: owed then = 219,805.58 - 196,806
+            const due = await bill({}, { net: '-196806.00', paid: '0' })
+
+            expect([due.amount, due.dueDate]).toEqual([22999.58, '2026-12-21'])
+        })
+
+        test('falls in the month after the statement when the due day is the smaller one', async () => {
+            const due = await bill({ name: 'ICICI', balance: '-2498.09', statementDay: 16, dueDay: 3 }, { net: '0', paid: '0' })
+
+            expect([due.amount, due.dueDate]).toEqual([2498.09, '2027-01-03'])
+        })
+
+        test('stays listed, with its past date, while unpaid after the due day', async () => {
+            const due = await bill({}, { net: '-196806.00', paid: '0' }, '2026-12-22')
+
+            expect([due.amount, due.dueDate]).toEqual([22999.58, '2026-12-21'])
+        })
+
+        test('is gone when the bill was paid, even after the due day', async () => {
+            expect(await bill({}, { net: '-196806.00', paid: '22999.58' }, '2026-12-22')).toBeUndefined()
+        })
+
+        test('moves on to the next statement when it comes out', async () => {
+            const due = await bill({}, { net: '0', paid: '0' }, '2027-01-03')
+
+            expect(due.dueDate).toBe('2027-01-21')
+        })
+
+        test('a bill typed in is stamped with the latest statement, not the next', () => {
+            expect(currentStatement('2026-12-24', 6)).toBe('2026-12-06')
+            expect(currentStatement('2026-12-05', 6)).toBe('2026-11-06')
+        })
+
+        test('is lowered by money paid in since the statement, and gone once paid', async () => {
+            expect((await bill({}, { net: '-196806.00', paid: '10000.00' })).amount).toBe(12999.58)
+            expect(await bill({}, { net: '-196806.00', paid: '22999.58' })).toBeUndefined()
+        })
+
+        test('never asks for more than the card owes', async () => {
+            expect((await bill({ balance: '-5000.00' }, { net: '0', paid: '0' })).amount).toBe(5000)
+        })
+
+        test('uses the bill typed in for the same statement', async () => {
+            const typed = { balance: '-349609.83', statementDay: 6, dueDay: 23, lastBillAmount: '72418.58', lastBillDate: new Date(2026, 11, 6) }
+
+            expect((await bill(typed, { net: '-54447.25', paid: '0' })).amount).toBe(72418.58)
+            expect((await bill(typed, { net: '-54447.25', paid: '2000' })).amount).toBe(70418.58)
+        })
+
+        test('ignores a bill typed in for an earlier statement', async () => {
+            const stale = { balance: '-100.00', statementDay: 6, dueDay: 23, lastBillAmount: '72418.58', lastBillDate: new Date(2026, 10, 6) }
+
+            expect((await bill(stale, { net: '0', paid: '0' })).amount).toBe(100)
+        })
     })
 
     test('budget amounts are numbers, so they can be added up', async () => {

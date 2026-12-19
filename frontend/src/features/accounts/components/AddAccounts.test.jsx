@@ -92,6 +92,25 @@ describe('AddAccounts Component', () => {
     );
   });
 
+  it('sends the latest bill of a card only when it was changed', async () => {
+    api.get.mockResolvedValue({ data: { amount: 0 } });
+    api.patch.mockResolvedValue({ data: { id: 'card', name: 'KOTAK CC' } });
+    const card = { id: 'card', name: 'KOTAK CC', type: 'CREDIT_CARD', accountNumber: '1234', balance: -10, statementDay: 6, dueDay: 23, lastBillAmount: '72418.58' };
+    renderWithProviders(<AddAccounts editAccount={card} />);
+
+    await waitFor(() => expect(screen.getByLabelText('Owed when you added it')).not.toBeDisabled());
+    expect(screen.getByLabelText('Latest bill (optional)').value).toBe('72418.58');
+    type('Credit limit', '100000');
+    submit('Save changes');
+    await waitFor(() => expect(api.patch).toHaveBeenCalledTimes(1));
+    expect(api.patch.mock.calls[0][1]).not.toHaveProperty('lastBillAmount');
+
+    type('Latest bill (optional)', '65000');
+    submit('Save changes');
+    await waitFor(() => expect(api.patch).toHaveBeenCalledTimes(2));
+    expect(api.patch.mock.calls[1][1]).toEqual(expect.objectContaining({ lastBillAmount: 65000 }));
+  });
+
   it('shows every amount with decimals: placeholder, saved zero and typed value', async () => {
     api.get.mockResolvedValue({ data: { amount: 0 } });
     renderWithProviders(

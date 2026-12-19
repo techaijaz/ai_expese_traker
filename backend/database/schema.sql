@@ -34,6 +34,8 @@ CREATE TABLE `accounts` (
   `creditLimit` decimal(15,2) DEFAULT 0.00,
   `statementDay` int(11) DEFAULT NULL,
   `dueDay` int(11) DEFAULT NULL,
+  `lastBillAmount` decimal(15,2) DEFAULT NULL,
+  `lastBillDate` date DEFAULT NULL,
   `currency` varchar(10) DEFAULT 'INR',
   `isActive` tinyint(1) DEFAULT 1,
   `isDefault` tinyint(1) DEFAULT 0,

@@ -132,6 +132,7 @@ export const validationUpdateAccountBody = Joi.object({
     currentAmount: limit.optional(),
     statementDay: Joi.number().min(1).max(31).optional().allow(null),
     dueDay: Joi.number().min(1).max(31).optional().allow(null),
+    lastBillAmount: Joi.number().min(0).max(999999999999).optional().allow(null),
     creditCardType: Joi.string().valid('VISA', 'RUPAY', 'MASTERCARD').optional().allow(null, '')
 })
     .unknown(false)

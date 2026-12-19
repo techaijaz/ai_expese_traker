@@ -17,7 +17,7 @@ const accountModel = {
 
     findById: async (publicId, userId, connection = pool) => {
         const [rows] = await connection.query(
-            'SELECT publicId, name, type, isCash, accountNumber, balance, creditLimit, creditCardType, investedAmount, currentAmount, statementDay, dueDay, currency, isActive, isDefault, icon, lastSyncAt, createdAt, updatedAt FROM accounts WHERE publicId = ? AND userId = ? AND isDeleted = 0',
+            'SELECT publicId, name, type, isCash, accountNumber, balance, creditLimit, creditCardType, investedAmount, currentAmount, statementDay, dueDay, lastBillAmount, lastBillDate, currency, isActive, isDefault, icon, lastSyncAt, createdAt, updatedAt FROM accounts WHERE publicId = ? AND userId = ? AND isDeleted = 0',
             [publicId, userId]
         )
         const account = rows[0]
@@ -27,7 +27,7 @@ const accountModel = {
 
     findByIdInternal: async (id, userId, connection = pool, includeDeleted = false) => {
         const [rows] = await connection.query(
-            `SELECT id, publicId, name, type, isCash, accountNumber, balance, creditLimit, creditCardType, investedAmount, currentAmount, statementDay, dueDay, currency, isActive, isDefault, isDeleted, icon, lastSyncAt, createdAt, updatedAt FROM accounts WHERE id = ? AND userId = ?${includeDeleted ? '' : ' AND isDeleted = 0'}`,
+            `SELECT id, publicId, name, type, isCash, accountNumber, balance, creditLimit, creditCardType, investedAmount, currentAmount, statementDay, dueDay, lastBillAmount, lastBillDate, currency, isActive, isDefault, isDeleted, icon, lastSyncAt, createdAt, updatedAt FROM accounts WHERE id = ? AND userId = ?${includeDeleted ? '' : ' AND isDeleted = 0'}`,
             [id, userId]
         )
         return rows[0] || null
@@ -35,7 +35,7 @@ const accountModel = {
 
     findByPublicIdInternal: async (publicId, userId, connection = pool) => {
         const [rows] = await connection.query(
-            'SELECT id, publicId, name, type, isCash, accountNumber, balance, creditLimit, creditCardType, investedAmount, currentAmount, statementDay, dueDay, currency, isActive, isDefault, icon, lastSyncAt, createdAt, updatedAt FROM accounts WHERE publicId = ? AND userId = ? AND isDeleted = 0',
+            'SELECT id, publicId, name, type, isCash, accountNumber, balance, creditLimit, creditCardType, investedAmount, currentAmount, statementDay, dueDay, lastBillAmount, lastBillDate, currency, isActive, isDefault, icon, lastSyncAt, createdAt, updatedAt FROM accounts WHERE publicId = ? AND userId = ? AND isDeleted = 0',
             [publicId, userId]
         )
         return rows[0] || null
@@ -44,7 +44,7 @@ const accountModel = {
     findByUserId: async (userId, connection = pool) => {
         const [rows] = await connection.query(
             `SELECT a.publicId, a.name, a.type, a.isCash, a.accountNumber, a.balance, a.creditLimit,
-                    a.creditCardType, a.investedAmount, a.currentAmount, a.statementDay, a.dueDay,
+                    a.creditCardType, a.investedAmount, a.currentAmount, a.statementDay, a.dueDay, a.lastBillAmount, a.lastBillDate,
                     a.currency, a.isActive, a.isDefault, a.icon, a.lastSyncAt, a.createdAt, a.updatedAt
              FROM accounts a
              LEFT JOIN (

@@ -1,0 +1,3 @@
+ALTER TABLE `accounts`
+  ADD COLUMN IF NOT EXISTS `lastBillAmount` decimal(15,2) DEFAULT NULL,
+  ADD COLUMN IF NOT EXISTS `lastBillDate` date DEFAULT NULL;

@@ -242,7 +242,8 @@ const options = {
                         balance: { type: 'number' },
                         creditLimit: { type: 'number' },
                         statementDay: { type: 'number', minimum: 1, maximum: 31 },
-                        dueDay: { type: 'number', minimum: 1, maximum: 31 }
+                        dueDay: { type: 'number', minimum: 1, maximum: 31 },
+                        lastBillAmount: { type: 'number', nullable: true, description: 'The latest statement bill typed in; it lapses when the next statement comes' }
                     }
                 },
                 CategoryUpdate: {

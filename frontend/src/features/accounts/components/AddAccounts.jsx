@@ -82,6 +82,7 @@ function AccountForm({ account, initialType, onClose, onSaved }) {
       creditCardType: account?.creditCardType || '',
       statementDay: account?.statementDay || '',
       dueDay: account?.dueDay || '',
+      lastBillAmount: toMoneyText(account?.lastBillAmount, decimalPlaces),
       investedAmount: toMoneyText(account?.investedAmount, decimalPlaces),
       // Only investments have this; a card's negative balance must not leak into it.
       currentAmount: account?.type === 'INVESTMENT' ? toMoneyText(account.currentAmount ?? account.balance, decimalPlaces) : '',
@@ -127,6 +128,10 @@ function AccountForm({ account, initialType, onClose, onSaved }) {
       investedAmount: investment ? Number(data.investedAmount || 0) : 0,
       currentAmount: investment ? Number(data.currentAmount ?? data.investedAmount ?? 0) : 0,
     };
+    // A typed bill goes with the statement it was typed for, so it is only sent when it changed
+    const bill = data.lastBillAmount ?? null;
+    const billBefore = account?.lastBillAmount === null || account?.lastBillAmount === undefined ? null : Number(account.lastBillAmount);
+    if (isEdit && card && bill !== billBefore) payload.lastBillAmount = bill;
     // Saving an untouched opening balance would rewrite the account's history
     if (isEdit && (investment || opening === null || payload.balance === opening)) delete payload.balance;
 
@@ -230,6 +235,14 @@ function AccountForm({ account, initialType, onClose, onSaved }) {
           </>
         )}
       </div>
+
+      {isCard && isEdit &&
+        money(
+          'lastBillAmount',
+          'Latest bill (optional)',
+          {},
+          'The amount on your latest statement. Pay next shows it until the next statement comes.',
+        )}
 
       {isCard && (
         <Field label="Card network (optional)">

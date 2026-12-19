@@ -13,6 +13,7 @@ import {
     isLast4
 } from '../service/validationService.js'
 import logger from '../util/logger.js'
+import { currentStatement } from '../util/cardBill.js'
 
 const accountController = {
     /**
@@ -172,6 +173,7 @@ const accountController = {
                 creditCardType,
                 statementDay,
                 dueDay,
+                lastBillAmount,
                 investedAmount,
                 currentAmount
             } = value
@@ -203,6 +205,15 @@ const accountController = {
             if (creditCardType !== undefined) updateFields.creditCardType = creditCardType
             if (statementDay !== undefined) updateFields.statementDay = statementDay
             if (dueDay !== undefined) updateFields.dueDay = dueDay
+            if (lastBillAmount !== undefined) {
+                if (current.type !== 'CREDIT_CARD') return httpError(next, new Error('Only a credit card has a bill'), req, 400)
+                const day = statementDay === undefined ? current.statementDay : statementDay
+                const due = dueDay === undefined ? current.dueDay : dueDay
+                if (lastBillAmount !== null && !(day && due)) return httpError(next, new Error('Set the statement day and due day of the card first'), req, 422)
+                // The typed bill belongs to the latest statement, and lapses with it
+                updateFields.lastBillAmount = lastBillAmount
+                updateFields.lastBillDate = lastBillAmount === null ? null : currentStatement(new Date(), day)
+            }
             if (investedAmount !== undefined) updateFields.investedAmount = investedAmount
             if (currentAmount !== undefined) {
                 updateFields.currentAmount = currentAmount
