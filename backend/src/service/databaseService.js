@@ -1146,8 +1146,10 @@ const databaseService = {
     findPartyById: (id, userId) => {
         return partyModel.findById(id, userId)
     },
-    updateParty: (id, userId, updateData) => {
-        return partyModel.update(id, userId, updateData)
+    // The saved person as the app shows them (balance included), or null when there is no such person
+    updateParty: async (id, userId, updateData) => {
+        await partyModel.update(id, userId, updateData)
+        return partyModel.findById(id, userId)
     },
     deleteParty: (id, userId) => {
         return partyModel.delete(id, userId)
@@ -1489,14 +1491,18 @@ const databaseService = {
         // Parties: netDebt > 0 = Given (receivables); netDebt < 0 = Taken (informalDebt).
         // Receivables are NOT mixed into totalAssets.
         const parties = await partyModel.findByUserId(userId)
+        // A person marked NPA (money that will not come back) is left out while they owe you; if the
+        // balance turns round and you owe them, that is a real debt and still counts.
         let informalDebt = 0
         let receivables = 0
+        let npa = 0
         parties.forEach((p) => {
             const nd = Number(p.netDebt) || 0
             if (nd < 0) {
                 informalDebt += Math.abs(nd)
             } else if (nd > 0) {
-                receivables += nd
+                if (p.isNpa) npa += nd
+                else receivables += nd
             }
         })
 
@@ -1519,6 +1525,7 @@ const databaseService = {
                 overdrawn,
                 informalDebt,
                 receivables,
+                npa,
                 personalNet
             }
         }

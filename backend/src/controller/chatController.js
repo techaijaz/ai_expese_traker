@@ -158,7 +158,7 @@ const buildPersonalDebtResult = (debts, parties, { activeOnly = false } = {}) =>
     parties.forEach((p) => {
         const nd = Number(p.netDebt || 0)
         if (nd < 0) netBorrowedFromParties += Math.abs(nd)
-        else if (nd > 0) netLentToParties += nd
+        else if (nd > 0 && !p.isNpa) netLentToParties += nd
     })
     return {
         summary: {
@@ -174,6 +174,7 @@ const buildPersonalDebtResult = (debts, parties, { activeOnly = false } = {}) =>
             name: p.name,
             relation: p.relation,
             netDebt: Number(p.netDebt || 0),
+            isNpa: Boolean(p.isNpa),
             publicId: p.publicId
         }))
     }

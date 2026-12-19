@@ -110,7 +110,8 @@ const options = {
                     properties: {
                         name: { type: 'string', minLength: 3, maxLength: 72 },
                         relation: { type: 'string', enum: ['FRIEND', 'FAMILY', 'VENDOR', 'CLIENT'] },
-                        netDebt: { type: 'number', default: 0 }
+                        netDebt: { type: 'number', default: 0 },
+                        isNpa: { type: 'boolean', description: 'Money this person owes will not come back; left out of net worth and zakat' }
                     }
                 },
                 Loan: {
@@ -258,7 +259,8 @@ const options = {
                     properties: {
                         name: { type: 'string', minLength: 3, maxLength: 72 },
                         relation: { type: 'string', enum: ['FRIEND', 'FAMILY', 'VENDOR', 'CLIENT'] },
-                        netDebt: { type: 'number' }
+                        netDebt: { type: 'number' },
+                        isNpa: { type: 'boolean' }
                     }
                 },
                 TransactionUpdate: {

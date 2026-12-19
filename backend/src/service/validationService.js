@@ -164,13 +164,15 @@ export const validationUpdateCategoryBody = Joi.object({
 export const validationPartyBody = Joi.object({
     name: Joi.string().required().min(3).max(72).trim(),
     relation: Joi.string().valid('FRIEND', 'FAMILY', 'VENDOR', 'CLIENT').required(),
-    netDebt: Joi.number().optional().default(0)
+    netDebt: Joi.number().optional().default(0),
+    isNpa: Joi.boolean().optional()
 }).unknown(false)
 
 export const validationUpdatePartyBody = Joi.object({
     name: Joi.string().min(3).max(72).trim().optional(),
     relation: Joi.string().valid('FRIEND', 'FAMILY', 'VENDOR', 'CLIENT').optional(),
-    netDebt: Joi.number().optional()
+    netDebt: Joi.number().optional(),
+    isNpa: Joi.boolean().optional()
 }).unknown(false)
 
 // Money is kept to two places; rounding here gives the entry and the balance the same figure

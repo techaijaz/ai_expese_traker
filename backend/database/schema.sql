@@ -323,6 +323,7 @@ CREATE TABLE `parties` (
   `netDebt` decimal(15,2) DEFAULT 0.00,
   `phone` varchar(20) DEFAULT NULL,
   `email` varchar(255) DEFAULT NULL,
+  `isNpa` tinyint(1) NOT NULL DEFAULT 0,
   `isDeleted` tinyint(1) DEFAULT 0,
   `createdAt` datetime NOT NULL,
   `updatedAt` datetime NOT NULL,

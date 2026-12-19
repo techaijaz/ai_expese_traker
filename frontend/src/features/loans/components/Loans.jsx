@@ -18,12 +18,16 @@ const sum = (list, pick) => list.reduce((t, x) => t + pick(x), 0);
 function PersonRow({ party, onOpen }) {
   const { formatAmount } = useFormat();
   const n = owed(party);
+  const npa = party.isNpa && n > 0;
   return (
     <button type="button" onClick={onOpen} className={ROW}>
       <span aria-hidden="true" className={ICON}>{party.name.charAt(0).toUpperCase()}</span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-base font-bold text-text">{party.name}</span>
-        <span className="block text-[13px] text-text3 sm:text-sm">{n > 0 ? 'Owes you' : 'You owe'}</span>
+        <span className="flex items-center gap-2">
+          <span className="truncate text-base font-bold text-text">{party.name}</span>
+          {npa && <span className="shrink-0 rounded-[999px] bg-bg3 px-2 py-0.5 text-xs font-bold text-text2">NPA</span>}
+        </span>
+        <span className="block text-[13px] text-text3 sm:text-sm">{n > 0 ? (npa ? 'Owes you, not counted' : 'Owes you') : 'You owe'}</span>
       </span>
       <span className={cn('shrink-0 font-headline text-base font-bold sm:text-lg', n > 0 ? 'text-green' : 'text-red')}>{formatAmount(Math.abs(n))}</span>
     </button>
@@ -91,6 +95,7 @@ export default function Loans() {
   }, [open]);
 
   const people = (parties || []).filter((p) => owed(p)).sort((a, b) => Math.abs(owed(b)) - Math.abs(owed(a)));
+  const npaTotal = sum(people.filter((p) => p.isNpa), (p) => Math.max(0, owed(p)));
   const bank = [...(loans || [])].sort((a, b) => (a.status === b.status ? (a.nextDueDate || '').localeCompare(b.nextDueDate || '') : a.status === 'ACTIVE' ? -1 : 1));
   const active = bank.filter((l) => l.status === 'ACTIVE');
   const person = open?.kind === 'person' && (open.id === 'new' ? null : (parties || []).find((p) => p.publicId === open.id));
@@ -108,11 +113,12 @@ export default function Loans() {
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-          <Total label="Others owe you" value={formatAmount(sum(people, (p) => Math.max(0, owed(p))))} tone="text-green" />
+          <Total label="Others owe you" value={formatAmount(sum(people.filter((p) => !p.isNpa), (p) => Math.max(0, owed(p))))} tone="text-green" />
           <Total label="You owe people" value={formatAmount(sum(people, (p) => Math.max(0, -owed(p))))} tone="text-red" />
           <Total label="Bank loans left" value={formatAmount(sum(active, (l) => Number(l.outstandingBalance) || 0))} />
           <Total label="EMIs a month" value={formatAmount(sum(active, (l) => Number(l.emiAmount) || 0))} />
         </div>
+        {npaTotal > 0 && <p className="mt-2.5 text-sm text-text3">Not counted (bad debt): {formatAmount(npaTotal)}</p>}
       </section>
 
       <Section title="People">

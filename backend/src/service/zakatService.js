@@ -18,7 +18,8 @@ const itemsOf = (accounts, assets, parties, counted) => {
     }
     accounts.forEach((a) => add('account', a.publicId, a.name, a.type, n(a.balance)))
     assets.forEach((a) => add('asset', a.publicId, a.name, a.type, n(a.currentValue)))
-    parties.forEach((p) => add('party', p.publicId, p.name, 'RECEIVABLE', n(p.netDebt)))
+    // money that will not come back (NPA) is not wealth
+    parties.forEach((p) => add('party', p.publicId, p.name, 'RECEIVABLE', p.isNpa ? 0 : n(p.netDebt)))
     return list
 }
 

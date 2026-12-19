@@ -91,6 +91,13 @@ describe('zakatService.getZakat', () => {
         expect(z.items.find((i) => i.name === 'Honda City').counted).toBe(false)
     })
 
+    test('money that will not come back (NPA) is not counted as wealth', async () => {
+        setUp()
+        partyModel.findByUserId.mockResolvedValue([{ publicId: 'f'.repeat(36), name: 'Ali', netDebt: 37500, isNpa: true }, { publicId: 'g'.repeat(36), name: 'Bob', netDebt: -12000 }])
+        const z = await zakatService.getZakat(1, '2026-12-13')
+        expect(z.wealth).toBe(245000 + 420000 + 260000)
+    })
+
     test('a choice made by the person beats the default', async () => {
         setUp({ rules: { counted: { ['asset:' + 'e'.repeat(36)]: true, ['account:' + 'b'.repeat(36)]: false } } })
         const z = await zakatService.getZakat(1, '2026-12-13')

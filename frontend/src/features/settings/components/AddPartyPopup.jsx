@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/utils/utils';
 
@@ -69,6 +70,8 @@ const RELATION_KEYS = Object.keys(RELATION_CONFIG);
 export default function AddPartyPopup({ open, party, onClose, onSave, partyCount }) {
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const [loading, setLoading] = useState(false);
+  // money this person owes that will not come back: kept on their page, left out of net worth and zakat
+  const [npa, setNpa] = useState(false);
 
   const {
     register,
@@ -90,6 +93,7 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
   // Reset form when opening or changing party
   useEffect(() => {
     if (open) {
+      setNpa(Boolean(party?.isNpa));
       if (party) {
         reset({
           name: party.name || '',
@@ -112,6 +116,7 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
       const res = await api[method](url, {
         name: data.name.trim(),
         relation: data.relation,
+        ...(party ? { isNpa: npa } : {}),
       });
       const savedData = res.data?.party || res.data?.data || res.data;
       onSave(savedData, !!party);
@@ -221,6 +226,16 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
           </p>
         )}
       </div>
+
+      {party && (
+        <label htmlFor="party-npa" className="flex cursor-pointer items-start gap-3 rounded-2xl bg-bg3 p-3.5">
+          <Checkbox id="party-npa" checked={npa} onCheckedChange={(v) => setNpa(v === true)} className="mt-0.5" />
+          <span className="text-sm text-text2">
+            <span className="block font-bold text-text">Bad debt (NPA)</span>
+            Money this person owes you will not come back. It stays on their page, but is not counted in your net worth or zakat.
+          </span>
+        </label>
+      )}
     </form>
   );
 

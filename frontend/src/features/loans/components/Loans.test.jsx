@@ -27,9 +27,9 @@ const bank = (over) => ({
 const loans = [bank(), bank({ publicId: 'car', bankName: 'Car loan', outstandingBalance: 200000, emiAmount: 9000, associatedAccountId: { id: 'old', name: 'Old bank', deleted: true } }), bank({ publicId: 'gone', bankName: 'Old loan', status: 'CLOSED', outstandingBalance: 0 })];
 const row = (no, over) => ({ publicId: `s${no}`, installmentNo: no, dueDate: `2026-${String(no).padStart(2, '0')}-05`, emiAmount: 18000, principalComponent: 15000, interestComponent: 3000, status: 'PENDING', paidBefore: false, ...over });
 
-const renderPage = (schedule) => {
+const renderPage = (schedule, people = parties) => {
   api.get.mockImplementation(async (url) => {
-    if (url === '/parties') return { data: parties };
+    if (url === '/parties') return { data: people };
     if (url === '/formal-loans') return { data: loans };
     if (url.startsWith('/formal-loans/')) return { data: { loan: loans.find((l) => url.endsWith(l.publicId)), schedule } };
     return { data: { transactions: [] } };
@@ -88,6 +88,16 @@ describe('Loans', () => {
     expect(total('Bank loans left')).toMatch(/\D5,?00,?000$/);
     expect(total('EMIs a month')).toMatch(/\D27,?000$/);
     expect(within(screen.getByRole('region', { name: 'People' })).queryByText('Old friend')).toBeNull();
+  });
+
+  it('leaves a bad debt (NPA) out of what others owe you, and says so', async () => {
+    renderPage([], [...parties, { publicId: 'ik', name: 'Iktidar', netDebt: '97010.01', isNpa: true }]);
+    await screen.findByText('Car loan');
+    expect(total('Others owe you')).toMatch(/\D5,?000$/);
+    expect(screen.getByText(/Not counted \(bad debt\):.*97,?010/)).toBeInTheDocument();
+    const row = screen.getByRole('button', { name: /Iktidar/ });
+    expect(within(row).getByText('NPA')).toBeInTheDocument();
+    expect(within(row).getByText('Owes you, not counted')).toBeInTheDocument();
   });
 
   it('records money coming back, never more than is owed', async () => {

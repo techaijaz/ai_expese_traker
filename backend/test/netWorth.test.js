@@ -126,6 +126,35 @@ describe('net worth overview', () => {
         expect(result.netWorth).toBe(254300)
     })
 
+    describe('a person marked NPA', () => {
+        test('what they owe you is left out of net worth and shown on its own', async () => {
+            const result = await overview([acc('BANK', '1000.00')], { parties: [{ netDebt: '300.00' }, { netDebt: '700.00', isNpa: true }] })
+            expect(result.receivables).toBe(300)
+            expect(result.breakdown.npa).toBe(700)
+            expect(result.netWorth).toBe(1300)
+        })
+
+        test('what you owe them still counts, so the mark cannot hide a real debt', async () => {
+            const result = await overview([acc('BANK', '1000.00')], { parties: [{ netDebt: '-400.00', isNpa: true }] })
+            expect(result.breakdown.informalDebt).toBe(400)
+            expect(result.breakdown.npa).toBe(0)
+            expect(result.netWorth).toBe(600)
+        })
+
+        test('the sheet of Aijaz comes to 98,360.24 with the two NPA people marked', async () => {
+            const accounts = [acc('BANK', '266428.30'), acc('BANK', '6125.44'), acc('CASH', '6000'), acc('CREDIT_CARD', '-300762.58'), acc('CREDIT_CARD', '-214849.58'),
+                acc('CREDIT_CARD', '-2498.09'), acc('CREDIT_CARD', '-36835.13'), acc('INVESTMENT', '440859.74')]
+            const people = { Aadil: -16500, Abbu: 1000, Alishba: -6500, 'Hafiz ji': 6715, Hassan: 251111.72, 'Hostinger wallet': 1723.18, IDFC: -4, IDFC1: -416666.66,
+                'Izhar bhai': 11068.85, Juhi: 52711.84, 'Khala delhi': 10000, Raji: 300, 'Shahid juhi': -10367.79, sahiba: 49300 }
+            const parties = Object.values(people).map((netDebt) => ({ netDebt }))
+            parties.push({ netDebt: 17010.01, isNpa: true }, { netDebt: 80000, isNpa: true })
+
+            const result = await overview(accounts, { parties })
+
+            expect(result.netWorth).toBeCloseTo(98360.24, 2)
+        })
+    })
+
     test('a user with nothing is worth nothing', async () => {
         expect(await overview([])).toMatchObject({ netWorth: 0, totalAssets: 0, totalLiabilities: 0, overdrawn: 0 })
     })

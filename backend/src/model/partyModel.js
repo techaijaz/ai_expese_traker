@@ -1,6 +1,9 @@
 import pool from '../config/database.js'
 import { v4 as uuidv4 } from 'uuid'
 
+/** isNpa is stored as 0/1; the app sees true/false. */
+const shown = (row) => (row ? { ...row, isNpa: Boolean(Number(row.isNpa)) } : row)
+
 const partyModel = {
     create: async (partyData, connection = pool) => {
         const publicId = uuidv4()
@@ -18,20 +21,20 @@ const partyModel = {
 
     findById: async (publicId, userId, connection = pool) => {
         const [rows] = await connection.query(
-            'SELECT publicId, name, relation, phone, email, netDebt, createdAt, updatedAt FROM parties WHERE publicId = ? AND userId = ? AND isDeleted = 0',
+            'SELECT publicId, name, relation, phone, email, netDebt, isNpa, createdAt, updatedAt FROM parties WHERE publicId = ? AND userId = ? AND isDeleted = 0',
             [publicId, userId]
         )
         const party = rows[0]
         if (!party) return null
-        return party
+        return shown(party)
     },
 
     findByUserId: async (userId, connection = pool) => {
         const [rows] = await connection.query(
-            'SELECT publicId, name, relation, phone, email, netDebt, createdAt, updatedAt FROM parties WHERE userId = ? AND isDeleted = 0 ORDER BY createdAt DESC',
+            'SELECT publicId, name, relation, phone, email, netDebt, isNpa, createdAt, updatedAt FROM parties WHERE userId = ? AND isDeleted = 0 ORDER BY createdAt DESC',
             [userId]
         )
-        return rows
+        return rows.map(shown)
     },
 
     findByPublicIdInternal: async (publicId, userId, connection = pool) => {
