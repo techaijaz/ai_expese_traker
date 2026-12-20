@@ -12,7 +12,8 @@ const secondary = 'rounded-lg border border-[var(--border2)] px-3 py-2 text-xs f
 const muted = 'text-xs text-[var(--text2)]';
 
 // What booking the entry does to the account, in words. A card keeps its dues as a negative balance.
-const effect = ({ account, amount, type }) => {
+const effect = ({ account, amount, type, target }) => {
+  if (target) return `${account.name}: ${formatAmount(account.balance)} → ${formatAmount(account.balance - amount)}. ${target.name} grows by ${formatAmount(amount)}.`;
   const after = account.balance + (type === 'expense' ? -amount : amount);
   return account.type === 'CREDIT_CARD'
     ? `${account.name} dues: ${formatAmount(-account.balance)} → ${formatAmount(-after)}`
@@ -28,16 +29,16 @@ export default function SmsCard({ notification }) {
   const [busy, setBusy] = useState(false);
 
   const pending = sms.status === 'PENDING';
-  const { account, last4 } = sms;
+  const { account, last4, target } = sms;
   const tail = last4 ? ` ••${last4}` : '';
   const newCardName = `${sms.bank ? `${sms.bank} ` : ''}Card${tail}`;
 
   useEffect(() => {
-    if (!pending || !account) return;
+    if (!pending || !account || target) return;
     api.get('/categories')
       .then((res) => setCategories(res?.data?.grouped?.[sms.type.toUpperCase()] ?? []))
       .catch(() => {}); // the category is optional
-  }, [pending, account, sms.type]);
+  }, [pending, account, target, sms.type]);
 
   const settle = async (work) => {
     setBusy(true);
@@ -63,8 +64,8 @@ export default function SmsCard({ notification }) {
     <div className="min-w-0 flex-1 text-[var(--text)]">
       <div className="flex items-baseline justify-between gap-3">
         <p className="break-words text-sm font-semibold">{sms.merchant}</p>
-        <p className={`whitespace-nowrap text-base font-bold ${sms.type === 'expense' ? 'text-[var(--red)]' : 'text-[var(--green,#047857)]'}`}>
-          {sms.type === 'expense' ? '-' : '+'}{formatAmount(sms.amount)}
+        <p className={`whitespace-nowrap text-base font-bold ${target ? 'text-[var(--text)]' : sms.type === 'expense' ? 'text-[var(--red)]' : 'text-[var(--green,#047857)]'}`}>
+          {target ? '' : sms.type === 'expense' ? '-' : '+'}{formatAmount(sms.amount)}
         </p>
       </div>
       <p className={muted}>
@@ -82,10 +83,10 @@ export default function SmsCard({ notification }) {
           {account ? (
             <>
               <div className="mt-3 flex justify-between gap-2 rounded-lg bg-[var(--bg3)] px-3 py-2 text-xs">
-                <b>{account.name}{tail}</b>
-                <span className="text-[var(--text2)]">{account.type === 'CREDIT_CARD' ? 'Credit card' : 'Bank'}</span>
+                <b>{account.name}{tail}{target && ` → ${target.name}`}</b>
+                <span className="text-[var(--text2)]">{target ? 'Transfer' : account.type === 'CREDIT_CARD' ? 'Credit card' : 'Bank'}</span>
               </div>
-              <div className="mt-2">
+              {!target && <div className="mt-2">
                 <Select value={categoryId} onValueChange={setCategoryId}>
                   <SelectTrigger aria-label="Category" className="h-9 border-[var(--border2)] bg-[var(--bg2)] text-xs text-[var(--text)] dark:border-[var(--border2)] dark:bg-[var(--bg2)]">
                     <SelectValue placeholder="Category (optional)" />
@@ -94,7 +95,8 @@ export default function SmsCard({ notification }) {
                     {categories.map((c) => <SelectItem key={c.id} value={c.id} className="text-xs focus:bg-[var(--bg4)] focus:text-[var(--text)] dark:focus:bg-[var(--bg4)] dark:focus:text-[var(--text)]">{c.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
-              </div>
+              </div>}
+              {sms.gullakMissing && <p className={`mt-2 ${muted}`}>Add an Investment account named Gullak in Accounts, and the next one is booked as a transfer, not spending.</p>}
               <p className={`mt-2 ${muted}`}>{effect(sms)}</p>
             </>
           ) : (
@@ -108,7 +110,7 @@ export default function SmsCard({ notification }) {
           {error && <p role="alert" className="mt-2 rounded-lg bg-[var(--red-bg)] px-3 py-2 text-xs text-[var(--red)]">{error}</p>}
 
           <div className="mt-3 flex justify-end gap-2">
-            {account && <button className={primary} disabled={busy} onClick={add}>Add to account</button>}
+            {account && <button className={primary} disabled={busy} onClick={add}>{target ? 'Add as transfer' : 'Add to account'}</button>}
             {!account && last4 && sms.isCreditCard && (
               <button className={primary} disabled={busy} onClick={createCardAndAdd}>Create "{newCardName}" and add</button>
             )}

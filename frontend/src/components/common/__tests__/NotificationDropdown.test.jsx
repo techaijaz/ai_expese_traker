@@ -43,6 +43,15 @@ describe('SMS notification', () => {
     expect(screen.queryByText('Choose account')).not.toBeInTheDocument();
   });
 
+  test('money sent to Gullak shows as a transfer, with no category and no minus sign', async () => {
+    await openWith({ type: 'transfer', merchant: 'RAZFacebookIndia', isCreditCard: false, account: { publicId: 'a1', name: 'KOTAK', type: 'BANK', balance: 5000 }, target: { publicId: 'g', name: 'Gullak' } });
+    expect(screen.getByText('₹4,956.00')).toBeInTheDocument();
+    expect(screen.getByText('KOTAK ••1234 → Gullak')).toBeInTheDocument();
+    expect(screen.queryByTestId('mock-select')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add as transfer' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ignore' })).toBeInTheDocument();
+  });
+
   test('keeps its buttons after being read, and adds with the chosen category', async () => {
     await openWith({}, true);
     await waitFor(() => expect(screen.getByRole('option', { name: 'Ads' })).toBeInTheDocument());

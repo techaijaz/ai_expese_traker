@@ -76,7 +76,7 @@ export default {
 
             // The account comes from the SMS alone. The browser cannot choose one.
             const accounts = await accountModel.findByUserId(userId)
-            const { account, last4, merchant } = smsParserService.describe(sms, accounts)
+            const { account, last4, merchant, target } = smsParserService.describe(sms, accounts)
             if (!account) {
                 const reason = last4 ? `No account ending ${last4}` : 'This SMS has no account digits'
                 return httpError(next, new Error(reason), req, 400)
@@ -85,7 +85,9 @@ export default {
             if (!account.isActive) return httpError(next, new Error(`${account.name} is inactive`), req, 400)
 
             const internalAccount = await accountModel.findByPublicIdInternal(account.publicId, userId)
-            const category = categoryId ? await categoryModel.findByPublicIdInternal(categoryId, userId) : null
+            const targetAccount = target ? await accountModel.findByPublicIdInternal(target.publicId, userId) : null
+            // A transfer to Gullak is not spending, so it carries no category
+            const category = categoryId && !targetAccount ? await categoryModel.findByPublicIdInternal(categoryId, userId) : null
 
             if (!(await smsModel.claim(publicId, userId, 'APPROVED'))) {
                 return httpError(next, new Error('This SMS is already settled'), req, 400)
@@ -97,7 +99,8 @@ export default {
                     accountId: internalAccount.id,
                     categoryId: category?.id ?? null,
                     amount: sms.parsedAmount,
-                    type: sms.parsedType,
+                    type: targetAccount ? 'transfer' : sms.parsedType,
+                    ...(targetAccount && { targetAccountId: targetAccount.id }),
                     title: merchant,
                     notes: 'Imported from SMS',
                     date: sms.createdAt

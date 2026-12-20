@@ -89,6 +89,14 @@ function matchAccount(sender, text, accounts) {
   return found.length === 1 ? found[0] : null;
 }
 
+// Money sent to Gullak is saved, not spent: it moves into the user's one active Investment account named Gullak.
+// Only a debit counts, and only when exactly one such account exists. Never a guess.
+function gullakTarget(text, type, accounts) {
+  if (type !== 'expense' || !/gullak/i.test(text)) return null;
+  const found = accounts.filter((a) => a.type === 'INVESTMENT' && /gullak/i.test(a.name) && Number(a.isActive ?? 1) === 1);
+  return found.length === 1 ? found[0] : null;
+}
+
 function extractMerchant(text, sender) {
   const field = merchantField(text);
   if (field) return field;
@@ -164,11 +172,14 @@ const smsParserService = {
   describe(sms, accounts) {
     const text = sms.smsContent;
     const account = matchAccount(sms.sender, text, accounts);
+    const target = gullakTarget(text, sms.parsedType, accounts);
     return {
       pendingSmsId: sms.publicId,
       status: sms.status,
       amount: Number(sms.parsedAmount),
-      type: sms.parsedType,
+      type: target ? 'transfer' : sms.parsedType,
+      target: target && { publicId: target.publicId, name: target.name },
+      gullakMissing: !target && sms.parsedType === 'expense' && /gullak/i.test(text),
       merchant: merchantField(text) || sms.merchant,
       sender: sms.sender,
       bank: extractBankName(sms.sender, text),

@@ -70,3 +70,22 @@ describe('matchAccount and inactive accounts', () => {
         expect(view.account).toMatchObject({ name: 'Old HDFC', isActive: false })
     })
 })
+
+describe('describe(): money sent to Gullak', () => {
+    const bank = { publicId: 'b', name: 'KOTAK', type: 'BANK', accountNumber: '9876', balance: '5000', isActive: 1 }
+    const gullak = { publicId: 'g', name: 'Gullak', type: 'INVESTMENT', balance: '10', isActive: 1 }
+    const text = 'Rs.200.00 debited from A/c XX9876 and sent to GULLAK MONEY'
+    const view = (accounts, over = {}) => smsParserService.describe({ sender: 'VM-KOTAKB', smsContent: text, parsedAmount: '200', parsedType: 'expense', ...over }, accounts)
+
+    test('is a transfer into the one Gullak investment account', () => {
+        expect(view([bank, gullak])).toMatchObject({ type: 'transfer', target: { publicId: 'g', name: 'Gullak' }, gullakMissing: false })
+    })
+    test('stays spending, and says so, with no Gullak account', () => {
+        expect(view([bank])).toMatchObject({ type: 'expense', target: null, gullakMissing: true })
+    })
+    test('never guesses between two, or an inactive one, or a credit', () => {
+        expect(view([bank, gullak, { ...gullak, publicId: 'g2' }]).target).toBeNull()
+        expect(view([bank, { ...gullak, isActive: 0 }]).target).toBeNull()
+        expect(view([bank, gullak], { parsedType: 'income' })).toMatchObject({ type: 'income', target: null, gullakMissing: false })
+    })
+})

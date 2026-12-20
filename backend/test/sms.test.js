@@ -55,6 +55,49 @@ describe('SMS settlement', () => {
         )
     })
 
+    describe('money sent to Gullak', () => {
+        const bank = { publicId: 'a-bank', name: 'KOTAK', type: 'BANK', accountNumber: '9876', balance: '5000.00', isActive: 1 }
+        const gullak = { publicId: 'a-gullak', name: 'Gullak', type: 'INVESTMENT', accountNumber: null, balance: '1000.00', isActive: 1 }
+        const gullakSms = { ...sms, sender: 'VM-KOTAKB', smsContent: 'Rs.200.00 debited from A/c XX9876 and sent to GULLAK MONEY via UPI', parsedAmount: '200.00', merchant: 'GULLAK MONEY' }
+        const ids = { 'a-bank': { id: 11 }, 'a-gullak': { id: 12 } }
+
+        beforeEach(() => {
+            smsModel.findById.mockResolvedValue(gullakSms)
+            accountModel.findByUserId.mockResolvedValue([bank, gullak])
+            accountModel.findByPublicIdInternal.mockImplementation(async (id) => ids[id])
+        })
+
+        test('is a transfer into the Gullak account, with no category', async () => {
+            const res = await post('approve', { categoryId: 'c-1' })
+
+            expect(res.status).toBe(200)
+            expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'transfer', accountId: 11, targetAccountId: 12, categoryId: null, amount: '200.00' }))
+        })
+
+        test('is still spending when there is no Gullak account', async () => {
+            accountModel.findByUserId.mockResolvedValue([bank])
+            const res = await post('approve')
+
+            expect(res.status).toBe(200)
+            expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'expense', accountId: 11 }))
+            expect(create.mock.calls[0][0]).not.toHaveProperty('targetAccountId')
+        })
+
+        test('is not guessed when two accounts are called Gullak', async () => {
+            accountModel.findByUserId.mockResolvedValue([bank, gullak, { ...gullak, publicId: 'a-g2', name: 'Gullak Silver' }])
+            await post('approve')
+
+            expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'expense' }))
+        })
+
+        test('a Gullak credit (money coming back) stays income', async () => {
+            smsModel.findById.mockResolvedValue({ ...gullakSms, parsedType: 'income', smsContent: 'Rs.200.00 credited to A/c XX9876 from GULLAK' })
+            await post('approve')
+
+            expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'income' }))
+        })
+    })
+
     test('books nothing when no account has those digits', async () => {
         accountModel.findByUserId.mockResolvedValue([{ ...card, accountNumber: '0000' }])
 
