@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { safeToSpend, netHistory } from './dashboardMath';
+import { safeToSpend } from './dashboardMath';
 
 const accounts = [
   { type: 'BANK', balance: '45000.00' },
@@ -23,18 +23,5 @@ describe('safeToSpend', () => {
 
   it('gives nothing per day when more is due than there is', () => {
     expect(safeToSpend([{ type: 'BANK', balance: 100 }], upcoming, '2026-12-31')).toMatchObject({ safe: -13850, daysLeft: 1, perDay: 0 });
-  });
-});
-
-describe('netHistory', () => {
-  it('walks back from today’s balance through each month’s movement', () => {
-    const trend = [
-      { month: '2026-10', netChange: '5000.00' },
-      { month: '2026-12', netChange: '-1000.00' },
-    ];
-
-    expect(netHistory(40000, trend, '2026-12-11').map((p) => [p.label, p.value])).toEqual([
-      ['Jul', 36000], ['Aug', 36000], ['Sep', 36000], ['Oct', 41000], ['Nov', 41000], ['Dec', 40000],
-    ]);
   });
 });

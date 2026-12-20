@@ -119,7 +119,10 @@ export default function NetWorth() {
     <div className="page-body flex flex-col gap-3.5 pt-0">
       <section aria-label="Net worth" className={cn(CARD, 'p-3.5 sm:p-5')}>
         <div className="mb-3.5 flex items-center gap-2">
-          <h2 className="font-headline text-lg font-semibold text-text sm:text-xl">Net worth</h2>
+          <div>
+            <h2 className="font-headline text-lg font-semibold text-text sm:text-xl">Net worth</h2>
+            <p className="text-xs text-text3">{`As of today, ${dayjs().format('D MMM')}`}</p>
+          </div>
           <div className="ml-auto flex gap-2">
             <Button variant="outline" onClick={() => navigate('/analysis')} className={OUTLINE}>Analysis</Button>
             <Button onClick={() => setAdding(true)} className={ADD}>+ Add asset</Button>
@@ -127,8 +130,8 @@ export default function NetWorth() {
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <Total className="col-span-2 sm:col-span-1" label="Net worth" value={money(net)} tone={net > 0 ? 'text-green' : net < 0 ? 'text-red' : 'text-text'} />
-          <Total label="You own" value={money(own)} />
-          <Total label="You owe" value={money(owe)} tone={owe > 0 ? 'text-red' : 'text-text'} />
+          <Total label="Everything you have" value={money(own)} />
+          <Total label="Everything you owe" value={money(owe)} tone={owe > 0 ? 'text-red' : 'text-text'} />
         </div>
       </section>
 

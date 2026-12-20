@@ -11,7 +11,8 @@ import PayEMIPopup from '@/features/loans/components/PayEMIPopup';
 import { periodPresets, presetOf } from '@/utils/periodPresets';
 import PeriodPicker from '@/components/common/PeriodPicker';
 import Panel, { CARD } from './Panel';
-import Hero from './Hero';
+import NetWorthCard from './NetWorthCard';
+import SafeToSpend from './SafeToSpend';
 import ConfirmPayment from './ConfirmPayment';
 import PeriodTotals from './PeriodTotals';
 import UpcomingPayments from './UpcomingPayments';
@@ -75,8 +76,7 @@ export default function Dashboard() {
       accounts: ['/accounts'],
       overview: ['/reports/overview', { params }],
       categories: ['/reports/categories', { params }],
-      // Always month by month for the last 6 months, whatever period is chosen
-      trend: ['/reports/trend', { params: { period: 'last6months', groupBy: 'month' } }],
+      networth: ['/net-worth'],
       recent: ['/reports/recent'],
       upcoming: ['/reports/upcoming'],
       budgets: ['/budget/performance'],
@@ -88,7 +88,7 @@ export default function Dashboard() {
       try {
         value = (await axiosInstance.get(url, config)).data?.data;
         if (key === 'categories') value = value?.categories;
-        if (key !== 'overview') value = Array.isArray(value) ? value : [];
+        if (key !== 'overview' && key !== 'networth') value = Array.isArray(value) ? value : [];
       } catch (e) {
         value = e instanceof Error ? e : new Error(String(e));
       }
@@ -105,8 +105,6 @@ export default function Dashboard() {
   const nothingYet = Array.isArray(data.recent) && data.recent.length === 0;
   const common = { onRetry: reload };
   const period = presetOf(periodPresets(), dateRange)?.label || 'Selected period';
-  const accountsFailed = accounts.length === 0 && data.accounts instanceof Error;
-  const accountsWaiting = accounts.length === 0 && !Array.isArray(data.accounts);
   const due = Array.isArray(data.upcoming) ? data.upcoming : [];
 
   return (
@@ -117,11 +115,7 @@ export default function Dashboard() {
         <PeriodPicker />
       </div>
 
-      {accountsWaiting ? (
-        <Panel title="Net balance" data={accountsFailed ? data.accounts : undefined} what="your accounts" {...common} />
-      ) : (
-        <Hero accounts={accounts} upcoming={data.upcoming} trend={data.trend} onRetry={reload} />
-      )}
+      <NetWorthCard overview={data.networth} upcoming={data.upcoming} onRetry={reload} />
 
       {nothingYet && (
         <div className={`${CARD} flex flex-wrap items-center justify-between gap-3`}>
@@ -136,9 +130,6 @@ export default function Dashboard() {
       )}
 
       <div className="grid items-stretch gap-[18px] lg:grid-cols-2">
-        <Panel title={period} data={data.overview} what="income and expense" {...common}>
-          {(overview) => <PeriodTotals overview={overview} />}
-        </Panel>
         <Panel
           title="Pay next"
           aside={due.length > 0 && `${formatAmount(due.reduce((sum, p) => sum + p.amount, 0))} in ${due.length} ${due.length === 1 ? 'payment' : 'payments'}`}
@@ -148,10 +139,16 @@ export default function Dashboard() {
         >
           {(payments) => <UpcomingPayments payments={payments} onPay={pay} />}
         </Panel>
+        <Panel title="You can safely spend" data={data.upcoming} what="what you can spend" {...common}>
+          {(payments) => <SafeToSpend accounts={accounts} upcoming={payments} />}
+        </Panel>
+        <Panel title={period} data={data.overview} what="income and expense" {...common}>
+          {(overview) => <PeriodTotals overview={overview} />}
+        </Panel>
         <Panel title="Budgets" note={`${daysLeft} days left in ${dayjs().format('MMMM')}`} to="/budget" linkText="Manage" data={data.budgets} what="budgets" {...common}>
           {(budgets) => <BudgetOverview budgets={budgets} />}
         </Panel>
-        <Panel title="Where it went" data={data.categories} what="categories" {...common}>
+        <Panel title="Where it went" className="lg:col-span-2" data={data.categories} what="categories" {...common}>
           {(categories) => <CategoryBars categories={categories} />}
         </Panel>
       </div>

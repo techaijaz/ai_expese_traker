@@ -20,16 +20,3 @@ export function safeToSpend(accounts, upcoming, today = dayjs()) {
 
   return { money: round(money), cards: round(cards), bills: round(bills), safe, daysLeft, perDay: safe > 0 ? Math.floor(safe / daysLeft) : 0 };
 }
-
-/** Net balance at the end of each of the last six months, ending with today's. */
-export function netHistory(net, trend, today = dayjs()) {
-  const change = Object.fromEntries(trend.map((t) => [t.month, Number(t.netChange) || 0]));
-  const points = [];
-  let value = net;
-  for (let back = 0; back < 6; back += 1) {
-    const month = dayjs(today).startOf('month').subtract(back, 'month');
-    points.unshift({ label: month.format('MMM'), value: round(value) });
-    value -= change[month.format('YYYY-MM')] || 0;
-  }
-  return points;
-}
