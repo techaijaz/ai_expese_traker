@@ -113,6 +113,16 @@ describe('Loans', () => {
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/transactions', expect.objectContaining({ type: 'repayment', debtType: 'REPAY_IN', partyId: 'ravi', accountId: 'hdfc', amount: 1500 })));
   });
 
+  it('settles what is owed without money', async () => {
+    renderPage([]);
+    fireEvent.click(await screen.findByRole('button', { name: /Ravi/ }));
+    press('Settle without money');
+    expect(screen.getByText(/net worth goes down by/)).toBeInTheDocument();
+    type('Why (optional)', 'Gift');
+    press('Settle to zero');
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/parties/ravi/write-off', { expected: 5000, date: '2026-12-11', reason: 'Gift' }));
+  });
+
   it('pays the first EMI still due', async () => {
     renderPage([row(1, { status: 'PAID' }), row(2), row(3)]);
     fireEvent.click(await screen.findByRole('button', { name: /SBI Home/ }));

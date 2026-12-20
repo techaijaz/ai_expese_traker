@@ -19,6 +19,7 @@ import loanUtils from '../util/loanUtils.js'
 import nextOccurrence from '../util/nextOccurrence.js'
 import { DEBT_TYPES } from '../util/debtTypes.js'
 import dayjs from 'dayjs'
+import writeOffModel from '../model/writeOffModel.js'
 
 const EXPORTED_USER_FIELDS = [
     'publicId', 'firstName', 'lastName', 'email', 'phoneNumber', 'country', 'timezone',
@@ -1161,6 +1162,40 @@ const databaseService = {
         return partyModel.updateNetDebt(id, userId, amount)
     },
 
+    /**
+     * Closes what is owed either way to zero with no account moving. The balance the person saw
+     * must still be the balance (`expected`), or nothing is closed.
+     */
+    writeOffParty: (userId, partyPublicId, { expected, date, reason }) =>
+        inUserTransaction(userId, async (connection) => {
+            const party = await partyModel.findForUpdate(partyPublicId, userId, connection)
+            if (!party) return { error: 'NOT_FOUND' }
+            const owed = Math.round(Number(party.netDebt) * 100) / 100
+            if (owed === 0) return { error: 'NOTHING_OWED' }
+            if (Math.round(Number(expected) * 100) !== Math.round(owed * 100)) return { error: 'CHANGED', owed }
+            const amount = -owed
+            await writeOffModel.create({ userId, partyId: party.id, amount, date, reason }, connection)
+            await partyModel.updateNetDebtInternal(party.id, userId, amount, connection)
+            return { party, amount }
+        }),
+
+    undoWriteOff: (userId, partyPublicId, writeOffPublicId) =>
+        inUserTransaction(userId, async (connection) => {
+            const party = await partyModel.findForUpdate(partyPublicId, userId, connection)
+            if (!party) return null
+            const writeOff = await writeOffModel.findForUpdate(writeOffPublicId, party.id, userId, connection)
+            if (!writeOff) return null
+            // Plain additions, so it is right even when entries came after the write-off
+            await partyModel.updateNetDebtInternal(party.id, userId, -Number(writeOff.amount), connection)
+            await writeOffModel.delete(writeOff.id, connection)
+            return { party, amount: Number(writeOff.amount) }
+        }),
+
+    getWriteOffs: async (userId, partyPublicId) => {
+        const party = await partyModel.findByPublicIdInternal(partyPublicId, userId)
+        return party ? writeOffModel.findByParty(party.id, userId) : null
+    },
+
     // Asset Methods
     createAsset: async (data) => {
         return await inUserTransaction(data.userId, async (connection) => {
@@ -1595,6 +1630,7 @@ const databaseService = {
             const [categories] = await connection.query('SELECT * FROM categories WHERE userId = ?', [userId])
             const [accounts] = await connection.query('SELECT * FROM accounts WHERE userId = ?', [userId])
             const [parties] = await connection.query('SELECT * FROM parties WHERE userId = ?', [userId])
+            const [party_write_offs] = await connection.query('SELECT * FROM party_write_offs WHERE userId = ?', [userId])
             const [transactions] = await connection.query('SELECT * FROM transactions WHERE userId = ?', [userId])
             const [loans] = await connection.query('SELECT * FROM loans WHERE userId = ?', [userId])
             const [budgets] = await connection.query('SELECT * FROM budgets WHERE userId = ?', [userId])
@@ -1614,6 +1650,7 @@ const databaseService = {
                 categories,
                 accounts,
                 parties,
+                party_write_offs,
                 transactions,
                 loans,
                 budgets,

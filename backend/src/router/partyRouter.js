@@ -8,4 +8,10 @@ router.route('/').post(authentication, partyController.createParty).get(authenti
 
 router.route('/:id').patch(authentication, partyController.updateParty).delete(authentication, partyController.deleteParty)
 
+router.route('/:id/write-off').post(authentication, partyController.writeOff)
+
+router.route('/:id/write-offs').get(authentication, partyController.getWriteOffs)
+
+router.route('/:id/write-offs/:writeOffId').delete(authentication, partyController.undoWriteOff)
+
 export default router

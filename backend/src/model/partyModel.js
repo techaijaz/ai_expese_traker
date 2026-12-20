@@ -92,6 +92,12 @@ const partyModel = {
         return true
     },
 
+    // The person's row, locked, as the balance a write-off must be worked out from
+    findForUpdate: async (publicId, userId, connection) => {
+        const [rows] = await connection.query('SELECT id, publicId, name, netDebt FROM parties WHERE publicId = ? AND userId = ? AND isDeleted = 0 FOR UPDATE', [publicId, userId])
+        return rows[0] || null
+    },
+
     countByUserId: async (userId, connection = pool) => {
         const [rows] = await connection.query('SELECT COUNT(*) as count FROM parties WHERE userId = ? AND isDeleted = 0', [userId])
         return rows[0].count

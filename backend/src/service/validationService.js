@@ -176,6 +176,18 @@ export const validationUpdatePartyBody = Joi.object({
     isNpa: Joi.boolean().optional()
 }).unknown(false)
 
+export const validationWriteOffBody = Joi.object({
+    expected: Joi.number().precision(2).min(-MAX_MONEY).max(MAX_MONEY).required(),
+    // A plain day reads as UTC midnight, so the user's today may be a few hours ahead of the server: allow up to UTC+14
+    date: Joi.date().custom((v, h) => (v.getTime() > Date.now() + 14 * 3600e3 ? h.error('date.max') : v)).required(),
+    reason: Joi.string().trim().max(200).allow('').optional()
+}).unknown(false)
+
+export const validationWriteOffParams = Joi.object({
+    id: Joi.string().uuid().required(),
+    writeOffId: Joi.string().uuid().required()
+})
+
 // Money is kept to two places; rounding here gives the entry and the balance the same figure
 const entryAmount = Joi.number().precision(2).greater(0).max(MAX_MONEY)
 

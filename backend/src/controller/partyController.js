@@ -1,8 +1,9 @@
 import httpResponse from '../util/httpResponse.js'
 import httpError from '../util/httpError.js'
 import databaseService from '../service/databaseService.js'
-import { validateJoiSchema, validationPartyBody, validationUpdatePartyBody, validationIdParam } from '../service/validationService.js'
+import { validateJoiSchema, validationPartyBody, validationUpdatePartyBody, validationIdParam, validationWriteOffBody, validationWriteOffParams } from '../service/validationService.js'
 import logger from '../util/logger.js'
+import dayjs from 'dayjs'
 
 export default {
     /**
@@ -155,6 +156,55 @@ export default {
             logger.audit('PARTY_DELETED', { userId: req.authenticatedUser.publicId, partyId: req.params.id })
 
             httpResponse(req, res, 200, 'Party soft-deleted successfully', party)
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    // Closes what is owed either way to zero, with no account moving
+    writeOff: async (req, res, next) => {
+        try {
+            const { error: paramError } = validateJoiSchema(validationIdParam, req.params)
+            if (paramError) return httpError(next, new Error(paramError), req, 422)
+            const { error, value } = validateJoiSchema(validationWriteOffBody, req.body)
+            if (error) return httpError(next, new Error(error), req, 422)
+
+            const userId = req.authenticatedUser.id
+            const result = await databaseService.writeOffParty(userId, req.params.id, { ...value, date: dayjs(value.date).format('YYYY-MM-DD') })
+            if (result.error === 'NOT_FOUND') return httpError(next, new Error('Party not found'), req, 404)
+            if (result.error === 'NOTHING_OWED') return httpError(next, new Error('Nothing is owed either way, so there is nothing to settle'), req, 400)
+            if (result.error === 'CHANGED') return httpError(next, new Error('The balance has changed. Open the person again and check it.'), req, 409)
+
+            logger.audit('PARTY_WRITTEN_OFF', { userId: req.authenticatedUser.publicId, partyId: req.params.id, amount: result.amount })
+            httpResponse(req, res, 200, 'Settled without money', { amount: result.amount })
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    undoWriteOff: async (req, res, next) => {
+        try {
+            const { error } = validateJoiSchema(validationWriteOffParams, req.params)
+            if (error) return httpError(next, new Error(error), req, 422)
+
+            const result = await databaseService.undoWriteOff(req.authenticatedUser.id, req.params.id, req.params.writeOffId)
+            if (!result) return httpError(next, new Error('Settlement not found'), req, 404)
+
+            logger.audit('PARTY_WRITE_OFF_UNDONE', { userId: req.authenticatedUser.publicId, partyId: req.params.id, amount: result.amount })
+            httpResponse(req, res, 200, 'Settlement undone', null)
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    getWriteOffs: async (req, res, next) => {
+        try {
+            const { error } = validateJoiSchema(validationIdParam, req.params)
+            if (error) return httpError(next, new Error(error), req, 422)
+
+            const rows = await databaseService.getWriteOffs(req.authenticatedUser.id, req.params.id)
+            if (!rows) return httpError(next, new Error('Party not found'), req, 404)
+            httpResponse(req, res, 200, 'Settlements retrieved', rows)
         } catch (error) {
             httpError(next, error, req, 500)
         }

@@ -46,12 +46,15 @@ function History({ party }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [rows, setRows] = useState();
+  const [offs, setOffs] = useState([]);
+  const [undoing, setUndoing] = useState(null);
 
   useEffect(() => {
     api
       .get('/transactions', { partyId: party.publicId, limit: 8 })
       .then((res) => setRows(res?.data?.transactions || []))
       .catch(() => setRows(null));
+    api.get(`/parties/${party.publicId}/write-offs`).then((res) => setOffs(Array.isArray(res?.data) ? res.data : [])).catch(() => setOffs([]));
     // What they owe moves with every entry, so it says when to fetch again
   }, [party.publicId, party.netDebt]);
 
@@ -60,9 +63,39 @@ function History({ party }) {
     navigate('/transactions');
   };
 
+  const undo = async (off) => {
+    try {
+      await api.delete(`/parties/${party.publicId}/write-offs/${off.publicId}`);
+      toast.success('Settlement undone');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not undo it');
+    }
+    setUndoing(null);
+  };
+
   return (
     <div>
       <h3 className="font-headline text-base font-semibold text-text">History</h3>
+      {offs.map((o) => (
+        <div key={o.publicId} className="border-t border-border py-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="truncate text-sm font-bold text-text">Settled without payment</div>
+              <div className="text-[13px] text-text3">{[dayjs(o.date).format('D MMM YYYY'), o.reason].filter(Boolean).join(' · ')}</div>
+            </div>
+            <div className="shrink-0 font-headline font-bold text-text2">{formatAmount(Math.abs(Number(o.amount)))}</div>
+          </div>
+          {undoing === o.publicId ? (
+            <div className="mt-1.5 flex items-center gap-3 text-sm">
+              <span className="text-text2">The balance comes back.</span>
+              <Button type="button" variant="link" onClick={() => undo(o)} className="h-auto p-0">Yes, undo</Button>
+              <Button type="button" variant="link" onClick={() => setUndoing(null)} className="h-auto p-0 text-text3">Keep</Button>
+            </div>
+          ) : (
+            <Button type="button" variant="link" onClick={() => setUndoing(o.publicId)} className="mt-0.5 h-auto p-0 text-sm">Undo this settlement</Button>
+          )}
+        </div>
+      ))}
       {rows === undefined && <div className="mt-2 h-16 animate-pulse rounded-2xl bg-bg3" aria-label="Loading" />}
       {rows === null && <p className="py-3 text-sm text-text3">Could not load the entries.</p>}
       {rows?.length === 0 && <p className="py-3 text-sm text-text3">No entries yet.</p>}
@@ -161,6 +194,43 @@ function RepayForm({ party, onBack, onDone }) {
       <AccountField label={theyPay ? 'Into account' : 'From account'} value={accountId} onChange={setAccountId} options={theyPay ? options : spendable} />
       <Field label="Date">{(id) => <DateChoice id={id} value={day} max={dayjs().format('YYYY-MM-DD')} onChange={setDay} />}</Field>
       <Buttons label="Save" onBack={onBack} disabled={busy || !(value > 0) || value > due || !accountId || !day} />
+    </form>
+  );
+}
+
+/** Wipes what is owed to ₹0 with no money moving: no account is touched. */
+function SettleForm({ party, onBack, onDone }) {
+  const { formatAmount } = useFormat();
+  const n = owed(party);
+  const [day, setDay] = useState(dayjs().format('YYYY-MM-DD'));
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await api.post(`/parties/${party.publicId}/write-off`, { expected: n, date: day, ...(reason.trim() && { reason: reason.trim() }) });
+      toast.success(`Settled with ${party.name}`);
+      onDone();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not settle it');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <p className={NOTE}>
+        {n > 0 ? `${party.name} owes you ${formatAmount(n)}.` : `You owe ${party.name} ${formatAmount(-n)}.`} This makes it {formatAmount(0)}. No account balance changes.
+      </p>
+      <Field label="Date">{(id) => <DateChoice id={id} value={day} max={dayjs().format('YYYY-MM-DD')} onChange={setDay} />}</Field>
+      <Field label="Why (optional)">{(id) => <input id={id} className={CONTROL} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
+      <p className="rounded-2xl border border-[var(--amber-border)] bg-[var(--amber-bg)] p-3 text-sm text-text">
+        {n > 0 ? `Your net worth goes down by ${formatAmount(n)}.` : `Your net worth goes up by ${formatAmount(-n)}.`} {party.name} starts again from {formatAmount(0)} the next time you lend or borrow. You can undo this from History while this panel is open.
+      </p>
+      <Buttons label="Settle to zero" onBack={onBack} disabled={busy || !day} />
     </form>
   );
 }
@@ -270,7 +340,7 @@ export default function PersonPanel({ party, onClose }) {
   const [view, setView] = useState(party ? 'detail' : 'lend');
   const back = () => (party ? setView('detail') : onClose());
   const n = owed(party);
-  const titles = { detail: party?.name, repay: n > 0 ? `${party?.name} paid back` : `Pay back ${party?.name}`, lend: party ? `Lend or borrow · ${party.name}` : 'Lend or borrow' };
+  const titles = { detail: party?.name, settle: `Settle ${party?.name}`, repay: n > 0 ? `${party?.name} paid back` : `Pay back ${party?.name}`, lend: party ? `Lend or borrow · ${party.name}` : 'Lend or borrow' };
 
   return (
     <SidePanel open onClose={onClose} title={titles[view]} center={!party} wide>
@@ -282,6 +352,7 @@ export default function PersonPanel({ party, onClose }) {
         />
       )}
       {view === 'repay' && <RepayForm party={party} onBack={back} onDone={() => setView('detail')} />}
+      {view === 'settle' && <SettleForm party={party} onBack={back} onDone={() => setView('detail')} />}
       {view === 'detail' && (
         <>
           <div>
@@ -296,6 +367,9 @@ export default function PersonPanel({ party, onClose }) {
             )}
             <Button type="button" variant="outline" onClick={() => setView('lend')} className={cn(PILL, 'flex-1')}>Lend or borrow</Button>
           </div>
+          {n !== 0 && (
+            <Button type="button" variant="outline" onClick={() => setView('settle')} className={cn(PILL, 'w-full')}>Settle without money</Button>
+          )}
           <History party={party} />
         </>
       )}
