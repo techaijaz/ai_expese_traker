@@ -26,6 +26,10 @@ export default {
                 return httpResponse(req, res, 200, 'SMS ignored (not parsed as transaction)')
             }
 
+            if (await smsModel.hasRecentDuplicate(userId, smsContent)) {
+                return httpResponse(req, res, 200, 'SMS ignored (already received)')
+            }
+
             const { amount: parsedAmount, type: parsedType, merchant } = parsed
 
             const smsRecord = await smsModel.create({

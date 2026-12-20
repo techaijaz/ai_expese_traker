@@ -1,6 +1,12 @@
 import pool from '../config/database.js'
 import { v4 as uuidv4 } from 'uuid'
 
+// An SMS notification whose SMS still waits for Add or Ignore stays until answered.
+const WAITING = `n.type = 'ACTION' AND EXISTS (
+                  SELECT 1 FROM pending_sms_transactions p
+                  WHERE p.user_id = n.user_id AND p.status = 'PENDING' AND n.message LIKE CONCAT('%', p.publicId, '%')
+              )`
+
 const notificationModel = {
     create: async (notificationData) => {
         const publicId = uuidv4()
@@ -46,9 +52,11 @@ const notificationModel = {
     },
 
     delete: async (publicId, userId) => {
-        const query = `DELETE FROM system_notifications WHERE publicId = ? AND user_id = ?`
-        await pool.query(query, [publicId, userId])
-        return true
+        const [result] = await pool.query(
+            `DELETE n FROM system_notifications n WHERE n.publicId = ? AND n.user_id = ? AND NOT (${WAITING})`,
+            [publicId, userId]
+        )
+        return result.affectedRows === 1
     },
 
     // Removes read notifications, all of them or only those older than `olderThanDays`.
@@ -56,12 +64,14 @@ const notificationModel = {
     clearRead: async (userId, olderThanDays) => {
         const query = `DELETE n FROM system_notifications n
             WHERE n.user_id = ? AND n.is_read = TRUE${olderThanDays ? ' AND n.created_at < NOW() - INTERVAL ? DAY' : ''}
-              AND NOT (n.type = 'ACTION' AND EXISTS (
-                  SELECT 1 FROM pending_sms_transactions p
-                  WHERE p.user_id = n.user_id AND p.status = 'PENDING' AND n.message LIKE CONCAT('%', p.publicId, '%')
-              ))`
+              AND NOT (${WAITING})`
         await pool.query(query, olderThanDays ? [userId, olderThanDays] : [userId])
         return true
+    },
+
+    exists: async (publicId, userId) => {
+        const [rows] = await pool.query(`SELECT 1 FROM system_notifications WHERE publicId = ? AND user_id = ?`, [publicId, userId])
+        return rows.length === 1
     },
 
     countUnread: async (userId) => {

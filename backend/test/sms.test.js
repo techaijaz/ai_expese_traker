@@ -126,3 +126,38 @@ describe('SMS settlement', () => {
         expect(info.sms).toBeUndefined()
     })
 })
+
+describe('SMS webhook', () => {
+    beforeEach(() => {
+        jest.restoreAllMocks()
+        jest.spyOn(databaseService, 'findUserById').mockResolvedValue(user)
+        jest.spyOn(quiker, 'verifyToken').mockReturnValue({ userId: user.id })
+        jest.spyOn(databaseService, 'getSettingsByUserId').mockResolvedValue({})
+    })
+
+    const send = () => request(app).post('/api/v1/sms/webhook').set('Cookie', ['accessToken=t']).send({ sender: sms.sender, smsContent: sms.smsContent })
+
+    test('records one notification per SMS', async () => {
+        jest.spyOn(smsModel, 'hasRecentDuplicate').mockResolvedValue(false)
+        const created = jest.spyOn(smsModel, 'create').mockResolvedValue({ publicId: 's-9' })
+        const notify = jest.spyOn(notificationModel, 'create').mockResolvedValue({})
+
+        const res = await send()
+
+        expect(res.status).toBe(201)
+        expect(created).toHaveBeenCalledTimes(1)
+        expect(notify).toHaveBeenCalledWith(expect.objectContaining({ userId: user.id, type: 'ACTION' }))
+    })
+
+    test('the same SMS sent again while the first still waits adds nothing', async () => {
+        jest.spyOn(smsModel, 'hasRecentDuplicate').mockResolvedValue(true)
+        const created = jest.spyOn(smsModel, 'create')
+        const notify = jest.spyOn(notificationModel, 'create')
+
+        const res = await send()
+
+        expect(res.status).toBe(200)
+        expect(created).not.toHaveBeenCalled()
+        expect(notify).not.toHaveBeenCalled()
+    })
+})

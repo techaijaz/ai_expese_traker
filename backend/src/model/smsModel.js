@@ -25,6 +25,16 @@ const smsModel = {
         }
     },
 
+    // The same SMS sent again within two minutes (a phone retry) while the first still waits.
+    hasRecentDuplicate: async (userId, smsContent) => {
+        const [rows] = await pool.query(
+            `SELECT 1 FROM pending_sms_transactions
+             WHERE user_id = ? AND sms_content = ? AND status = 'PENDING' AND created_at > NOW() - INTERVAL 2 MINUTE LIMIT 1`,
+            [userId, smsContent]
+        )
+        return rows.length === 1
+    },
+
     findById: async (publicId, userId) => {
         const [rows] = await pool.query(
             `SELECT id, publicId, user_id as userId, sender, sms_content as smsContent, parsed_amount as parsedAmount, parsed_type as parsedType, merchant, matched_account_id as matchedAccountId, status, created_at as createdAt 

@@ -43,4 +43,14 @@ describe('Clearing notifications', () => {
 
         expect(response.status).toBe(401)
     })
+
+    test('removing one never takes an SMS still waiting; it answers 409', async () => {
+        jest.spyOn(pool, 'query').mockResolvedValueOnce([{ affectedRows: 0 }]).mockResolvedValueOnce([[{ 1: 1 }]])
+        const next = jest.fn()
+
+        await notificationController.deleteNotification({ ...req, params: { id: '6b0c5c2e-4a1f-4a9e-9d3c-0d9a2f7b1e11' } }, res(), next)
+
+        expect(pool.query.mock.calls[0][0]).toMatch(/NOT \(n\.type = 'ACTION' AND EXISTS/)
+        expect(next.mock.calls[0][0].message).toMatch(/still waiting/)
+    })
 })

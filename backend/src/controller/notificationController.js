@@ -87,8 +87,10 @@ export default {
             const { id: publicId } = req.params
             const userId = req.authenticatedUser.id
 
-            await notificationModel.delete(publicId, userId)
-            
+            if (!(await notificationModel.delete(publicId, userId)) && (await notificationModel.exists(publicId, userId))) {
+                return httpError(next, new Error('This SMS is still waiting. Add it to the account or ignore it first.'), req, 409)
+            }
+
             httpResponse(req, res, 200, 'Notification deleted', null)
         } catch (error) {
             httpError(next, error, req, 500)
