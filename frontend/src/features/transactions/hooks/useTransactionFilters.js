@@ -6,7 +6,7 @@ import { saveFilters } from '@/features/transactions/state/transactionSlice';
 const thisMonth = () => ({ from: dayjs().startOf('month').toDate(), to: dayjs().endOf('month').toDate() });
 
 // The store keeps dates as text
-const toRange = (saved) => saved && { from: saved.from ? new Date(saved.from) : undefined, to: saved.to ? new Date(saved.to) : undefined };
+const toRange = (saved) => saved ? { from: saved.from ? new Date(saved.from) : undefined, to: saved.to ? new Date(saved.to) : undefined } : undefined;
 
 export default function useTransactionFilters() {
   const dispatch = useDispatch();
