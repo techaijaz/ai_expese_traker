@@ -69,6 +69,19 @@ const notificationModel = {
         return true
     },
 
+    // One alert per key, ever: the key outlives the notification, so removing it does not bring it back.
+    createOnce: async (alertKey, notificationData) => {
+        const [result] = await pool.query(`INSERT IGNORE INTO sent_alerts (user_id, alertKey) VALUES (?, ?)`, [notificationData.userId, alertKey])
+        if (result.affectedRows !== 1) return null
+        return notificationModel.create(notificationData)
+    },
+
+    // Everyone an alert may go to, with the time zone their day is counted in
+    recipients: async () => {
+        const [rows] = await pool.query(`SELECT id, timezone FROM users`)
+        return rows
+    },
+
     exists: async (publicId, userId) => {
         const [rows] = await pool.query(`SELECT 1 FROM system_notifications WHERE publicId = ? AND user_id = ?`, [publicId, userId])
         return rows.length === 1
