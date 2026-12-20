@@ -4,11 +4,14 @@ import accountModel from '../model/accountModel.js'
 import formalLoanModel from '../model/formalLoanModel.js'
 import netWorthSnapshotModel from '../model/netWorthSnapshotModel.js'
 import transactionModel from '../model/transactionModel.js'
-import { realPace, project, inTodaysMoney, monthsToReach, monthlyNeeded, cardAsDebt, payoffPlan, CARD_APR, CARD_MIN_PCT, CARD_MIN_FLOOR, INFLATION_PCT } from '../util/outlookUtils.js'
+import { realPace, project, inTodaysMoney, monthsToReach, planValue, savingNeeded, returnNeeded, cardAsDebt, payoffPlan, CARD_APR, CARD_MIN_PCT, CARD_MIN_FLOOR, INFLATION_PCT } from '../util/outlookUtils.js'
 
 const YEARS = [5, 10, 15]
 const MILESTONES = [2500000, 5000000, 10000000]
 const num = (v) => Number(v) || 0
+const clamp = (v, lo, hi) => Math.min(Math.max(num(v), lo), hi)
+// The starting yearly growth for investments and gold in the target plan, until the person types their own
+export const DEFAULT_RETURN_PCT = 10
 
 // What each part of net worth does to it: more of what you own helps, more of what you owe hurts.
 const PARTS = [
@@ -28,17 +31,20 @@ const outlookService = {
      * but what happens next is a guess, and the page says so.
      * `extra` is the money a month the person could add to paying off debts.
      */
-    getOutlook: async (userId, extra = 0) => {
+    getOutlook: async (userId, extra = 0, targetPlan = {}) => {
         const extraPay = Math.min(Math.max(num(extra), 0), 1e8)
+        const saving = clamp(targetPlan.saving, 0, 1e8)
+        const returnPct = targetPlan.returnPct == null || targetPlan.returnPct === '' ? DEFAULT_RETURN_PCT : clamp(targetPlan.returnPct, 0, 100)
         const lastMonth = dayjs().subtract(1, 'month').startOf('month')
-        const [overview, history, settings, loans, accounts, saved, lastMonthTotals] = await Promise.all([
+        const [overview, history, settings, loans, accounts, saved, lastMonthTotals, assets] = await Promise.all([
             databaseService.getNetWorthOverview(userId),
             databaseService.getNetWorthHistory(userId),
             databaseService.getSettingsByUserId(userId),
             formalLoanModel.findAll(userId),
             accountModel.findByUserId(userId),
             netWorthSnapshotModel.findByUser(userId, 3),
-            transactionModel.getReportSummary(userId, lastMonth.format('YYYY-MM-DD'), lastMonth.endOf('month').format('YYYY-MM-DD'))
+            transactionModel.getReportSummary(userId, lastMonth.format('YYYY-MM-DD'), lastMonth.endOf('month').format('YYYY-MM-DD')),
+            databaseService.getAssetsByUserId(userId)
         ])
         const nw = overview.netWorth
         const goalPct = settings?.growthGoalPct ?? null
@@ -81,21 +87,26 @@ const outlookService = {
             paceMonths: paceOk ? monthsToReach(nw, amount, pace.pct) : null
         }))
 
+        // Only what can grow is grown: investments and gold or silver. Vehicles, property, cash and loans stay as they stand.
         let target = null
         if (settings?.targetAmount > 0 && settings.targetDate) {
             const months = dayjs(settings.targetDate).diff(dayjs(), 'month')
-            const ratePct = paceOk ? pace.pct : goalPct
-            if (months > 0 && ratePct != null) {
-                const have = project(nw, ratePct, months / 12)
+            if (months > 0) {
+                const gold = assets.filter((a) => a.type === 'GOLD' || a.type === 'SILVER').reduce((sum, a) => sum + num(a.currentValue), 0)
+                const investable = num(overview.investments) + gold
+                const other = nw - investable
+                const have = planValue(other, investable, returnPct, saving, months)
                 target = {
                     targetAmount: settings.targetAmount,
                     targetDate: settings.targetDate,
                     months,
-                    ratePct,
-                    rateFrom: paceOk ? 'pace' : 'goal',
+                    saving,
+                    returnPct,
+                    investable,
                     have,
-                    short: have == null ? null : Math.max(0, Math.round((settings.targetAmount - have) * 100) / 100),
-                    monthlyNeeded: monthlyNeeded(nw, settings.targetAmount, ratePct, months)
+                    short: Math.max(0, Math.round((settings.targetAmount - have) * 100) / 100),
+                    monthlyNeeded: savingNeeded(other, investable, returnPct, months, settings.targetAmount),
+                    returnNeeded: returnNeeded(other, investable, saving, months, settings.targetAmount)
                 }
             }
         }

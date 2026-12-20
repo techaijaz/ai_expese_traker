@@ -24,27 +24,19 @@ const WATCH = {
   },
 };
 
-/** How the goal is going, in one line; the plan itself is on Analysis. `outlook` is null while it loads. */
+/** How fast net worth is growing, in one line; the plan itself is on Analysis. `outlook` is null while it loads. */
 export function GoalLine({ outlook }) {
   if (!outlook) return null;
-  const { goalPct, pace, goalCheck } = outlook;
-  const behind = goalCheck?.pointsBehind > 0;
+  const { pace } = outlook;
   let line;
-  if (goalCheck) {
-    line = (
-      <>
-        Growing {pace.pct.toFixed(1)}% a year against your {goalPct}% goal{' '}
-        <span className={behind ? 'text-red' : 'text-green'}>· {Math.abs(goalCheck.pointsBehind).toFixed(1)} points {behind ? 'behind' : 'ahead'}</span>
-      </>
-    );
-  } else if (goalPct == null) line = 'Set a yearly growth goal and see where your net worth is heading';
-  else if (pace.status === 'collecting') line = `Your goal is ${goalPct}% a year. Your real pace appears after 2 months of history`;
-  else line = `Your goal is ${goalPct}% a year`;
+  if (pace.status === 'ready') line = `Growing ${pace.pct.toFixed(1)}% a year, over ${pace.months} months`;
+  else if (pace.status === 'collecting') line = 'Your real pace appears after 2 months of history';
+  else line = 'Your net worth is at or below zero, so a growth rate would not mean much';
 
   return (
     <Link to="/analysis" aria-label="Open your plan" className={cn(CARD, 'flex items-center gap-3 px-4 py-3.5 sm:px-5')}>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm text-text3">Your growth goal</span>
+        <span className="block text-sm text-text3">Your real pace</span>
         <span className="mt-0.5 block text-base font-bold text-text">{line}</span>
       </span>
       <span className="shrink-0 text-[15px] font-bold text-accent">See your plan →</span>

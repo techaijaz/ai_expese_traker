@@ -54,6 +54,42 @@ export const monthlyNeeded = (netWorth, target, ratePct, months) => {
     return money(i > 0 ? gap / ((Math.pow(1 + i, months) - 1) / i) : gap / months)
 }
 
+// One compounding rule for the plan: the yearly rate, spread evenly over the months
+const monthlyRate = (ratePct) => Math.pow(1 + ratePct / 100, 1 / 12) - 1
+const annuity = (ratePct, months) => {
+    const i = monthlyRate(ratePct)
+    return i > 0 ? (Math.pow(1 + i, months) - 1) / i : months
+}
+
+/**
+ * What the person has after `months`: the part that grows (`investable`) at `ratePct` a year, everything else
+ * (`other`, loans included) as it stands, and `saving` put aside every month and invested at the same rate.
+ */
+export const planValue = (other, investable, ratePct, saving, months) =>
+    money(other + Math.max(investable, 0) * Math.pow(1 + ratePct / 100, months / 12) + saving * annuity(ratePct, months))
+
+/** The monthly saving that reaches `target`, at the given rate. 0 when it is reached without saving. */
+export const savingNeeded = (other, investable, ratePct, months, target) => {
+    if (months <= 0) return null
+    const gap = target - planValue(other, investable, ratePct, 0, months)
+    return gap <= 0 ? 0 : money(gap / annuity(ratePct, months))
+}
+
+/** The yearly rate that reaches `target` with that monthly saving. 0 when no growth is needed, null when even 1000% a year falls short. */
+export const returnNeeded = (other, investable, saving, months, target) => {
+    if (months <= 0) return null
+    if (planValue(other, investable, 0, saving, months) >= target) return 0
+    if (planValue(other, investable, 1000, saving, months) < target) return null
+    let lo = 0
+    let hi = 1000
+    for (let n = 0; n < 60; n++) {
+        const mid = (lo + hi) / 2
+        if (planValue(other, investable, mid, saving, months) < target) lo = mid
+        else hi = mid
+    }
+    return money(hi)
+}
+
 /** A credit card as a debt, with the assumed rate and minimum. */
 export const cardAsDebt = (name, balance) => ({
     name,

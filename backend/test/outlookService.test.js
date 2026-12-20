@@ -23,7 +23,7 @@ const overviewOf = (netWorth, over = {}) => ({
     ...over
 })
 
-const setUp = ({ nw = 1435800, goal = 10, history, accounts = [], loans = [], saved = [], settings = {} } = {}) => {
+const setUp = ({ nw = 1435800, goal = 10, history, accounts = [], loans = [], saved = [], settings = {}, assets = [] } = {}) => {
     jest.spyOn(databaseService, 'getNetWorthOverview').mockResolvedValue(overviewOf(nw))
     jest.spyOn(databaseService, 'getNetWorthHistory').mockResolvedValue(
         history || [
@@ -35,6 +35,7 @@ const setUp = ({ nw = 1435800, goal = 10, history, accounts = [], loans = [], sa
     jest.spyOn(formalLoanModel, 'findAll').mockResolvedValue(loans)
     jest.spyOn(accountModel, 'findByUserId').mockResolvedValue(accounts)
     jest.spyOn(netWorthSnapshotModel, 'findByUser').mockResolvedValue(saved)
+    jest.spyOn(databaseService, 'getAssetsByUserId').mockResolvedValue(assets)
     jest.spyOn(transactionModel, 'getReportSummary').mockResolvedValue({ income: '0', expense: '0' })
 }
 const monthStart = (back) => dayjs().subtract(back, 'month').startOf('month').format('YYYY-MM-DD')
@@ -93,12 +94,40 @@ describe('outlook', () => {
         expect(o.milestones.map((m) => m.amount)).toEqual([5000000, 10000000])
     })
 
-    test('a target date turns into the shortfall and the monthly amount', async () => {
+    test('a target date turns into the shortfall, the saving it takes and the growth it takes', async () => {
         setUp({ settings: { targetAmount: 5000000, targetDate: dayjs().add(9, 'year').format('YYYY-MM-DD') } })
         const o = await outlookService.getOutlook(1)
 
-        expect(o.target.rateFrom).toBe('pace')
+        expect(o.target.returnPct).toBe(10)
+        expect(o.target.saving).toBe(0)
         expect(o.target.short).toBeGreaterThan(0)
+        expect(o.target.monthlyNeeded).toBeGreaterThan(0)
+        expect(o.target.returnNeeded).toBeGreaterThan(10)
+    })
+
+    test('what is put aside each month and the growth typed in change the result; only investments and gold grow', async () => {
+        setUp({
+            nw: 1000000,
+            settings: { targetAmount: 5000000, targetDate: dayjs().add(10, 'year').format('YYYY-MM-DD') },
+            assets: [{ type: 'GOLD', currentValue: '200000' }, { type: 'VEHICLE', currentValue: '300000' }]
+        })
+        const base = await outlookService.getOutlook(1, 0, { saving: 0, returnPct: 0 })
+        // with no growth, nothing grows: the vehicle and everything else stay as they are
+        expect(base.target.have).toBe(1000000)
+        const saved = await outlookService.getOutlook(1, 0, { saving: 10000, returnPct: 0 })
+        expect(saved.target.have).toBe(1000000 + 10000 * 119)
+        const grown = await outlookService.getOutlook(1, 0, { saving: 0, returnPct: 10 })
+        expect(grown.target.have).toBeGreaterThan(1000000)
+        // putting aside the amount it says it takes lands on the target
+        const need = grown.target.monthlyNeeded
+        const reached = await outlookService.getOutlook(1, 0, { saving: need, returnPct: 10 })
+        expect(Math.abs(reached.target.have - 5000000)).toBeLessThan(5)
+    })
+
+    test('a target the growth alone can never reach says so with no figure', async () => {
+        setUp({ nw: 100000, settings: { targetAmount: 70000000, targetDate: dayjs().add(1, 'year').format('YYYY-MM-DD') } })
+        const o = await outlookService.getOutlook(1)
+        expect(o.target.returnNeeded).toBeNull()
         expect(o.target.monthlyNeeded).toBeGreaterThan(0)
     })
 

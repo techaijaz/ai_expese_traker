@@ -43,38 +43,59 @@ const show = async (outlook, over = overview) => {
       </MemoryRouter>
     </Provider>,
   );
-  await screen.findByText('Your growth goal');
+  await screen.findByText('Your real pace');
 };
 
 beforeEach(() => vi.clearAllMocks());
 
+const withTarget = (over = {}) => ({
+  ...base(),
+  target: { targetAmount: 7000000, targetDate: '2040-12-31', months: 168, saving: 0, returnPct: 10, investable: 336617, have: 400000, short: 6600000, monthlyNeeded: 25000, returnNeeded: 34.3, ...over },
+});
+
 describe('Analysis', () => {
-  it('says how far behind the goal the real pace is, in points and in rupees', async () => {
-    await show(base());
-    expect(screen.getByText('3.0 points behind')).toBeInTheDocument();
-    expect(screen.getByText(/\$40290 short of your goal/)).toBeInTheDocument();
-    expect(screen.getByText('A GUESS, NOT REAL DATA')).toBeInTheDocument();
+  it('asks for the target in two amounts and says what it would take', async () => {
+    await show(withTarget());
+    expect(screen.getByLabelText('You put aside each month')).toBeInTheDocument();
+    expect(screen.getByLabelText('Investments and gold grow (% a year)')).toBeInTheDocument();
+    expect(screen.getByText('Short by')).toBeInTheDocument();
+    expect(screen.getByText('34.3% a year')).toBeInTheDocument();
+    expect(screen.getByText(/\$25000/)).toBeInTheDocument();
   });
 
-  it('says ahead, not a negative number, when the pace beats the goal', async () => {
-    await show({ ...base(), pace: { status: 'ready', pct: 12, months: 12, from: 1 }, goalCheck: { from: 1, months: 12, shouldBe: 1400000, short: -35800, pointsBehind: -2 } });
-    expect(screen.getByText('2.0 points ahead')).toBeInTheDocument();
-    expect(screen.getByText(/\$35800 ahead of your goal/)).toBeInTheDocument();
+  it('says plainly when no growth rate can get there, and when the target is reached', async () => {
+    await show(withTarget({ returnNeeded: null }));
+    expect(screen.getByText('Not possible')).toBeInTheDocument();
+    expect(screen.getByText(/No growth rate gets there/)).toBeInTheDocument();
+  });
+
+  it('says the target is reached when the numbers get there', async () => {
+    await show(withTarget({ have: 7100000, short: 0, monthlyNeeded: 0, returnNeeded: 0 }));
+    expect(screen.getByText('Ahead by')).toBeInTheDocument();
+    expect(screen.getByText('At these numbers you reach your target.')).toBeInTheDocument();
+  });
+
+  it('shows the real pace, and the guess for what could happen at it', async () => {
+    await show(base());
+    expect(screen.getByText('7.0%')).toBeInTheDocument();
+    expect(screen.getByText('12 months')).toBeInTheDocument();
+    expect(screen.getByText('A GUESS, NOT REAL DATA')).toBeInTheDocument();
+    expect(screen.queryByText(/goal/i)).not.toBeInTheDocument();
   });
 
   it('says it is still collecting when there is too little history, and makes no pace guess', async () => {
-    await show({ ...base(), pace: { status: 'collecting' }, goalCheck: null, projections: [{ years: 5, goal: 2312370, pace: null, gap: null, goalToday: 1727938, paceToday: null }] });
+    await show({ ...base(), pace: { status: 'collecting' }, projections: [{ years: 5, goal: null, pace: null, gap: null, goalToday: null, paceToday: null }] });
     expect(screen.getByText('Collecting')).toBeInTheDocument();
-    expect(screen.queryByText(/points behind/)).not.toBeInTheDocument();
+    expect(screen.queryByText('What could happen')).not.toBeInTheDocument();
   });
 
-  it('asks for a goal when there is none', async () => {
-    await show({ ...base(), goalPct: null, goal: { pct: null, targetAmount: null, targetDate: null }, goalCheck: null });
-    expect(screen.getByRole('button', { name: 'Set a goal' })).toBeInTheDocument();
+  it('asks for a target when there is none, and offers to change it when there is one', async () => {
+    await show(base());
+    expect(screen.getByRole('button', { name: 'Set a target' })).toBeInTheDocument();
   });
 
   it('does not project a net worth at or below zero, and explains why', async () => {
-    await show({ ...base(), netWorth: -50000, notPositive: true, projections: null, goalCheck: null, pace: { status: 'unavailable' } });
+    await show({ ...base(), netWorth: -50000, notPositive: true, projections: null, pace: { status: 'unavailable' } });
     expect(screen.getByText(/at or below zero/)).toBeInTheDocument();
     expect(screen.queryByText('What could happen')).not.toBeInTheDocument();
   });

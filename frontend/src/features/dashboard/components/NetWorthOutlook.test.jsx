@@ -47,16 +47,15 @@ const show = (outlook) =>
 beforeEach(() => vi.clearAllMocks());
 
 describe('Net worth outlook', () => {
-  it('says how the goal is going in one line, and links to the plan on Analysis', async () => {
+  it('says how fast net worth is growing in one line, and links to the plan on Analysis', async () => {
     show(base());
-    expect(screen.getByText(/Growing 7.0% a year against your 10% goal/)).toBeInTheDocument();
-    expect(screen.getByText('· 3.0 points behind')).toBeInTheDocument();
+    expect(screen.getByText('Growing 7.0% a year, over 12 months')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open your plan' })).toHaveAttribute('href', '/analysis');
   });
 
-  it('asks for a goal when there is none, and says the pace is still collecting when it is', async () => {
-    show({ ...base(), goalPct: null, goalCheck: null });
-    expect(screen.getByText(/Set a yearly growth goal/)).toBeInTheDocument();
+  it('says the pace is still collecting when there is too little history', async () => {
+    show({ ...base(), pace: { status: 'collecting' } });
+    expect(screen.getByText(/appears after 2 months of history/)).toBeInTheDocument();
   });
 
   it('shows what changed last month with debts counted the right way round', async () => {

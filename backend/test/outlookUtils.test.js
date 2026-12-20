@@ -1,6 +1,6 @@
 import { describe, test, expect } from '@jest/globals'
 import dayjs from 'dayjs'
-import { realPace, project, inTodaysMoney, monthsToReach, monthlyNeeded, cardAsDebt, payoffPlan, CARD_APR } from '../src/util/outlookUtils.js'
+import { realPace, project, inTodaysMoney, monthsToReach, monthlyNeeded, planValue, savingNeeded, returnNeeded, cardAsDebt, payoffPlan, CARD_APR } from '../src/util/outlookUtils.js'
 
 const NOW = dayjs('2026-12-13')
 const point = (date, netWorth) => ({ date, netWorth })
@@ -78,6 +78,34 @@ describe('milestones and targets', () => {
 
     test('nothing more is needed when the target is already within reach', () => {
         expect(monthlyNeeded(4000000, 5000000, 10, 108)).toBe(0)
+    })
+})
+
+describe('the target plan', () => {
+    const other = -200000
+    const inv = 400000
+    const target = 7000000
+    const months = 120
+
+    test('with nothing saved and no growth, the person has what they have', () => {
+        expect(planValue(other, inv, 0, 0, months)).toBe(200000)
+    })
+
+    test('the saving it asks for lands on the target', () => {
+        const s = savingNeeded(other, inv, 10, months, target)
+        expect(planValue(other, inv, 10, s, months)).toBeCloseTo(target, -1)
+    })
+
+    test('the growth it asks for lands on the target', () => {
+        const r = returnNeeded(other, inv, 20000, months, target)
+        expect(r).toBeGreaterThan(0)
+        // the rate is kept to two decimals, so it lands within a hair of the target
+        expect(Math.abs(planValue(other, inv, r, 20000, months) - target) / target).toBeLessThan(0.001)
+    })
+
+    test('no saving is needed when the target is already within reach, and growth is no help when nothing can grow', () => {
+        expect(savingNeeded(0, 9000000, 10, months, target)).toBe(0)
+        expect(returnNeeded(0, 0, 0, months, 100)).toBeNull()
     })
 })
 

@@ -19,7 +19,6 @@ const OUTLINE = 'h-10 shrink-0 rounded-[999px] border-border bg-transparent px-4
 const GUESS = 'border-dashed border-accent';
 const HEALTHY_RATIO = 0.3; // the same line the advice card on Net Worth draws
 const when = (months) => dayjs().add(months, 'month').format('MMM YYYY');
-const years = (months) => `${Math.round((months / 12) * 10) / 10}`;
 
 /** Marks a section as a guess about the future, so nobody reads it as their real figures. */
 const GuessBadge = ({ text = 'A GUESS, NOT REAL DATA' }) => <span className="rounded-full bg-bg4 px-3 py-1 text-[13px] font-bold tracking-wide text-accent">{text}</span>;
@@ -66,14 +65,17 @@ function Shares({ title, total, rows, fill, money }) {
 
 /**
  * Where net worth is heading and how to get there faster. What the person owns and owes today is on the
- * Net Worth page; here the real pace is set against their goal, and everything about the future is marked as a guess.
+ * Net Worth page; here the real pace and the target are shown, and everything about the future is marked as a guess.
  */
 export default function FinancialAnalysis() {
   const { formatAmount } = useFormat();
   const money = (v) => formatAmount(v, null, 0);
   const [extraText, setExtraText] = useState('');
   const [extra, setExtra] = useState(0);
-  const { outlook, reload } = useOutlook(extra);
+  const [savingText, setSavingText] = useState('');
+  const [retText, setRetText] = useState('');
+  const [plan, setPlan] = useState({ saving: 0, ret: null });
+  const { outlook, reload } = useOutlook(extra, plan.saving, plan.ret);
   const [overview, setOverview] = useState(null);
   const [editingGoal, setEditingGoal] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -83,6 +85,12 @@ export default function FinancialAnalysis() {
     const timer = setTimeout(() => setExtra(Number(extraText) || 0), 500);
     return () => clearTimeout(timer);
   }, [extraText]);
+
+  // The same wait for the target plan's two amounts
+  useEffect(() => {
+    const timer = setTimeout(() => setPlan({ saving: Number(savingText) || 0, ret: retText === '' ? null : Number(retText) }), 500);
+    return () => clearTimeout(timer);
+  }, [savingText, retText]);
 
   const loadOverview = useCallback(
     () =>
@@ -128,11 +136,10 @@ export default function FinancialAnalysis() {
     );
   }
 
-  const { goalPct, goal, pace, goalCheck, projections, series, notPositive, inflationPct, milestones, target, debtPlan, assumptions } = outlook;
+  const { goal, pace, projections, series, notPositive, inflationPct, milestones, target, debtPlan, assumptions } = outlook;
   const paceOk = pace.status === 'ready';
-  const behind = goalCheck?.pointsBehind > 0;
   const paceText = paceOk ? `${pace.pct.toFixed(1)}%` : pace.status === 'collecting' ? 'Collecting' : 'Not available';
-  const paceSub = paceOk ? `a year, over ${pace.months} months` : pace.status === 'collecting' ? 'needs 2 months of history' : 'while net worth is zero or less';
+  const paceNote = pace.status === 'collecting' ? 'Your real pace needs 2 months of history.' : 'Your real pace is not available while net worth is zero or less.';
 
   const own = overview ? overview.totalAssets + overview.receivables : 0;
   const ratio = overview && overview.totalAssets > 0 ? overview.totalLiabilities / overview.totalAssets : null;
@@ -157,28 +164,19 @@ export default function FinancialAnalysis() {
     <div className="page-body flex flex-col gap-3.5 pt-0">
       {header}
 
-      <section aria-label="Growth goal" className={cn(CARD, 'p-3.5 sm:p-5')}>
+      <section aria-label="Real pace" className={cn(CARD, 'p-3.5 sm:p-5')}>
         <div className="mb-3.5 flex items-center gap-2">
-          <h2 className="font-headline text-lg font-semibold text-text sm:text-xl">Your growth goal</h2>
-          <Button variant="outline" onClick={() => setEditingGoal(true)} className={cn(OUTLINE, 'ml-auto')}>{goalPct == null ? 'Set a goal' : 'Change goal'}</Button>
+          <h2 className="font-headline text-lg font-semibold text-text sm:text-xl">Your real pace</h2>
+          <Button variant="outline" onClick={() => setEditingGoal(true)} className={cn(OUTLINE, 'ml-auto')}>{goal.targetAmount > 0 ? 'Change target' : 'Set a target'}</Button>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <Total label="Your goal" value={goalPct == null ? 'Not set' : `${goalPct}% a year`} />
-          <Total label="Your real pace" value={paceText} />
-          {goalCheck ? (
-            <Total className="col-span-2 sm:col-span-1" label="Against your goal" value={`${Math.abs(goalCheck.pointsBehind).toFixed(1)} points ${behind ? 'behind' : 'ahead'}`} tone={behind ? 'text-red' : 'text-green'} />
-          ) : (
-            <Total className="col-span-2 sm:col-span-1" label="Against your goal" value="—" />
-          )}
+        <div className="grid grid-cols-2 gap-2">
+          <Total label="Net worth grows" value={paceText} />
+          <Total label="Measured over" value={paceOk ? `${pace.months} months` : '—'} />
         </div>
         <p className="mt-3 text-[15px] leading-relaxed text-text2">
-          {goalCheck
-            ? `${goalCheck.months} months ago your net worth was ${money(goalCheck.from)}. Growing ${goalPct}% a year would have made it ${money(goalCheck.shouldBe)} today. It is ${money(outlook.netWorth)}, so you are ${money(Math.abs(goalCheck.short))} ${goalCheck.short > 0 ? 'short of' : 'ahead of'} your goal.`
-            : goalPct == null
-              ? 'Set a yearly growth goal and your real pace will be measured against it.'
-              : `Your real pace is ${paceSub}.`}
+          {paceOk ? `Your net worth was ${money(pace.from)} ${pace.months} months ago and is ${money(outlook.netWorth)} today.` : paceNote}
         </p>
-        <p className="mt-1.5 text-[13px] text-text3">Real pace = how much your net worth grew over the last months, from the monthly records.</p>
+        <p className="mt-1.5 text-[13px] text-text3">Real pace = how much your net worth grew over the last months, from the monthly records. It includes what you saved, what your investments gained and gold prices.</p>
       </section>
 
       {notPositive && (
@@ -188,37 +186,33 @@ export default function FinancialAnalysis() {
         </section>
       )}
 
-      {projections && (
+      {projections && paceOk && (
         <GuessSection title="What could happen">
-          <p className="px-1.5 pb-2 text-sm text-text3 sm:px-2">Starts from your real net worth of {money(outlook.netWorth)} and grows it at your goal and at your real pace. Nothing here is saved to your accounts, and the future can be different.</p>
+          <p className="px-1.5 pb-2 text-sm text-text3 sm:px-2">Starts from your real net worth of {money(outlook.netWorth)} and grows it at your real pace. Nothing here is saved to your accounts, and the future can be different.</p>
           {series && (
-            <div className="h-40 px-1 sm:px-2" role="img" aria-label="Net worth over the next 15 years at your goal and at your real pace">
+            <div className="h-40 px-1 sm:px-2" role="img" aria-label="Net worth over the next 15 years at your real pace">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={series} margin={{ top: 6, right: 8, left: 8, bottom: 0 }}>
                   <CartesianGrid vertical={false} stroke="var(--border)" />
                   <XAxis dataKey="year" tickFormatter={(y) => (y === 0 ? 'Now' : `${y}y`)} ticks={[0, 5, 10, 15]} tickLine={false} axisLine={false} tick={{ fill: 'var(--text3)', fontSize: 12 }} />
                   <YAxis hide domain={['auto', 'auto']} />
-                  <Tooltip formatter={(v, name) => [money(v), name === 'goal' ? 'Goal' : 'Real pace']} labelFormatter={(y) => (y === 0 ? 'Now' : `In ${y} years`)} contentStyle={{ background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 12 }} />
-                  {goalPct != null && <Line type="monotone" dataKey="goal" stroke="var(--accent)" strokeWidth={3} dot={false} />}
-                  {paceOk && <Line type="monotone" dataKey="pace" stroke="var(--text3)" strokeWidth={3} dot={false} />}
+                  <Tooltip formatter={(v) => [money(v), 'Real pace']} labelFormatter={(y) => (y === 0 ? 'Now' : `In ${y} years`)} contentStyle={{ background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 12 }} />
+                  <Line type="monotone" dataKey="pace" stroke="var(--accent)" strokeWidth={3} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
           )}
           <div className="flex flex-wrap gap-4 px-2 pb-2 pt-1 text-[13px] text-text2">
-            {goalPct != null && <span><b className="text-accent">━</b> Your goal {goalPct}%</span>}
-            {paceOk && <span><b className="text-text3">━</b> Your real pace {pace.pct.toFixed(1)}%</span>}
+            <span><b className="text-accent">━</b> Your real pace {pace.pct.toFixed(1)}%</span>
           </div>
           <div className="mx-1.5 border-t border-border sm:mx-2">
-            <div className="grid grid-cols-[3.5rem_repeat(3,minmax(0,1fr))] items-center gap-2 py-2 text-[13px] text-text3 sm:grid-cols-[7rem_repeat(3,minmax(0,1fr))]">
-              <span>In</span><span className="text-right">At your goal</span><span className="text-right">At your pace</span><span className="text-right">Gap</span>
+            <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-2 py-2 text-[13px] text-text3 sm:grid-cols-[7rem_minmax(0,1fr)]">
+              <span>In</span><span className="text-right">At your pace</span>
             </div>
             {projections.map((p) => (
-              <div key={p.years} className="grid grid-cols-[3.5rem_repeat(3,minmax(0,1fr))] items-center gap-2 border-t border-border py-3 sm:grid-cols-[7rem_repeat(3,minmax(0,1fr))]">
+              <div key={p.years} className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-2 border-t border-border py-3 sm:grid-cols-[7rem_minmax(0,1fr)]">
                 <span className="text-[15px] font-bold text-text">{p.years} years</span>
-                <Cell value={p.goal} today={p.goalToday} money={money} tone="text-accent" />
-                <Cell value={p.pace} today={p.paceToday} money={money} />
-                <span className="text-right font-headline text-sm font-bold text-red sm:text-base">{p.gap == null ? '—' : money(p.gap)}</span>
+                <Cell value={p.pace} today={p.paceToday} money={money} tone="text-accent" />
               </div>
             ))}
           </div>
@@ -228,7 +222,7 @@ export default function FinancialAnalysis() {
         </GuessSection>
       )}
 
-      {milestones.length > 0 && (goalPct != null || paceOk) && (
+      {milestones.length > 0 && paceOk && (
         <GuessSection title="Milestones" badge="A GUESS">
           {milestones.map((m) => {
             const label = m.amount >= 1e7 ? `₹${m.amount / 1e7} crore` : `₹${m.amount / 1e5} lakh`;
@@ -237,10 +231,9 @@ export default function FinancialAnalysis() {
                 key={m.amount}
                 icon="★"
                 title={label}
-                sub={m.goalMonths != null && m.paceMonths != null ? `${years(m.paceMonths - m.goalMonths)} years later at your pace` : undefined}
-                amount={m.goalMonths == null ? '—' : when(m.goalMonths)}
+                amount={m.paceMonths == null ? '—' : when(m.paceMonths)}
                 tone="text-accent"
-                caption={paceOk ? `at your pace ${m.paceMonths == null ? '—' : when(m.paceMonths)}` : 'at your goal'}
+                caption="at your pace"
               />
             );
           })}
@@ -249,16 +242,40 @@ export default function FinancialAnalysis() {
 
       {target && (
         <GuessSection title="Reach a target" badge="A GUESS">
-          <div className="grid gap-2 px-1.5 pb-2 sm:grid-cols-2 sm:px-2">
-            <Total label="I want" value={`${money(target.targetAmount)} by ${dayjs(target.targetDate).format('MMM YYYY')}`} />
-            <Total label={`At ${target.rateFrom === 'pace' ? 'your pace' : 'your goal'} you will have`} value={target.have == null ? '—' : money(target.have)} />
-          </div>
-          <p className="px-2 pb-1 text-[15px] leading-relaxed text-text2">
-            {target.short > 0
-              ? `You would be ${money(target.short)} short. Putting aside ${money(target.monthlyNeeded)} more every month, growing at ${target.ratePct.toFixed(1)}%, gets you there.`
-              : 'At this rate you reach your target without putting anything more aside.'}
+          <p className="px-1.5 pb-2 text-sm text-text3 sm:px-2">
+            {`You want ${money(target.targetAmount)} by ${dayjs(target.targetDate).format('MMM YYYY')}. Your net worth today is ${money(outlook.netWorth)}. Change the two amounts below to see what happens.`}
           </p>
-          <p className="px-2 pb-1 text-[13px] text-text3">A guess from the same {target.ratePct.toFixed(1)}% a year. Not advice and not a promise.</p>
+          <div className="grid gap-2 px-1.5 pb-2 sm:grid-cols-2 sm:px-2">
+            <div className="min-w-0 rounded-[18px] bg-bg3 px-3 py-2.5 sm:px-4 sm:py-3">
+              <label htmlFor="plan-saving" className="block text-sm text-text3">You put aside each month</label>
+              <Input id="plan-saving" inputMode="decimal" autoComplete="off" placeholder="0" value={savingText} onChange={(e) => setSavingText(e.target.value.replace(/[^0-9]/g, ''))} className={cn(CONTROL, 'mt-1 h-9 bg-bg2 font-headline font-bold')} />
+            </div>
+            <div className="min-w-0 rounded-[18px] bg-bg3 px-3 py-2.5 sm:px-4 sm:py-3">
+              <label htmlFor="plan-return" className="block text-sm text-text3">Investments and gold grow (% a year)</label>
+              <Input id="plan-return" inputMode="decimal" autoComplete="off" placeholder={String(target.returnPct)} value={retText} onChange={(e) => setRetText(e.target.value.replace(/[^0-9.]/g, ''))} className={cn(CONTROL, 'mt-1 h-9 bg-bg2 font-headline font-bold')} />
+            </div>
+          </div>
+          <p className="px-2 pb-2 text-[13px] text-text3">{`Applies to your ${money(target.investable)} in investments and gold. Money you put aside is invested at the same rate. Everything else stays as it is.`}</p>
+          <div className="grid grid-cols-2 gap-2 px-1.5 pb-2 sm:px-2">
+            <Total label="At these numbers you would have" value={money(target.have)} />
+            <Total label={target.short > 0 ? 'Short by' : 'Ahead by'} value={money(target.short > 0 ? target.short : target.have - target.targetAmount)} tone={target.short > 0 ? 'text-red' : 'text-green'} />
+          </div>
+          {target.short > 0 ? (
+            <>
+              <p className="px-2 pb-1 pt-1 text-sm font-bold text-text">What it would take</p>
+              <div className="grid grid-cols-2 gap-2 px-1.5 pb-2 sm:px-2">
+                <Total label={`Put aside each month, at ${target.returnPct}% a year`} value={target.monthlyNeeded == null ? '—' : money(target.monthlyNeeded)} />
+                <Total
+                  label={`Or grow, putting aside ${money(target.saving)} a month`}
+                  value={target.returnNeeded == null ? 'Not possible' : `${target.returnNeeded.toFixed(1)}% a year`}
+                />
+              </div>
+              {target.returnNeeded == null && <p className="px-2 pb-1 text-[13px] text-text3">No growth rate gets there from what you put aside now. Put aside more each month, or give it more time.</p>}
+            </>
+          ) : (
+            <p className="px-2 pb-1 text-[15px] leading-relaxed text-text2">At these numbers you reach your target.</p>
+          )}
+          <p className="px-2 pb-1 text-[13px] text-text3">A guess from the same rate every year. Not advice and not a promise.</p>
         </GuessSection>
       )}
 
@@ -303,7 +320,6 @@ export default function FinancialAnalysis() {
 
       {editingGoal && (
         <GoalPanel
-          goal={goal.pct}
           target={{ amount: goal.targetAmount, date: goal.targetDate }}
           onClose={() => setEditingGoal(false)}
           onSaved={() => {

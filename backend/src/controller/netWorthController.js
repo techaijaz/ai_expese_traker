@@ -26,7 +26,7 @@ const netWorthController = {
     },
     getOutlook: async (req, res, next) => {
         try {
-            const outlook = await outlookService.getOutlook(req.authenticatedUser.id, req.query.extra)
+            const outlook = await outlookService.getOutlook(req.authenticatedUser.id, req.query.extra, { saving: req.query.saving, returnPct: req.query.ret })
             httpResponse(req, res, 200, responseMessage.SUCCESS, outlook)
         } catch (error) {
             httpError(next, error, req, 500)
