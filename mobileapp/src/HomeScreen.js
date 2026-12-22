@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, AppState, Linking, PermissionsAndroid, StyleSheet, Text, View } from 'react-native'
 import { api } from './session'
+import { withoutLock } from './lock'
+import LockCard from './LockCard'
 import SmsCard from './SmsCard'
 import { Button, colors } from './ui'
 
 const SMS = [PermissionsAndroid.PERMISSIONS.RECEIVE_SMS, PermissionsAndroid.PERMISSIONS.READ_SMS]
 
-export default function HomeScreen({ user, onLogout }) {
+export default function HomeScreen({ user, onLogout, lock, onLockChange }) {
   const [granted, setGranted] = useState(null)
   const [blocked, setBlocked] = useState(false)
   const [server, setServer] = useState('Checking…')
@@ -32,7 +34,7 @@ export default function HomeScreen({ user, onLogout }) {
   }, [check])
 
   const allow = async () => {
-    const result = await PermissionsAndroid.requestMultiple(SMS)
+    const result = await withoutLock(() => PermissionsAndroid.requestMultiple(SMS))
     const values = Object.values(result)
     setGranted(values.every((v) => v === PermissionsAndroid.RESULTS.GRANTED))
     setBlocked(values.includes(PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN))
@@ -67,6 +69,8 @@ export default function HomeScreen({ user, onLogout }) {
           </>
         )}
       </View>
+
+      <LockCard settings={lock} onChange={onLockChange} />
 
       <View style={st.card}>
         <Text style={st.heading}>Server</Text>
