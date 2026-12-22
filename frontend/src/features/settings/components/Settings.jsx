@@ -6,6 +6,7 @@ import Taxonomy from '@/features/settings/components/Taxonomy';
 import DataExport from '@/features/settings/components/DataExport';
 import Counterparties from '@/features/settings/components/Counterparties';
 import Appearance from '@/features/settings/components/Appearance';
+import AppLockCard from '@/features/settings/components/AppLockCard';
 import RegionalSpecs from '@/features/settings/components/RegionalSpecs';
 import { Button } from '@/components/ui/button';
 import SystemMetrics from '@/features/settings/components/SystemMetrics';
@@ -98,8 +99,11 @@ export default function Settings() {
         <RegionalSpecs />
         <Counterparties className="order-1 lg:order-none" />
         <SystemMetrics className="order-2 lg:order-none lg:col-span-2" />
-        <DataExport className="order-2 lg:order-none" />
-        <SettingsCard title="Danger zone" className="order-2 border-red lg:order-none">
+        <div className="order-2 flex min-w-0 flex-col gap-4 lg:order-none">
+          <AppLockCard />
+          <DataExport className="flex-1" />
+        </div>
+        <SettingsCard title="Danger zone" className="order-2 border-red lg:order-none lg:self-start">
           <SettingRow label="Erase all data" hint="Removes accounts, entries, categories and people. Your login stays.">
             <Button variant="outline" size="sm" className="border-red text-red" onClick={handleHardReset}>
               Erase data

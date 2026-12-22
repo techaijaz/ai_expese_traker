@@ -29,6 +29,8 @@ import config from '../config/config.js'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc.js'
 import { EApplicationEnvionment } from '../constant/application.js'
+import { cookieOptions } from '../util/authCookies.js'
+import deviceLockModel from '../model/deviceLockModel.js'
 dayjs.extend(utc)
 
 /**
@@ -52,7 +54,9 @@ const reusableRefreshToken = (user) => {
 }
 
 // Issues an access token and the user's refresh token. A password change passes rotate to end every other session.
-const startSession = async (res, user, updates, rotate = false) => {
+export const startSession = async (res, user, updates, rotate = false) => {
+    // a new refresh token for everyone also ends every browser's app lock
+    if (rotate) await deviceLockModel.removeByUser(user.id)
     // * generate tokens
     const accessToken = quiker.genrateToken({ userId: user.id, role: user.role }, config.ACCESS_TOKEN.SECRET, config.ACCESS_TOKEN.EXPIRY)
     const reused = rotate ? null : reusableRefreshToken(user)
@@ -79,6 +83,22 @@ const startSession = async (res, user, updates, rotate = false) => {
         maxAge: 1000 * (reused?.secondsLeft ?? config.REFRESH_TOKEN.EXPIRY)
     })
     return { accessToken, refreshToken }
+}
+
+// Renews the access token of a browser that has the app lock on. Returns it, or null when this is not such a token.
+const lockedRefresh = async (res, refreshToken) => {
+    let claims
+    try {
+        claims = quiker.verifyToken(refreshToken, config.REFRESH_TOKEN.SECRET)
+    } catch {
+        return null
+    }
+    if (!claims.lockId) return null
+    const lock = await deviceLockModel.findById(claims.lockId)
+    if (!lock || Number(lock.userId) !== Number(claims.userId)) return null
+    const accessToken = quiker.genrateToken({ userId: claims.userId, role: claims.role, lockId: lock.id }, config.ACCESS_TOKEN.SECRET, config.ACCESS_TOKEN.EXPIRY)
+    res.cookie('accessToken', accessToken, cookieOptions(config.ACCESS_TOKEN.EXPIRY))
+    return accessToken
 }
 
 const sendAuthResponse = async (req, res, user, loginMethod) => {
@@ -645,6 +665,8 @@ export default {
         try {
             // The refresh token stays in the database: the web app and the phone share it, so logging out of
             // one must not sign the other out. A password change or reset ends it everywhere.
+            // signing out of a locked browser ends its lock too
+            if (req.deviceLock) await deviceLockModel.remove(req.deviceLock.id)
             if (req.authenticatedUser) {
                 logger.audit('USER_LOGOUT', { userId: req.authenticatedUser.publicId, email: req.authenticatedUser.email })
             }
@@ -687,6 +709,9 @@ export default {
             // browsers send the cookie, the mobile app sends it in the body
             const refreshToken = req.cookies.refreshToken || req.body?.refreshToken
 
+            // a browser with the app lock on holds its own refresh token, which names its lock
+            const locked = refreshToken ? await lockedRefresh(res, refreshToken) : null
+            if (locked) return httpResponse(req, res, 200, responseMessage.SUCCESS, { accessToken: locked })
             if (refreshToken) {
                 const user = await databaseService.getRefreshToken(refreshToken)
                 if (user) {
@@ -847,6 +872,7 @@ export default {
                 passwordResetExpiry: null,
                 refreshToken: null
             })
+            await deviceLockModel.removeByUser(user.id)
             logger.audit('USER_PASSWORD_RESET', { userId: user.publicId, email: user.email })
             // * send email
             const to = [user.email]

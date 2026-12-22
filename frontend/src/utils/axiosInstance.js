@@ -54,6 +54,9 @@ const getAccessToken = () => {
   }
 };
 
+/** The access token the next request would carry. */
+export const currentAccessToken = () => getAccessToken();
+
 // Request interceptor
 instance.interceptors.request.use(
   function (config) {
@@ -188,6 +191,11 @@ instance.interceptors.response.use(
       }
     }
 
+
+    // the server says the app is locked: bring up the lock screen
+    if (error.response?.status === 423) {
+      window.dispatchEvent(new Event('app-locked'));
+    }
 
     if (error.config) {
       const requestKey = `${error.config.method}:${error.config.url}`;

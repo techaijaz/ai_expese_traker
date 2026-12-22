@@ -8,4 +8,6 @@ export const exportRateLimiter = new RateLimiterMemory({ points: 10, duration: 6
 // AI requests, counted per signed-in person (several people can share one phone-network address)
 export const aiRateLimiter = new RateLimiterMemory({ points: 20, duration: 60 })
 export const aiTestRateLimiter = new RateLimiterMemory({ points: 5, duration: 60 })
+// unlock and app-lock set-up: two calls per try, so room for a few tries a minute
+export const lockRateLimiter = new RateLimiterMemory({ points: 20, duration: 60 })
 export const byUser = (req) => req.authenticatedUser?.id ?? req.ip

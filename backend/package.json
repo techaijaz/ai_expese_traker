@@ -39,6 +39,7 @@
     },
     "dependencies": {
         "@google/generative-ai": "^0.24.1",
+        "@simplewebauthn/server": "^14.2.1",
         "archiver": "^8.0.0",
         "bcrypt": "^6.0.0",
         "colorette": "^2.0.20",

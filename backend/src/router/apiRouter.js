@@ -22,6 +22,7 @@ import splitEventRouter from './splitEventRouter.js'
 import chatRouter from './chatRouter.js'
 import notificationRouter from './notificationRouter.js'
 import smsRouter from './smsRouter.js'
+import deviceLockRouter from './deviceLockRouter.js'
 
 const router = Router()
 
@@ -36,6 +37,7 @@ router.route('/health').get(authentication, apiController.health)
 
 // Auth & Users Routes
 router.use('/users', userRouter)
+router.use('/device-lock', deviceLockRouter)
 
 // Account Routes
 router.use('/accounts', accountRouter)

@@ -13,6 +13,7 @@ vi.mock('@/features/categories/components/AddCategoryPopup', () => ({ default: (
 vi.mock('./AddPartyPopup', () => ({ default: () => null }));
 vi.mock('./UserIdentity', () => ({ default: () => null }));
 vi.mock('./Appearance', () => ({ default: () => null }));
+vi.mock('./AppLockCard', () => ({ default: () => null }));
 vi.mock('./RegionalSpecs', () => ({ default: () => null }));
 
 const expense = Array.from({ length: 11 }, (_, i) => ({ id: `e${i + 1}`, name: `Spend ${i + 1}`, type: 'EXPENSE' }));
