@@ -1,5 +1,4 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
-import config from '../config/config.js'
 import databaseService from '../service/databaseService.js'
 import accountModel from '../model/accountModel.js'
 import categoryModel from '../model/categoryModel.js'
@@ -15,6 +14,7 @@ import splitTransactionModel from '../model/splitTransactionModel.js'
 import splitSettlementService from '../service/splitSettlementService.js'
 import assetModel from '../model/assetModel.js'
 import aiUsageModel from '../model/aiUsageModel.js'
+import aiConfigService from '../service/aiConfigService.js'
 import httpError from '../util/httpError.js'
 import httpResponse from '../util/httpResponse.js'
 import logger from '../util/logger.js'
@@ -548,10 +548,10 @@ export default {
                 })
             }
 
-            const apiKey = config.GEMINI_API_KEY
+            const { apiKey, model: modelName } = await aiConfigService.getGemini()
             if (!apiKey) {
                 return httpResponse(req, res, 200, 'success', {
-                    response: 'Hello! I am your AI Expense Assistant. To start chatting, please configure your `GEMINI_API_KEY` in the backend `.env` file first.',
+                    response: 'Hello! I am your AI Expense Assistant. To start chatting, an admin needs to add the AI key in the admin settings first.',
                     requiresApiKey: true
                 })
             }
@@ -562,7 +562,7 @@ export default {
 
             const genAI = new GoogleGenerativeAI(apiKey)
             const model = genAI.getGenerativeModel({
-                model: config.GEMINI_MODEL || 'gemini-2.0-flash',
+                model: modelName,
                 systemInstruction: systemInstruction,
                 tools: TOOLS
             })

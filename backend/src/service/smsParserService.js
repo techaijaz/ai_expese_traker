@@ -1,5 +1,5 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
-import config from '../config/config.js'
+import aiConfigService from './aiConfigService.js'
 
 const BANK_SENDERS = [
   'HDFC', 'SBI', 'ICICI', 'AXIS', 'KOTAK', 'PNB', 'BOB', 'CANARA', 'IDBI',
@@ -130,12 +130,12 @@ function isFinancialSms(text) {
 }
 
 async function geminiParse(smsContent) {
-    const apiKey = config.GEMINI_API_KEY
+    const { apiKey, model: modelName } = await aiConfigService.getGemini()
     if (!apiKey) return null
 
     try {
         const genAI = new GoogleGenerativeAI(apiKey)
-        const model = genAI.getGenerativeModel({ model: config.GEMINI_MODEL || 'gemini-2.0-flash' })
+        const model = genAI.getGenerativeModel({ model: modelName })
         const prompt = `Extract the financial transaction details from the following SMS. 
 Return ONLY a valid JSON object (no markdown, no extra text) with the following structure:
 {

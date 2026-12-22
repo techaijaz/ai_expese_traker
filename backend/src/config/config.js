@@ -45,6 +45,8 @@ export default {
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
 
     // Gemini API
+    // Encrypts the AI key an admin saves in the app. Without it the key from GEMINI_API_KEY below is used.
+    AI_KEY_SECRET: process.env.AI_KEY_SECRET,
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
     GEMINI_MODEL: process.env.GEMINI_MODEL || 'gemini-2.0-flash'
 }

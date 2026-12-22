@@ -1,6 +1,6 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
-import config from '../config/config.js'
 import aiUsageModel from '../model/aiUsageModel.js'
+import aiConfigService from './aiConfigService.js'
 import databaseService from './databaseService.js'
 import outlookService from './outlookService.js'
 
@@ -76,7 +76,8 @@ const netWorthAiService = {
         if (!isAdmin && (await aiUsageModel.getTodayUsage(user.id)) >= DAILY_LIMIT) {
             return { message: `You have reached your daily limit of ${DAILY_LIMIT} AI requests. Please try again tomorrow!` }
         }
-        if (!config.GEMINI_API_KEY) return { message: 'AI is not set up on this server yet.' }
+        const { apiKey, model: modelName } = await aiConfigService.getGemini()
+        if (!apiKey) return { message: 'AI is not set up on this server yet.' }
 
         const [overview, outlook, settings] = await Promise.all([
             databaseService.getNetWorthOverview(user.id),
@@ -85,8 +86,8 @@ const netWorthAiService = {
         ])
         const prompt = buildPrompt(factsFor(outlook, overview), settings?.language)
 
-        const model = new GoogleGenerativeAI(config.GEMINI_API_KEY).getGenerativeModel({
-            model: config.GEMINI_MODEL || 'gemini-2.0-flash',
+        const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({
+            model: modelName,
             generationConfig: { responseMimeType: 'application/json' }
         })
         let result

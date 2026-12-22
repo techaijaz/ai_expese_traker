@@ -10,6 +10,7 @@ import {
   Clock,
 } from "lucide-react";
 import PremiumKpiCard from "@/components/ui/PremiumKpiCard";
+import AdminAiSettings from "./AdminAiSettings";
 import api from "@/utils/httpMethods";
 import {
   XAxis,
@@ -282,6 +283,8 @@ const AdminDashboard = () => {
           </div>
         </div>
       </div>
+
+      <AdminAiSettings />
 
       {/* System Status Footnote */}
       <div className="flex items-center justify-center gap-4 py-4 border-t border-border/10 opacity-30">

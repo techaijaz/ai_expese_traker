@@ -4,7 +4,8 @@ import { rateLimiter as defaultLimiter } from '../config/rateLimiter.js'
 import httpError from '../util/httpError.js'
 import responseMessage from '../constant/responseMessage.js'
 
-export default (limiter = defaultLimiter, customMessage = null) => {
+// Counts per client address unless told what to count by, e.g. (req) => req.authenticatedUser.id
+export default (limiter = defaultLimiter, customMessage = null, keyOf = (req) => req.ip) => {
     return (req, res, next) => {
         if (config.ENV === EApplicationEnvionment.DEVELOPMENT) {
             return next()
@@ -12,7 +13,7 @@ export default (limiter = defaultLimiter, customMessage = null) => {
 
         if (limiter) {
             limiter
-                .consume(req.ip, 1)
+                .consume(String(keyOf(req)), 1)
                 .then(() => {
                     next()
                 })
