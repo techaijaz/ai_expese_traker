@@ -12,6 +12,12 @@ import { toast } from 'sonner';
 import OfflineBanner from '@/components/common/OfflineBanner';
 import ErrorBoundary from '@/components/common/ErrorBoundary';
 import AppBootLoader from '@/components/common/AppBootLoader';
+import { reloadOnce } from '@/utils/reloadOnce';
+
+// a lazy file from before the last deploy is gone: reload once to pick up the new ones
+window.addEventListener('vite:preloadError', (event) => {
+  if (navigator.onLine && reloadOnce()) event.preventDefault();
+});
 
 registerSW({
   immediate: true,

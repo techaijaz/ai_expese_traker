@@ -1,4 +1,5 @@
 import { lazy } from 'react';
+import { reloadOnce } from '@/utils/reloadOnce';
 
 const isChunkLoadError = (error) =>
   error?.message?.includes('Failed to fetch dynamically imported module') ||
@@ -10,6 +11,8 @@ export function lazyWithOfflineFallback(importFn) {
     try {
       return await importFn();
     } catch (error) {
+      // online but the file is gone (new deploy): reload and wait for it
+      if (navigator.onLine && isChunkLoadError(error) && reloadOnce()) return new Promise(() => {});
       if (!navigator.onLine || isChunkLoadError(error)) {
         const { default: OfflineRouteFallback } = await import(
           '@/components/common/OfflineRouteFallback'

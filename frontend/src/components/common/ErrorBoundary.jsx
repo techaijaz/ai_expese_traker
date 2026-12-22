@@ -1,6 +1,7 @@
 import React from 'react';
 import { RefreshCw, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { reloadOnce } from '@/utils/reloadOnce';
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -19,6 +20,7 @@ export default class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.error('App crashed:', error, errorInfo);
+    if (navigator.onLine && /dynamically imported module|Importing a module script/.test(error?.message || '')) reloadOnce();
   }
 
   handleRetry = () => {

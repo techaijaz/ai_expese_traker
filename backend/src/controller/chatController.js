@@ -18,6 +18,7 @@ import aiConfigService from '../service/aiConfigService.js'
 import httpError from '../util/httpError.js'
 import httpResponse from '../util/httpResponse.js'
 import logger from '../util/logger.js'
+import { generateWithRetry, isGeminiBusy } from '../util/geminiRetry.js'
 import dayjs from 'dayjs'
 
 const MAX_HISTORY_MESSAGES = 30
@@ -577,7 +578,7 @@ export default {
                 parts: [{ text: sanitizedMessage }]
             })
 
-            const contentResult = await model.generateContent({ contents: geminiHistory })
+            const contentResult = await generateWithRetry(model, { contents: geminiHistory })
             let response = contentResult.response
             let functionCalls = response.functionCalls()
 
@@ -615,7 +616,7 @@ export default {
                     parts: toolResults
                 })
 
-                const nextResult = await model.generateContent({ contents: geminiHistory })
+                const nextResult = await generateWithRetry(model, { contents: geminiHistory })
                 response = nextResult.response
                 functionCalls = response.functionCalls()
             }
@@ -633,6 +634,11 @@ export default {
             if (error.status === 429 || (error.message && error.message.includes('429')) || (error.message && error.message.includes('Quota exceeded'))) {
                 return httpResponse(req, res, 200, 'success', {
                     response: 'I am sorry, but your Gemini API key has exceeded its usage quota or rate limit. Please check your Google AI Studio billing details or try again later.'
+                })
+            }
+            if (isGeminiBusy(error)) {
+                return httpResponse(req, res, 200, 'success', {
+                    response: 'The AI is busy right now. Please ask again in a few seconds.'
                 })
             }
             return httpError(next, error, req, 500)

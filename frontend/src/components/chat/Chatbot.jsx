@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Bot, X, Send, RotateCcw, MessageSquare, AlertCircle } from 'lucide-react';
 import api from '@/utils/axiosInstance';
 import { toast } from 'sonner';
+import { isNetworkError, NETWORK_ERROR_MESSAGE } from '@/utils/networkError';
 import { ConfirmModal } from '@/components/common/SharedComponents';
 
 /** AI assistant window; opened from the top bar so it never covers the page. */
@@ -65,10 +66,12 @@ export default function Chatbot({ isOpen, setIsOpen }) {
       ]);
     } catch (err) {
       console.error(err);
-      toast.error('Failed to get response from AI Assistant.');
+      // no answer came back from the server at all: say so, instead of blaming the assistant
+      const offline = isNetworkError(err);
+      if (!offline) toast.error('Failed to get response from AI Assistant.');
       setMessages(prev => [
         ...prev,
-        { role: 'assistant', content: 'Sorry, I encountered an error. Please try again later.' }
+        { role: 'assistant', content: offline ? NETWORK_ERROR_MESSAGE : 'Sorry, I encountered an error. Please try again later.' }
       ]);
     } finally {
       setLoading(false);
