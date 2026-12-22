@@ -78,12 +78,25 @@ describe('SignIn Component', () => {
       });
     });
 
-    // Verify the error toast/banner is displayed with the exact message
+    // The toast says what is wrong and carries a real Resend button
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith(
-        'Please verify your email before logging in. [Resend Link]'
+        'Please verify your email before logging in.',
+        expect.objectContaining({ action: expect.objectContaining({ label: 'Resend email' }) })
       );
     });
+
+    // Pressing it asks for a new link for the email that was typed, and a second press inside 45 seconds is refused
+    const { action } = toast.error.mock.calls[0][1];
+    api.post.mockResolvedValueOnce({ success: true });
+    await action.onClick();
+    expect(api.post).toHaveBeenLastCalledWith('/users/resend-verification', { email: 'testqa@capistat.com' });
+    expect(toast.success).toHaveBeenCalledWith('A new verification link has been sent to your inbox.');
+
+    api.post.mockClear();
+    await action.onClick();
+    expect(api.post).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenLastCalledWith('Please wait 45 seconds before requesting another email.');
   });
 
   it('successful authentication redirects to onboarding if brand new (TC_AUTH_EX_05)', async () => {

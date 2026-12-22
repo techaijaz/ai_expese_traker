@@ -7,7 +7,7 @@ import api from '@/utils/httpMethods';
 import { useDispatch, useSelector } from 'react-redux';
 import { setAuthUser } from '@/features/auth/state/authSlice';
 import { toast } from 'sonner';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { setAccounts } from '@/features/accounts/state/accountSlice';
 import { setCategories } from '@/features/categories/state/categorySlice';
 import AuthShell, { Field, GoogleButton, Submit } from './AuthShell';
@@ -19,6 +19,7 @@ function SignIn() {
   const { user } = useSelector((store) => store.auth);
   const [isLoading, setIsLoading] = useState(false);
   const [isLockedOut, setIsLockedOut] = useState(false);
+  const lastResend = useRef(0);
 
   useEffect(() => {
     document.title = 'Sign In | Capistat';
@@ -77,13 +78,34 @@ function SignIn() {
         setIsLockedOut(true);
         toast.error('Too many login attempts. Please try again in 15 minutes.');
       } else {
-        toast.error(
-          error.response?.data?.message ||
-            'An error occurred. Please try again later.',
-        );
+        const message = error.response?.data?.message;
+        if (error.response?.status === 403 && /verify your email/i.test(message)) {
+          // the server's "[Resend Link]" is plain text; give the toast a real button
+          toast.error(message.replace(/\s*\[Resend Link\]/, ''), {
+            duration: 20000,
+            action: { label: 'Resend email', onClick: () => resendVerification(data.email) },
+          });
+        } else {
+          toast.error(message || 'An error occurred. Please try again later.');
+        }
       }
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const resendVerification = async (email) => {
+    if (Date.now() - lastResend.current < 45000) {
+      toast.error('Please wait 45 seconds before requesting another email.');
+      return;
+    }
+    lastResend.current = Date.now();
+    try {
+      await api.post('/users/resend-verification', { email });
+      toast.success('A new verification link has been sent to your inbox.');
+    } catch (error) {
+      lastResend.current = 0;
+      toast.error(error.response?.data?.message || 'Failed to resend verification.');
     }
   };
 
