@@ -38,14 +38,27 @@ dayjs.extend(utc)
  *   description: User authentication and management
  */
 
-// Issues new tokens and stores the refresh token. One is kept per user, so every other session ends
-// when its access token runs out.
-const startSession = async (res, user, updates) => {
+// The stored refresh token is still good if it is signed for this user, was issued with today's lifetime and has
+// more than a day left. Every device then shares it, so a login on one never signs another out.
+const reusableRefreshToken = (user) => {
+    if (!user.refreshToken) return null
+    try {
+        const { userId, iat, exp } = quiker.verifyToken(user.refreshToken, config.REFRESH_TOKEN.SECRET)
+        const secondsLeft = exp - Math.floor(Date.now() / 1000)
+        return userId === user.id && exp - iat >= config.REFRESH_TOKEN.EXPIRY && secondsLeft > 86400 ? { token: user.refreshToken, secondsLeft } : null
+    } catch {
+        return null
+    }
+}
+
+// Issues an access token and the user's refresh token. A password change passes rotate to end every other session.
+const startSession = async (res, user, updates, rotate = false) => {
     // * generate tokens
     const accessToken = quiker.genrateToken({ userId: user.id, role: user.role }, config.ACCESS_TOKEN.SECRET, config.ACCESS_TOKEN.EXPIRY)
-    const refreshToken = quiker.genrateToken({ userId: user.id, role: user.role }, config.REFRESH_TOKEN.SECRET, config.REFRESH_TOKEN.EXPIRY)
+    const reused = rotate ? null : reusableRefreshToken(user)
+    const refreshToken = reused?.token ?? quiker.genrateToken({ userId: user.id, role: user.role }, config.REFRESH_TOKEN.SECRET, config.REFRESH_TOKEN.EXPIRY)
 
-    await databaseService.updateUser(user.id, { ...updates, refreshToken })
+    await databaseService.updateUser(user.id, reused ? updates : { ...updates, refreshToken })
 
     // * cookie options
     const DOMAIN = quiker.getDomainFromUrl(config.SERVER_URL)
@@ -63,7 +76,7 @@ const startSession = async (res, user, updates) => {
 
     res.cookie('accessToken', accessToken, cookieOptions).cookie('refreshToken', refreshToken, {
         ...cookieOptions,
-        maxAge: 1000 * config.REFRESH_TOKEN.EXPIRY
+        maxAge: 1000 * (reused?.secondsLeft ?? config.REFRESH_TOKEN.EXPIRY)
     })
     return { accessToken, refreshToken }
 }
@@ -630,12 +643,8 @@ export default {
      */
     logout: async (req, res, next) => {
         try {
-            const refreshToken = req.cookies.refreshToken || req.body?.refreshToken
-
-            if (refreshToken) {
-                await databaseService.deleteRefreshToken(refreshToken)
-            }
-
+            // The refresh token stays in the database: the web app and the phone share it, so logging out of
+            // one must not sign the other out. A password change or reset ends it everywhere.
             if (req.authenticatedUser) {
                 logger.audit('USER_LOGOUT', { userId: req.authenticatedUser.publicId, email: req.authenticatedUser.email })
             }
@@ -899,7 +908,7 @@ export default {
             }
             const hashedPassword = await quiker.hashedPassword(newPassword)
             // a new refresh token ends the other sessions; this one carries on with it
-            const tokens = await startSession(res, user, { password: hashedPassword, hasPassword: 1 })
+            const tokens = await startSession(res, user, { password: hashedPassword, hasPassword: 1 }, true)
             logger.audit('USER_PASSWORD_CHANGED', { userId: user.publicId, email: user.email })
             // * send email
             const to = [user.email]

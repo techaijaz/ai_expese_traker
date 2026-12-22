@@ -86,10 +86,6 @@ const userModel = {
             [token]
         )
         return rows[0] || null
-    },
-
-    clearRefreshToken: async (token) => {
-        await pool.query('UPDATE users SET refreshToken = NULL WHERE refreshToken = ?', [token])
     }
 }
 

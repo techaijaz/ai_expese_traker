@@ -39,7 +39,7 @@ export default {
     // Refresh Token
     REFRESH_TOKEN: {
         SECRET: process.env.REFRESH_TOKEN_SECRET,
-        EXPIRY: 3600 * 24*30
+        EXPIRY: 3600 * 24 * 365
     },
     // Google Auth
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,

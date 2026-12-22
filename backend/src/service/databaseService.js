@@ -382,9 +382,6 @@ const databaseService = {
     findUserByPasswordResetToken: (token) => {
         return userModel.findByPasswordResetToken(token)
     },
-    deleteRefreshToken: (token) => {
-        return userModel.clearRefreshToken(token)
-    },
     getRefreshToken: (token) => {
         return userModel.findByRefreshToken(token)
     },
