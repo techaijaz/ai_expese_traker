@@ -5,13 +5,13 @@ import httpResponse from '../util/httpResponse.js'
 import responseMessage from '../constant/responseMessage.js'
 
 const MODEL_FORMAT = /^[A-Za-z0-9._:/-]{1,80}$/
-const KEY_FORMAT = /^[A-Za-z0-9_-]{20,200}$/
+const KEY_FORMAT = /^[A-Za-z0-9._-]{20,200}$/
 
 // The key and model come from the request body; a key left out means "keep the one in use".
 const readAiBody = (body) => {
     const apiKey = typeof body?.apiKey === 'string' ? body.apiKey.trim() : ''
     const model = typeof body?.model === 'string' ? body.model.trim() : ''
-    if (apiKey && !KEY_FORMAT.test(apiKey)) return { error: 'This does not look like an API key (letters, digits, - and _ only).' }
+    if (apiKey && !KEY_FORMAT.test(apiKey)) return { error: 'This does not look like an API key (letters, digits, . - and _ only).' }
     if (!MODEL_FORMAT.test(model)) return { error: 'Enter the model name, for example gemini-2.5-flash.' }
     return { apiKey: apiKey || null, model }
 }

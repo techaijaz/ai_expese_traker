@@ -41,7 +41,7 @@ export default function AdminAiSettings() {
   if (!status) return null;
 
   const typed = apiKey.trim();
-  const notGemini = typed !== '' && !typed.startsWith('AIza');
+  const notGemini = typed !== '' && !/^(AIza|AQ\.)/.test(typed);
   const body = { model: model.trim(), ...(typed && { apiKey: typed }) };
   const missingKey = !typed && !status.hasKey;
 
@@ -112,7 +112,7 @@ export default function AdminAiSettings() {
             autoComplete="off"
           />
           <p className="text-xs text-text3">
-            This must be a <strong>Gemini</strong> key from Google AI Studio (it starts with AIza). A key from OpenAI, Claude or DeepSeek will not work here.
+            This must be a <strong>Gemini</strong> key from Google AI Studio (it starts with AIza or AQ.). A key from OpenAI, Claude or DeepSeek will not work here.
           </p>
           {notGemini && (
             <p className="flex items-center gap-1.5 text-xs font-semibold text-amber">

@@ -8,7 +8,7 @@ const KEY = 'ai_gemini_key'
 const MODEL = 'ai_gemini_model'
 const DEFAULT_MODEL = 'gemini-2.0-flash'
 
-const KEY_FORMAT = /^[A-Za-z0-9_-]{20,200}$/
+const KEY_FORMAT = /^[A-Za-z0-9._-]{20,200}$/
 const MODEL_FORMAT = /^[A-Za-z0-9._:/-]{1,80}$/
 
 // A reason an admin can act on; the raw message may name the model or the key.
@@ -62,13 +62,13 @@ const aiConfigService = {
         const key = apiKey || current.apiKey
         const name = model || current.model
         if (!key) return { ok: false, message: 'There is no key to test yet.' }
-        if (!KEY_FORMAT.test(key)) return { ok: false, message: 'This does not look like an API key (letters, digits, - and _ only).' }
+        if (!KEY_FORMAT.test(key)) return { ok: false, message: 'This does not look like an API key (letters, digits, . - and _ only).' }
         if (!MODEL_FORMAT.test(name)) return { ok: false, message: 'The model name has characters it should not have.' }
         const started = Date.now()
         try {
             const generator = new GoogleGenerativeAI(key).getGenerativeModel({ model: name })
             await generator.generateContent({ contents: [{ role: 'user', parts: [{ text: 'Reply with the single word OK.' }] }], generationConfig: { maxOutputTokens: 64 } })
-            return { ok: true, ms: Date.now() - started, model: name, looksLikeGemini: key.startsWith('AIza') }
+            return { ok: true, ms: Date.now() - started, model: name, looksLikeGemini: /^(AIza|AQ\.)/.test(key) }
         } catch (error) {
             return { ok: false, message: friendly(error) }
         }
