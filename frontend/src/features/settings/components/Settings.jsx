@@ -7,6 +7,7 @@ import DataExport from '@/features/settings/components/DataExport';
 import Counterparties from '@/features/settings/components/Counterparties';
 import Appearance from '@/features/settings/components/Appearance';
 import AppLockCard from '@/features/settings/components/AppLockCard';
+import AndroidAppCard from '@/features/settings/components/AndroidAppCard';
 import RegionalSpecs from '@/features/settings/components/RegionalSpecs';
 import { Button } from '@/components/ui/button';
 import SystemMetrics from '@/features/settings/components/SystemMetrics';
@@ -101,6 +102,7 @@ export default function Settings() {
         <SystemMetrics className="order-2 lg:order-none lg:col-span-2" />
         <div className="order-2 flex min-w-0 flex-col gap-4 lg:order-none">
           <AppLockCard />
+          <AndroidAppCard />
           <DataExport className="flex-1" />
         </div>
         <SettingsCard title="Danger zone" className="order-2 border-red lg:order-none lg:self-start">
