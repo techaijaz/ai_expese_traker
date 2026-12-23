@@ -98,7 +98,7 @@ export default function NetWorth() {
   const owns = [
     { key: 'cash', letter: 'C', name: 'Money in accounts', sub: countText(withMoney.length, 'account', 'accounts'), value: o.liquidAssets, to: '/accounts' },
     { key: 'invest', letter: 'I', name: 'Investments', sub: countText(investing.length, 'account', 'accounts'), value: o.investments, to: '/accounts' },
-    { key: 'things', letter: 'P', name: 'Physical assets', sub: countText(assets.length, 'item', 'items'), value: o.physicalAssets, to: null },
+    { key: 'things', letter: 'P', name: 'Physical assets', sub: countText(assets.length, 'item', 'items'), value: o.physicalAssets, to: '/assets' },
     { key: 'owed', letter: 'R', name: 'Money others owe you', sub: 'People you lent to', value: o.receivables, to: '/loans' },
   ].filter((r) => r.value > 0);
 
@@ -221,7 +221,7 @@ export default function NetWorth() {
 
       {assets.length > 0 && (
         <div id="physical-assets">
-          <Section title="Physical assets">
+          <Section title="Physical assets" action={<button type="button" onClick={() => navigate('/assets')} className="text-sm font-semibold text-accent">Manage</button>}>
             {assets.map((a) => (
               <ListRow
                 key={a.publicId || a.id}
