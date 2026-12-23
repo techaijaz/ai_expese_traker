@@ -10,11 +10,13 @@
     "expo-secure-store": "~58.0.4",
     "expo-status-bar": "~58.0.6",
     "react": "19.3.0",
-    "react-native": "0.88.2"
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-svg": "15.16.0"
   },
   "scripts": {
     "start": "expo start --dev-client",
-    "test": "node --test src/api.test.mjs src/smsFilter.test.mjs src/lockPolicy.test.mjs",
+    "test": "node --test src/api.test.mjs src/smsFilter.test.mjs src/lockPolicy.test.mjs src/format.test.mjs src/dashboardLogic.test.mjs src/shell/nav.test.mjs",
     "lint": "expo lint"
   },
   "private": true,

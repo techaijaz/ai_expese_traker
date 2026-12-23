@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { ActivityIndicator, AppState, KeyboardAvoidingView, ScrollView, StatusBar, StyleSheet, View } from 'react-native'
 import AuthScreen from './src/AuthScreen'
 import { googleSignOut } from './src/google'
-import HomeScreen from './src/HomeScreen'
 import { loadLock, lockPaused } from './src/lock'
 import { shouldLock } from './src/lockPolicy'
 import LockScreen from './src/LockScreen'
 import { api } from './src/session'
+import Shell from './src/shell/Shell'
 import { colors } from './src/ui'
 
 export default function App() {
@@ -45,11 +46,15 @@ export default function App() {
       <StatusBar barStyle="dark-content" />
       {user === undefined || lock === null ? (
         <View style={st.center}><ActivityIndicator size="large" color={colors.brand} /></View>
-      ) : showLock ? (
-        <LockScreen onUnlock={() => setLocked(false)} onLogout={logout} />
+      ) : user ? (
+        // the lock covers the shell instead of replacing it, so the open page and its data survive a lock
+        <>
+          <SafeAreaProvider><Shell user={user} lock={lock} onLockChange={setLock} onLogout={logout} /></SafeAreaProvider>
+          {showLock && <View style={st.lock}><LockScreen onUnlock={() => setLocked(false)} onLogout={logout} /></View>}
+        </>
       ) : (
-        <ScrollView contentContainerStyle={[st.content, !user && st.centred]} keyboardShouldPersistTaps="handled">
-          {user ? <HomeScreen user={user} onLogout={logout} lock={lock} onLockChange={setLock} /> : <AuthScreen onSignedIn={setUser} />}
+        <ScrollView contentContainerStyle={[st.content, st.centred]} keyboardShouldPersistTaps="handled">
+          <AuthScreen onSignedIn={setUser} />
         </ScrollView>
       )}
     </KeyboardAvoidingView>
@@ -59,6 +64,7 @@ export default function App() {
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg, paddingTop: StatusBar.currentHeight || 24 },
   center: { flex: 1, justifyContent: 'center' },
+  lock: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.bg },
   centred: { flexGrow: 1, justifyContent: 'center' },
   content: { padding: 22, paddingTop: 24, paddingBottom: 48 }
 })

@@ -1,0 +1,48 @@
+import { useEffect, useState } from 'react'
+import { BackHandler, ScrollView, StyleSheet, View } from 'react-native'
+import Dashboard from '../screens/Dashboard'
+import Settings from '../screens/Settings'
+import Soon from '../screens/Soon'
+import { theme } from '../theme'
+import BottomBar from './BottomBar'
+import MorePanel from './MorePanel'
+import { canOpen, NAV } from './nav'
+import TopBar from './TopBar'
+
+// Add a page: one entry in nav.js and one screen here.
+const SCREENS = { dashboard: Dashboard, settings: Settings }
+
+export default function Shell({ user, lock, onLockChange, onLogout }) {
+  const [key, setKey] = useState('dashboard')
+  const [moreOpen, setMoreOpen] = useState(false)
+  const page = NAV.find((i) => i.key === key)
+
+  const go = (next) => { if (canOpen(next)) { setKey(next); setMoreOpen(false) } }
+
+  // Back goes to the Dashboard first, then leaves the app. An open More panel closes itself.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (key === 'dashboard') return false
+      setKey('dashboard')
+      return true
+    })
+    return () => sub.remove()
+  }, [key])
+
+  const Screen = SCREENS[key]
+  return (
+    <View style={st.shell}>
+      <TopBar page={page} user={user} />
+      <ScrollView key={key} contentContainerStyle={st.body} keyboardShouldPersistTaps="handled">
+        {Screen ? <Screen user={user} lock={lock} onLockChange={onLockChange} onLogout={onLogout} /> : <Soon label={page.label} />}
+      </ScrollView>
+      <BottomBar page={key} onGo={go} onMore={() => setMoreOpen(true)} />
+      <MorePanel open={moreOpen} user={user} page={key} onGo={go} onClose={() => setMoreOpen(false)} onLogout={onLogout} />
+    </View>
+  )
+}
+
+const st = StyleSheet.create({
+  shell: { flex: 1, backgroundColor: theme.bg },
+  body: { padding: 16, paddingBottom: 32 }
+})
