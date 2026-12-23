@@ -89,3 +89,38 @@ describe('describe(): money sent to Gullak', () => {
         expect(view([bank, gullak], { parsedType: 'income' })).toMatchObject({ type: 'income', target: null, gullakMissing: false })
     })
 })
+
+describe('Kotak "Sent Rs…" UPI alert', () => {
+    const sms = 'Sent Rs.1400.00 from Kotak Bank A/c X1234 to SAMPLE PAYEE on 23-12-26. UPI Ref 000000000001. Not done by you? Tap https://kotak.bank.in/SAMPLE/Fraud'
+
+    test('is read as an expense with the payee and bank', () => {
+        expect(smsParserService.parseRegex('VM-KOTAKB', sms)).toEqual({ amount: 1400, type: 'expense', merchant: 'SAMPLE PAYEE', bank_name: 'KOTAK' })
+    })
+
+    test('gives the account digits so the account can be matched', () => {
+        expect(smsParserService.accountDigits(sms)).toBe('1234')
+    })
+
+    test('a bare "sent" without an amount, or inside another word, is not a transaction', () => {
+        expect(smsParserService.parseRegex('VM-KOTAKB', 'Your consent was recorded for Rs.500 offer')).toBeNull()
+        expect(smsParserService.parseRegex('VM-KOTAKB', 'Message sent. Rs.500 offer for you')).toBeNull()
+    })
+})
+
+describe('Kotak "Received Rs…" UPI alert', () => {
+    const sms = 'Received Rs.1000.00 in your Kotak Bank AC 1234 from SAMPLE SENDER  . on 17-12-26.UPI Ref:000000000002'
+
+    test('is read as income with the sender and account digits', () => {
+        expect(smsParserService.parseRegex('VM-KOTAKB', sms)).toEqual({ amount: 1000, type: 'income', merchant: 'SAMPLE SENDER', bank_name: 'KOTAK' })
+        expect(smsParserService.accountDigits(sms)).toBe('1234')
+    })
+})
+
+describe('BOBCARD spend alert', () => {
+    const sms = 'ALERT: INR 70.00 is spent on your BOBCARD ending 5678 at Upi-sample  Name on 22-12-2026. Available credit limit is Rs 100,000.00, Current outstanding is Rs 10,000.00. Not you?  Call 1800000000 (toll-free)'
+
+    test('is an expense of 70 with the payee and the card digits, though "card" is inside BOBCARD', () => {
+        expect(smsParserService.parseRegex('VM-BOBCRD', sms)).toMatchObject({ amount: 70, type: 'expense', merchant: 'Upi-sample Name' })
+        expect(smsParserService.accountDigits(sms)).toBe('5678')
+    })
+})

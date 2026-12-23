@@ -12,6 +12,9 @@ const EXPENSE_KEYWORDS = [
   'sent to', 'payment of', 'transferred to', 'txn of', 'used at',
 ];
 
+// Kotak: "Sent Rs.1400.00 from A/c X3368 to NAME". "sent to" is far from "sent" there, and a bare "sent" would match "consent".
+const EXPENSE_PATTERNS = [/\bsent\s+(?:rs\.?|inr|₹)/i];
+
 const INCOME_KEYWORDS = [
   'credited', 'credit', 'received', 'deposited', 'salary', 'refund',
   'transferred from', 'credited with', 'received from',
@@ -48,6 +51,9 @@ function detectType(text) {
   EXPENSE_KEYWORDS.forEach((kw) => {
     if (lower.includes(kw)) expenseScore += 1;
   });
+  EXPENSE_PATTERNS.forEach((pattern) => {
+    if (pattern.test(text)) expenseScore += 1;
+  });
   INCOME_KEYWORDS.forEach((kw) => {
     if (lower.includes(kw)) incomeScore += 1;
   });
@@ -64,7 +70,7 @@ function merchantField(text) {
 
 // Last four digits of the account or card the SMS is about. Needs the keyword, so reference numbers don't count.
 function accountDigits(text) {
-  const match = text.match(/\b(?:a\/c|ac(?:c(?:t|ount)?)?|card)(?:\s*(?:no\.?|number|ending(?:\s+(?:with|in))?))?[\s.:-]*(?:[x*]+[\s-]*)?(\d{4,})/i);
+  const match = text.match(/(?:\b(?:a\/c|ac(?:c(?:t|ount)?)?)|card)(?:\s*(?:no\.?|number|ending(?:\s+(?:with|in))?))?[\s.:-]*(?:[x*]+[\s-]*)?(\d{4,})/i);
   return match ? match[1].slice(-4) : null;
 }
 
@@ -125,7 +131,8 @@ function extractBankName(sender, text) {
 function isFinancialSms(text) {
   const lower = text.toLowerCase();
   const hasAmount = AMOUNT_PATTERNS.some((p) => p.test(text));
-  const hasKeyword = [...EXPENSE_KEYWORDS, ...INCOME_KEYWORDS].some((kw) => lower.includes(kw));
+  const hasKeyword = [...EXPENSE_KEYWORDS, ...INCOME_KEYWORDS].some((kw) => lower.includes(kw))
+    || EXPENSE_PATTERNS.some((pattern) => pattern.test(text));
   return hasAmount && hasKeyword;
 }
 

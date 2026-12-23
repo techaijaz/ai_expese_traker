@@ -6,6 +6,11 @@ import categoryModel from '../model/categoryModel.js'
 import smsParserService from '../service/smsParserService.js'
 import httpError from '../util/httpError.js'
 import httpResponse from '../util/httpResponse.js'
+import logger from '../util/logger.js'
+
+// Successful requests are not logged anywhere else, so this is the only way to see that a phone's SMS arrived.
+// Never the SMS text: it holds account numbers.
+const logSms = (userId, sender, outcome) => logger.info('SMS WEBHOOK', { userId, sender: sender || 'Unknown', outcome })
 
 export default {
     handleWebhook: async (req, res, next) => {
@@ -23,10 +28,12 @@ export default {
             const parsed = await smsParserService.parse(sender, smsContent, parseMode)
 
             if (!parsed?.amount) {
+                logSms(userId, sender, 'ignored: not a transaction')
                 return httpResponse(req, res, 200, 'SMS ignored (not parsed as transaction)')
             }
 
             if (await smsModel.hasRecentDuplicate(userId, smsContent)) {
+                logSms(userId, sender, 'ignored: duplicate')
                 return httpResponse(req, res, 200, 'SMS ignored (already received)')
             }
 
@@ -57,8 +64,7 @@ export default {
                 message: JSON.stringify(messageObj),
                 type: 'ACTION'
             })
-
-
+            logSms(userId, sender, 'added')
             httpResponse(req, res, 201, 'SMS webhook processed successfully')
         } catch (error) {
             httpError(next, error, req, 500)
