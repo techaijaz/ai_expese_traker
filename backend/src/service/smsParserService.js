@@ -21,7 +21,7 @@ const INCOME_KEYWORDS = [
 ];
 
 const AMOUNT_PATTERNS = [
-  /(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)/i,
+  /(?:rs\.?:?|inr:?|₹)\s*([\d,]+(?:\.\d{1,2})?)/i,
   /([\d,]+(?:\.\d{1,2})?)\s*(?:rs\.?|inr|₹)/i,
 ];
 

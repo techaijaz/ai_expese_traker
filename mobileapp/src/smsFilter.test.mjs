@@ -25,3 +25,7 @@ test('OTPs, promotions and people are not', () => {
   assert.ok(!isTransaction('+919812345678', 'I paid Rs 500 for dinner'))
   assert.ok(!isTransaction('VM-HDFCBK', 'Your statement is ready'))
 })
+
+test('an amount written as "Rs:30000.00" is sent', () => {
+  assert.ok(isTransaction('VM-UNIONB', 'A/c *1234 Credited for Rs:30000.00 on 21-12-2026 by Mob Bk. Never Share OTP/PIN/CVV-Union Bank of India'))
+})

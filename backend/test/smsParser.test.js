@@ -124,3 +124,12 @@ describe('BOBCARD spend alert', () => {
         expect(smsParserService.accountDigits(sms)).toBe('5678')
     })
 })
+
+describe('Union Bank "Rs:" credit alert', () => {
+    const sms = 'A/c *1234 Credited for Rs:30000.00 on 21-12-2026 21:27:40 by Mob Bk ref no 000000000003 Avl Bal Rs:5000.00.Never Share OTP/PIN/CVV-Union Bank of India'
+
+    test('reads the amount after "Rs:" as income, with the account digits', () => {
+        expect(smsParserService.parseRegex('VM-UNIONB', sms)).toMatchObject({ amount: 30000, type: 'income' })
+        expect(smsParserService.accountDigits(sms)).toBe('1234')
+    })
+})
