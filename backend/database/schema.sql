@@ -66,7 +66,10 @@ CREATE TABLE `assets` (
   `publicId` varchar(36) NOT NULL,
   `userId` bigint(20) NOT NULL,
   `name` varchar(255) NOT NULL,
-  `type` enum('GOLD','SILVER','VEHICLE','REAL_ESTATE','OTHER') NOT NULL,
+  `type` enum('GOLD','SILVER','VEHICLE','REAL_ESTATE','LAND','OTHER') NOT NULL,
+  `quantity` decimal(18,4) NOT NULL DEFAULT 1,
+  `unit` varchar(16) DEFAULT NULL,
+  `variety` varchar(16) DEFAULT NULL,
   `currentValue` decimal(15,2) NOT NULL,
   `initialValue` decimal(15,2) DEFAULT 0.00,
   `acquiredAt` datetime DEFAULT current_timestamp(),
@@ -83,6 +86,23 @@ CREATE TABLE `assets` (
   CONSTRAINT `assets_ibfk_2` FOREIGN KEY (`transactionId`) REFERENCES `transactions` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `asset_rates`
+--
+
+DROP TABLE IF EXISTS `asset_rates`;
+CREATE TABLE `asset_rates` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `userId` bigint(20) NOT NULL,
+  `type` enum('GOLD','SILVER') NOT NULL,
+  `variety` varchar(16) NOT NULL,
+  `ratePerUnit` decimal(15,2) NOT NULL,
+  `updatedAt` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_type_variety` (`userId`,`type`,`variety`),
+  CONSTRAINT `asset_rates_user` FOREIGN KEY (`userId`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Table structure for table `budget_periods`

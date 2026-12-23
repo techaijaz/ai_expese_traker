@@ -1,150 +1,129 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import accountSchemaObj from '@/schema/accountSchema';
 const { assetSchema } = accountSchemaObj;
 
-import { Loader2, Calendar as CalendarIcon, Building2, Bike, Coins, Sparkles } from 'lucide-react';
+import { Loader2, Calendar as CalendarIcon } from 'lucide-react';
 import { spendableAccounts } from '@/utils/transactionFormUtils';
 import useFormat from '@/hooks/useFormat';
 import { toast } from 'sonner';
 import api from '@/utils/httpMethods';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/utils/utils';
 import { restrictDecimals, moneyProps, toMoneyText } from '@/utils/format';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from '@/components/ui/drawer';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { ASSET_TYPES, VARIETIES, isMetal, hasQuantity, defaultUnit, rateOf, percentOf, signedPercent, buildAssetPayload } from '@/features/assets/assetLots';
 
+const LABEL = 'text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1';
+const FIELD = 'w-full h-11 px-4 bg-bg3 border border-border rounded-xl text-sm font-semibold shadow-none focus-visible:ring-2 focus-visible:ring-accent/20';
+const FieldError = ({ text }) => (text ? <p className="text-[10px] font-medium text-red mt-0.5 ml-1">{text}</p> : null);
 
+const emptyForm = {
+  type: 'GOLD',
+  variety: '22K',
+  name: '',
+  quantity: '',
+  unit: '',
+  pricePerUnit: '',
+  initialValue: '',
+  currentValue: '',
+  acquiredAt: new Date(),
+  description: '',
+  associatedAccountId: 'NONE',
+};
 
-const ASSET_TYPES = [
-  { id: 'GOLD', label: 'Physical Gold', icon: Sparkles },
-  { id: 'SILVER', label: 'Silver/Metal', icon: Coins },
-  { id: 'VEHICLE', label: 'Vehicles/Automobile', icon: Bike },
-  { id: 'REAL_ESTATE', label: 'Real Estate/Property', icon: Building2 },
-];
+const Pill = ({ active, children, ...props }) => (
+  <button
+    type="button"
+    className={cn(
+      'h-9 px-4 rounded-full border text-sm font-semibold transition-colors',
+      active ? 'border-accent bg-accent/10 text-accent' : 'border-border bg-bg3 text-text2 hover:text-text',
+    )}
+    {...props}
+  >
+    {children}
+  </button>
+);
 
+/** Add a purchase (a lot) of gold, silver, land, a flat, a vehicle or anything else, or edit one. */
 const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const [loading, setLoading] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const [accounts, setAccounts] = useState([]);
+  const [rates, setRates] = useState([]);
   const { formatDate, formatAmount, currencySymbol, decimalPlaces } = useFormat();
 
   useEffect(() => {
-    const fetchAccounts = async () => {
-      try {
-        const response = await api.get('/accounts');
-        if (response.success) {
-          setAccounts(response.data);
-        }
-      } catch (error) {
-        console.error('Error fetching accounts:', error);
-      }
-    };
-    if (!assetToEdit) {
-      fetchAccounts();
-    }
-  }, [assetToEdit]);
+    if (!isOpen) return;
+    api.get('/assets/rates').then((r) => r.success && setRates(r.data)).catch(() => {});
+    if (!assetToEdit) api.get('/accounts').then((r) => r.success && setAccounts(r.data)).catch(() => {});
+  }, [isOpen, assetToEdit]);
 
   const {
     register,
     handleSubmit,
     control,
     reset,
+    watch,
+    setValue,
+    setError,
     formState: { errors },
-  } = useForm({
-    resolver: zodResolver(assetSchema),
-    defaultValues: {
-      name: '',
-      type: 'GOLD',
-      currentValue: '',
-      initialValue: '',
-      acquiredAt: new Date(),
-      description: '',
-      associatedAccountId: 'NONE',
-    },
-  });
+  } = useForm({ resolver: zodResolver(assetSchema), defaultValues: emptyForm });
 
   useEffect(() => {
-    if (isOpen) {
-      if (assetToEdit) {
-        reset({
-          name: assetToEdit.name || '',
-          type: assetToEdit.type || 'GOLD',
-          currentValue: toMoneyText(assetToEdit.currentValue, decimalPlaces),
-          initialValue: toMoneyText(assetToEdit.initialValue, decimalPlaces),
-          acquiredAt: assetToEdit.acquiredAt
-            ? new Date(assetToEdit.acquiredAt)
-            : new Date(),
-          description: assetToEdit.description || '',
-          associatedAccountId: 'NONE',
-        });
-      } else {
-        reset({
-          name: '',
-          type: 'GOLD',
-          currentValue: '',
-          initialValue: '',
-          acquiredAt: new Date(),
-          description: '',
-          associatedAccountId: 'NONE',
-        });
-      }
-    }
-  }, [assetToEdit, isOpen, reset]);
+    if (!isOpen) return;
+    if (!assetToEdit) return reset(emptyForm);
+    const qty = Number(assetToEdit.quantity) || 1;
+    reset({
+      type: assetToEdit.type || 'GOLD',
+      variety: assetToEdit.variety || '',
+      name: assetToEdit.name || '',
+      quantity: String(qty),
+      unit: assetToEdit.unit || '',
+      pricePerUnit: toMoneyText(Number(assetToEdit.initialValue) / qty, decimalPlaces),
+      initialValue: toMoneyText(assetToEdit.initialValue, decimalPlaces),
+      currentValue: toMoneyText(assetToEdit.currentValue, decimalPlaces),
+      acquiredAt: assetToEdit.acquiredAt ? new Date(assetToEdit.acquiredAt) : new Date(),
+      description: assetToEdit.description || '',
+      associatedAccountId: 'NONE',
+    });
+  }, [assetToEdit, isOpen, reset, decimalPlaces]);
+
+  const v = watch();
+  const metal = isMetal(v.type);
+  const byQuantity = hasQuantity(v.type);
+  const byRate = metal && Boolean(v.variety);
+  const unit = v.unit || (metal && !v.variety ? '' : defaultUnit(v.type));
+  const cost = (Number(v.quantity) || 0) * (Number(v.pricePerUnit) || 0);
+  const todayRate = byRate ? rateOf(rates, v.type, v.variety) : null;
+  const worthNow = todayRate != null ? (Number(v.quantity) || 0) * todayRate : null;
+
+  const pickType = (type) => {
+    setValue('type', type);
+    setValue('variety', isMetal(type) ? VARIETIES[type][type === 'GOLD' ? 1 : 0] : '');
+    setValue('unit', defaultUnit(type));
+  };
 
   const onSubmit = async (data) => {
+    const { payload, errors: problems } = buildAssetPayload(data, { isEdit: Boolean(assetToEdit), original: assetToEdit });
+    if (problems) {
+      Object.entries(problems).forEach(([field, message]) => setError(field, { message }));
+      return;
+    }
     setLoading(true);
     try {
-      const payload = {
-        ...data,
-        acquiredAt: data.acquiredAt.toISOString(),
-        currentValue: parseFloat(data.currentValue),
-        initialValue: parseFloat(data.initialValue),
-      };
-
-      if (payload.associatedAccountId === 'NONE') {
-        delete payload.associatedAccountId;
-      }
-
-      let response;
-      if (assetToEdit) {
-        const assetId = assetToEdit.id || assetToEdit.publicId;
-        response = await api.patch(`/assets/${assetId}`, payload);
-      } else {
-        response = await api.post('/assets', payload);
-      }
-
+      const response = assetToEdit
+        ? await api.patch(`/assets/${assetToEdit.id || assetToEdit.publicId}`, payload)
+        : await api.post('/assets', payload);
       if (response.success) {
         toast.success(assetToEdit ? 'Asset updated' : 'Asset added');
         onSuccess?.();
@@ -158,171 +137,201 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
     }
   };
 
+  const numberInput = (name, places, extra = {}) => (
+    <Controller
+      name={name}
+      control={control}
+      render={({ field }) => (
+        <Input
+          {...field}
+          inputMode="decimal"
+          autoComplete="off"
+          onChange={(e) => field.onChange(restrictDecimals(e.target.value.replace(/[^0-9.]/g, ''), places))}
+          className={cn(FIELD, errors[name] && 'border-red/50')}
+          {...extra}
+        />
+      )}
+    />
+  );
+
+  const moneyInput = (name) => (
+    <div className="relative">
+      <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-text3/50 text-sm">{currencySymbol}</span>
+      <Controller
+        name={name}
+        control={control}
+        render={({ field }) => (
+          <Input
+            {...moneyProps(decimalPlaces, field)}
+            type="text"
+            autoComplete="off"
+            onInput={(e) => {
+              const next = restrictDecimals(e.target.value.replace(/[^0-9.]/g, ''), decimalPlaces);
+              e.target.value = next;
+              field.onChange(next);
+            }}
+            className={cn(FIELD, 'pl-10', errors[name] && 'border-red/50')}
+          />
+        )}
+      />
+    </div>
+  );
+
   const formContent = (
     <form autoComplete="off" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      {/* Current Market Value */}
       <div className="space-y-1.5">
-        <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">Current Market Value</label>
-        <div className={cn(
-          "flex items-center gap-3 px-4 h-14 bg-bg3 border rounded-2xl transition-all focus-within:ring-2 focus-within:ring-accent/20",
-          errors.currentValue ? "border-red/50" : "border-border"
-        )}>
-          <span className={cn("text-xl font-bold font-mono", errors.currentValue ? "text-red" : "text-accent")}>{currencySymbol}</span>
-          <Controller
-            name="currentValue"
-            control={control}
-            render={({ field }) => (
-              <Input
-                {...moneyProps(decimalPlaces, field)}
-                type="text"
-                onInput={(e) => {
-                  const nextValue = e.target.value.replace(/[^0-9.]/g, '');
-                  const restricted = restrictDecimals(nextValue, decimalPlaces);
-                  e.target.value = restricted;
-                  field.onChange(restricted);
-                }}
-                autoFocus
-                className="flex-1 bg-transparent border-none shadow-none focus-visible:ring-0 text-2xl font-bold font-mono text-text tracking-tighter p-0 h-auto"
-              />
-            )}
-          />
+        <label className={LABEL}>What did you buy?</label>
+        <div className="flex flex-wrap gap-2">
+          {ASSET_TYPES.map((t) => (
+            <Pill key={t.id} active={v.type === t.id} disabled={Boolean(assetToEdit)} onClick={() => pickType(t.id)}>
+              {t.label}
+            </Pill>
+          ))}
         </div>
-        {errors.currentValue && <p className="text-[10px] font-medium text-red mt-0.5 ml-1">{errors.currentValue.message}</p>}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Category */}
+      {metal && (
         <div className="space-y-1.5">
-          <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">Asset Category</label>
-          <Controller
-            name="type"
-            control={control}
-            render={({ field }) => (
-              <Select
-                value={field.value}
-                onValueChange={field.onChange}
-              >
+          <label className={LABEL}>Purity</label>
+          <div className="flex flex-wrap gap-2">
+            {VARIETIES[v.type].map((p) => (
+              <Pill key={p} active={v.variety === p} onClick={() => setValue('variety', p)}>
+                {p}
+              </Pill>
+            ))}
+            {assetToEdit && !assetToEdit.variety && (
+              <Pill active={!v.variety} onClick={() => setValue('variety', '')}>
+                I set its worth myself
+              </Pill>
+            )}
+          </div>
+        </div>
+      )}
+
+      {(!metal || assetToEdit) && (
+        <div className="space-y-1.5">
+          <label className={LABEL}>Name</label>
+          <Input {...register('name')} placeholder="e.g. Flat, Pune" className={cn(FIELD, errors.name && 'border-red/50')} />
+          <FieldError text={errors.name?.message} />
+        </div>
+      )}
+
+      <div className="space-y-1.5">
+        <label className={LABEL}>Bought on</label>
+        <Controller
+          name="acquiredAt"
+          control={control}
+          render={({ field }) => (
+            <Popover open={dateOpen} onOpenChange={setDateOpen} modal={false}>
+              <PopoverTrigger asChild>
+                <Button type="button" variant="outline" className={cn('w-full h-11 justify-start text-left font-semibold text-sm bg-bg3 border-border rounded-xl px-4', errors.acquiredAt && 'border-red/50')}>
+                  <CalendarIcon className="mr-2 h-4 w-4 opacity-50" />
+                  {field.value ? formatDate(field.value) : 'Pick a date'}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0 border-[var(--border)] bg-[var(--bg-popup)] rounded-2xl shadow-2xl z-[5000] pointer-events-auto" align="end">
+                <Calendar
+                  mode="single"
+                  selected={field.value}
+                  onSelect={(date) => {
+                    if (date) {
+                      field.onChange(date);
+                      setDateOpen(false);
+                    }
+                  }}
+                  initialFocus
+                  className="p-3"
+                />
+              </PopoverContent>
+            </Popover>
+          )}
+        />
+        <FieldError text={errors.acquiredAt?.message} />
+      </div>
+
+      {byQuantity ? (
+        <>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className={LABEL}>Quantity</label>
+              <div className="relative">
+                {numberInput('quantity', 4, { className: cn(FIELD, 'pr-14', errors.quantity && 'border-red/50') })}
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-text3">{unit}</span>
+              </div>
+              <FieldError text={errors.quantity?.message} />
+            </div>
+            <div className="space-y-1.5">
+              <label className={LABEL}>Price per {unit || 'unit'}</label>
+              {moneyInput('pricePerUnit')}
+              <FieldError text={errors.pricePerUnit?.message} />
+            </div>
+          </div>
+          {v.type === 'LAND' && (
+            <div className="space-y-1.5">
+              <label className={LABEL}>Measured in</label>
+              <Select value={v.unit || 'sq ft'} onValueChange={(u) => setValue('unit', u)}>
                 <SelectTrigger className="h-11 bg-bg3 border-border rounded-xl text-sm font-semibold">
-                  <SelectValue placeholder="Select Category" />
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="z-[9999]">
-                  {ASSET_TYPES.map((type) => (
-                    <SelectItem key={type.id} value={type.id}>
-                      <div className="flex items-center gap-2">
-                        <type.icon size={14} className="text-text3" />
-                        <span>{type.label}</span>
-                      </div>
+                  {['sq ft', 'sq m', 'sq yd', 'acre', 'gunta', 'bigha'].map((u) => (
+                    <SelectItem key={u} value={u}>
+                      {u}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-            )}
-          />
-          {errors.type && <p className="text-[10px] font-medium text-red mt-0.5 ml-1">{errors.type.message}</p>}
-        </div>
-
-        {/* Date */}
-        <div className="space-y-1.5">
-          <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">Acquisition Date</label>
-          <Controller
-            name="acquiredAt"
-            control={control}
-            render={({ field }) => (
-              <Popover open={dateOpen} onOpenChange={setDateOpen} modal={false}>
-                <PopoverTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className={cn(
-                      'w-full h-11 justify-start text-left font-semibold text-sm bg-bg3 border-border rounded-xl px-4',
-                      !field.value && 'text-text3',
-                      errors.acquiredAt && 'border-red/50',
-                    )}
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4 opacity-50" />
-                    {field.value ? formatDate(field.value) : 'Pick a date'}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0 border-[var(--border)] bg-[var(--bg-popup)] rounded-2xl shadow-2xl z-[5000] pointer-events-auto" align="end">
-                  <Calendar
-                    mode="single"
-                    selected={field.value}
-                    onSelect={(date) => {
-                      if (date) {
-                        field.onChange(date);
-                        setDateOpen(false);
-                      }
-                    }}
-                    initialFocus
-                    className="p-3"
-                  />
-                </PopoverContent>
-              </Popover>
-            )}
-          />
-          {errors.acquiredAt && <p className="text-[10px] font-medium text-red mt-0.5 ml-1">{errors.acquiredAt.message}</p>}
-        </div>
-      </div>
-
-      {/* Asset Title */}
-      <div className="space-y-1.5">
-        <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">Asset Title</label>
-        <Input
-          {...register("name")}
-          type="text"
-          placeholder="e.g. 100g 24K Gold Bar"
-          className={cn(
-            "w-full h-11 px-4 bg-bg3 border rounded-xl text-sm font-semibold outline-none transition-all focus-visible:ring-2 focus-visible:ring-accent/20 shadow-none",
-            errors.name ? "border-red/50" : "border-border"
+            </div>
           )}
-        />
-        {errors.name && <p className="text-[10px] font-medium text-red mt-0.5 ml-1">{errors.name.message}</p>}
-      </div>
-
-      {/* Initial Cost */}
-      <div className="space-y-1.5">
-        <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">Initial Cost</label>
-        <div className="relative">
-          <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-text3/50 text-sm">{currencySymbol}</span>
-          <Controller
-            name="initialValue"
-            control={control}
-            render={({ field }) => (
-              <Input
-                {...moneyProps(decimalPlaces, field)}
-                type="text"
-                onInput={(e) => {
-                  const nextValue = e.target.value.replace(/[^0-9.]/g, '');
-                  const restricted = restrictDecimals(nextValue, decimalPlaces);
-                  e.target.value = restricted;
-                  field.onChange(restricted);
-                }}
-                className="w-full h-11 pl-10 pr-4 bg-bg3 border border-border rounded-xl text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-accent/20 transition-all shadow-none"
-              />
-            )}
-          />
+          <div className="flex items-baseline justify-between rounded-xl bg-bg3 px-4 py-2.5">
+            <span className="text-sm text-text3">Total cost</span>
+            <span className="font-mono font-bold text-text">{formatAmount(cost, null, 2)}</span>
+          </div>
+        </>
+      ) : (
+        <div className="space-y-1.5">
+          <label className={LABEL}>What it cost</label>
+          {moneyInput('initialValue')}
+          <FieldError text={errors.initialValue?.message} />
         </div>
-        {errors.initialValue && <p className="text-[10px] font-medium text-red mt-0.5 ml-1">{errors.initialValue.message}</p>}
-      </div>
+      )}
 
-      {/* Paid From Account */}
+      {!byRate && (
+        <div className="space-y-1.5">
+          <label className={LABEL}>Worth today</label>
+          {moneyInput('currentValue')}
+          <FieldError text={errors.currentValue?.message} />
+        </div>
+      )}
+
+      {byRate && (
+        <p className="rounded-xl bg-bg3 px-4 py-2.5 text-sm text-text2">
+          {todayRate != null ? (
+            <>
+              Today&apos;s {v.variety} rate is {formatAmount(todayRate, null, 2)}/{unit}, so this is worth{' '}
+              <b className="text-text">{formatAmount(worthNow, null, 0)}</b>
+              {percentOf(cost, worthNow) != null && <> · {signedPercent(percentOf(cost, worthNow))}</>}
+            </>
+          ) : (
+            <>No rate is set for {v.variety} yet, so this counts at what it cost. Set the rate on the Assets page.</>
+          )}
+        </p>
+      )}
+
       {!assetToEdit && (
         <div className="space-y-1.5">
-          <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">Paid From (Account)</label>
+          <label className={LABEL}>Paid from (optional)</label>
           <Controller
             name="associatedAccountId"
             control={control}
             render={({ field }) => (
-              <Select
-                value={field.value}
-                onValueChange={field.onChange}
-              >
+              <Select value={field.value} onValueChange={field.onChange}>
                 <SelectTrigger className="h-11 bg-bg3 border-border rounded-xl text-sm font-semibold">
-                  <SelectValue placeholder="Select Account" />
+                  <SelectValue placeholder="Select account" />
                 </SelectTrigger>
                 <SelectContent className="z-[9999]">
                   <SelectItem value="NONE">
-                    <span className="font-semibold text-text3">None (Gift / Inheritance)</span>
+                    <span className="font-semibold text-text3">None (gift, inheritance or paid earlier)</span>
                   </SelectItem>
                   {spendableAccounts(accounts).map((account) => (
                     <SelectItem key={account.publicId || account.id} value={account.publicId || String(account.id)}>
@@ -333,59 +342,50 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
               </Select>
             )}
           />
-          {errors.associatedAccountId && <p className="text-[10px] font-medium text-red mt-0.5 ml-1">{errors.associatedAccountId.message}</p>}
+          <p className="ml-1 text-[11px] text-text3">An expense for the cost is added to that account. Changing the cost later changes it too.</p>
         </div>
       )}
+      {assetToEdit?.hasPurchase && (
+        <p className="ml-1 text-[11px] text-text3">This was paid from an account. Changing the cost, date or name also changes that expense.</p>
+      )}
 
-      {/* Notes */}
       <div className="space-y-1.5">
-        <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">Notes (Optional)</label>
+        <label className={LABEL}>Note (optional)</label>
         <Textarea
-          {...register("description")}
-          placeholder="Add details, location or certificate numbers..."
+          {...register('description')}
+          placeholder="Shop, bill number, location…"
           rows={2}
-          className={cn(
-            "w-full p-4 bg-bg3 border border-border rounded-xl text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-accent/20 transition-all resize-none shadow-none",
-            errors.description ? "border-red/50" : "border-border"
-          )}
+          className={cn('w-full p-4 bg-bg3 border border-border rounded-xl text-sm font-semibold resize-none shadow-none', errors.description && 'border-red/50')}
         />
-        {errors.description && <p className="text-[10px] font-medium text-red mt-0.5 ml-1">{errors.description.message}</p>}
+        <FieldError text={errors.description?.message} />
       </div>
 
-      {/* Actions */}
       <div className="flex gap-3 pt-2">
         {!isDesktop && (
           <DrawerClose asChild>
-            <Button variant="outline" type="button" className="flex-1 h-12 rounded-2xl text-[10px] uppercase font-bold tracking-widest bg-bg3 border-border">Cancel</Button>
+            <Button variant="outline" type="button" className="flex-1 h-12 rounded-2xl text-[10px] uppercase font-bold tracking-widest bg-bg3 border-border">
+              Cancel
+            </Button>
           </DrawerClose>
         )}
-        <Button
-          type="submit"
-          disabled={loading || Object.keys(errors).length > 0}
-          className="flex-[2] h-12 rounded-2xl bg-gradient-to-r from-accent to-accent2 text-white font-black text-[10px] uppercase tracking-widest shadow-lg shadow-accent/20 transition-all active:scale-95"
-        >
-          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-          {loading
-            ? 'Processing…'
-            : assetToEdit
-              ? 'Update Valuation'
-              : 'Commit Asset'}
+        <Button type="submit" disabled={loading} className="flex-[2] h-12 rounded-2xl font-black text-[10px] uppercase tracking-widest active:scale-95">
+          {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+          {loading ? 'Saving…' : assetToEdit ? 'Save changes' : 'Save asset'}
         </Button>
       </div>
     </form>
   );
 
+  const title = assetToEdit ? 'Edit asset' : 'Add asset';
+  const subtitle = 'Each purchase is its own row, so you can see what you paid for each';
+
   if (isDesktop) {
     return (
-      <Dialog open={isOpen} onOpenChange={(v) => !v && onClose()}>
-        <DialogContent className="max-w-[480px] bg-bg2 border-border p-6 rounded-3xl shadow-2xl z-[5000]">
+      <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+        <DialogContent className="max-w-[520px] max-h-[92vh] overflow-y-auto bg-bg2 border-border p-6 rounded-3xl shadow-2xl z-[5000]">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold tracking-tight text-text">
-              {assetToEdit ? 'Edit Asset Valuation' : 'Add asset'}
-            </DialogTitle>
-            <DialogDescription className="text-xs text-text3">
-              Gold, vehicles and property you own
-            </DialogDescription>
+            <DialogTitle className="text-xl font-bold tracking-tight text-text">{title}</DialogTitle>
+            <DialogDescription className="text-xs text-text3">{subtitle}</DialogDescription>
           </DialogHeader>
           {formContent}
         </DialogContent>
@@ -394,15 +394,11 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
   }
 
   return (
-    <Drawer open={isOpen} onOpenChange={(v) => !v && onClose()}>
-      <DrawerContent className="bg-bg2 border-border p-6 rounded-t-3xl min-h-[60vh] z-[5000]">
+    <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DrawerContent className="bg-bg2 border-border p-6 rounded-t-3xl max-h-[92vh] overflow-y-auto z-[5000]">
         <DrawerHeader className="text-left px-0">
-          <DrawerTitle className="text-xl font-bold tracking-tight text-text">
-            {assetToEdit ? 'Edit Asset Valuation' : 'Add asset'}
-          </DrawerTitle>
-          <DrawerDescription className="text-xs text-text3">
-            Gold, vehicles and property you own
-          </DrawerDescription>
+          <DrawerTitle className="text-xl font-bold tracking-tight text-text">{title}</DrawerTitle>
+          <DrawerDescription className="text-xs text-text3">{subtitle}</DrawerDescription>
         </DrawerHeader>
         <div className="pb-8">{formContent}</div>
       </DrawerContent>

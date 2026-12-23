@@ -16,7 +16,7 @@ const OUTLINE = 'h-9 rounded-[999px] border-border bg-transparent px-3 text-sm f
 const LETTER = { account: 'C', asset: 'G', party: 'R' };
 const DEBT_SHORT = { dues_year: 'Dues + EMIs', dues: 'Dues only', full: 'All owed' };
 const DEBTS = { dues_year: "What you owe now and this year's loan instalments", dues: 'Only what is due now', full: 'Everything still owed, loans in full' };
-const CAPTION = { INVESTMENT: 'Investment', GOLD: 'Gold', SILVER: 'Silver', VEHICLE: 'Vehicle', REAL_ESTATE: 'Property', OTHER: 'Other', RECEIVABLE: 'Owed to you' };
+const CAPTION = { INVESTMENT: 'Investment', GOLD: 'Gold', SILVER: 'Silver', VEHICLE: 'Vehicle', REAL_ESTATE: 'Property', LAND: 'Land', OTHER: 'Other', RECEIVABLE: 'Owed to you' };
 
 const hijriText = (d) => `${d.hijri.day} ${HIJRI_MONTHS[d.hijri.month - 1]} ${d.hijri.year}`;
 

@@ -362,19 +362,17 @@ export const validationUpdateRecurringBody = Joi.object({
     notes: Joi.string().max(250).allow(null, '').optional()
 }).unknown(false)
 
+const assetLot = {
+    quantity: Joi.number().greater(0).max(999999999999).precision(4),
+    unit: Joi.string().trim().max(16).allow(null, ''),
+    variety: Joi.string().trim().max(16).allow(null, ''),
+    pricePerUnit: Joi.number().min(0).precision(2)
+}
+
 export const validationAssetBody = Joi.object({
     name: Joi.string().required().min(2).max(100).trim(),
-    type: Joi.string().valid('GOLD', 'SILVER', 'VEHICLE', 'REAL_ESTATE', 'OTHER').required(),
-    currentValue: Joi.number().required().min(0),
-    initialValue: Joi.number().required().min(0),
-    acquiredAt: Joi.date().iso().max('now').optional(),
-    description: Joi.string().allow('', null).max(1000).optional(),
-    associatedAccountId: Joi.alternatives().try(Joi.string(), Joi.number()).allow(null, '').optional()
-}).unknown(false)
-
-export const validationUpdateAssetBody = Joi.object({
-    name: Joi.string().trim().min(3).max(255).optional(),
-    type: Joi.string().valid('GOLD', 'SILVER', 'VEHICLE', 'REAL_ESTATE', 'OTHER').optional(),
+    type: Joi.string().valid('GOLD', 'SILVER', 'VEHICLE', 'REAL_ESTATE', 'LAND', 'OTHER').required(),
+    ...assetLot,
     currentValue: Joi.number().min(0).precision(2).optional(),
     initialValue: Joi.number().min(0).precision(2).optional(),
     acquiredAt: Joi.date().iso().max('now').optional(),
@@ -382,6 +380,21 @@ export const validationUpdateAssetBody = Joi.object({
     associatedAccountId: Joi.alternatives().try(Joi.string(), Joi.number()).allow(null, '').optional()
 }).unknown(false)
 
+export const validationUpdateAssetBody = Joi.object({
+    name: Joi.string().trim().min(2).max(100).optional(),
+    type: Joi.string().valid('GOLD', 'SILVER', 'VEHICLE', 'REAL_ESTATE', 'LAND', 'OTHER').optional(),
+    ...assetLot,
+    currentValue: Joi.number().min(0).precision(2).optional(),
+    initialValue: Joi.number().min(0).precision(2).optional(),
+    acquiredAt: Joi.date().iso().max('now').optional(),
+    description: Joi.string().allow('', null).max(1000).optional()
+}).unknown(false)
+
+export const validationAssetRateBody = Joi.object({
+    type: Joi.string().valid('GOLD', 'SILVER').required(),
+    variety: Joi.string().trim().max(16).required(),
+    ratePerUnit: Joi.number().greater(0).max(99999999).precision(2).required()
+}).unknown(false)
 
 export const validationFormalLoanEMIPayBody = Joi.object({
     scheduleId: Joi.string().uuid().required(),

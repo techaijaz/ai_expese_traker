@@ -1,0 +1,7 @@
+DROP TABLE IF EXISTS `asset_rates`;
+UPDATE `assets` SET `type` = 'OTHER' WHERE `type` = 'LAND';
+ALTER TABLE `assets`
+  MODIFY COLUMN `type` ENUM('GOLD','SILVER','VEHICLE','REAL_ESTATE','OTHER') NOT NULL,
+  DROP COLUMN IF EXISTS `variety`,
+  DROP COLUMN IF EXISTS `unit`,
+  DROP COLUMN IF EXISTS `quantity`;

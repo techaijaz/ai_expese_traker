@@ -5,7 +5,7 @@ import useFormat from '@/hooks/useFormat';
 import SidePanel from '@/features/transactions/components/SidePanel';
 import { Button } from '@/components/ui/button';
 
-const TYPES = { GOLD: 'Gold', SILVER: 'Silver or metal', VEHICLE: 'Vehicle', REAL_ESTATE: 'Property' };
+const TYPES = { GOLD: 'Gold', SILVER: 'Silver or metal', VEHICLE: 'Vehicle', REAL_ESTATE: 'Property', LAND: 'Land' };
 
 /** One physical asset: what it is worth, and the two things to do with it. */
 export default function NetWorthAssetPanel({ asset, onClose, onEdit }) {

@@ -1,16 +1,61 @@
 import databaseService from '../service/databaseService.js'
-import { validateJoiSchema, validationAssetBody, validationUpdateAssetBody, validationIdParam } from '../service/validationService.js'
+import { validateJoiSchema, validationAssetBody, validationUpdateAssetBody, validationAssetRateBody, validationIdParam } from '../service/validationService.js'
 import httpError from '../util/httpError.js'
 import httpResponse from '../util/httpResponse.js'
 import logger from '../util/logger.js'
 
 const mapAsset = (asset) => {
     if (!asset) return asset
-    const { publicId, ...rest } = asset
-    return { ...rest, id: publicId }
+    const { publicId, hasPurchase, ...rest } = asset
+    return { ...rest, id: publicId, ...(hasPurchase === undefined ? {} : { hasPurchase: Boolean(hasPurchase) }) }
 }
 
 export default {
+    /**
+     * @openapi
+     * /assets/rates:
+     *   get:
+     *     tags:
+     *       - Assets
+     *     summary: Today's gold and silver price per gram, one for each purity
+     *     security:
+     *       - cookieAuth: []
+     *     responses:
+     *       200:
+     *         description: Rates retrieved successfully
+     *   put:
+     *     tags:
+     *       - Assets
+     *     summary: Set today's price for one purity and re-value its lots
+     *     security:
+     *       - cookieAuth: []
+     *     responses:
+     *       200:
+     *         description: Rate saved
+     *       422:
+     *         description: Validation error
+     */
+    getRates: async (req, res, next) => {
+        try {
+            const rates = await databaseService.getAssetRates(req.authenticatedUser.id)
+            httpResponse(req, res, 200, 'Rates retrieved successfully', rates)
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    setRate: async (req, res, next) => {
+        try {
+            const { error, value } = validateJoiSchema(validationAssetRateBody, req.body)
+            if (error) return httpError(next, new Error(error), req, 422)
+            const result = await databaseService.setAssetRate(req.authenticatedUser.id, value)
+            logger.audit('ASSET_RATE_SET', { userId: req.authenticatedUser.publicId, type: value.type, variety: value.variety })
+            httpResponse(req, res, 200, 'Rate saved successfully', result)
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
     /**
      * @openapi
      * /assets:
@@ -41,7 +86,6 @@ export default {
             const asset = await databaseService.createAsset({
                 ...value,
                 userId,
-                initialValue: value.initialValue,
                 acquiredAt: value.acquiredAt || new Date(),
                 description: value.description || null
             })

@@ -124,23 +124,8 @@ export default {
     toAccountId: z.string().min(1, { message: 'Target account is required' }),
   }),
 
+  // The money fields are checked by buildAssetPayload, which knows which ones each kind of asset needs
   assetSchema: z.object({
-    name: z.string().min(2, 'Title must be at least 2 characters'),
-    type: z.enum(['GOLD', 'SILVER', 'VEHICLE', 'REAL_ESTATE']),
-    currentValue: z
-      .string()
-      .min(1, 'Enter a valid market value')
-      .refine(
-        (val) => !isNaN(parseFloat(val)) && parseFloat(val) > 0,
-        'Enter a valid market value',
-      ),
-    initialValue: z
-      .string({ required_error: 'Enter initial cost' })
-      .min(1, 'Enter initial cost')
-      .refine(
-        (val) => !isNaN(parseFloat(val)) && parseFloat(val) >= 0,
-        'Enter a valid cost',
-      ),
     acquiredAt: z
       .date()
       .max(
@@ -148,6 +133,5 @@ export default {
         'Date cannot be in the future',
       ),
     description: z.string().max(250, 'Notes are too long (max 250)').optional(),
-    associatedAccountId: z.any().optional(),
-  }),
+  }).passthrough(),
 };

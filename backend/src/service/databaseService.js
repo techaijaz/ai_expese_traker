@@ -20,6 +20,7 @@ import nextOccurrence from '../util/nextOccurrence.js'
 import { DEBT_TYPES } from '../util/debtTypes.js'
 import dayjs from 'dayjs'
 import writeOffModel from '../model/writeOffModel.js'
+import { VARIETIES, isRateLot, lotWorth, lotCost, round2 } from '../util/assetMath.js'
 
 const EXPORTED_USER_FIELDS = [
     'publicId', 'firstName', 'lastName', 'email', 'phoneNumber', 'country', 'timezone',
@@ -105,6 +106,24 @@ const diff = (next = 0, previous = 0) => Math.round((next - previous) * 100) / 1
 const refusal = (message) => Object.assign(new Error(message), { clientStatus: 400 })
 
 /** An entry of a deleted account stays exactly as it was: it can be neither changed nor removed. */
+const ASSET_COLUMNS = ['userId', 'name', 'type', 'quantity', 'unit', 'variety', 'initialValue', 'currentValue', 'acquiredAt', 'description', 'transactionId']
+/** Only real columns reach the SQL: the model turns every key into one. */
+const pickAsset = (o) => Object.fromEntries(ASSET_COLUMNS.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]))
+const purchaseTitle = (name) => 'Asset Purchase: ' + name
+/** Gold and silver carry a purity and grams; the rest have neither. */
+const lotShape = (lot) => {
+    const allowed = VARIETIES[lot.type]
+    if (!allowed) return { ...lot, variety: null }
+    if (lot.variety && !allowed.includes(lot.variety)) throw refusal(`${lot.variety} is not a ${lot.type.toLowerCase()} purity.`)
+    // Grams only for a lot with a purity; an old row valued by hand keeps no unit
+    return { ...lot, variety: lot.variety || null, unit: lot.unit || (lot.variety ? 'g' : null) }
+}
+/** Worth now: quantity times the day's rate for a lot with a purity (its cost until a rate is set), else as given. */
+const valuedLot = async (lot, userId, connection) => {
+    if (!isRateLot(lot)) return lot.currentValue
+    const rate = await assetModel.findRate(userId, lot.type, lot.variety, connection)
+    return rate == null ? lot.initialValue : lotWorth(lot.quantity, rate)
+}
 const frozen = (account) => refusal(`${account.name} was deleted, so this entry can no longer be changed.`)
 
 /** A loan or repayment must say which way the money goes, or the wrong side of the books moves; any other entry has no direction. */
@@ -805,8 +824,8 @@ const databaseService = {
     countTransactions: (userId, filters) => {
         return transactionModel.countAll(userId, filters)
     },
-    updateTransaction: async (id, userId, payload) => {
-        return await inUserTransaction(userId, async (connection) => {
+    updateTransaction: async (id, userId, payload, existingConnection = null) => {
+        const callback = async (connection) => {
             // 1. Fetch Old Transaction (Internal)
             const resolveTx = async (txId) => {
                 if (typeof txId === 'number') return await transactionModel.findByIdInternal(txId, userId, connection)
@@ -999,7 +1018,8 @@ const databaseService = {
 
             const updatedTx = await transactionModel.findById(oldTransaction.publicId, userId, connection)
             return { transaction: updatedTx, updatedAccounts }
-        })
+        }
+        return existingConnection ? await callback(existingConnection) : await inUserTransaction(userId, callback)
     },
     /** Zakat given: an expense on the chosen account and a note of it, both saved or neither. */
     recordZakatPayment: (userId, { accountId, paidOn, amount, recipient, note, forHijriYear }) =>
@@ -1196,33 +1216,32 @@ const databaseService = {
     // Asset Methods
     createAsset: async (data) => {
         return await inUserTransaction(data.userId, async (connection) => {
-            let transactionId = null;
-            if (data.associatedAccountId) {
-                const acc = typeof data.associatedAccountId === 'number'
-                    ? await accountModel.findByIdInternal(data.associatedAccountId, data.userId, connection)
-                    : await accountModel.findByPublicIdInternal(data.associatedAccountId, data.userId, connection)
-                
-                if (acc) {
-                    // A gift or an inherited asset has no price, so there is nothing to take from the account
-                    const result = Number(data.initialValue) > 0 && await databaseService.createTransaction({
-                        userId: data.userId,
-                        accountId: acc.id,
-                        type: 'expense',
-                        amount: data.initialValue,
-                        title: 'Asset Purchase: ' + data.name,
-                        date: data.acquiredAt || new Date(),
-                        notes: 'Automatically generated transaction for physical asset purchase'
-                    }, connection)
-                    transactionId = result ? result.transaction.id : null
-                } else {
-                    throw new Error('Associated account not found')
-                }
+            const { associatedAccountId, pricePerUnit, ...rest } = data
+            const lot = lotShape({ ...rest, quantity: rest.quantity ?? 1 })
+            const cost = lotCost({ quantity: lot.quantity, pricePerUnit, initialValue: rest.initialValue })
+
+            let transactionId = null
+            if (associatedAccountId) {
+                const acc = typeof associatedAccountId === 'number'
+                    ? await accountModel.findByIdInternal(associatedAccountId, data.userId, connection)
+                    : await accountModel.findByPublicIdInternal(associatedAccountId, data.userId, connection)
+                if (!acc) throw refusal('Account not found')
+
+                // A gift or an inherited asset has no price, so there is nothing to take from the account
+                const result = cost > 0 && await databaseService.createTransaction({
+                    userId: data.userId,
+                    accountId: acc.id,
+                    type: 'expense',
+                    amount: cost,
+                    title: purchaseTitle(lot.name),
+                    date: data.acquiredAt || new Date(),
+                    notes: 'Automatically generated transaction for physical asset purchase'
+                }, connection)
+                transactionId = result ? result.transaction.id : null
             }
 
-            const assetData = { ...data, transactionId };
-            delete assetData.associatedAccountId; // Not a column in assets
-            
-            return assetModel.create(assetData, connection)
+            const currentValue = await valuedLot({ ...lot, initialValue: cost, currentValue: lot.currentValue ?? cost }, data.userId, connection)
+            return assetModel.create(pickAsset({ ...lot, initialValue: cost, currentValue, transactionId }), connection)
         })
     },
     findAssetById: (id, userId) => {
@@ -1231,9 +1250,47 @@ const databaseService = {
     getAssetsByUserId: (userId) => {
         return assetModel.findAll(userId)
     },
-    updateAsset: (id, userId, data) => {
-        return assetModel.update(id, userId, data)
-    },
+    updateAsset: (id, userId, data) =>
+        inUserTransaction(userId, async (connection) => {
+            const ref = await assetModel.findByPublicIdInternal(id, userId, connection)
+            const old = ref && (await assetModel.findByIdInternal(ref.id, userId, connection))
+            if (!old) return false
+
+            const { pricePerUnit, ...rest } = data
+            // A purity belongs to one metal, so changing the type drops it unless a new one comes with it
+            const switched = rest.type && rest.type !== old.type && rest.variety === undefined
+            const quantity = rest.quantity ?? old.quantity
+            const lot = lotShape({ ...old, ...rest, quantity, ...(switched ? { variety: null } : {}) })
+            lot.initialValue = rest.initialValue !== undefined || pricePerUnit == null ? round2(rest.initialValue ?? old.initialValue) : lotCost({ quantity, pricePerUnit })
+            // A lot priced by the day's rate cannot be given a worth by hand
+            lot.currentValue = isRateLot(lot) ? await valuedLot(lot, userId, connection) : round2(rest.currentValue ?? old.currentValue)
+
+            // The expense that paid for it follows the cost, date and name, on the same connection so both save or neither
+            const changed =
+                Number(lot.initialValue) !== Number(old.initialValue) ||
+                (rest.name !== undefined && rest.name !== old.name) ||
+                (rest.acquiredAt !== undefined && new Date(rest.acquiredAt).getTime() !== new Date(old.acquiredAt).getTime())
+            if (old.transactionId && changed) {
+                const purchase = await transactionModel.findByIdInternal(Number(old.transactionId), userId, connection)
+                const from = purchase ? await accountModel.findByIdInternal(purchase.accountId, userId, connection, true) : null
+                // From a deleted account the entry stays as it was, like when the asset is deleted
+                if (purchase && from && Number(from.isDeleted) !== 1) {
+                    await databaseService.updateTransaction(purchase.id, userId, { amount: lot.initialValue, date: lot.acquiredAt, title: purchaseTitle(lot.name) }, connection)
+                }
+            }
+
+            await assetModel.update(id, userId, pickAsset({ ...lot, userId: undefined, transactionId: undefined }), connection)
+            return true
+        }),
+    getAssetRates: (userId) => assetModel.findRates(userId),
+    /** Saves today's price for one purity and re-values every lot of it, so net worth and zakat follow. */
+    setAssetRate: (userId, { type, variety, ratePerUnit }) =>
+        inUserTransaction(userId, async (connection) => {
+            if (!VARIETIES[type]?.includes(variety)) throw refusal(`${variety} is not a ${String(type).toLowerCase()} purity.`)
+            await assetModel.saveRate(userId, type, variety, ratePerUnit, connection)
+            const lots = await assetModel.repriceByRate(userId, type, variety, ratePerUnit, connection)
+            return { type, variety, ratePerUnit, lots }
+        }),
     deleteAsset: async (id, userId) => {
         return await inUserTransaction(userId, async (connection) => {
             const assetObj = await assetModel.findByPublicIdInternal(id, userId, connection)
@@ -1603,6 +1660,7 @@ const databaseService = {
             await connection.query('DELETE FROM formal_loans WHERE userId = ?', [userId])
             await connection.query('DELETE FROM recurring_transactions WHERE userId = ?', [userId])
             await connection.query('DELETE FROM assets WHERE userId = ?', [userId])
+            await connection.query('DELETE FROM asset_rates WHERE userId = ?', [userId])
             await connection.query('DELETE FROM budget_periods WHERE userId = ?', [userId])
             await connection.query('DELETE FROM budgets WHERE userId = ?', [userId])
             await connection.query('DELETE FROM loans WHERE userId = ?', [userId])
@@ -1633,6 +1691,7 @@ const databaseService = {
             const [budgets] = await connection.query('SELECT * FROM budgets WHERE userId = ?', [userId])
             const [budget_periods] = await connection.query('SELECT * FROM budget_periods WHERE userId = ?', [userId])
             const [assets] = await connection.query('SELECT * FROM assets WHERE userId = ?', [userId])
+            const [asset_rates] = await connection.query('SELECT * FROM asset_rates WHERE userId = ?', [userId])
             const [recurring_transactions] = await connection.query('SELECT * FROM recurring_transactions WHERE userId = ?', [userId])
             const [formal_loans] = await connection.query('SELECT * FROM formal_loans WHERE userId = ?', [userId])
             const [loan_schedules] = await connection.query('SELECT * FROM loan_schedules WHERE userId = ?', [userId])
@@ -1653,6 +1712,7 @@ const databaseService = {
                 budgets,
                 budget_periods,
                 assets,
+                asset_rates,
                 recurring_transactions,
                 formal_loans,
                 loan_schedules
