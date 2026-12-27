@@ -1,3 +1,4 @@
+import fs from 'fs'
 import multer from 'multer'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -9,9 +10,12 @@ const __dirname = path.dirname(__filename)
 const IMAGE_EXTENSIONS = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' }
 
 // Disk storage — saves to public/uploads/avatars/<unique-name>
+const AVATAR_DIR = process.env.AVATAR_DIR || path.join(__dirname, '../../public/uploads/avatars')
+
 const avatarStorage = multer.diskStorage({
     destination: (req, file, cb) => {
-        cb(null, path.join(__dirname, '../../public/uploads/avatars'))
+        // a fresh server (the Docker image does not ship public/) has no folder yet
+        fs.mkdir(AVATAR_DIR, { recursive: true }, (err) => cb(err, AVATAR_DIR))
     },
     filename: (req, file, cb) => {
         // from the checked type, not the sender's name: "x.html" sent as an image would be served as a page
