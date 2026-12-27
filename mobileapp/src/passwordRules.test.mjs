@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { avatarUrl, checkPassword } from './passwordRules.js'
+import { avatarUrl, checkPassword, liveCheck } from './passwordRules.js'
 
 const ok = { current: 'Oldpass1!', next: 'Abcdef1!', confirm: 'Abcdef1!' }
 
@@ -25,4 +25,14 @@ test('avatarUrl keeps a full address and drops a leading slash', () => {
 test('avatarUrl is null without an avatar', () => {
   assert.equal(avatarUrl(null, 'https://h.com/api/v1'), null)
   assert.equal(avatarUrl(undefined, 'https://h.com/api/v1'), null)
+})
+
+test('while typing: a differing confirmation says so, a matching one says match', () => {
+  assert.deepEqual(liveCheck({ next: 'Abcdef1!', confirm: 'Abcdef1' }, {}), { confirm: 'Passwords do not match', match: false })
+  assert.deepEqual(liveCheck({ next: 'Abcdef1!', confirm: 'Abcdef1!' }, {}), { match: true })
+  assert.deepEqual(liveCheck({ next: 'Abcdef1!', confirm: '' }, {}), { match: false })
+})
+test('while typing: new password equal to the current one is flagged', () => {
+  assert.equal(liveCheck({ current: 'Abcdef1!', next: 'Abcdef1!' }, {}).next, 'Must be different from current')
+  assert.equal(liveCheck({ current: 'Abcdef1!', next: 'Abcdef1!' }, { google: true }).next, undefined)
 })

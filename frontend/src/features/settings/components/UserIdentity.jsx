@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { forwardRef, useRef, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -13,6 +13,8 @@ import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
 import { Loader2 } from 'lucide-react';
+import Eye from 'lucide-react/dist/esm/icons/eye'; // deep imports: the lucide barrel hangs vitest
+import EyeOff from 'lucide-react/dist/esm/icons/eye-off';
 import { SettingsCard } from './SettingsParts';
 import { cn } from '@/utils/utils';
 import { getBackendOrigin } from '@/utils/backendOrigin';
@@ -20,6 +22,24 @@ import { getBackendOrigin } from '@/utils/backendOrigin';
 const BACKEND_URL = getBackendOrigin();
 
 
+// Password input with a show/hide eye. Spread react-hook-form's register() on it.
+const PasswordInput = forwardRef(function PasswordInput({ className, ...rest }, ref) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="relative">
+      <Input ref={ref} type={shown ? 'text' : 'password'} className={cn('pr-11', className)} {...rest} />
+      <button
+        type="button"
+        aria-label={shown ? 'Hide password' : 'Show password'}
+        aria-pressed={shown}
+        onClick={() => setShown(!shown)}
+        className="absolute right-3 top-1/2 -translate-y-1/2 text-text3 hover:text-text"
+      >
+        {shown ? <EyeOff size={18} /> : <Eye size={18} />}
+      </button>
+    </div>
+  );
+});
 
 export default function UserIdentity({ className }) {
   const dispatch = useDispatch();
@@ -38,6 +58,7 @@ export default function UserIdentity({ className }) {
     handleSubmit,
     reset,
     setError,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(createPasswordSchema(isGoogleLogin)),
@@ -47,6 +68,14 @@ export default function UserIdentity({ className }) {
       confirm: '',
     },
   });
+
+  // Live feedback while typing (the schema still guards the submit).
+  const [typedCurrent, typedNew, typedConfirm] = watch(['current', 'newPwd', 'confirm']);
+  const sameAsCurrent = !isGoogleLogin && !!typedCurrent && typedCurrent === typedNew;
+  const newError = errors.newPwd?.message || (sameAsCurrent ? 'Must be different from current' : '');
+  const mismatch = !!typedConfirm && typedConfirm !== typedNew;
+  const confirmError = mismatch ? 'Passwords do not match' : errors.confirm?.message;
+  const matches = !!typedConfirm && !mismatch;
 
   const avatarSrc =
     avatarPreview ||
@@ -139,9 +168,8 @@ export default function UserIdentity({ className }) {
             {currentUser?.loginMethod !== 'google' && (
               <div className="space-y-2">
                 <Label htmlFor="current-password" className="text-xs font-bold text-text2">Current Password</Label>
-                <Input
+                <PasswordInput
                   id="current-password"
-                  type="password"
                   {...register('current')}
                   className={cn("h-11 rounded-xl", errors.current && 'border-red-500')}
                   placeholder="••••••••"
@@ -156,33 +184,30 @@ export default function UserIdentity({ className }) {
             
             <div className="space-y-2">
               <Label htmlFor="new-password" className="text-xs font-bold text-text2">New Password</Label>
-              <Input
+              <PasswordInput
                 id="new-password"
-                type="password"
                 {...register('newPwd')}
-                className={cn("h-11 rounded-xl", errors.newPwd && 'border-red-500')}
+                className={cn("h-11 rounded-xl", newError && 'border-red-500')}
                 placeholder="Min. 8 characters"
               />
-              {errors.newPwd && (
-                <p className="text-[10px] font-bold text-red-500 uppercase tracking-tight">
-                  {errors.newPwd.message}
-                </p>
+              {newError && (
+                <p className="text-[10px] font-bold text-red-500 uppercase tracking-tight">{newError}</p>
               )}
             </div>
             
             <div className="space-y-2">
               <Label htmlFor="confirm-password" className="text-xs font-bold text-text2">Confirm New Password</Label>
-              <Input
+              <PasswordInput
                 id="confirm-password"
-                type="password"
                 {...register('confirm')}
-                className={cn("h-11 rounded-xl", errors.confirm && 'border-red-500')}
+                className={cn("h-11 rounded-xl", confirmError && 'border-red-500', matches && 'border-green-500')}
                 placeholder="••••••••"
               />
-              {errors.confirm && (
-                <p className="text-[10px] font-bold text-red-500 uppercase tracking-tight">
-                  {errors.confirm.message}
-                </p>
+              {confirmError && (
+                <p className="text-[10px] font-bold text-red-500 uppercase tracking-tight">{confirmError}</p>
+              )}
+              {matches && (
+                <p className="text-[10px] font-bold text-green-600 uppercase tracking-tight">Passwords match</p>
               )}
             </div>
 

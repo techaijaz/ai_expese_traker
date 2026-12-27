@@ -17,6 +17,16 @@ export function checkPassword({ current, next, confirm }, { google }) {
   return errors
 }
 
+// Messages while the person is still typing (empty fields stay quiet); `match` is true once confirm equals next.
+export function liveCheck({ current, next, confirm }, { google }) {
+  const out = {}
+  if (!google && current && next === current) out.next = 'Must be different from current'
+  if (confirm && next !== confirm) out.confirm = 'Passwords do not match'
+  if (confirm && next === confirm) out.match = true
+  else out.match = false
+  return out
+}
+
 // The server stores 'uploads/avatars/x.jpg'; the picture lives at the site's address, not under /api/v1.
 export function avatarUrl(avatar, apiUrl) {
   if (!avatar) return null

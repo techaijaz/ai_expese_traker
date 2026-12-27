@@ -5,7 +5,7 @@ import { API_URL } from '../../config'
 import { Card } from '../../kit'
 import { Notice } from '../../kit/settings'
 import { withoutLock } from '../../lock'
-import { avatarUrl, checkPassword } from '../../passwordRules'
+import { avatarUrl, checkPassword, liveCheck } from '../../passwordRules'
 import { api } from '../../session'
 import { theme } from '../../theme'
 import { Button, Field } from '../../ui'
@@ -78,12 +78,17 @@ export default function ProfileCard({ user, onUser }) {
     }
   }
 
-  const field = (key, label, placeholder) => (
-    <View>
-      <Field label={label} placeholder={placeholder} secureTextEntry value={form[key]} onChangeText={(v) => setForm({ ...form, [key]: v })} />
-      {errors[key] ? <Text style={st.error}>{errors[key]}</Text> : null}
-    </View>
-  )
+  const live = form ? liveCheck(form, { google: !hasPassword }) : {}
+  const field = (key, label, placeholder) => {
+    const text = live[key] || errors[key]
+    return (
+      <View>
+        <Field label={label} placeholder={placeholder} secureTextEntry value={form[key]} onChangeText={(v) => setForm({ ...form, [key]: v })} />
+        {text ? <Text style={st.error}>{text}</Text> : null}
+        {key === 'confirm' && live.match && !text ? <Text style={st.good}>Passwords match</Text> : null}
+      </View>
+    )
+  }
 
   return (
     <Card>
@@ -129,5 +134,6 @@ const st = StyleSheet.create({
   half: { flex: 1 },
   hint: { fontSize: 13, lineHeight: 18, color: theme.text2, marginTop: 10 },
   form: { marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: theme.border },
-  error: { fontSize: 12, fontWeight: '700', color: theme.red, marginTop: -8, marginBottom: 10 }
+  error: { fontSize: 12, fontWeight: '700', color: theme.red, marginTop: -8, marginBottom: 10 },
+  good: { fontSize: 12, fontWeight: '700', color: theme.green, marginTop: -8, marginBottom: 10 }
 })

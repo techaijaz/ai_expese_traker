@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { checkPassword } from '../../passwordRules'
+import { checkPassword, liveCheck } from '../../passwordRules'
 import { theme } from '../../theme'
 import { Field } from '../../ui'
 
@@ -9,6 +9,7 @@ function Dialog({ title, text, fields, confirmLabel, danger, onSubmit, onCancel 
   const [values, setValues] = useState({})
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const live = liveCheck({ next: values.next, confirm: values.confirm }, { google: true })
 
   const submit = async () => {
     setBusy(true)
@@ -31,7 +32,11 @@ function Dialog({ title, text, fields, confirmLabel, danger, onSubmit, onCancel 
             <Text style={st.title}>{title}</Text>
             <Text style={st.text}>{text}</Text>
             {fields.map(([key, label, placeholder]) => (
-              <Field key={key} label={label} placeholder={placeholder} secureTextEntry value={values[key] || ''} editable={!busy} onChangeText={(v) => setValues({ ...values, [key]: v })} />
+              <View key={key}>
+                <Field label={label} placeholder={placeholder} secureTextEntry value={values[key] || ''} editable={!busy} onChangeText={(v) => setValues({ ...values, [key]: v })} />
+                {key === 'confirm' && live.confirm ? <Text style={st.liveBad}>{live.confirm}</Text> : null}
+                {key === 'confirm' && live.match ? <Text style={st.liveGood}>Passwords match</Text> : null}
+              </View>
             ))}
             {error ? <Text style={st.error}>{error}</Text> : null}
             <View style={st.buttons}>
@@ -86,6 +91,8 @@ const st = StyleSheet.create({
   card: { backgroundColor: theme.bg2, borderRadius: 28, padding: 22 },
   title: { fontSize: 22, fontWeight: '800', color: theme.text, textAlign: 'center' },
   text: { fontSize: 14, lineHeight: 20, color: theme.text2, textAlign: 'center', marginTop: 8, marginBottom: 18 },
+  liveBad: { fontSize: 13, fontWeight: '700', color: theme.red, marginBottom: 10 },
+  liveGood: { fontSize: 13, fontWeight: '700', color: theme.green, marginBottom: 10 },
   error: { fontSize: 13, fontWeight: '700', color: theme.red, marginBottom: 10 },
   buttons: { flexDirection: 'row', gap: 10 },
   button: { minHeight: 52, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
