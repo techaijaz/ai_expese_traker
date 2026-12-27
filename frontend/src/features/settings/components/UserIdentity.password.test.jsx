@@ -44,3 +44,16 @@ describe('Change password form', () => {
     expect(screen.getByText('Must be different from current')).toBeInTheDocument();
   });
 });
+
+describe('profile photo', () => {
+  it('has a Take photo button that opens the phone camera, next to Change photo', () => {
+    render(<Provider store={store}><UserIdentity /></Provider>);
+    expect(screen.getByRole('button', { name: 'Change photo' })).toBeInTheDocument();
+    const take = screen.getByRole('button', { name: 'Take photo' });
+    const cameraInput = document.querySelector('input[type="file"][capture]');
+    const click = vi.spyOn(cameraInput, 'click');
+    take.click();
+    expect(click).toHaveBeenCalled();
+    expect(cameraInput).toHaveAttribute('accept', 'image/*');
+  });
+});

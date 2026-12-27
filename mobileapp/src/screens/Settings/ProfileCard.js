@@ -31,10 +31,11 @@ export default function ProfileCard({ user, onUser }) {
     if (next) onUser(next)
   }
 
-  const changePhoto = async () => {
+  // `launch` is the gallery or the camera picker; both give the same result
+  const changePhoto = async (launch = ImagePicker.launchImageLibraryAsync) => {
     setMsg(null)
     try {
-      const pick = await withoutLock(() => ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.5 }))
+      const pick = await withoutLock(() => launch({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.5 }))
       if (pick.canceled) return
       const asset = pick.assets[0]
       if (asset.fileSize && asset.fileSize > MAX_PHOTO) {
@@ -102,7 +103,10 @@ export default function ProfileCard({ user, onUser }) {
         </View>
       </View>
       <View style={st.buttons}>
-        <View style={st.half}><Button ghost title="Change photo" busy={uploading} onPress={changePhoto} /></View>
+        <View style={st.half}><Button ghost title="Change photo" busy={uploading} onPress={() => changePhoto()} /></View>
+        <View style={st.half}><Button ghost title="Take photo" busy={uploading} onPress={() => changePhoto(ImagePicker.launchCameraAsync)} /></View>
+      </View>
+      <View style={[st.buttons, st.second]}>
         <View style={st.half}><Button ghost title={needsPassword ? 'Set password' : 'Change password'} onPress={() => { setErrors({}); setForm(form ? null : { current: '', next: '', confirm: '' }) }} /></View>
       </View>
       {needsPassword ? <Text style={st.hint}>You sign in with Google. Set a password to erase data or delete your account.</Text> : null}
@@ -132,6 +136,7 @@ const st = StyleSheet.create({
   email: { fontSize: 13, color: theme.text3 },
   buttons: { flexDirection: 'row', gap: 10 },
   half: { flex: 1 },
+  second: { marginTop: 10 },
   hint: { fontSize: 13, lineHeight: 18, color: theme.text2, marginTop: 10 },
   form: { marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: theme.border },
   error: { fontSize: 12, fontWeight: '700', color: theme.red, marginTop: -8, marginBottom: 10 },

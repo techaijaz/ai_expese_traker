@@ -48,6 +48,7 @@ export default function UserIdentity({ className }) {
   const [avatarPreview, setAvatarPreview] = useState(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const avatarInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
 
   const [showChangePwd, setShowChangePwd] = useState(false);
 
@@ -151,11 +152,15 @@ export default function UserIdentity({ className }) {
             {uploadingAvatar && <Loader2 className="h-4 w-4 animate-spin" />}
             Change photo
           </Button>
+          <Button variant="secondary" size="sm" disabled={uploadingAvatar} onClick={() => cameraInputRef.current?.click()}>
+            Take photo
+          </Button>
           <Button variant="secondary" size="sm" onClick={() => setShowChangePwd((open) => !open)}>
             {needsPassword ? 'Set password' : 'Change password'}
           </Button>
         </div>
         <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
+        <input ref={cameraInputRef} type="file" accept="image/*" capture="user" className="hidden" onChange={handleAvatarChange} />
       </div>
 
       {needsPassword && (
