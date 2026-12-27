@@ -29,7 +29,7 @@ import config from '../config/config.js'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc.js'
 import { EApplicationEnvionment } from '../constant/application.js'
-import { cookieOptions } from '../util/authCookies.js'
+import { cookieOptions, issueLockedSession } from '../util/authCookies.js'
 import deviceLockModel from '../model/deviceLockModel.js'
 dayjs.extend(utc)
 
@@ -101,8 +101,30 @@ const lockedRefresh = async (res, refreshToken) => {
     return accessToken
 }
 
+// The app lock belongs to the browser, not the sign-in: a browser that still holds its locked refresh token keeps its lock
+// when the person signs in again. Returns that lock, or null.
+const lockOfThisBrowser = async (req, user) => {
+    try {
+        const { userId, lockId } = quiker.verifyToken(req.cookies?.refreshToken, config.REFRESH_TOKEN.SECRET)
+        if (!lockId || Number(userId) !== Number(user.id)) return null
+        const lock = await deviceLockModel.findById(lockId)
+        return lock && Number(lock.userId) === Number(user.id) ? lock : null
+    } catch {
+        return null
+    }
+}
+
 const sendAuthResponse = async (req, res, user, loginMethod) => {
-    const { accessToken, refreshToken } = await startSession(res, user, { lastLoginAt: dayjs().utc().toDate() })
+    const session = await startSession(res, user, { lastLoginAt: dayjs().utc().toDate() })
+    let { accessToken } = session
+    const { refreshToken } = session
+
+    // the password just proved who this is, so the lock starts unlocked, as when it is first turned on
+    const lock = await lockOfThisBrowser(req, user)
+    if (lock) {
+        await deviceLockModel.unlock(lock.id, lock.counter)
+        accessToken = issueLockedSession(res, user, lock.id)
+    }
 
     // * fetch context data (accounts, categories, settings) to reduce frontend requests
     const [settings, accounts, categoriesList] = await Promise.all([
@@ -121,6 +143,7 @@ const sendAuthResponse = async (req, res, user, loginMethod) => {
     return httpResponse(req, res, 200, responseMessage.SUCCESS, {
         accessToken,
         refreshToken,
+        ...(lock && { deviceLock: { idleSeconds: lock.idleSeconds } }),
         accounts: (accounts || []).map(({ id: _id, userId: _userId, isDeleted: _isDeleted, ...rest }) => ({
             ...rest,
             id: rest.publicId

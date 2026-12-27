@@ -5,6 +5,7 @@ import authSchema from '@/schema/authSchema';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '@/utils/httpMethods';
 import { useDispatch, useSelector } from 'react-redux';
+import { lockFlag } from '@/features/appLock/appLock';
 import { setAuthUser } from '@/features/auth/state/authSlice';
 import { toast } from 'sonner';
 import { useEffect, useRef, useState } from 'react';
@@ -48,6 +49,8 @@ function SignIn() {
     
     // Set token in memory immediately to avoid 401s in subsequent calls
     setInMemoryToken(responseData.accessToken);
+    // the server kept this browser's app lock through the sign-in
+    if (responseData.deviceLock) lockFlag.set(responseData.deviceLock.idleSeconds);
     dispatch(setAuthUser(user));
 
     // Backend now provides accounts and categories to reduce initial requests

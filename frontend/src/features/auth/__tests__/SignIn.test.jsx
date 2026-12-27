@@ -8,6 +8,7 @@ import authReducer from '@/features/auth/state/authSlice';
 import accountReducer from '@/features/accounts/state/accountSlice';
 import api from '@/utils/httpMethods';
 import { toast } from 'sonner';
+import { lockFlag } from '@/features/appLock/appLock';
 
 // Mock API, Toast, and GoogleLogin
 vi.mock('@/utils/httpMethods');
@@ -141,6 +142,28 @@ describe('SignIn Component', () => {
       // Checking for redirection would ideally be done via Mock Router.
       // We are just validating that the API acts correctly and the success toast runs.
     });
+  });
+
+  it('a sign-in that keeps this browser\'s app lock remembers it (lock stays on in Settings)', async () => {
+    localStorage.clear();
+    api.post.mockResolvedValueOnce({
+      success: true,
+      message: 'Welcome back, John!',
+      data: {
+        user: { id: 'user-123', email: 'testqa@capistat.com', firstName: 'John', onboardingDone: 1 },
+        accessToken: 'locked-access',
+        deviceLock: { idleSeconds: 60 },
+        accounts: [],
+        categories: [],
+      },
+    });
+    renderWithProviders(<SignIn />);
+    fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: 'testqa@capistat.com' } });
+    fireEvent.change(screen.getByPlaceholderText('Enter your password'), { target: { value: 'Password@123' } });
+    fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
+
+    await waitFor(() => expect(lockFlag.get()).toBe(true));
+    expect(lockFlag.idle()).toBe(60);
   });
 
   it('toggles password visibility with the eye button', () => {

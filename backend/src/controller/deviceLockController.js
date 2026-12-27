@@ -3,7 +3,7 @@ import quiker from '../util/quiker.js'
 import httpResponse from '../util/httpResponse.js'
 import httpError from '../util/httpError.js'
 import responseMessage from '../constant/responseMessage.js'
-import { cookieOptions } from '../util/authCookies.js'
+import { cookieOptions, issueLockedSession } from '../util/authCookies.js'
 import deviceLockModel from '../model/deviceLockModel.js'
 import deviceLockService from '../service/deviceLockService.js'
 import { startSession } from './userController.js'
@@ -29,15 +29,6 @@ const takeChallenge = (req, res, kind, userId) => {
     } catch {
         return null
     }
-}
-
-// Both tokens carry the lock id, so the browser stays on its own lock when the access token is renewed.
-const issueLockedSession = (res, user, lockId) => {
-    const claims = { userId: user.id, role: user.role, lockId }
-    const accessToken = quiker.genrateToken(claims, config.ACCESS_TOKEN.SECRET, config.ACCESS_TOKEN.EXPIRY)
-    const refreshToken = quiker.genrateToken(claims, config.REFRESH_TOKEN.SECRET, config.REFRESH_TOKEN.EXPIRY)
-    res.cookie('accessToken', accessToken, cookieOptions(config.ACCESS_TOKEN.EXPIRY)).cookie('refreshToken', refreshToken, cookieOptions(config.REFRESH_TOKEN.EXPIRY))
-    return accessToken
 }
 
 const idleFrom = (body) => {
