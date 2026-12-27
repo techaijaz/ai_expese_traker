@@ -12,7 +12,7 @@ import TopBar from './TopBar'
 // Add a page: one entry in nav.js and one screen here.
 const SCREENS = { dashboard: Dashboard, settings: Settings }
 
-export default function Shell({ user, lock, onLockChange, onLogout }) {
+export default function Shell({ user, onUser, lock, onLockChange, onLogout, onErased, onDeleted }) {
   const [key, setKey] = useState('dashboard')
   const [moreOpen, setMoreOpen] = useState(false)
   const page = NAV.find((i) => i.key === key)
@@ -34,7 +34,7 @@ export default function Shell({ user, lock, onLockChange, onLogout }) {
     <View style={st.shell}>
       <TopBar page={page} user={user} />
       <ScrollView key={key} contentContainerStyle={st.body} keyboardShouldPersistTaps="handled">
-        {Screen ? <Screen user={user} lock={lock} onLockChange={onLockChange} onLogout={onLogout} /> : <Soon label={page.label} />}
+        {Screen ? <Screen user={user} onUser={onUser} lock={lock} onLockChange={onLockChange} onLogout={onLogout} onErased={onErased} onDeleted={onDeleted} /> : <Soon label={page.label} />}
       </ScrollView>
       <BottomBar page={key} onGo={go} onMore={() => setMoreOpen(true)} />
       <MorePanel open={moreOpen} user={user} page={key} onGo={go} onClose={() => setMoreOpen(false)} onLogout={onLogout} />

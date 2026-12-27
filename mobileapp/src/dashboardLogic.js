@@ -1,17 +1,11 @@
 // Card logic of the Dashboard, ported from the web (frontend/src/features/dashboard and utils/dashboardMath.js) with Date instead of dayjs.
-import { formatAmount } from './format.js'
+import { formatAmount, formatDate, parseDate } from './format.js'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const round = (n) => Math.round(n * 100) / 100
 const sum = (list, key) => list.reduce((total, item) => total + (Number(item[key]) || 0), 0)
 const pad = (n) => String(n).padStart(2, '0')
 const daysInMonth = (now) => new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
-
-// 'YYYY-MM-DD' means that day here, whatever the phone's time zone; anything longer is a moment in time.
-const parseDate = (value) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value))
-  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value)
-}
 
 export function daysUntil(dueDate, now = new Date()) {
   const due = parseDate(String(dueDate).slice(0, 10))
@@ -101,8 +95,7 @@ export function recentRow(txn) {
   const type = String(txn.type).toLowerCase()
   const isTransfer = type === 'transfer'
   const isIn = type === 'income' || type === 'repayment' || (type === 'debt' && MONEY_IN.includes(txn.debtType))
-  const d = parseDate(txn.date)
-  const date = Number.isNaN(d.getTime()) ? '' : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`
+  const date = formatDate(txn.date)
   return {
     title: txn.title,
     sign: isTransfer ? '' : isIn ? '+' : '-',

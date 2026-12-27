@@ -11,3 +11,4 @@ ai_context.md
 .agents/*
 # browser test screenshots and logs
 .playwright-mcp/
+Aijaz-Account*.csv

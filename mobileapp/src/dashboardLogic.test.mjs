@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { setRegion } from './format.js'
 import { budgetRing, categoryRows, daysUntil, dueTone, dueWhen, netWorthLines, periodRows, recentRow, safeToSpend } from './dashboardLogic.js'
 
 // same fixtures and numbers as frontend/src/utils/dashboardMath.test.js
@@ -119,4 +120,11 @@ test('recentRow: expense shows category, account and date', () => {
   const r = recentRow({ type: 'expense', title: 'Tea', amount: 5, date: '2026-12-01', categoryId: { name: 'Food' }, accountId: { name: 'Cash' } })
   assert.equal(r.sign, '-')
   assert.equal(r.about, 'Food, Cash, 01/12/2026')
+})
+
+test('recentRow: date follows the chosen format', () => {
+  setRegion({ dateFormat: 'YYYY-MM-DD' })
+  const r = recentRow({ type: 'expense', title: 'Tea', amount: 5, date: '2026-12-01' })
+  setRegion({ dateFormat: 'DD/MM/YYYY' })
+  assert.ok(r.about.endsWith('2026-12-01'))
 })

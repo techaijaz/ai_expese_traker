@@ -4,6 +4,7 @@ const KEY = 'capistat_session'
 export function createApi({ baseUrl, fetch, store }) {
   let session = null
   let onSignedOut = () => {}
+  let writes = 0 // counts changes made on the phone, so a slow refresh can tell it is out of date
 
   const save = async (next) => {
     session = next
@@ -12,6 +13,7 @@ export function createApi({ baseUrl, fetch, store }) {
   }
 
   const send = async (method, path, body) => {
+    const isForm = body instanceof FormData
     let res
     try {
       res = await fetch(baseUrl + path, {
@@ -19,10 +21,11 @@ export function createApi({ baseUrl, fetch, store }) {
         // tokens travel in the header and body; stale cookies must not override them
         credentials: 'omit',
         headers: {
-          'Content-Type': 'application/json',
+          // a form needs fetch to add its own boundary, so no Content-Type for it
+          ...(!isForm && { 'Content-Type': 'application/json' }),
           ...(session && { Authorization: `Bearer ${session.accessToken}` })
         },
-        body: body && JSON.stringify(body)
+        body: isForm ? body : body && JSON.stringify(body)
       })
     } catch {
       throw Object.assign(new Error('No connection. Check your internet and try again.'), { status: 0 })
@@ -62,6 +65,22 @@ export function createApi({ baseUrl, fetch, store }) {
 
   return {
     request,
+    writes: () => writes,
+    // the server swaps the refresh token when the password changes: keep the new pair or the next token refresh signs the person out
+    changePassword: async (payload) => {
+      const data = await request('PUT', '/users/change-password', payload)
+      if (session && data?.accessToken && data?.refreshToken) await save({ ...session, accessToken: data.accessToken, refreshToken: data.refreshToken })
+    },
+    upload: (path, formData, method = 'PUT') => request(method, path, formData),
+    // keep the saved sign-in in step with what the person changed (settings merge one level deep)
+    updateUser: async (patch) => {
+      if (!session) return null
+      writes++
+      const user = { ...session.user, ...patch }
+      if (patch.settings) user.settings = { ...session.user?.settings, ...patch.settings }
+      await save({ ...session, user })
+      return user
+    },
     restore: async () => {
       const raw = await store.getItemAsync(KEY).catch(() => null)
       session = raw ? JSON.parse(raw) : null

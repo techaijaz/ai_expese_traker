@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { ActivityIndicator, AppState, KeyboardAvoidingView, ScrollView, StatusBar, StyleSheet, View } from 'react-native'
 import AuthScreen from './src/AuthScreen'
+import { setRegion } from './src/format'
 import { googleSignOut } from './src/google'
 import { loadLock, lockPaused } from './src/lock'
 import { shouldLock } from './src/lockPolicy'
 import LockScreen from './src/LockScreen'
+import { regionFrom } from './src/regions'
 import { api } from './src/session'
 import Shell from './src/shell/Shell'
 import { colors } from './src/ui'
@@ -14,6 +16,7 @@ export default function App() {
   const [user, setUser] = useState(undefined) // undefined = still reading the saved sign-in
   const [lock, setLock] = useState(null) // null = still reading the lock setting
   const [locked, setLocked] = useState(true) // starts locked, so a cold start never flashes the app
+  const [shellKey, setShellKey] = useState(0) // a new key starts the shell over (after Erase data)
   const leftAt = useRef(null)
   const lockRef = useRef(lock)
   lockRef.current = lock
@@ -33,6 +36,9 @@ export default function App() {
     api.restore().then(setUser, () => setUser(null))
   }, [])
 
+  // currency and date format come from the saved user; money and dates are drawn after the data arrives
+  useEffect(() => { setRegion(regionFrom(user)) }, [user])
+
   const logout = async () => {
     await api.logout()
     await googleSignOut()
@@ -49,7 +55,7 @@ export default function App() {
       ) : user ? (
         // the lock covers the shell instead of replacing it, so the open page and its data survive a lock
         <>
-          <SafeAreaProvider><Shell user={user} lock={lock} onLockChange={setLock} onLogout={logout} /></SafeAreaProvider>
+          <SafeAreaProvider><Shell key={shellKey} user={user} onUser={setUser} lock={lock} onLockChange={setLock} onLogout={logout} onErased={() => setShellKey((k) => k + 1)} onDeleted={logout} /></SafeAreaProvider>
           {showLock && <View style={st.lock}><LockScreen onUnlock={() => setLocked(false)} onLogout={logout} /></View>}
         </>
       ) : (

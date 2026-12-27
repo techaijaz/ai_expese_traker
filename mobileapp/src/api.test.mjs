@@ -71,3 +71,69 @@ test('sign up is checked with the backend rules', () => {
   assert.match(validate('signup', { ...ok, password: 'password1' }), /capital/)
   assert.match(validate('signup', { ...ok, consent: false }), /accept/)
 })
+
+test('upload sends the form with the bearer token and no content-type header', async () => {
+  const { api, calls } = setup((path) => (path === '/users/login' ? reply(200, loggedIn) : reply(200, { avatar: 'a.jpg' })))
+  await api.login('a@b.co', 'Password@1')
+  const form = new FormData()
+  form.append('avatar', 'x')
+  assert.deepEqual(await api.upload('/users/avatar', form), { avatar: 'a.jpg' })
+  const [path, init] = calls[1]
+  assert.equal(path, '/users/avatar')
+  assert.equal(init.method, 'PUT')
+  assert.equal(init.body, form)
+  assert.equal(init.headers.Authorization, 'Bearer old')
+  assert.equal('Content-Type' in init.headers, false)
+})
+
+test('upload repeats once with a new token after a 401, like request', async () => {
+  const { api, calls } = setup((path, init) => {
+    if (path === '/users/login') return reply(200, loggedIn)
+    if (path === '/users/refresh-token') return reply(200, { accessToken: 'new' })
+    return init.headers.Authorization === 'Bearer new' ? reply(200, 'ok') : reply(401, null, 'expired')
+  })
+  await api.login('a@b.co', 'Password@1')
+  assert.equal(await api.upload('/users/avatar', new FormData()), 'ok')
+  assert.equal(calls.length, 4)
+})
+
+test('updateUser merges into the saved user and restore() returns it', async () => {
+  const { api } = setup(() => reply(200, loggedIn))
+  await api.login('a@b.co', 'Password@1')
+  assert.deepEqual(await api.updateUser({ avatar: 'a.jpg' }), { firstName: 'A', avatar: 'a.jpg' })
+  assert.deepEqual(await api.restore(), { firstName: 'A', avatar: 'a.jpg' })
+})
+
+test('updateUser merges settings one level deep and keeps other settings', async () => {
+  const { api } = setup(() => reply(200, { ...loggedIn, user: { firstName: 'A', settings: { currency: 'INR', dateFormat: 'DD/MM/YYYY' } } }))
+  await api.login('a@b.co', 'Password@1')
+  const user = await api.updateUser({ settings: { currency: 'USD' } })
+  assert.deepEqual(user.settings, { currency: 'USD', dateFormat: 'DD/MM/YYYY' })
+})
+
+test('updateUser with no session returns null', async () => {
+  const { api, store } = setup(() => reply(200, loggedIn))
+  assert.equal(await api.updateUser({ avatar: 'a.jpg' }), null)
+  assert.equal(store.m.size, 0)
+})
+
+test('changePassword keeps the new tokens the server hands out', async () => {
+  const { api, calls, store } = setup((path) => {
+    if (path === '/users/login') return reply(200, loggedIn)
+    if (path === '/users/change-password') return reply(200, { accessToken: 'a2', refreshToken: 'r2' })
+    return reply(200, 'ok')
+  })
+  await api.login('a@b.co', 'Password@1')
+  await api.changePassword({ newPassword: 'Abcdef1!', oldPassword: 'x' })
+  await api.request('GET', '/me')
+  assert.equal(calls[2][1].headers.Authorization, 'Bearer a2')
+  assert.equal(JSON.parse(store.m.get('capistat_session')).refreshToken, 'r2')
+})
+
+test('updateUser counts as a local write', async () => {
+  const { api } = setup(() => reply(200, loggedIn))
+  await api.login('a@b.co', 'Password@1')
+  const before = api.writes()
+  await api.updateUser({ avatar: 'a.jpg' })
+  assert.equal(api.writes(), before + 1)
+})
