@@ -16,7 +16,7 @@ import { cn } from '@/utils/utils';
 import { AccountField, momentOf, useAccounts, withOwnAccount } from './PersonPanel';
 
 const PILL = 'border-border text-text';
-const MAIN = 'h-11 flex-1 rounded-[999px] bg-gradient-to-r from-accent to-accent2 font-bold text-white';
+const MAIN = 'h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 active:scale-[0.98] font-bold text-white';
 const NOTE = 'rounded-2xl bg-bg3 p-3 text-sm text-text2';
 export const LOAN_TYPES = { HOME: 'Home', CAR: 'Car', PERSONAL: 'Personal', EDUCATION: 'Education', BUSINESS: 'Business', OTHER: 'Other' };
 

@@ -10,7 +10,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-accent text-white shadow-lg shadow-accent/20 hover:scale-[1.01] active:scale-[0.99]',
+          'bg-accent text-white active:brightness-90 active:scale-[0.98]',
         destructive:
           'bg-red text-white shadow-sm hover:opacity-90 active:scale-[0.99]',
         outline:
@@ -21,7 +21,7 @@ const buttonVariants = cva(
           'hover:bg-bg3 hover:text-text active:scale-[0.99]',
         link: 'text-accent underline-offset-4 hover:underline',
         primary:
-          'bg-gradient-to-r from-accent to-accent2 text-white shadow-lg shadow-accent/20 hover:scale-[1.01] active:scale-[0.99]',
+          'bg-accent text-white active:brightness-90 active:scale-[0.98]',
       },
       size: {
         default: 'h-11 px-6 py-2',

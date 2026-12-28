@@ -125,7 +125,7 @@ const AdminUserDetailsModal = ({ isOpen, onClose, userId, onUserUpdate, onUserDe
               
               {/* Header Profile Section */}
               <div className="relative p-8 bg-white dark:bg-white/5 border-b border-slate-200 dark:border-slate-800/50">
-                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary via-indigo-500 to-sky-500" />
+                <div className="absolute top-0 left-0 w-full h-1 bg-primary" />
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
                   <div className="relative">
                     <div className="w-20 h-20 rounded-2xl bg-slate-100 dark:bg-white/5 border-2 border-white dark:border-slate-800 flex items-center justify-center overflow-hidden shadow-xl">

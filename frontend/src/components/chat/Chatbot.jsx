@@ -152,7 +152,7 @@ export default function Chatbot({ isOpen, setIsOpen }) {
           <div 
             className="flex items-center justify-between px-4 py-3 text-white"
             style={{
-              background: 'var(--accent-gradient, var(--accent, #3b82f6))',
+              background: 'var(--accent, #3b82f6)',
             }}
           >
             <div className="flex items-center space-x-2.5">
@@ -212,7 +212,7 @@ export default function Chatbot({ isOpen, setIsOpen }) {
                     }`}
                     style={
                       !isAssistant
-                        ? { background: 'var(--accent-gradient, var(--accent, #3b82f6))' }
+                        ? { background: 'var(--accent, #3b82f6)' }
                         : {}
                     }
                   >
@@ -258,7 +258,7 @@ export default function Chatbot({ isOpen, setIsOpen }) {
               disabled={!input.trim() || loading}
               className="ml-2 p-2 rounded-xl transition-all duration-200 text-white disabled:opacity-40 disabled:scale-100 active:scale-95"
               style={{
-                background: input.trim() && !loading ? 'var(--accent-gradient, var(--accent, #3b82f6))' : 'var(--bg5, #cbd5e1)',
+                background: input.trim() && !loading ? 'var(--accent, #3b82f6)' : 'var(--bg5, #cbd5e1)',
               }}
             >
               <Send className="w-4 h-4" />

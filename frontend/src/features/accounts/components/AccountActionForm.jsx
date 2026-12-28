@@ -123,7 +123,7 @@ export function Buttons({ label, disabled, onBack }) {
       <Button type="button" variant="outline" onClick={onBack} className="h-11 flex-1 rounded-[999px] border-border bg-transparent text-text">
         Back
       </Button>
-      <Button type="submit" disabled={disabled} className="h-11 flex-1 rounded-[999px] bg-gradient-to-r from-accent to-accent2 font-bold text-white">
+      <Button type="submit" disabled={disabled} className="h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 active:scale-[0.98] font-bold text-white">
         {label}
       </Button>
     </div>

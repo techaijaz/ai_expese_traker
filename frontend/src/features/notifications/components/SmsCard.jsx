@@ -7,7 +7,7 @@ import { formatAmount } from '@/utils/format';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { approveSmsTransaction, rejectSmsTransaction, fetchNotifications, markAsRead } from '@/features/notifications/state/notificationSlice';
 
-const primary = 'flex-1 rounded-lg [background:var(--accent-gradient)] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50';
+const primary = 'flex-1 rounded-lg bg-accent active:brightness-90 active:scale-[0.98] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50';
 const secondary = 'rounded-lg border border-[var(--border2)] px-3 py-2 text-xs font-semibold disabled:opacity-50';
 const muted = 'text-xs text-[var(--text2)]';
 

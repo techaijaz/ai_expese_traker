@@ -256,7 +256,7 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
         form="add-party-form"
         disabled={loading}
         className={cn(
-          "flex-[1.5] h-12 text-[10px] uppercase tracking-widest font-black text-white order-1 md:order-2 rounded-xl transition-all duration-500 hover:scale-[1.02] active:scale-[0.98] shadow-xl bg-gradient-to-r from-accent to-accent2 shadow-accent/20",
+          "flex-[1.5] h-12 text-[10px] uppercase tracking-widest font-black text-white order-1 md:order-2 rounded-xl transition-all duration-500 hover:scale-[1.02] active:scale-[0.98] shadow-xl bg-accent active:brightness-90 active:scale-[0.98] shadow-accent/20",
           loading ? "opacity-70 shadow-none" : ""
         )}
       >

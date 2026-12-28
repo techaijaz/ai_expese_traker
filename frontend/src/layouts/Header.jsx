@@ -99,7 +99,7 @@ export default function Header({ onMenuToggle, onNewTransaction, onAssistant }) 
         <Button
           onClick={onNewTransaction}
           aria-label={t('common.new_transaction')}
-          className="hidden md:inline-flex h-10 px-5 shrink-0 bg-[image:var(--accent-gradient)]"
+          className="hidden md:inline-flex h-10 px-5 shrink-0 bg-accent active:brightness-90 active:scale-[0.98]"
         >
           <Plus className="h-4 w-4 stroke-[3px]" />
           <span>{t('common.new_transaction')}</span>

@@ -318,7 +318,7 @@ const AddCategoryPopup = ({
               "flex-[2] h-14 rounded-2xl text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-accent/20 transition-all flex items-center justify-center gap-2",
               loading
                 ? "bg-bg4 cursor-not-allowed text-text3"
-                : "bg-gradient-to-r from-accent to-accent2 hover:scale-[1.02] active:scale-[0.98]"
+                : "bg-accent active:brightness-90 active:scale-[0.98]"
             )}
           >
             {loading ? (
@@ -354,7 +354,7 @@ const AddCategoryPopup = ({
           "h-11 px-10 rounded-xl text-white font-black text-[10px] uppercase tracking-widest shadow-xl shadow-accent/20 hover:scale-[1.02] active:scale-[0.98] transition-all min-w-[180px] flex items-center justify-center gap-2",
           loading
             ? "bg-bg4 cursor-not-allowed text-text3 shadow-none"
-            : "bg-gradient-to-r from-accent to-accent2"
+            : "bg-accent active:brightness-90 active:scale-[0.98]"
         )}
       >
         {loading ? (

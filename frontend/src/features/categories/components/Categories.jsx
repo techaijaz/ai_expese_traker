@@ -155,7 +155,7 @@ export default function Categories() {
         </div>
         <Button
           onClick={() => setIsAddOpen(true)}
-          className="flex items-center justify-center gap-2 px-6 py-2.5 bg-gradient-to-r from-accent to-accent2 text-white rounded-[var(--r2)] text-[13px] font-bold shadow-lg shadow-accent/20 hover:opacity-90 active:scale-95 transition-all border-none"
+          className="flex items-center justify-center gap-2 px-6 py-2.5 bg-accent active:brightness-90 active:scale-[0.98] text-white rounded-[var(--r2)] text-[13px] font-bold shadow-lg shadow-accent/20 hover:opacity-90 active:scale-95 transition-all border-none"
         >
           <span className="material-symbols-outlined text-[20px]">add</span>
           New Category
