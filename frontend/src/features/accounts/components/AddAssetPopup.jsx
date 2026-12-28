@@ -28,8 +28,8 @@ const FieldError = ({ text }) => (text ? <p className="text-[10px] font-medium t
 
 const emptyForm = {
   type: 'GOLD',
-  salePercent: String(karatToPercent(22)),
-  name: 'Gold 22K',
+  salePercent: String(karatToPercent(24)),
+  name: 'Gold 24K',
   quantity: '',
   unit: '',
   pricePerUnit: '',
@@ -54,7 +54,7 @@ const Pill = ({ active, children, ...props }) => (
 );
 
 /** Gold is typed in karat, silver in percent; either way what is kept is the percent. */
-const purityStart = (type) => (type === 'GOLD' ? { mode: 'K', text: '22' } : { mode: 'P', text: '100' });
+const purityStart = (type) => (type === 'GOLD' ? { mode: 'K', text: '24' } : { mode: 'P', text: '100' });
 
 /** Add a purchase (a lot) of gold, silver, land, a flat, a vehicle or anything else, or edit one. */
 const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
@@ -65,7 +65,7 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
   const [rates, setRates] = useState([]);
   const { formatDate, formatAmount, currencySymbol, decimalPlaces } = useFormat();
   const [mode, setMode] = useState('K');
-  const [purityText, setPurityText] = useState('22');
+  const [purityText, setPurityText] = useState('24');
   const nameTouched = useRef(false);
 
   useEffect(() => {
