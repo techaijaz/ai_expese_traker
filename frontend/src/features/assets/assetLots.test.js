@@ -76,8 +76,7 @@ describe('sections', () => {
 describe('what the popup sends', () => {
   test('gold: grams, price per gram and a sale percent, and no worth (the rate sets it)', () => {
     const { payload } = buildAssetPayload({ ...base, name: 'Gold 22K' });
-    expect(payload).toMatchObject({ type: 'GOLD', name: 'Gold 22K', salePercent: 80, quantity: 10, unit: 'g', initialValue: 62000 });
-    expect(payload).not.toHaveProperty('pricePerUnit');
+    expect(payload).toMatchObject({ type: 'GOLD', name: 'Gold 22K', salePercent: 80, quantity: 10, unit: 'g', pricePerUnit: 6200 });
     expect(payload).not.toHaveProperty('currentValue');
     expect(payload).not.toHaveProperty('associatedAccountId');
   });
@@ -100,12 +99,12 @@ describe('what the popup sends', () => {
 
   test('an old row with no weight cannot be given a percent without entering the grams', () => {
     const original = { name: 'Physical Gold (4g)', quantity: '1.0000', unit: null, initialValue: '51690.00' };
-    const old = { ...base, name: 'Physical Gold (4g)', quantity: '1', initialValue: '51689.52' };
+    // the form starts an old row with weight and price empty, so a saved cost is never multiplied by a new weight
+    const old = { ...base, name: 'Physical Gold (4g)', quantity: '', pricePerUnit: '' };
     expect(buildAssetPayload(old, { isEdit: true, original }).errors.quantity).toBeTruthy();
-    // the weight changes from 1 to 4 and the total paid is left alone: the cost must not become 4 times itself
-    const { payload } = buildAssetPayload({ ...old, quantity: '4' }, { isEdit: true, original });
-    expect(payload).toMatchObject({ quantity: 4, unit: 'g', salePercent: 80, initialValue: 51689.52 });
-    expect(payload).not.toHaveProperty('pricePerUnit');
+    const { payload } = buildAssetPayload({ ...old, quantity: '4', pricePerUnit: '12922.38' }, { isEdit: true, original });
+    expect(payload).toMatchObject({ quantity: 4, unit: 'g', salePercent: 80, pricePerUnit: 12922.38 });
+    expect(payload).not.toHaveProperty('initialValue');
   });
 
   test('land by the square foot with its own worth', () => {
@@ -121,21 +120,21 @@ describe('what the popup sends', () => {
 
   test('says what is missing instead of sending it', () => {
     expect(buildAssetPayload({ ...base, quantity: '0' }).errors.quantity).toBeTruthy();
-    expect(buildAssetPayload({ ...base, initialValue: '' }).errors.initialValue).toBeTruthy();
+    expect(buildAssetPayload({ ...base, pricePerUnit: '' }).errors.pricePerUnit).toBeTruthy();
     expect(buildAssetPayload({ ...base, type: 'VEHICLE', salePercent: '', name: 'A', initialValue: '1', currentValue: '1' }).errors.name).toBeTruthy();
   });
 
   test('a gift costs 0 and is allowed', () => {
-    expect(buildAssetPayload({ ...base, initialValue: '0' }).payload.initialValue).toBe(0);
+    expect(buildAssetPayload({ ...base, pricePerUnit: '0' }).payload.pricePerUnit).toBe(0);
   });
 
   test('editing keeps the name of a gold lot, so a note-only edit does not rename it or its expense', () => {
     const original = { name: 'Physical Gold (4g)', quantity: '1.0000', initialValue: '51690.00', salePercent: null };
-    const { payload } = buildAssetPayload({ ...base, salePercent: '', name: 'Physical Gold (4g)', quantity: '1', initialValue: '51690.00', currentValue: '51690.00' }, { isEdit: true, original });
+    const { payload } = buildAssetPayload({ ...base, salePercent: '', name: 'Physical Gold (4g)', quantity: '', pricePerUnit: '', currentValue: '51690.00' }, { isEdit: true, original });
     expect(payload.name).toBe('Physical Gold (4g)');
-    // nothing was touched, so the saved cost goes back as it is and no unit is invented
-    expect(payload).toMatchObject({ initialValue: 51690, unit: '' });
-    expect(payload).not.toHaveProperty('pricePerUnit');
+    // nothing was touched: weight, unit and cost are not sent, so they stay as saved
+    expect(payload).toMatchObject({ currentValue: 51690 });
+    for (const k of ['quantity', 'unit', 'initialValue', 'pricePerUnit']) expect(payload).not.toHaveProperty(k);
   });
 
   test('land: a changed quantity or price sends the price so the server works out the new cost', () => {

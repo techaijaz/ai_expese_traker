@@ -108,13 +108,15 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
     setMode('P');
     setPurityText(assetToEdit.salePercent == null ? '' : String(Number(assetToEdit.salePercent)));
     const qty = Number(assetToEdit.quantity) || 1;
+    // An old gold or silver row has no weight: ask for it again with its price per gram, so the cost is not multiplied
+    const oldRow = isMetal(assetToEdit.type) && !assetToEdit.unit;
     reset({
       type: assetToEdit.type || 'GOLD',
       salePercent: assetToEdit.salePercent == null ? '' : String(Number(assetToEdit.salePercent)),
       name: assetToEdit.name || '',
-      quantity: String(qty),
+      quantity: oldRow ? '' : String(qty),
       unit: assetToEdit.unit || '',
-      pricePerUnit: toMoneyText(Number(assetToEdit.initialValue) / qty, decimalPlaces),
+      pricePerUnit: oldRow ? '' : toMoneyText(Number(assetToEdit.initialValue) / qty, decimalPlaces),
       initialValue: toMoneyText(assetToEdit.initialValue, decimalPlaces),
       currentValue: toMoneyText(assetToEdit.currentValue, decimalPlaces),
       acquiredAt: assetToEdit.acquiredAt ? new Date(assetToEdit.acquiredAt) : new Date(),
@@ -129,7 +131,7 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
   const byQuantity = hasQuantity(v.type);
   const byRate = metal && Number(v.salePercent) > 0;
   const unit = v.unit || (metal && !byRate ? '' : defaultUnit(v.type));
-  const cost = metal ? Number(v.initialValue) || 0 : (Number(v.quantity) || 0) * (Number(v.pricePerUnit) || 0);
+  const cost = (Number(v.quantity) || 0) * (Number(v.pricePerUnit) || 0);
   const todayRate = byRate ? rateOf(rates, v.type) : null;
   const worthNow = todayRate != null ? ((Number(v.quantity) || 0) * todayRate * Number(v.salePercent)) / 100 : null;
 
@@ -313,9 +315,9 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
               <FieldError text={errors.quantity?.message} />
             </div>
             <div className="space-y-1.5">
-              <label className={LABEL}>{metal ? 'Total paid' : `Price per ${unit || 'unit'}`}</label>
-              {metal ? moneyInput('initialValue') : moneyInput('pricePerUnit')}
-              <FieldError text={metal ? errors.initialValue?.message : errors.pricePerUnit?.message} />
+              <label className={LABEL}>Price per {unit || 'unit'}</label>
+              {moneyInput('pricePerUnit')}
+              <FieldError text={errors.pricePerUnit?.message} />
             </div>
           </div>
           {v.type === 'LAND' && (
@@ -336,8 +338,8 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
             </div>
           )}
           <div className="flex items-baseline justify-between rounded-xl bg-bg3 px-4 py-2.5">
-            <span className="text-sm text-text3">{metal ? 'Paid per gram' : 'Total cost'}</span>
-            <span className="font-mono font-bold text-text">{metal ? formatAmount((Number(v.quantity) > 0 ? cost / Number(v.quantity) : 0), null, 2) : formatAmount(cost, null, 2)}</span>
+            <span className="text-sm text-text3">Total cost</span>
+            <span className="font-mono font-bold text-text">{formatAmount(cost, null, 2)}</span>
           </div>
         </>
       ) : (

@@ -84,22 +84,16 @@ export const buildAssetPayload = (v, { isEdit = false, original = null } = {}) =
   if (name.length < 2) errors.name = 'Enter a name';
   payload.name = name;
 
-  // Gold and silver are typed as grams and the total paid, so a changed weight never rewrites the cost
-  if (metal) {
-    const quantity = money(v.quantity);
-    if (!(quantity > 0)) errors.quantity = 'Enter the weight in grams';
-    // An old row has no weight (it counts as 1); a sale percent is worked out on grams, so the weight must be entered
-    if (priced && original && !original.unit && quantity === Number(original.quantity)) errors.quantity = 'Enter the weight in grams';
-    payload.quantity = quantity;
-    payload.unit = (v.unit || (priced ? defaultUnit(v.type) : '')).trim();
-    const cost = money(v.initialValue);
-    if (!(cost >= 0)) errors.initialValue = 'Enter what you paid, or 0 for a gift';
-    payload.initialValue = cost;
+  // An old gold or silver row has no weight (it counts as 1), so its weight and price start empty: a price per gram
+  // kept next to a new weight would multiply the saved cost. Left empty, the weight and the cost stay as they were.
+  const oldRow = metal && isEdit && original && !original.unit;
+  if (byQuantity && oldRow && v.quantity === '' && v.pricePerUnit === '') {
+    if (priced) errors.quantity = 'Enter the weight in grams';
   } else if (byQuantity) {
     const quantity = money(v.quantity);
     if (!(quantity > 0)) errors.quantity = 'Enter how much you bought';
     payload.quantity = quantity;
-    payload.unit = (v.unit || defaultUnit(v.type)).trim();
+    payload.unit = (v.unit || (metal && !priced ? '' : defaultUnit(v.type))).trim();
     const price = money(v.pricePerUnit);
     if (!(price >= 0)) errors.pricePerUnit = 'Enter the price, or 0 for a gift';
     // The box shows cost / quantity rounded, so untouched fields send the saved cost back, not a recomputed one
