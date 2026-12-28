@@ -16,3 +16,15 @@ export const regionFrom = (user) => ({
 
 // The zone to use for a country: this phone's own when the country has it (New York, not the first on the list, Hawaii), else the first.
 export const zoneFor = (zones, deviceZone) => (zones.includes(deviceZone) ? deviceZone : zones[0] || 'UTC')
+
+// Language, theme and accent choices of the first-run screen, the same as the web's Appearance (preferences/options.js).
+export const LANGUAGES = [['en', 'English'], ['hi', 'हिंदी']]
+export const THEMES = [['light', 'Light'], ['dark', 'Dark'], ['system', 'System']]
+export const ACCENTS = [
+  { key: 'lightblue', color: '#5B8DEF', name: 'Sky Blue' },
+  { key: 'mint', color: '#2DD4A0', name: 'Mint' },
+  { key: 'orange', color: '#F58A38', name: 'Orange' },
+  { key: 'purple', color: '#A78BFA', name: 'Violet' },
+  { key: 'tomato', color: '#FF6B6B', name: 'Tomato' },
+  { key: 'brown', color: '#92400E', name: 'Brown' }
+]

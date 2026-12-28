@@ -7,6 +7,7 @@ import { googleSignOut } from './src/google'
 import { loadLock, lockPaused } from './src/lock'
 import { shouldLock } from './src/lockPolicy'
 import LockScreen from './src/LockScreen'
+import Onboarding from './src/screens/Onboarding'
 import { regionFrom } from './src/regions'
 import { api } from './src/session'
 import Shell from './src/shell/Shell'
@@ -52,6 +53,9 @@ export default function App() {
       <StatusBar barStyle="dark-content" />
       {user === undefined || lock === null ? (
         <View style={st.center}><ActivityIndicator size="large" color={colors.brand} /></View>
+      ) : user && Number(user.onboardingDone) === 0 ? (
+        // a new account sets up its look and first account before anything else (the web's onboarding)
+        <SafeAreaProvider><Onboarding user={user} onUser={setUser} onLogout={logout} /></SafeAreaProvider>
       ) : user ? (
         // the lock covers the shell instead of replacing it, so the open page and its data survive a lock
         <>

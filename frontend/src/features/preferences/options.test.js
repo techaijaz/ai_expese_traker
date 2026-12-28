@@ -2,13 +2,17 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import reducer, { setAuthUser, updateRegion, updateSettings } from '@/features/auth/state/authSlice';
-import { CURRENCIES, DATE_FORMATS, FISCAL_YEARS } from './options';
+import { ACCENTS, CURRENCIES, DATE_FORMATS, FISCAL_YEARS, LANGUAGES, THEMES } from './options';
 
 describe('the phone app offers the same choices as the web', () => {
   const regions = readFileSync(resolve(process.cwd(), '../mobileapp/src/regions.js'), 'utf8');
 
   it('same currencies with the same names', () => {
     CURRENCIES.forEach(([code, label]) => expect(regions).toContain(`['${code}', '${label}']`));
+  });
+  it('same languages, themes and accent colours', () => {
+    [...LANGUAGES, ...THEMES].forEach(([value, label]) => expect(regions).toContain(`['${value}', '${label}']`));
+    ACCENTS.forEach((a) => expect(regions).toContain(`{ key: '${a.key}', color: '${a.color}', name: '${a.name}' }`));
   });
   it('same date formats and financial years', () => {
     DATE_FORMATS.forEach(([value]) => expect(regions).toContain(`'${value}'`));
