@@ -37,6 +37,10 @@ export const formatAmount = (amount, currency = 'INR', precision = 2, locale = c
   }
 };
 
+/** Short form for chart ticks: 1.2L / 3Cr for rupees, 1.2K / 3M for everyone else. */
+export const formatCompact = (amount, currency = 'INR') =>
+  new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(amount);
+
 /**
  * Restricts the number of decimal places in a string value.
  * Useful for controlled inputs.

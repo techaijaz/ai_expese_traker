@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { formatAmount, restrictDecimals, getCurrencySymbol, toMoneyText, moneyProps } from './format';
+import { formatAmount, formatCompact, restrictDecimals, getCurrencySymbol, toMoneyText, moneyProps } from './format';
 
 describe('format utils', () => {
   describe('getCurrencySymbol', () => {
@@ -71,5 +71,17 @@ describe('money boxes', () => {
     expect(event.target.value).toBe('5.00');
     expect(onChange).toHaveBeenCalledWith(event);
     expect(onBlur).toHaveBeenCalledWith(event);
+  });
+});
+
+describe('formatCompact (chart ticks)', () => {
+  it('uses lakh and crore for rupees', () => {
+    expect(formatCompact(250000, 'INR')).toBe('2.5L');
+    expect(formatCompact(30000000)).toBe('3Cr');
+  });
+
+  it('uses K and M for other currencies', () => {
+    expect(formatCompact(250000, 'USD')).toBe('250K');
+    expect(formatCompact(3000000, 'EUR')).toBe('3M');
   });
 });

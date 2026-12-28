@@ -25,14 +25,15 @@ export function ThemeProvider({ children }) {
 
   // Hydrate from DB when user logs in or preferences are updated
   useEffect(() => {
-    if (user?.preferences) {
-      const { theme: prefTheme, accentColor: prefAccent, language: prefLang } = user.preferences;
+    // Saved look lives in user.settings (what Settings and onboarding write)
+    if (user?.settings) {
+      const { theme: prefTheme, accentColor: prefAccent, language: prefLang } = user.settings;
       if (prefTheme && prefTheme !== theme) setTheme(prefTheme);
       if (prefAccent && prefAccent !== accentColor) setAccentColor(prefAccent);
       if (prefLang && prefLang !== language) setLanguage(prefLang);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.preferences]);
+  }, [user?.settings]);
 
   useEffect(() => {
     const root = document.documentElement;

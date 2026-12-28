@@ -212,6 +212,13 @@ describe('what the AI is told', () => {
         expect(prompt).not.toContain('Regalia')
     })
 
+    test('the amounts are in the person\'s own currency, not rupees by default', () => {
+        const usd = buildPrompt({}, 'en', 'USD')
+        expect(usd).toContain('USD')
+        expect(usd).not.toMatch(/rupee|India/i)
+        expect(buildPrompt({}, 'en')).toContain('INR')
+    })
+
     test('the reply is read as a summary and three tips, even when wrapped in words or fences', () => {
         const json = readReply('Sure!\n```json\n{"summary":"You are behind","tips":[{"title":"A","body":"a"},{"title":"B","body":"b"},{"title":"C","body":"c"},{"title":"D","body":"d"}]}\n```')
         expect(json.summary).toBe('You are behind')

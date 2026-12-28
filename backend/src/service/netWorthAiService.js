@@ -32,7 +32,7 @@ export const factsFor = (outlook, overview) => ({
     investmentsBelowWhatWasPutIn: outlook.watch.find((w) => w.key === 'investments-below')?.amount || 0
 })
 
-export const buildPrompt = (facts, language) => `You are a careful personal-finance assistant for a person in India. Amounts are in rupees.
+export const buildPrompt = (facts, language, currency = 'INR') => `You are a careful personal-finance assistant. Amounts are in ${currency}.
 Use only the facts below. Do not invent numbers, products or returns. Never promise a result.
 Write in ${language === 'hi' ? 'simple Hindi (Devanagari)' : 'plain English'}.
 Reply with ONLY a JSON object, no markdown: {"summary": "one or two sentences on where they stand", "tips": [{"title": "short", "body": "one or two sentences"}, ...exactly three]}
@@ -84,7 +84,7 @@ const netWorthAiService = {
             outlookService.getOutlook(user.id),
             databaseService.findUserSettings(user.id)
         ])
-        const prompt = buildPrompt(factsFor(outlook, overview), settings?.language)
+        const prompt = buildPrompt(factsFor(outlook, overview), settings?.language, settings?.currency)
 
         const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({
             model: modelName,

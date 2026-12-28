@@ -32,6 +32,7 @@ import {
 import { toast } from 'sonner';
 import api from '@/utils/httpMethods';
 import useFormat from '@/hooks/useFormat';
+import { formatCompact } from '@/utils/format';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,11 +40,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-const compactAmount = (v) => new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
-
 const Reports = () => {
   const dispatch = useDispatch();
-  const { formatAmount, preferences } = useFormat();
+  const { formatAmount, preferences, currency } = useFormat();
+  const compactAmount = (v) => formatCompact(v, currency);
 
   const fyLabel =
     preferences?.fiscalYear === 'JAN-DEC'

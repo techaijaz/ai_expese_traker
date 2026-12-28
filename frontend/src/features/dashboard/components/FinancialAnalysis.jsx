@@ -68,7 +68,7 @@ function Shares({ title, total, rows, fill, money }) {
  * Net Worth page; here the real pace and the target are shown, and everything about the future is marked as a guess.
  */
 export default function FinancialAnalysis() {
-  const { formatAmount } = useFormat();
+  const { formatAmount, currencySymbol } = useFormat();
   const money = (v) => formatAmount(v, null, 0);
   const [extraText, setExtraText] = useState('');
   const [extra, setExtra] = useState(0);
@@ -311,8 +311,8 @@ export default function FinancialAnalysis() {
       )}
 
       {overview && own > 0 && (
-        <Section title="What you own and owe" action={ratio != null && <span className={cn('text-sm font-semibold', ratio <= HEALTHY_RATIO ? 'text-green' : 'text-red')}>{`You owe ₹${ratio.toFixed(2)} for every ₹1 you own`}</span>}>
-          {ratio != null && <p className="px-1.5 text-sm text-text3 sm:px-2">{`Under ₹${HEALTHY_RATIO.toFixed(2)} is a healthy balance.`}</p>}
+        <Section title="What you own and owe" action={ratio != null && <span className={cn('text-sm font-semibold', ratio <= HEALTHY_RATIO ? 'text-green' : 'text-red')}>{`You owe ${currencySymbol}${ratio.toFixed(2)} for every ${currencySymbol}1 you own`}</span>}>
+          {ratio != null && <p className="px-1.5 text-sm text-text3 sm:px-2">{`Under ${currencySymbol}${HEALTHY_RATIO.toFixed(2)} is a healthy balance.`}</p>}
           <Shares title="You own" total={own} rows={owns} fill="bg-gradient-to-r from-accent to-accent2" money={money} />
           {owes.length > 0 && <Shares title="You owe" total={overview.totalLiabilities} rows={owes} fill="bg-red" money={money} />}
         </Section>

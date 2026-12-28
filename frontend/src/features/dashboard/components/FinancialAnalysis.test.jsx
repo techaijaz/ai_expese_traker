@@ -122,7 +122,7 @@ describe('Analysis', () => {
 
   it('shows what you own and owe as shares, with the balance against the healthy line', async () => {
     await show(base());
-    expect(screen.getByText('You owe ₹0.25 for every ₹1 you own')).toBeInTheDocument();
+    expect(screen.getByText('You owe $0.25 for every $1 you own')).toBeInTheDocument();
     expect(screen.getByText(/Bank loans/)).toBeInTheDocument();
     expect(screen.getByText(/88%/)).toBeInTheDocument();
   });
