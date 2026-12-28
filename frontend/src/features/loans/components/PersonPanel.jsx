@@ -243,14 +243,13 @@ function StatementForm({ party, onBack }) {
   const [to, setTo] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const download = async (e) => {
-    e.preventDefault();
+  const download = async (format) => {
     setBusy(true);
     try {
-      const res = await axiosInstance.get(`/parties/${party.publicId}/statement`, { params: { ...(from && { from }), ...(to && { to }) }, responseType: 'blob', withCredentials: true });
+      const res = await axiosInstance.get(`/parties/${party.publicId}/statement`, { params: { ...(from && { from }), ...(to && { to }), ...(format === 'csv' && { format }) }, responseType: 'blob', withCredentials: true });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(res.data);
-      link.download = (/filename="([^"]+)"/.exec(res.headers?.['content-disposition'] || '') || [])[1] || 'statement.pdf';
+      link.download = (/filename="([^"]+)"/.exec(res.headers?.['content-disposition'] || '') || [])[1] || `statement.${format}`;
       link.click();
       URL.revokeObjectURL(link.href);
     } catch {
@@ -261,12 +260,13 @@ function StatementForm({ party, onBack }) {
   };
 
   return (
-    <form onSubmit={download} className="flex flex-col gap-4">
-      <p className={NOTE}>A PDF with where {party.name} started, what you gave, what you got back and where it stands. Leave the days empty for every entry.</p>
+    <form onSubmit={(e) => { e.preventDefault(); download('pdf'); }} className="flex flex-col gap-4">
+      <p className={NOTE}>A PDF with where {party.name} started, what you gave, what you got back and where it stands. Leave the days empty for every entry. The CSV opens in Excel or Google Sheets.</p>
       <div className="grid grid-cols-2 gap-3">
         <Field label="From (optional)">{(id) => <DateChoice id={id} value={from} max={to || dayjs().format('YYYY-MM-DD')} onChange={setFrom} clearable />}</Field>
         <Field label="To (optional)">{(id) => <DateChoice id={id} value={to} min={from || undefined} max={dayjs().format('YYYY-MM-DD')} onChange={setTo} clearable />}</Field>
       </div>
+      <Button type="button" variant="outline" disabled={busy} onClick={() => download('csv')} className={cn(PILL, 'w-full')}>Download CSV</Button>
       <Buttons label={busy ? 'Making it…' : 'Download statement (PDF)'} onBack={onBack} disabled={busy} />
     </form>
   );

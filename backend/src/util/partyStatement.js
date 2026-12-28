@@ -43,3 +43,17 @@ export const buildStatement = ({ netDebt, entries, writeOffs = [], from = null, 
         rows
     }
 }
+
+// A cell that starts with = + - @ would run as a formula in Excel, so it gets a leading quote mark
+const cell = (v) => {
+    const text = String(v ?? '')
+    const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text
+    return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
+}
+
+/** The statement as CSV for a spreadsheet: the opening balance as the first line, then one line per entry. */
+export const statementCsv = (statement) => {
+    const lines = [['Date', 'Note', 'You gave', 'You got back', 'Balance'], ['', 'Opening balance', '', '', statement.opening]]
+    for (const r of statement.rows) lines.push([r.day, r.kind === 'writeOff' ? `Written off${r.note ? `: ${r.note}` : ''}` : r.note, r.gave || '', r.got || '', r.balance])
+    return `\uFEFF${lines.map((l) => l.map(cell).join(',')).join('\r\n')}\r\n`
+}

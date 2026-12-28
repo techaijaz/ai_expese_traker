@@ -81,4 +81,17 @@ describe('the statement', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Download statement (PDF)' }));
     await waitFor(() => expect(axiosInstance.get).toHaveBeenCalledWith('/parties/r/statement', expect.objectContaining({ params: {}, responseType: 'blob' })));
   });
+
+  it('downloads the same statement as CSV with the CSV button', async () => {
+    const { default: axiosInstance } = await import('@/utils/axiosInstance');
+    axiosInstance.get.mockClear();
+    axiosInstance.get.mockResolvedValue({ data: new Blob(['Date']), headers: {} });
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: /Rahul/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Download statement' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Download CSV' }));
+    await waitFor(() => expect(axiosInstance.get).toHaveBeenCalledWith('/parties/r/statement', expect.objectContaining({ params: { format: 'csv' } })));
+  });
 });

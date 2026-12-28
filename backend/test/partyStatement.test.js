@@ -7,7 +7,7 @@ import transactionModel from '../src/model/transactionModel.js'
 import writeOffModel from '../src/model/writeOffModel.js'
 import quiker from '../src/util/quiker.js'
 import pool from '../src/config/database.js'
-import { buildStatement } from '../src/util/partyStatement.js'
+import { buildStatement, statementCsv } from '../src/util/partyStatement.js'
 
 const ID = '550e8400-e29b-41d4-a716-446655440000'
 const user = { id: 'user-a', publicId: 'user-a', firstName: 'A', lastName: 'B', email: 'a@test.com', role: 'user' }
@@ -107,6 +107,23 @@ describe('GET /parties/:id/statement', () => {
         expect(res.headers['content-disposition']).toMatch(/attachment; filename="statement_Iktidar_NPA_\d{4}-\d{2}-\d{2}\.pdf"/)
         expect(res.body.subarray(0, 4).toString()).toBe('%PDF')
         expect(transactionModel.findPartyEntries).toHaveBeenCalledWith('user-a', 5)
+    })
+
+    test('sends the same statement as CSV, with spreadsheet formulas made harmless', async () => {
+        const res = await get(`/parties/${ID}/statement?format=csv`)
+        expect(res.statusCode).toBe(200)
+        expect(res.headers['content-type']).toMatch(/text\/csv/)
+        expect(res.headers['content-disposition']).toMatch(/attachment; filename="statement_Iktidar_NPA_\d{4}-\d{2}-\d{2}\.csv"/)
+        const lines = res.body.toString('utf8').replace(/^\uFEFF/, '').trim().split('\r\n')
+        expect(lines[0]).toBe('Date,Note,You gave,You got back,Balance')
+        expect(lines[1]).toMatch(/^,Opening balance,,,/)
+        expect(lines.length).toBeGreaterThan(1)
+        expect((await get(`/parties/${ID}/statement?format=xml`)).statusCode).toBe(422)
+    })
+
+    test('a note that starts like a formula is quoted, and a comma or quote stays in its cell', () => {
+        const csv = statementCsv({ opening: 0, rows: [{ day: '2026-01-01', kind: 'entry', note: '=HYPERLINK("x"), ok', gave: 10, got: 0, balance: 10 }] })
+        expect(csv).toContain('"\'=HYPERLINK(""x""), ok"')
     })
 
     test('says not found for a person who is not there', async () => {

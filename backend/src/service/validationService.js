@@ -181,7 +181,8 @@ const STATEMENT_DAY = Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).message('Dates
 // The days a statement covers: both optional, and it cannot end before it starts
 export const validationStatementQuery = Joi.object({
     from: STATEMENT_DAY.optional(),
-    to: STATEMENT_DAY.optional()
+    to: STATEMENT_DAY.optional(),
+    format: Joi.string().valid('pdf', 'csv').optional()
 }).custom((v, h) => (v.from && v.to && v.to < v.from ? h.error('any.invalid') : v)).unknown(false)
 
 export const validationWriteOffBody = Joi.object({

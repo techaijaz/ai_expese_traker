@@ -5,6 +5,7 @@ import { validateJoiSchema, validationPartyBody, validationUpdatePartyBody, vali
 import logger from '../util/logger.js'
 import dayjs from 'dayjs'
 import { renderStatementPdf } from '../util/partyStatementPdf.js'
+import { statementCsv } from '../util/partyStatement.js'
 
 export default {
     /**
@@ -217,6 +218,11 @@ export default {
             if (!result) return httpError(next, new Error('Party not found'), req, 404)
 
             const { party, statement } = result
+            const name = party.name.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'person'
+            if (value.format === 'csv') {
+                logger.audit('PARTY_STATEMENT_DOWNLOADED', { userId: req.authenticatedUser.publicId, partyId: req.params.id, format: 'csv' })
+                return res.status(200).set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="statement_${name}_${dayjs().format('YYYY-MM-DD')}.csv"`, 'Cache-Control': 'no-store' }).send(statementCsv(statement))
+            }
             const closedNote = party.isNpa ? [`Closed${party.closedAt ? ` on ${party.closedAt}` : ''}${party.closedReason ? `: ${party.closedReason}` : ''}.`, 'Not counted in net worth.'].join(' ') : ''
             const pdf = await renderStatementPdf(statement, {
                 name: party.name,
@@ -229,7 +235,7 @@ export default {
             })
 
             logger.audit('PARTY_STATEMENT_DOWNLOADED', { userId: req.authenticatedUser.publicId, partyId: req.params.id })
-            const file = `statement_${party.name.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'person'}_${dayjs().format('YYYY-MM-DD')}.pdf`
+            const file = `statement_${name}_${dayjs().format('YYYY-MM-DD')}.pdf`
             res.status(200).set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${file}"`, 'Cache-Control': 'no-store' }).send(pdf)
         } catch (error) {
             httpError(next, error, req, 500)
