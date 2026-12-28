@@ -3,9 +3,8 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { useDispatch, useSelector } from 'react-redux';
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Undo2, UserPlus } from 'lucide-react';
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CheckCircle2, UserPlus } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { z } from 'zod';
 import transactionSchemaObj from '@/schema/transactionSchema';
 const { popupTransactionSchema } = transactionSchemaObj;
 import useApi from '@/hooks/useApi';
@@ -25,6 +24,7 @@ import {
 } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/utils';
+import { FIRST_DIRECTION, LOAN_OPTIONS, REPAY_OPTIONS, directionSentence } from '../debtDirection';
 import {
   Dialog,
   DialogContent,
@@ -73,7 +73,6 @@ const TYPES = [
   { value: 'income', label: 'Income', Icon: ArrowDownLeft },
   { value: 'transfer', label: 'Transfer', Icon: ArrowLeftRight },
   { value: 'debt', label: 'Debt', Icon: UserPlus },
-  { value: 'repayment', label: 'Repay', Icon: Undo2 },
 ];
 
 const TransactionPopup = ({
@@ -86,15 +85,14 @@ const TransactionPopup = ({
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const dispatch = useDispatch();
   const { accounts = [] } = useSelector((state) => state.accounts);
-  const groupedCategories = useSelector(
-    (state) => state.category?.categories,
-  ) || { INCOME: [], EXPENSE: [], TRANSFER: [] };
+  const categoryState = useSelector((state) => state.category?.categories);
+  const groupedCategories = useMemo(() => categoryState || { INCOME: [], EXPENSE: [], TRANSFER: [] }, [categoryState]);
   const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
   const [isAddPartyOpen, setIsAddPartyOpen] = useState(false);
   const [parties, setParties] = useState([]);
   const [dateOpen, setDateOpen] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const { data: transData, loading, makeRequest } = useApi();
+  const { loading, makeRequest } = useApi();
 
   const {
     register,
@@ -314,7 +312,7 @@ const TransactionPopup = ({
         try {
           const partyRes = await api.get('/parties');
           setParties(partyRes.data.data || partyRes.data || []);
-        } catch (e) {
+        } catch {
           console.error('Failed to fetch parties');
         }
       };
@@ -437,7 +435,7 @@ const TransactionPopup = ({
     <form autoComplete="off" id="txn-form" onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       {/* ── Type Tabs ── */}
       <Tabs
-        value={transactionType}
+        value={isPartyType ? 'debt' : transactionType}
         onValueChange={(type) => {
           setValue('type', type);
           setValue('category', '');
@@ -446,12 +444,12 @@ const TransactionPopup = ({
           if (type === 'repayment') setValue('debttype', 'REPAY_IN');
         }}
       >
-        <TabsList className="grid h-auto w-full grid-cols-5 gap-1 rounded-2xl bg-bg3 p-1">
+        <TabsList className="grid h-auto w-full grid-cols-4 gap-1 rounded-2xl bg-bg3 p-1">
           {TYPES.map(({ value, label, Icon }) => (
             <TabsTrigger
               key={value}
               value={value}
-              className="min-w-0 flex-col gap-1 rounded-xl px-0 py-2 text-[11px] font-bold text-text3 data-[state=active]:bg-accent data-[state=active]:text-white"
+              className="min-w-0 flex-col gap-1 rounded-xl px-0 py-2 text-xs font-bold text-text3 data-[state=active]:bg-accent data-[state=active]:text-white"
             >
               <Icon size={18} />
               {label}
@@ -460,9 +458,58 @@ const TransactionPopup = ({
         </TabsList>
       </Tabs>
 
+      {/* ── Debt: new loan or repayment, then the direction ── */}
+      {isPartyType && (
+        <div className="space-y-2">
+          <Label className="block text-sm font-bold text-text">Direction</Label>
+          <div className="flex gap-4 border-b border-border">
+            {[
+              ['debt', 'New loan'],
+              ['repayment', 'Repayment'],
+            ].map(([kind, label]) => (
+              <button
+                key={kind}
+                type="button"
+                aria-pressed={transactionType === kind}
+                onClick={() => {
+                  if (transactionType === kind) return;
+                  setValue('type', kind);
+                  setValue('debttype', FIRST_DIRECTION[kind]);
+                }}
+                className={cn(
+                  '-mb-px border-b-2 px-0.5 py-2 text-sm font-semibold transition-colors active:opacity-70',
+                  transactionType === kind ? 'border-accent text-text' : 'border-transparent text-text3',
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {(isRepayment ? REPAY_OPTIONS : LOAN_OPTIONS).map((opt) => (
+              <Button
+                key={opt.value}
+                type="button"
+                variant="outline"
+                aria-pressed={debtType === opt.value}
+                onClick={() => setValue('debttype', opt.value)}
+                className={cn(
+                  'h-11 rounded-[999px] text-sm font-semibold',
+                  debtType === opt.value ? 'border-accent bg-accent-glow text-text hover:border-accent hover:bg-accent-glow' : 'border-border text-text2',
+                )}
+              >
+                {opt.label}
+              </Button>
+            ))}
+          </div>
+          <p className="text-xs text-text3">{directionSentence(debtType, selectedParty?.name, selectedParty?.netDebt)}</p>
+          {errors.debttype && <p className="text-xs font-medium text-red">{errors.debttype.message}</p>}
+        </div>
+      )}
+
       {/* ── Amount Input ── */}
       <div className="space-y-2">
-        <Label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
+        <Label className="block text-sm font-bold text-text ml-1">
           Amount
         </Label>
         <div
@@ -482,11 +529,11 @@ const TransactionPopup = ({
               const nextValue = e.target.value.replace(/[^0-9.]/g, '');
               e.target.value = restrictDecimals(nextValue, decimalPlaces);
             }}
-            className="flex-1 bg-transparent border-none shadow-none focus-visible:ring-0 text-2xl md:text-3xl font-black text-text placeholder:text-text3/20 w-full tracking-tight p-0 h-auto"
+            className="flex-1 bg-transparent border-none shadow-none focus-visible:ring-0 text-2xl md:text-3xl font-bold text-text placeholder:text-text3/20 w-full tracking-tight p-0 h-auto"
           />
         </div>
         {errors.amount && (
-          <p className="text-[11px] font-medium text-red mt-1 ml-1">
+          <p className="text-xs font-medium text-red mt-1 ml-1">
             {errors.amount.message}
           </p>
         )}
@@ -495,7 +542,7 @@ const TransactionPopup = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-4">
         {/* Date */}
         <div className="space-y-2">
-          <Label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
+          <Label className="block text-sm font-bold text-text ml-1">
             Date
           </Label>
           <Controller
@@ -513,7 +560,7 @@ const TransactionPopup = ({
                       errors.date && 'border-red/50',
                     )}
                   >
-                    <span className="material-symbols-outlined mr-3 !text-[18px] text-accent group-hover:scale-110 transition-transform">
+                    <span className="material-symbols-outlined mr-3 !text-lg text-accent group-hover:scale-110 transition-transform">
                       calendar_today
                     </span>
                     {field.value instanceof Date && !isNaN(field.value)
@@ -539,7 +586,7 @@ const TransactionPopup = ({
             )}
           />
           {errors.date && (
-            <p className="text-[11px] font-medium text-red">
+            <p className="text-xs font-medium text-red">
               {errors.date.message}
             </p>
           )}
@@ -548,7 +595,7 @@ const TransactionPopup = ({
         {/* Classification / Party */}
         <div className="space-y-2">
           <div className="flex justify-between items-center px-1">
-            <Label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-text3">
+            <Label className="block text-sm font-bold text-text">
               {isPartyType ? 'Person' : 'Category'}
             </Label>
             <button
@@ -557,7 +604,7 @@ const TransactionPopup = ({
                 e.stopPropagation();
                 isPartyType ? setIsAddPartyOpen(true) : setIsAddCategoryOpen(true);
               }}
-              className="text-[10px] text-accent font-black hover:underline uppercase tracking-wider"
+              className="text-xs text-accent font-bold hover:underline "
             >
               + New
             </button>
@@ -621,7 +668,7 @@ const TransactionPopup = ({
             />
           )}
           {(errors.partyId || errors.category) && (
-            <p className="text-[11px] font-medium text-red">
+            <p className="text-xs font-medium text-red">
               {errors.partyId?.message || errors.category?.message}
             </p>
           )}
@@ -629,7 +676,7 @@ const TransactionPopup = ({
 
         {/* From account */}
         <div className="space-y-2">
-          <Label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1 flex justify-between">
+          <Label className="block text-sm font-bold text-text ml-1 flex justify-between">
             From account
             {selectedAccount && (
               <span className="text-accent normal-case font-bold tracking-tight">
@@ -661,7 +708,7 @@ const TransactionPopup = ({
                       value={resolveEntityId(a)}
                     >
                       {a.name}
-                      {a.isDefault ? ' ★' : ''}
+                      {a.isDefault ? ' (default)' : ''}
                       {Number(a.isActive) !== 1 ? ' (inactive)' : ''}
                     </SelectItem>
                   ))}
@@ -670,7 +717,7 @@ const TransactionPopup = ({
             )}
           />
           {errors.account && (
-            <p className="text-[11px] font-medium text-red">
+            <p className="text-xs font-medium text-red">
               {errors.account.message}
             </p>
           )}
@@ -679,7 +726,7 @@ const TransactionPopup = ({
         {/* To account (Transfer only) */}
         {isTransfer && (
           <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
-            <Label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
+            <Label className="block text-sm font-bold text-text ml-1">
               To account
             </Label>
             <Controller
@@ -713,60 +760,13 @@ const TransactionPopup = ({
               )}
             />
             {errors.toaccount && (
-              <p className="text-[11px] font-medium text-red">
+              <p className="text-xs font-medium text-red">
                 {errors.toaccount?.message}
               </p>
             )}
           </div>
         )}
       </div>
-
-      {/* ── Debt / Repayment Direction ── */}
-      {(isDebt || isRepayment) && (
-        <div className="space-y-2">
-          <Label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
-            Direction
-          </Label>
-          <div className="grid grid-cols-2 gap-3">
-            {(isRepayment
-              ? [
-                  { value: 'REPAY_IN', label: '📥 Received', hint: 'They paid you' },
-                  { value: 'REPAY_OUT', label: '📤 Paid back', hint: 'You paid them' },
-                ]
-              : [
-                  { value: 'LENT', label: '💸 Lent', hint: 'You gave' },
-                  { value: 'BORROWED', label: '🤝 Borrow', hint: 'You took' },
-                ]
-            ).map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setValue('debttype', opt.value)}
-                className="flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-xl border text-center transition-all duration-200"
-                style={{
-                  background:
-                    debtType === opt.value ? 'var(--amber-bg)' : 'var(--bg3)',
-                  borderColor:
-                    debtType === opt.value
-                      ? 'var(--amber-border)'
-                      : 'var(--border)',
-                  color:
-                    debtType === opt.value ? 'var(--amber)' : 'var(--text3)',
-                  fontWeight: debtType === opt.value ? 700 : 500,
-                }}
-              >
-                <span className="text-[13px] font-bold">{opt.label}</span>
-                <span className="text-[9px] opacity-70">{opt.hint}</span>
-              </button>
-            ))}
-          </div>
-          {errors.debttype && (
-            <p className="text-[11px] font-medium text-red ml-1">
-              {errors.debttype.message}
-            </p>
-          )}
-        </div>
-      )}
 
       {closedWarning && (
         <p className="rounded-2xl border border-[var(--amber-border)] bg-[var(--amber-bg)] p-3 text-sm text-text">{closedWarning}</p>
@@ -787,16 +787,12 @@ const TransactionPopup = ({
                 : 'var(--red-border)',
           }}
         >
-          <span className="text-xl">
-            {(selectedParty.netDebt || 0) === 0
-              ? '✅'
-              : (selectedParty.netDebt || 0) > 0
-                ? '📥'
-                : '📤'}
+          <span className="shrink-0" style={{ color: (selectedParty.netDebt || 0) >= 0 ? 'var(--green)' : 'var(--red)' }}>
+            {(selectedParty.netDebt || 0) === 0 ? <CheckCircle2 size={22} /> : (selectedParty.netDebt || 0) > 0 ? <ArrowDownLeft size={22} /> : <ArrowUpRight size={22} />}
           </span>
           <div className="flex-1">
             <div
-              className="text-[10px] font-bold uppercase tracking-wider mb-0.5"
+              className="text-xs font-bold mb-0.5"
               style={{
                 color:
                   (selectedParty.netDebt || 0) >= 0
@@ -807,7 +803,7 @@ const TransactionPopup = ({
               Balance with {selectedParty.name}
             </div>
             <div
-              className="text-sm font-black"
+              className="text-sm font-bold"
               style={{
                 color:
                   (selectedParty.netDebt || 0) >= 0
@@ -827,7 +823,7 @@ const TransactionPopup = ({
 
       {/* ── Title / Description ── */}
       <div className="space-y-2">
-        <Label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
+        <Label className="block text-sm font-bold text-text ml-1">
           Description / Note
         </Label>
         <Input
@@ -839,7 +835,7 @@ const TransactionPopup = ({
           )}
         />
         {errors.description && (
-          <p className="text-[11px] font-medium text-red ml-1">
+          <p className="text-xs font-medium text-red ml-1">
             {errors.description.message}
           </p>
         )}
@@ -850,11 +846,11 @@ const TransactionPopup = ({
         <button
           type="button"
           onClick={() => setShowAdvanced(!showAdvanced)}
-          className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-text3 hover:text-accent transition-colors group"
+          className="flex items-center gap-2 text-xs font-bold text-text3 hover:text-accent transition-colors group"
         >
           <span
             className={cn(
-              'material-symbols-outlined !text-[16px] transition-transform duration-300',
+              'material-symbols-outlined !text-base transition-transform duration-300',
               showAdvanced && 'rotate-180',
             )}
           >
@@ -868,7 +864,7 @@ const TransactionPopup = ({
         <div className="space-y-5 animate-in fade-in slide-in-from-top-4 duration-500">
           {/* ── Notes ── */}
           <div className="space-y-2">
-            <Label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
+            <Label className="block text-sm font-bold text-text ml-1">
               Additional Notes
             </Label>
             <Textarea
@@ -881,7 +877,7 @@ const TransactionPopup = ({
           {/* ── Tags + Pending Status Row ── */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
+              <Label className="block text-sm font-bold text-text ml-1">
                 Tags
               </Label>
               <Input
@@ -891,7 +887,7 @@ const TransactionPopup = ({
               />
             </div>
             <div className="space-y-2">
-              <Label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
+              <Label className="block text-sm font-bold text-text ml-1">
                 Status
               </Label>
               <button
@@ -914,7 +910,7 @@ const TransactionPopup = ({
                 }
               >
                 <span
-                  className="material-symbols-outlined !text-[18px] transition-all"
+                  className="material-symbols-outlined !text-lg transition-all"
                   style={{
                     color: Number(pendingStatus) === 1 ? 'var(--amber)' : 'var(--text3)',
                   }}
@@ -951,7 +947,7 @@ const TransactionPopup = ({
           <DrawerClose asChild>
             <Button
               variant="outline"
-              className="flex-1 h-12 rounded-2xl text-[10px] uppercase font-bold tracking-widest bg-bg3 border-border"
+              className="flex-1 h-12 rounded-2xl text-xs font-bold bg-bg3 border-border"
             >
               Cancel
             </Button>
@@ -959,13 +955,13 @@ const TransactionPopup = ({
           <Button
             type="submit"
             disabled={loading}
-            className="flex-[2] h-12 rounded-2xl bg-accent active:brightness-90 active:scale-[0.98] text-white font-black text-[10px] uppercase tracking-widest shadow-lg shadow-accent/20"
+            className="flex-[2] h-12 rounded-2xl bg-accent active:brightness-90 active:scale-[0.98] text-white font-bold text-[15px]"
           >
             {loading
               ? 'Processing…'
               : editTransaction
                 ? 'Update Record'
-                : `Save ${TYPES.find((type) => type.value === transactionType)?.label.toLowerCase() ?? ''}`}
+                : `Save ${transactionType === 'repayment' ? 'repayment' : (TYPES.find((type) => type.value === transactionType)?.label.toLowerCase() ?? '')}`}
           </Button>
         </div>
       )}
@@ -977,7 +973,7 @@ const TransactionPopup = ({
       <Button
         variant="outline"
         onClick={handleClose}
-        className="h-11 px-8 rounded-xl bg-bg3 border-border text-[10px] font-bold uppercase tracking-widest text-text3 hover:text-text hover:bg-bg4 transition-all"
+        className="h-11 px-8 rounded-xl bg-bg3 border-border text-xs font-bold text-text3 hover:text-text hover:bg-bg4 transition-all"
       >
         Cancel
       </Button>
@@ -985,7 +981,7 @@ const TransactionPopup = ({
         form="txn-form"
         type="submit"
         disabled={loading}
-        className="h-11 px-10 rounded-xl bg-accent active:brightness-90 active:scale-[0.98] text-white font-black text-[10px] uppercase tracking-widest shadow-xl shadow-accent/20 hover:scale-[1.02] active:scale-[0.98] transition-all min-w-[180px]"
+        className="h-11 px-10 rounded-xl bg-accent active:brightness-90 active:scale-[0.98] text-white font-bold text-[15px] transition-all min-w-[180px]"
       >
         {loading ? (
           <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -1010,12 +1006,12 @@ const TransactionPopup = ({
                     {editTransaction ? 'edit_note' : 'account_balance_wallet'}
                   </span>
                 </div>
-                <DialogTitle className="text-2xl font-black tracking-tighter text-text">
+                <DialogTitle className="text-2xl font-bold tracking-tighter text-text">
                   {editTransaction ? 'Edit Transaction' : 'Smart Transaction'}
                 </DialogTitle>
               </div>
               <DialogDescription className="text-xs text-text3 font-medium">
-                Precise financial record entry for your firm's ledger.
+                Precise financial record entry for your firm&apos;s ledger.
               </DialogDescription>
             </DialogHeader>
             <div className="max-h-[65vh] overflow-y-auto px-1 hide-scrollbar">
@@ -1057,7 +1053,7 @@ const TransactionPopup = ({
                   {editTransaction ? 'Edit Record' : 'New Transaction'}
                 </DrawerTitle>
               </div>
-              <DrawerDescription className="text-[11px] text-text3 font-medium mt-1">
+              <DrawerDescription className="text-xs text-text3 font-medium mt-1">
                 Add the details below.
               </DrawerDescription>
             </DrawerHeader>

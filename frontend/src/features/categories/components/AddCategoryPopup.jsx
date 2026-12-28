@@ -107,7 +107,7 @@ const AddCategoryPopup = ({
   defaultType = 'EXPENSE',
 }) => {
   const dispatch = useDispatch();
-  const { data, error, loading, makeRequest } = useApi();
+  const { error, loading, makeRequest } = useApi();
   const [selectedIcon, setSelectedIcon] = useState('🏷️');
 
   const {
@@ -160,7 +160,7 @@ const AddCategoryPopup = ({
       toast.success(editCategory ? 'Category updated.' : 'Category added.');
       if (onSave && res?.data) onSave(res.data.publicId || res.data.id);
       onClose();
-    } catch (err) {
+    } catch {
       // Error is already handled by useApi and the error useEffect
     }
   };
@@ -177,7 +177,7 @@ const AddCategoryPopup = ({
     <form autoComplete="off" id="category-form" onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       {/* ── Type Tabs (Sliding Pill Style) ── */}
       <div className="space-y-2.5">
-        <label className="block text-[10px] font-bold text-text3 uppercase tracking-[0.2em] ml-1">
+        <label className="block text-sm font-bold text-text ml-1">
           Category Type
         </label>
         <div 
@@ -221,13 +221,13 @@ const AddCategoryPopup = ({
                 )}
               >
                 <span 
-                  className="material-symbols-outlined text-[18px]"
+                  className="material-symbols-outlined text-lg"
                   style={{ color: isActive ? conf.color : 'var(--text3)' }}
                 >
                   {conf.icon}
                 </span>
                 <span 
-                  className="text-[10px] font-black tracking-widest uppercase"
+                  className="text-xs font-bold "
                   style={{ color: isActive ? conf.color : 'var(--text3)' }}
                 >
                   {conf.label}
@@ -237,7 +237,7 @@ const AddCategoryPopup = ({
           })}
         </div>
         {errors.type && (
-          <p className="mt-1.5 text-[11px] font-medium text-red ml-1">
+          <p className="mt-1.5 text-xs font-medium text-red ml-1">
             {errors.type.message}
           </p>
         )}
@@ -245,7 +245,7 @@ const AddCategoryPopup = ({
 
       {/* ── Category Name ── */}
       <div className="space-y-2">
-        <label className="block text-[10px] font-bold text-text3 uppercase tracking-[0.2em] ml-1">
+        <label className="block text-sm font-bold text-text ml-1">
           Category Name
         </label>
         <div className={cn(
@@ -264,7 +264,7 @@ const AddCategoryPopup = ({
           />
         </div>
         {errors.name && (
-          <p className="mt-1.5 text-[11px] font-medium text-red ml-1">
+          <p className="mt-1.5 text-xs font-medium text-red ml-1">
             {errors.name.message}
           </p>
         )}
@@ -272,7 +272,7 @@ const AddCategoryPopup = ({
 
       {/* ── Icon Picker ── */}
       <div className="space-y-2.5">
-        <label className="block text-[10px] font-bold text-text3 uppercase tracking-[0.2em] ml-1">
+        <label className="block text-sm font-bold text-text ml-1">
           Choose Identity Icon
         </label>
         <div className="bg-bg3/50 border border-border p-3 rounded-2xl backdrop-blur-[2px]">
@@ -306,7 +306,7 @@ const AddCategoryPopup = ({
           <DrawerClose asChild>
             <Button
               variant="outline"
-              className="flex-1 h-14 bg-bg3 border border-border hover:bg-bg4 text-text3 hover:text-text rounded-2xl text-[10px] font-bold uppercase tracking-widest transition-all"
+              className="flex-1 h-14 bg-bg3 border border-border hover:bg-bg4 text-text3 hover:text-text rounded-2xl text-xs font-bold transition-all"
             >
               Cancel
             </Button>
@@ -315,7 +315,7 @@ const AddCategoryPopup = ({
             type="submit"
             disabled={loading}
             className={cn(
-              "flex-[2] h-14 rounded-2xl text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-accent/20 transition-all flex items-center justify-center gap-2",
+              "flex-[2] h-14 rounded-2xl text-white text-[15px] font-bold transition-all flex items-center justify-center gap-2",
               loading
                 ? "bg-bg4 cursor-not-allowed text-text3"
                 : "bg-accent active:brightness-90 active:scale-[0.98]"
@@ -342,7 +342,7 @@ const AddCategoryPopup = ({
       <Button
         variant="outline"
         onClick={onClose}
-        className="h-11 px-8 rounded-xl bg-bg3 border-border text-[10px] font-bold uppercase tracking-widest text-text3 hover:text-text hover:bg-bg4 transition-all"
+        className="h-11 px-8 rounded-xl bg-bg3 border-border text-xs font-bold text-text3 hover:text-text hover:bg-bg4 transition-all"
       >
         Cancel
       </Button>
@@ -351,7 +351,7 @@ const AddCategoryPopup = ({
         type="submit"
         disabled={loading}
         className={cn(
-          "h-11 px-10 rounded-xl text-white font-black text-[10px] uppercase tracking-widest shadow-xl shadow-accent/20 hover:scale-[1.02] active:scale-[0.98] transition-all min-w-[180px] flex items-center justify-center gap-2",
+          "h-11 px-10 rounded-xl text-white font-bold text-[15px] transition-all min-w-[180px] flex items-center justify-center gap-2",
           loading
             ? "bg-bg4 cursor-not-allowed text-text3 shadow-none"
             : "bg-accent active:brightness-90 active:scale-[0.98]"
@@ -361,7 +361,7 @@ const AddCategoryPopup = ({
           <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
         ) : (
           <>
-             <span className="material-symbols-outlined text-[18px]">
+             <span className="material-symbols-outlined text-lg">
                {editCategory ? 'save' : 'add'}
              </span>
              {editCategory ? 'Update Category' : 'Create Category'}
@@ -390,7 +390,7 @@ const AddCategoryPopup = ({
                   </span>
                 </div>
                 <div>
-                  <DialogTitle className="text-2xl font-black tracking-tight text-text flex items-center gap-2">
+                  <DialogTitle className="text-2xl font-bold tracking-tight text-text flex items-center gap-2">
                     {editCategory ? 'Edit category' : 'New category'}
                   </DialogTitle>
                   <DialogDescription className="text-xs text-text3 font-medium">
@@ -423,10 +423,10 @@ const AddCategoryPopup = ({
                   </span>
                 </div>
                 <div>
-                  <DrawerTitle className="text-xl font-black tracking-tight text-text">
+                  <DrawerTitle className="text-xl font-bold tracking-tight text-text">
                     {editCategory ? 'Modify Category' : 'Create Category'}
                   </DrawerTitle>
-                  <DrawerDescription className="text-[11px] text-text3 font-medium mt-1">
+                  <DrawerDescription className="text-xs text-text3 font-medium mt-1">
                     Set up a new bucket for your transactions.
                   </DrawerDescription>
                 </div>

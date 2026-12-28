@@ -22,9 +22,9 @@ import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, Dr
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { ASSET_TYPES, isMetal, hasQuantity, defaultUnit, rateOf, percentOf, signedPercent, buildAssetPayload, karatToPercent, percentToKarat, metalName } from '@/features/assets/assetLots';
 
-const LABEL = 'text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1';
+const LABEL = 'text-sm font-bold text-text ml-1';
 const FIELD = 'w-full h-11 px-4 bg-bg3 border border-border rounded-xl text-sm font-semibold shadow-none focus-visible:ring-2 focus-visible:ring-accent/20';
-const FieldError = ({ text }) => (text ? <p className="text-[10px] font-medium text-red mt-0.5 ml-1">{text}</p> : null);
+const FieldError = ({ text }) => (text ? <p className="text-xs font-medium text-red mt-0.5 ml-1">{text}</p> : null);
 
 const emptyForm = {
   type: 'GOLD',
@@ -251,7 +251,7 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
             )}
           </div>
           {byRate && (
-            <p className="ml-1 text-[11px] text-text3">
+            <p className="ml-1 text-xs text-text3">
               {v.type === 'GOLD' ? `${percentToKarat(v.salePercent)}K · ` : ''}
               {Number(v.salePercent)}% of today&apos;s pure rate. Type what your sarafa gives, e.g. 80.
             </p>
@@ -396,11 +396,11 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
               </Select>
             )}
           />
-          <p className="ml-1 text-[11px] text-text3">An expense for the cost is added to that account. Changing the cost later changes it too.</p>
+          <p className="ml-1 text-xs text-text3">An expense for the cost is added to that account. Changing the cost later changes it too.</p>
         </div>
       )}
       {assetToEdit?.hasPurchase && (
-        <p className="ml-1 text-[11px] text-text3">This was paid from an account. Changing the cost, date or name also changes that expense.</p>
+        <p className="ml-1 text-xs text-text3">This was paid from an account. Changing the cost, date or name also changes that expense.</p>
       )}
 
       <div className="space-y-1.5">
@@ -418,12 +418,12 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
       <div className="flex gap-3 pt-2 max-md:sticky max-md:bottom-0 max-md:bg-bg2 max-md:pb-2">
         {!isDesktop && (
           <DrawerClose asChild>
-            <Button variant="outline" type="button" className="flex-1 h-12 rounded-2xl text-[10px] uppercase font-bold tracking-widest bg-bg3 border-border">
+            <Button variant="outline" type="button" className="flex-1 h-12 rounded-2xl text-xs font-bold bg-bg3 border-border">
               Cancel
             </Button>
           </DrawerClose>
         )}
-        <Button type="submit" disabled={loading} className="flex-[2] h-12 rounded-2xl font-black text-[10px] uppercase tracking-widest active:scale-95">
+        <Button type="submit" disabled={loading} className="flex-[2] h-12 rounded-2xl font-bold text-[15px] active:scale-95">
           {loading && <Loader2 className="w-4 h-4 animate-spin" />}
           {loading ? 'Saving…' : assetToEdit ? 'Save changes' : 'Save asset'}
         </Button>

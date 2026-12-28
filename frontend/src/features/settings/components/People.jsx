@@ -89,7 +89,7 @@ export default function People() {
       </Section>
 
       {person && <PersonPanel key={person.publicId} party={person} onClose={() => setOpenId(null)} />}
-      {adding && <AddPartyPopup open partyCount={all.length} onClose={() => setAdding(false)} onSave={() => load()} />}
+      {adding && <AddPartyPopup open onClose={() => setAdding(false)} onSave={() => load()} />}
     </div>
   );
 }

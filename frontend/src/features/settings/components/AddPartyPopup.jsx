@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import settingsSchema from '@/schema/settingsSchema';
 const { partySchema } = settingsSchema;
-import { UserPlus, User, Users, Briefcase, UserCheck, Loader2, X } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import api from '@/utils/httpMethods';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import {
@@ -67,7 +67,7 @@ const RELATION_CONFIG = {
 
 const RELATION_KEYS = Object.keys(RELATION_CONFIG);
 
-export default function AddPartyPopup({ open, party, onClose, onSave, partyCount }) {
+export default function AddPartyPopup({ open, party, onClose, onSave }) {
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const [loading, setLoading] = useState(false);
   // a closed person (bad debt, or settled another way) is left out of net worth and zakat until reopened
@@ -137,7 +137,7 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
     <form autoComplete="off" id="add-party-form" onSubmit={(e) => { e.stopPropagation(); return handleSubmit(onSubmit)(e); }} className="space-y-6">
       {/* ── Type Tabs (Sliding Pill Style) ── */}
       <div className="space-y-2.5">
-        <Label className="block text-[10px] font-bold text-text3 uppercase tracking-[0.2em] ml-1">
+        <Label className="block text-sm font-bold text-text ml-1">
           Relationship Type
         </Label>
         <div 
@@ -181,13 +181,13 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
                 )}
               >
                 <span 
-                  className="material-symbols-outlined text-[18px]"
+                  className="material-symbols-outlined text-lg"
                   style={{ color: isActive ? conf.color : 'var(--text3)' }}
                 >
                   {conf.icon}
                 </span>
                 <span 
-                  className="text-[10px] font-black tracking-widest uppercase hidden sm:inline"
+                  className="text-xs font-bold hidden sm:inline"
                   style={{ color: isActive ? conf.color : 'var(--text3)' }}
                 >
                   {conf.label}
@@ -200,7 +200,7 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
 
       {/* Name Field */}
       <div className="space-y-2">
-        <Label htmlFor="name" className="block text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1">
+        <Label htmlFor="name" className="block text-sm font-bold text-text ml-1">
           Counterparty Name
         </Label>
         <div className={cn(
@@ -208,7 +208,7 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
           errors.name ? "border-red/40" : "border-border"
         )}>
           <div className="w-10 h-10 flex items-center justify-center bg-bg2 rounded-xl border border-border shadow-sm transition-transform group-focus-within:scale-105 duration-300">
-            <span className="material-symbols-outlined text-[20px] text-accent">
+            <span className="material-symbols-outlined text-xl text-accent">
               person
             </span>
           </div>
@@ -221,7 +221,7 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
           />
         </div>
         {errors.name && (
-          <p className="text-[11px] font-medium text-red mt-1 ml-1">
+          <p className="text-xs font-medium text-red mt-1 ml-1">
             {errors.name.message}
           </p>
         )}
@@ -247,7 +247,7 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
         variant="outline" 
         onClick={onClose} 
         disabled={loading}
-        className="flex-1 h-12 text-[10px] uppercase font-bold tracking-widest bg-bg3 border-border rounded-xl order-2 md:order-1 text-text3 hover:text-text transition-all"
+        className="flex-1 h-12 text-xs font-bold bg-bg3 border-border rounded-xl order-2 md:order-1 text-text3 hover:text-text transition-all"
       >
         Cancel
       </Button>
@@ -256,7 +256,7 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
         form="add-party-form"
         disabled={loading}
         className={cn(
-          "flex-[1.5] h-12 text-[10px] uppercase tracking-widest font-black text-white order-1 md:order-2 rounded-xl transition-all duration-500 hover:scale-[1.02] active:scale-[0.98] shadow-xl bg-accent active:brightness-90 active:scale-[0.98] shadow-accent/20",
+          "flex-[1.5] h-12 text-[15px] font-bold text-white order-1 md:order-2 rounded-xl transition-all duration-500 bg-accent active:brightness-90 active:scale-[0.98] shadow-accent/20",
           loading ? "opacity-70 shadow-none" : ""
         )}
       >
@@ -291,10 +291,10 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
                   </span>
                 </div>
                 <div>
-                  <DialogTitle className="text-2xl font-black tracking-tight text-text">
+                  <DialogTitle className="text-2xl font-bold tracking-tight text-text">
                     {party ? 'Edit' : 'Add'} Counterparty
                   </DialogTitle>
-                  <DialogDescription className="text-xs font-bold text-text3 uppercase tracking-widest">
+                  <DialogDescription className="text-xs font-bold text-text3 ">
                     Manage relationship details
                   </DialogDescription>
                 </div>
@@ -330,10 +330,10 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
               </span>
             </div>
             <div>
-              <DrawerTitle className="text-2xl font-black tracking-tight text-text">
+              <DrawerTitle className="text-2xl font-bold tracking-tight text-text">
                 {party ? 'Edit' : 'Add'} Counterparty
               </DrawerTitle>
-              <DrawerDescription className="text-xs font-bold text-text3 uppercase tracking-widest">
+              <DrawerDescription className="text-xs font-bold text-text3 ">
                 Manage relationship details
               </DrawerDescription>
             </div>

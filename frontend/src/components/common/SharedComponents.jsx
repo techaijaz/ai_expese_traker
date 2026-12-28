@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { cn } from '@/utils/utils';
 import { Card, CardContent } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -38,7 +38,7 @@ export function SectionTitle({ icon, children, className }) {
 
 export function FieldLabel({ children, className }) {
   return (
-    <Label className={cn("block text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-2.5", className)}>
+    <Label className={cn("block text-xs font-bold text-muted-foreground mb-2.5", className)}>
       {children}
     </Label>
   );
@@ -53,7 +53,7 @@ export function PasswordConfirmModal({ title, description, confirmLabel, onConfi
     setBusy(true);
     try {
       await onConfirm(pwd);
-    } catch (err) {
+    } catch {
       // Error handled by parent or toast
     } finally {
       setBusy(false);
@@ -78,7 +78,7 @@ export function PasswordConfirmModal({ title, description, confirmLabel, onConfi
               <DialogTitle className="text-2xl font-bold text-foreground tracking-tight">
                 {title}
               </DialogTitle>
-              <DialogDescription className="text-[15px] font-medium text-muted-foreground leading-relaxed px-4">
+              <DialogDescription className="text-base font-medium text-muted-foreground leading-relaxed px-4">
                 {description}
               </DialogDescription>
             </div>
@@ -86,7 +86,7 @@ export function PasswordConfirmModal({ title, description, confirmLabel, onConfi
 
           <div className="space-y-4 mb-8">
             <div className="space-y-2">
-              <Label htmlFor="auth-pwd" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest ml-1">
+              <Label htmlFor="auth-pwd" className="text-xs font-bold text-muted-foreground ml-1">
                 Authorization Password
               </Label>
               <Input
@@ -108,7 +108,7 @@ export function PasswordConfirmModal({ title, description, confirmLabel, onConfi
               variant="outline"
               onClick={onCancel} 
               disabled={busy} 
-              className="flex-1 h-14 rounded-2xl border-border bg-muted/50 text-muted-foreground font-bold uppercase tracking-widest text-[11px] transition-all hover:bg-muted"
+              className="flex-1 h-14 rounded-2xl border-border bg-muted/50 text-muted-foreground font-bold text-xs transition-all hover:bg-muted"
             >
               Cancel
             </Button>
@@ -117,7 +117,7 @@ export function PasswordConfirmModal({ title, description, confirmLabel, onConfi
               disabled={busy} 
               variant={danger ? "destructive" : "default"}
               className={cn(
-                "flex-[1.5] h-14 rounded-2xl font-bold uppercase tracking-widest text-[11px] transition-all shadow-xl",
+                "flex-[1.5] h-14 rounded-2xl font-bold text-xs transition-all shadow-xl",
                 !danger && "bg-primary hover:bg-primary/90 shadow-primary/20",
                 danger && "shadow-destructive/20"
               )}
@@ -169,7 +169,7 @@ export function SetPasswordModal({ onConfirm, onCancel }) {
               <DialogTitle className="text-2xl font-bold text-foreground tracking-tight">
                 Establish Security Key
               </DialogTitle>
-              <DialogDescription className="text-[15px] font-medium text-muted-foreground leading-relaxed px-4">
+              <DialogDescription className="text-base font-medium text-muted-foreground leading-relaxed px-4">
                 To authorize administrative protocols like data purging, you must establish a local account password.
               </DialogDescription>
             </div>
@@ -177,7 +177,7 @@ export function SetPasswordModal({ onConfirm, onCancel }) {
 
           <div className="space-y-4 mb-8">
             <div className="space-y-2">
-              <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest ml-1">
+              <Label className="text-xs font-bold text-muted-foreground ml-1">
                 New Account Password
               </Label>
               <Input
@@ -190,7 +190,7 @@ export function SetPasswordModal({ onConfirm, onCancel }) {
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest ml-1">
+              <Label className="text-xs font-bold text-muted-foreground ml-1">
                 Confirm Password
               </Label>
               <Input
@@ -209,14 +209,14 @@ export function SetPasswordModal({ onConfirm, onCancel }) {
               variant="outline"
               onClick={onCancel} 
               disabled={busy} 
-              className="flex-1 h-14 rounded-2xl border-border bg-muted/50 text-muted-foreground font-bold uppercase tracking-widest text-[11px] transition-all hover:bg-muted"
+              className="flex-1 h-14 rounded-2xl border-border bg-muted/50 text-muted-foreground font-bold text-xs transition-all hover:bg-muted"
             >
               Cancel
             </Button>
             <Button 
               onClick={handleSubmit} 
               disabled={busy} 
-              className="flex-[1.5] h-14 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold uppercase tracking-widest text-[11px] shadow-xl shadow-primary/20 transition-all"
+              className="flex-[1.5] h-14 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-xl shadow-primary/20 transition-all"
             >
               {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : "Set Password & Proceed"}
             </Button>
@@ -251,7 +251,7 @@ export function ConfirmModal({ title, description, onConfirm, onCancel, busy, co
               <DialogTitle className="text-2xl font-bold text-foreground tracking-tight">
                 {title}
               </DialogTitle>
-              <DialogDescription className="text-[15px] font-medium text-muted-foreground leading-relaxed px-2">
+              <DialogDescription className="text-base font-medium text-muted-foreground leading-relaxed px-2">
                 {description}
               </DialogDescription>
             </div>
@@ -262,7 +262,7 @@ export function ConfirmModal({ title, description, onConfirm, onCancel, busy, co
               variant="outline"
               onClick={onCancel} 
               disabled={busy} 
-              className="flex-1 h-14 rounded-2xl border-border bg-muted/50 text-muted-foreground font-bold uppercase tracking-widest text-[11px] transition-all hover:bg-muted"
+              className="flex-1 h-14 rounded-2xl border-border bg-muted/50 text-muted-foreground font-bold text-xs transition-all hover:bg-muted"
             >
               Cancel
             </Button>
@@ -271,7 +271,7 @@ export function ConfirmModal({ title, description, onConfirm, onCancel, busy, co
               disabled={busy} 
               variant={isDanger ? "destructive" : "default"}
               className={cn(
-                "flex-[1.5] h-14 rounded-2xl font-bold uppercase tracking-widest text-[11px] transition-all shadow-xl",
+                "flex-[1.5] h-14 rounded-2xl font-bold text-xs transition-all shadow-xl",
                 !isDanger && "bg-primary hover:bg-primary/90 shadow-primary/20",
                 isDanger && "shadow-destructive/20"
               )}

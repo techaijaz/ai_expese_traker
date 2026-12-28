@@ -7,7 +7,7 @@ These ten rules apply to every screen in both `frontend/` and `mobileapp/`. Chec
 3. **Short headings.** A heading says what the section is in a few words ("What you owe", not "A summary of everything you currently owe to people"). Cut any heading that repeats the page title.
 4. **Consistent spacing and padding.** Use the same spacing scale everywhere. Cards, rows and forms of the same kind get the same padding and the same gaps.
 5. **Not everything goes in a rounded card.** Use a card for a group that needs one. Plain rows, lists and text sit on the page itself.
-6. **One icon family.** One set, one stroke weight and one size scale across the whole app. Do not mix sets.
+6. **One icon family, and no emoji.** One set (lucide), one stroke weight and one size scale across the whole app. Do not mix sets. Emoji never appear in the interface, in labels, buttons, headings or empty states; use an icon.
 7. **Realistic content, never placeholders.** Mocks, demos, tests and empty states use believable names, amounts, images and data, not "Lorem ipsum", "Test 1" or "User".
 8. **Images keep one aspect ratio and one corner radius** for the same kind of image (avatars, logos, receipts, thumbnails) on every screen.
 9. **The keyboard never hides what matters.** With the keyboard open, the field being typed in and the main action (Save, Add, Pay) stay visible and reachable. Scroll the form, or pin the action above the keyboard.

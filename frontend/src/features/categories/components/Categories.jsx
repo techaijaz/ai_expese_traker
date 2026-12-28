@@ -1,5 +1,5 @@
 import useDataChanged from '@/hooks/useDataChanged';
-import { useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'sonner';
 import api from '@/utils/httpMethods';
@@ -12,12 +12,10 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 
 const TYPE_CONFIG = {
   INCOME: {
@@ -57,22 +55,22 @@ export default function Categories() {
   const [deletingCategory, setDeletingCategory] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const fetchCategories = async ({ silent } = {}) => {
+  const fetchCategories = useCallback(async ({ silent } = {}) => {
     if (!silent) setLoading(true);
     try {
       const res = await api.get('/categories');
       // Backend returns { grouped: { INCOME: [], ... } }
       dispatch(setCategories(res?.data?.grouped || res?.data || {}));
-    } catch (e) {
+    } catch {
       toast.error('Failed to load categories');
     } finally {
       setLoading(false);
     }
-  };
+  }, [dispatch]);
 
   useEffect(() => {
     fetchCategories();
-  }, [dispatch]);
+  }, [fetchCategories]);
 
   useDataChanged(() => fetchCategories({ silent: true }));
 
@@ -104,11 +102,11 @@ export default function Categories() {
               <span className="material-symbols-outlined">{config.icon}</span>
             </div>
             <div className="min-w-0">
-              <h4 className="text-text font-bold text-[15px] truncate tracking-tight">
+              <h4 className="text-text font-bold text-base truncate tracking-tight">
                 {cat.name}
               </h4>
               <p
-                className={`text-[10px] font-bold uppercase tracking-[0.1em] ${config.color} mt-1`}
+                className={`text-xs font-bold ${config.color} mt-1`}
               >
                 {cat.type}
               </p>
@@ -121,7 +119,7 @@ export default function Categories() {
               onClick={() => setEditingCategory(cat)}
               className="h-8 w-8 hover:bg-bg4 text-text3 hover:text-accent transition-colors"
             >
-              <span className="material-symbols-outlined text-[20px]">
+              <span className="material-symbols-outlined text-xl">
                 edit
               </span>
             </Button>
@@ -131,7 +129,7 @@ export default function Categories() {
               onClick={() => setDeletingCategory(cat)}
               className="h-8 w-8 hover:bg-red-500/10 text-text3 hover:text-red-500 transition-colors"
             >
-              <span className="material-symbols-outlined text-[20px]">
+              <span className="material-symbols-outlined text-xl">
                 delete
               </span>
             </Button>
@@ -149,15 +147,15 @@ export default function Categories() {
           <h1 className="text-2xl font-bold tracking-tight text-text">
             Categories
           </h1>
-          <p className="text-text3 text-[13px]">
+          <p className="text-text3 text-sm">
             Design and organize your financial classification system.
           </p>
         </div>
         <Button
           onClick={() => setIsAddOpen(true)}
-          className="flex items-center justify-center gap-2 px-6 py-2.5 bg-accent active:brightness-90 active:scale-[0.98] text-white rounded-[var(--r2)] text-[13px] font-bold shadow-lg shadow-accent/20 hover:opacity-90 active:scale-95 transition-all border-none"
+          className="flex items-center justify-center gap-2 px-6 py-2.5 bg-accent active:brightness-90 active:scale-[0.98] text-white rounded-[var(--r2)] text-[15px] font-bold hover:opacity-90 active:scale-95 transition-all border-none"
         >
-          <span className="material-symbols-outlined text-[20px]">add</span>
+          <span className="material-symbols-outlined text-xl">add</span>
           New Category
         </Button>
       </div>
@@ -185,13 +183,13 @@ export default function Categories() {
             return (
               <div key={type} className="space-y-6">
                 <div className="flex items-center justify-between px-1 mb-4 border-b border-border pb-2">
-                  <h3 className="text-sm font-bold uppercase tracking-wider text-text2 flex items-center gap-2">
-                    <span className={`material-symbols-outlined ${config.color} text-[18px]`}>
+                  <h3 className="text-sm font-bold text-text2 flex items-center gap-2">
+                    <span className={`material-symbols-outlined ${config.color} text-lg`}>
                       {config.icon}
                     </span>
                     {config.label}
                   </h3>
-                  <span className="text-[10px] bg-bg3 px-2 py-0.5 rounded-full font-mono text-text3">
+                  <span className="text-xs bg-bg3 px-2 py-0.5 rounded-full font-mono text-text3">
                     {list.length} {list.length === 1 ? 'Category' : 'Categories'}
                   </span>
                 </div>
@@ -200,7 +198,7 @@ export default function Categories() {
                     list.map(renderCategoryCard)
                   ) : (
                     <div className="py-10 flex flex-col items-center justify-center border-2 border-dashed border-border2 rounded-[var(--r3)] bg-bg2">
-                      <p className="text-[10px] uppercase font-bold tracking-[0.1em] text-text3">
+                      <p className="text-xs font-bold text-text3">
                         No {type.toLowerCase()} categories
                       </p>
                     </div>
@@ -240,10 +238,10 @@ export default function Categories() {
             <DialogDescription className="text-sm text-[var(--text3)] mt-2">
               Deleting{' '}
               <span className="text-text font-bold">
-                "{deletingCategory?.name}"
+                &quot;{deletingCategory?.name}&quot;
               </span>{' '}
               will result in its transactions being orphaned or reassigned to
-              "General". This cannot be undone.
+              &quot;General&quot;. This cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-3 justify-end mt-4">
