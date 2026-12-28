@@ -23,6 +23,9 @@ const Accounts = lazyWithOfflineFallback(
 const Settings = lazyWithOfflineFallback(
   () => import("@/features/settings/components/Settings"),
 );
+const People = lazyWithOfflineFallback(
+  () => import("@/features/settings/components/People"),
+);
 const Loans = lazyWithOfflineFallback(
   () => import("@/features/loans/components/Loans"),
 );
@@ -102,6 +105,9 @@ export default function AppRoutes() {
           </Route>
           <Route path="/settings" element={<MainLayout />}>
             <Route index element={<Settings />} />
+          </Route>
+          <Route path="/people" element={<MainLayout />}>
+            <Route index element={<People />} />
           </Route>
           <Route path="/loans" element={<MainLayout />}>
             <Route index element={<Loans />} />

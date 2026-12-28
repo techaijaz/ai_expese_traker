@@ -6,6 +6,7 @@ const PAGES = {
   '/reports': ['reports', 'Charts and exports'],
   '/budget': ['budget', 'Monthly spending limits'],
   '/recurring': ['recurring', 'Repeating payments'],
+  '/people': ['people', 'Who you lend to and borrow from'],
   '/split': ['bill_split', 'Shared expenses'],
   '/net-worth': ['net_worth', 'What you own and owe'],
   '/zakat': ['zakat', 'Your yearly giving'],

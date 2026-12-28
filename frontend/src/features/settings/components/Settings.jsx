@@ -4,7 +4,6 @@ import { toast } from 'sonner';
 import UserIdentity from '@/features/settings/components/UserIdentity';
 import Taxonomy from '@/features/settings/components/Taxonomy';
 import DataExport from '@/features/settings/components/DataExport';
-import Counterparties from '@/features/settings/components/Counterparties';
 import Appearance from '@/features/settings/components/Appearance';
 import AppLockCard from '@/features/settings/components/AppLockCard';
 import AndroidAppCard from '@/features/settings/components/AndroidAppCard';
@@ -98,7 +97,6 @@ export default function Settings() {
         </div>
         <Taxonomy className="order-1 lg:order-none" />
         <RegionalSpecs />
-        <Counterparties className="order-1 lg:order-none" />
         <SystemMetrics className="order-2 lg:order-none lg:col-span-2" />
         <div className="order-2 flex min-w-0 flex-col gap-4 lg:order-none">
           <AppLockCard />

@@ -17,6 +17,7 @@ import {
   Settings,
   ShieldCheck,
   Users,
+  Contact,
   LogOut,
   X,
 } from 'lucide-react';
@@ -86,6 +87,7 @@ export default function SideMenu({ isOpen, setIsOpen }) {
           <NavItem to="/budget" icon={Wallet} label={t('common.budget')} />
           <NavItem to="/recurring" icon={RefreshCcw} label={t('common.recurring')} />
           <NavItem to="/loans" icon={Handshake} label={t('common.loans')} />
+          <NavItem to="/people" icon={Contact} label={t('common.people')} />
           <NavItem to="/split" icon={Users} label={t('common.bill_split')} />
           <NavItem to="/net-worth" icon={TrendingUp} label={t('common.net_worth')} />
           <NavItem to="/zakat" icon={HandCoins} label={t('common.zakat')} />
