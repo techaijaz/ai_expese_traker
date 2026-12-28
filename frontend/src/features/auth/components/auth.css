@@ -237,6 +237,7 @@ a.au-btn { text-decoration: none; }
 .ob-dots { display: flex; gap: 14px; padding: 2px; }
 .ob-dot { width: 32px; height: 32px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #ffe3cf; }
 .ob-dot[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--ink); }
+.ob-note { margin: -6px 0 14px; font: 500 12.5px 'DM Sans', sans-serif; color: #86664f; }
 .ob-more { width: 100%; display: flex; justify-content: space-between; gap: 10px; padding: 12px 14px; margin-bottom: 14px; border: 1px dashed var(--o3); border-radius: 14px; text-align: left; white-space: normal; color: var(--ink); }
 .ob-more:hover { background: #fff6ef; color: var(--ink); }
 .ob-more b { display: block; font: 600 13.5px 'DM Sans', sans-serif; }

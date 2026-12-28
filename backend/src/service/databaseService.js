@@ -596,14 +596,18 @@ const databaseService = {
             }
 
             // 3. Update Settings if preferences are provided
+            // country and time zone belong to the user, the rest to the settings row
+            const { country, timezone, ...settings } = preferences || {}
             if (preferences) {
-                await settingsModel.update(userId, preferences, connection)
+                await settingsModel.update(userId, settings, connection)
             }
 
             // 4. Finalize User Flags
             const userUpdates = {
                 onboardingDone: 1,
-                setBasicDetails: 1
+                setBasicDetails: 1,
+                ...(country && { country }),
+                ...(timezone && { timezone })
             }
 
             await userModel.update(userId, userUpdates, connection)

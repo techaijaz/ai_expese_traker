@@ -11,8 +11,8 @@ import {
 } from '@/components/ui/select';
 import { cn } from '@/utils/utils';
 import { SettingsCard, SettingRow, Segmented } from './SettingsParts';
+import { ACCENTS, LANGUAGES, THEMES } from '@/features/preferences/options';
 
-const THEMES = [['light', 'Light'], ['dark', 'Dark'], ['system', 'System']];
 
 export default function Appearance({ className }) {
   const dispatch = useDispatch();
@@ -24,15 +24,6 @@ export default function Appearance({ className }) {
     language,
     setLanguage,
   } = useTheme();
-
-  const ACCENTS = [
-    { key: 'lightblue', color: '#5B8DEF', name: 'Sky Blue' },
-    { key: 'mint', color: '#2DD4A0', name: 'Mint' },
-    { key: 'orange', color: '#F58A38', name: 'Orange' },
-    { key: 'purple', color: '#A78BFA', name: 'Violet' },
-    { key: 'tomato', color: '#FF6B6B', name: 'Tomato' },
-    { key: 'brown', color: '#92400E', name: 'Brown' },
-  ];
 
   const handleThemeChange = async (newTheme) => {
     setTheme(newTheme);
@@ -93,8 +84,9 @@ export default function Appearance({ className }) {
             <SelectValue placeholder="Language" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="en">English</SelectItem>
-            <SelectItem value="hi">हिंदी</SelectItem>
+            {LANGUAGES.map(([value, label]) => (
+              <SelectItem key={value} value={value}>{label}</SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </SettingRow>

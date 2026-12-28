@@ -4,18 +4,16 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import api from '@/utils/httpMethods';
 import { useTheme } from '@/context/ThemeContext';
-import { setOnboardingDone, updateSettings } from '@/features/auth/state/authSlice';
+import { setOnboardingDone, updateRegion, updateSettings } from '@/features/auth/state/authSlice';
 import AuthShell from './AuthShell';
 import StepPreferences from './StepPreferences';
+import { detectFromBrowser } from '@/features/preferences/detectRegion';
 import StepAccount from './StepAccount';
 
-const PREFERENCES = {
-  language: 'en',
-  currency: 'INR',
-  dateFormat: 'DD/MM/YYYY',
-  theme: 'light',
-  accentColor: 'orange',
-  fiscalYear: 'APR-MAR',
+// Language stays English; the rest starts from what the browser reports and can all be changed.
+const startingPreferences = () => {
+  const { detected, ...found } = detectFromBrowser();
+  return { detected, preferences: { language: 'en', theme: 'light', accentColor: 'orange', ...found } };
 };
 const ACCOUNT = {
   type: 'BANK',
@@ -34,7 +32,8 @@ export default function Onboarding() {
   const navigate = useNavigate();
   const { setTheme, setAccentColor, setLanguage } = useTheme();
   const [step, setStep] = useState(1);
-  const [preferences, setPreferences] = useState(PREFERENCES);
+  const [start] = useState(startingPreferences);
+  const [preferences, setPreferences] = useState(start.preferences);
   const [account, setAccount] = useState(ACCOUNT);
   const [busy, setBusy] = useState(false);
 
@@ -53,7 +52,9 @@ export default function Onboarding() {
       setTheme(preferences.theme);
       setAccentColor(preferences.accentColor);
       setLanguage(preferences.language);
-      dispatch(updateSettings(preferences));
+      const { country, timezone, ...settings } = preferences;
+      dispatch(updateRegion({ country, timezone }));
+      dispatch(updateSettings(settings));
       dispatch(setOnboardingDone(1));
       toast.success('Workspace ready! Welcome to Capistat.');
       navigate('/dashboard');
@@ -76,7 +77,7 @@ export default function Onboarding() {
       </div>
 
       {step === 1 ? (
-        <StepPreferences data={preferences} update={(v) => setPreferences((p) => ({ ...p, ...v }))} onNext={() => setStep(2)} />
+        <StepPreferences guessed={!start.detected} data={preferences} update={(v) => setPreferences((p) => ({ ...p, ...v }))} onNext={() => setStep(2)} />
       ) : (
         <StepAccount
           account={account}

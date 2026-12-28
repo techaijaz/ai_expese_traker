@@ -25,6 +25,13 @@ export const authSlice = createSlice({
         };
       }
     },
+    // country and time zone live on the user, not in settings
+    updateRegion: (state, action) => {
+      if (state.user) {
+        state.user.country = action.payload.country ?? state.user.country;
+        state.user.timezone = action.payload.timezone ?? state.user.timezone;
+      }
+    },
     setOnboardingDone: (state, action) => {
       if (state.user) {
         state.user.onboardingDone = action.payload;
@@ -43,5 +50,5 @@ export const authSlice = createSlice({
   },
 });
 
-export const { setAuthUser, logout, updateAvatar, updateSettings, setOnboardingDone, updateHasPassword, updateVerified } = authSlice.actions;
+export const { setAuthUser, logout, updateAvatar, updateSettings, updateRegion, setOnboardingDone, updateHasPassword, updateVerified } = authSlice.actions;
 export default authSlice.reducer;

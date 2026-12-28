@@ -2,7 +2,7 @@ import Country from 'country-state-city/lib/country'
 import { useMemo, useState } from 'react'
 import { Notice, PickerSheet, SettingRow, SettingsCard } from '../../kit/settings'
 import { setRegion } from '../../format'
-import { CURRENCIES, DATE_FORMATS, FISCAL_YEARS, regionFrom } from '../../regions'
+import { CURRENCIES, DATE_FORMATS, FISCAL_YEARS, regionFrom, zoneFor } from '../../regions'
 import { api } from '../../session'
 
 const toOptions = (pairs) => pairs.map(([value, label]) => ({ value, label }))
@@ -52,17 +52,17 @@ export default function RegionCard({ user, onUser }) {
 
   return (
     <SettingsCard title="Region and format">
-      {pick('currency', 'Currency', 'currency', CURRENCY_OPTIONS)}
-      {pick('dateFormat', 'Date format', 'dateFormat', DATE_OPTIONS)}
-      {pick('fiscalYear', 'Financial year', 'fiscalYear', FISCAL_OPTIONS)}
       <SettingRow label="Country">
         <PickerSheet
           title="Country" value={region.country} options={COUNTRY_OPTIONS} searchable disabled={saving}
-          onChange={(country) => save('country', { country, timezone: Country.getCountryByCode(country)?.timezones?.[0]?.zoneName || 'UTC' })}
+          onChange={(country) => save('country', { country, timezone: zoneFor((Country.getCountryByCode(country)?.timezones || []).map((z) => z.zoneName), Intl.DateTimeFormat().resolvedOptions().timeZone) })}
         />
       </SettingRow>
       {note('country')}
       {pick('timezone', 'Time zone', 'timezone', zones)}
+      {pick('currency', 'Currency', 'currency', CURRENCY_OPTIONS)}
+      {pick('dateFormat', 'Date format', 'dateFormat', DATE_OPTIONS)}
+      {pick('fiscalYear', 'Financial year', 'fiscalYear', FISCAL_OPTIONS)}
     </SettingsCard>
   )
 }

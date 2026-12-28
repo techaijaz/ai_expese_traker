@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
@@ -187,5 +187,49 @@ describe('Onboarding Wizard Component', () => {
     expect(screen.getByText('Name must be at least 2 characters')).toBeInTheDocument();
     expect(screen.getByText('Must be exactly 4 digits')).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
+  });
+});
+
+describe('Onboarding country and time zone', () => {
+  const asIfIn = (timeZone) =>
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ timeZone, locale: 'en-US' });
+  const begin = () => renderWithProviders(<Onboarding />, {
+    preloadedState: { auth: { user: { id: '1', firstName: 'Aman', onboardingDone: 0 }, isAuthenticated: true } },
+  });
+  const finishWithoutAccount = async () => {
+    api.post.mockResolvedValueOnce({ success: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: /Skip/ }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/onboarding/complete', expect.any(Object)));
+    return api.post.mock.calls.at(-1)[1].preferences;
+  };
+
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => vi.restoreAllMocks());
+
+  it('starts from the browser: an Indian browser gets India, IST and rupees', async () => {
+    asIfIn('Asia/Kolkata');
+    begin();
+    expect(screen.getByText(/IST · Asia\/Kolkata/)).toBeInTheDocument();
+    expect(screen.queryByText('Time zone')).not.toBeInTheDocument(); // one zone: a note, no picker
+    const sentPrefs = await finishWithoutAccount();
+    expect(sentPrefs).toEqual(expect.objectContaining({
+      country: 'IN', timezone: 'Asia/Kolkata', currency: 'INR', fiscalYear: 'APR-MAR', dateFormat: 'DD/MM/YYYY', language: 'en',
+    }));
+    expect(sentPrefs).not.toHaveProperty('detected');
+  });
+
+  it('a New York browser gets the United States with its own time zone, not the first on the list', async () => {
+    asIfIn('America/New_York');
+    begin();
+    expect(screen.getByText('Time zone')).toBeInTheDocument(); // several zones: a picker with its label, not a note
+    const sentPrefs = await finishWithoutAccount();
+    expect(sentPrefs).toEqual(expect.objectContaining({ country: 'US', timezone: 'America/New_York', currency: 'USD', fiscalYear: 'JAN-DEC' }));
+  });
+
+  it('says so when it could not tell where the person is', () => {
+    asIfIn('Mars/Base');
+    begin();
+    expect(screen.getByText(/could not tell where you are/)).toBeInTheDocument();
   });
 });

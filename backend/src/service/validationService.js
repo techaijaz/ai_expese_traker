@@ -280,7 +280,10 @@ export const validationOnboardingCompleteBody = Joi.object({
         decimalPlaces: Joi.any().strip(),
         theme: Joi.string().valid('dark', 'light', 'system').required(),
         accentColor: Joi.string().valid('lightblue', 'tomato', 'orange', 'mint', 'brown', 'purple', 'green', 'pink').required(),
-        fiscalYear: Joi.string().valid('APR-MAR', 'JAN-DEC').required()
+        fiscalYear: Joi.string().valid('APR-MAR', 'JAN-DEC').required(),
+        // optional: apps from before these were asked still finish onboarding
+        country: Joi.string().length(2).uppercase().optional(),
+        timezone: Joi.string().max(100).optional()
     }).required(),
     account: Joi.object({
         name: Joi.string().required().min(2).max(72).trim(),

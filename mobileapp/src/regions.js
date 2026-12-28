@@ -13,3 +13,6 @@ export const regionFrom = (user) => ({
   country: user?.country || 'IN',
   timezone: user?.timezone || 'UTC'
 })
+
+// The zone to use for a country: this phone's own when the country has it (New York, not the first on the list, Hawaii), else the first.
+export const zoneFor = (zones, deviceZone) => (zones.includes(deviceZone) ? deviceZone : zones[0] || 'UTC')
