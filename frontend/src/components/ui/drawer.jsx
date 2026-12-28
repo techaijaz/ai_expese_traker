@@ -3,9 +3,11 @@ import { Drawer as DrawerPrimitive } from 'vaul';
 
 import { cn } from '@/utils/utils';
 
-const Drawer = ({ shouldScaleBackground = true, ...props }) => (
+// repositionInputs off: vaul's own keyboard move leaves a blank strip when the keyboard closes; DrawerContent lifts itself with --kb-inset
+const Drawer = ({ shouldScaleBackground = true, repositionInputs = false, ...props }) => (
   <DrawerPrimitive.Root
     shouldScaleBackground={shouldScaleBackground}
+    repositionInputs={repositionInputs}
     {...props}
   />
 );
@@ -37,6 +39,7 @@ const DrawerContent = React.forwardRef(
           className,
         )}
         {...props}
+        style={{ bottom: 'var(--kb-inset, 0px)', ...props.style }}
       >
         <div className="mx-auto mt-4 h-2 w-[100px] rounded-full bg-slate-100 dark:bg-slate-800" />
         {children}

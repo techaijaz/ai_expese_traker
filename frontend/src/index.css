@@ -1891,3 +1891,8 @@ h1, h2, h3, .topbar-title, .card-title, .logo-text {
   text-transform: none;
   letter-spacing: normal;
 }
+
+/* A bottom sheet lifted above the phone keyboard must still fit above it, whatever height it normally has */
+html[data-keyboard] [data-vaul-drawer] {
+  max-height: calc(100dvh - var(--kb-inset, 0px) - 12px) !important;
+}
