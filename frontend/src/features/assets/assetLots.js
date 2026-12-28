@@ -86,14 +86,14 @@ export const buildAssetPayload = (v, { isEdit = false, original = null } = {}) =
 
   // An old gold or silver row has no weight (it counts as 1), so its weight and price start empty: a price per gram
   // kept next to a new weight would multiply the saved cost. Left empty, the weight and the cost stay as they were.
-  const oldRow = metal && isEdit && original && !original.unit;
+  const oldRow = metal && isEdit && original && !original.unit && Number(original.quantity) === 1;
   if (byQuantity && oldRow && v.quantity === '' && v.pricePerUnit === '') {
     if (priced) errors.quantity = 'Enter the weight in grams';
   } else if (byQuantity) {
     const quantity = money(v.quantity);
     if (!(quantity > 0)) errors.quantity = 'Enter how much you bought';
     payload.quantity = quantity;
-    payload.unit = (v.unit || (metal && !priced ? '' : defaultUnit(v.type))).trim();
+    payload.unit = (v.unit || defaultUnit(v.type)).trim();
     const price = money(v.pricePerUnit);
     if (!(price >= 0)) errors.pricePerUnit = 'Enter the price, or 0 for a gift';
     // The box shows cost / quantity rounded, so untouched fields send the saved cost back, not a recomputed one

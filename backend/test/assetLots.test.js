@@ -199,6 +199,12 @@ describe('editing a lot', () => {
             expect(update).not.toHaveBeenCalled()
         })
 
+        test('a row whose weight was saved with no unit may be given a percent without sending the weight again', async () => {
+            assetModel.findByIdInternal.mockResolvedValue(lot({ salePercent: null, unit: null, quantity: '20.0000', currentValue: '3097.00', initialValue: '4392.00' }))
+            const res = await call('patch', `/assets/${ID}`, { salePercent: 80 })
+            expect(res.statusCode).toBe(200)
+        })
+
         test('with its weight and a sale percent is valued from the rate', async () => {
             await call('patch', `/assets/${ID}`, { salePercent: 80, quantity: 4, initialValue: 51690 })
             expect(update).toHaveBeenCalledWith(ID, user.id, expect.objectContaining({ quantity: 4, unit: 'g', salePercent: 80, currentValue: 22880 }), connection)

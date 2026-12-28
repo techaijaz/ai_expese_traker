@@ -1270,7 +1270,7 @@ const databaseService = {
             const quantity = rest.quantity ?? old.quantity
             const lot = lotShape({ ...old, ...rest, quantity, ...(switched ? { salePercent: null } : {}) })
             // Only an old row with no unit has no known weight
-            needGrams(lot, Boolean(old.unit) || (rest.quantity !== undefined && Number(rest.quantity) !== Number(old.quantity)))
+            needGrams(lot, Boolean(old.unit) || Number(old.quantity) !== 1 || (rest.quantity !== undefined && Number(rest.quantity) !== Number(old.quantity)))
             lot.initialValue = rest.initialValue !== undefined || pricePerUnit == null ? round2(rest.initialValue ?? old.initialValue) : lotCost({ quantity, pricePerUnit })
             // A lot priced by the day's rate cannot be given a worth by hand
             lot.currentValue = isRateLot(lot) ? await valuedLot(lot, userId, connection) : round2(rest.currentValue ?? old.currentValue)

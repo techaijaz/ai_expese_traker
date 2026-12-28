@@ -144,6 +144,12 @@ describe('what the popup sends', () => {
     expect(payload).not.toHaveProperty('initialValue');
   });
 
+  test('a gold or silver lot with a weight but no sale percent still saves its unit, so it is not taken for an old row', () => {
+    const original = { name: 'Silver', quantity: '1.0000', unit: null, initialValue: '75000.00' };
+    const { payload } = buildAssetPayload({ ...base, type: 'SILVER', salePercent: '', name: 'Silver', quantity: '20', pricePerUnit: '219.6', currentValue: '3097' }, { isEdit: true, original });
+    expect(payload).toMatchObject({ quantity: 20, unit: 'g', salePercent: null });
+  });
+
   test('land: untouched weight and price send the saved cost back, not a recomputed one', () => {
     const original = { name: 'Plot', quantity: '3.0000', unit: 'sq ft', initialValue: '10000.00' };
     const { payload } = buildAssetPayload({ ...base, type: 'LAND', salePercent: '', name: 'Plot', quantity: '3', unit: 'sq ft', pricePerUnit: '3333.33', currentValue: '1' }, { isEdit: true, original });

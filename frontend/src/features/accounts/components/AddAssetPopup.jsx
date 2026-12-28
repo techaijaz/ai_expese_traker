@@ -109,7 +109,7 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
     setPurityText(assetToEdit.salePercent == null ? '' : String(Number(assetToEdit.salePercent)));
     const qty = Number(assetToEdit.quantity) || 1;
     // An old gold or silver row has no weight: ask for it again with its price per gram, so the cost is not multiplied
-    const oldRow = isMetal(assetToEdit.type) && !assetToEdit.unit;
+    const oldRow = isMetal(assetToEdit.type) && !assetToEdit.unit && qty === 1;
     reset({
       type: assetToEdit.type || 'GOLD',
       salePercent: assetToEdit.salePercent == null ? '' : String(Number(assetToEdit.salePercent)),
@@ -130,7 +130,7 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
   const metal = isMetal(v.type);
   const byQuantity = hasQuantity(v.type);
   const byRate = metal && Number(v.salePercent) > 0;
-  const unit = v.unit || (metal && !byRate ? '' : defaultUnit(v.type));
+  const unit = v.unit || defaultUnit(v.type);
   const cost = (Number(v.quantity) || 0) * (Number(v.pricePerUnit) || 0);
   const todayRate = byRate ? rateOf(rates, v.type) : null;
   const worthNow = todayRate != null ? ((Number(v.quantity) || 0) * todayRate * Number(v.salePercent)) / 100 : null;
