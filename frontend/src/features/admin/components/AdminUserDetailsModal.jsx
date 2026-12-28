@@ -114,37 +114,37 @@ const AdminUserDetailsModal = ({ isOpen, onClose, userId, onUserUpdate, onUserDe
   return (
     <>
       <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className="max-w-3xl p-0 overflow-hidden bg-slate-50 dark:bg-[#0c1322] border-slate-200 dark:border-slate-800">
+        <DialogContent className="max-w-3xl p-0 overflow-hidden bg-bg border-border">
           {loading || !userDetails ? (
             <div className="h-96 flex flex-col items-center justify-center gap-4">
               <div className="w-8 h-8 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
-              <p className="text-xs font-medium text-slate-500 uppercase tracking-widest">Retrieving Secure Data...</p>
+              <p className="text-xs font-medium text-text3 uppercase tracking-widest">Retrieving Secure Data...</p>
             </div>
           ) : (
             <div className="flex flex-col h-[85vh] sm:h-auto sm:max-h-[85vh]">
               
               {/* Header Profile Section */}
-              <div className="relative p-8 bg-white dark:bg-white/5 border-b border-slate-200 dark:border-slate-800/50">
+              <div className="relative p-8 bg-bg2 border-b border-border">
                 <div className="absolute top-0 left-0 w-full h-1 bg-primary" />
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
                   <div className="relative">
-                    <div className="w-20 h-20 rounded-2xl bg-slate-100 dark:bg-white/5 border-2 border-white dark:border-slate-800 flex items-center justify-center overflow-hidden shadow-xl">
+                    <div className="w-20 h-20 rounded-2xl bg-bg3 border-2 border-bg2 flex items-center justify-center overflow-hidden shadow-xl">
                       {userDetails.avatar ? (
                         <img src={userDetails.avatar} className="w-full h-full object-cover" alt="User" />
                       ) : (
                         <span className="text-primary font-black text-3xl">{userDetails.firstName.charAt(0)}</span>
                       )}
                     </div>
-                    <div className={cn("absolute -bottom-2 -right-2 w-6 h-6 rounded-full border-[3px] border-white dark:border-[#0c1322] flex items-center justify-center", userDetails.isVerified ? 'bg-emerald-500' : 'bg-amber-500')}>
+                    <div className={cn("absolute -bottom-2 -right-2 w-6 h-6 rounded-full border-[3px] border-bg2 flex items-center justify-center", userDetails.isVerified ? 'bg-green' : 'bg-amber')}>
                       {userDetails.isVerified ? <CheckCircle2 className="w-3 h-3 text-white" /> : <AlertCircle className="w-3 h-3 text-white" />}
                     </div>
                   </div>
                   
                   <div className="flex-1">
-                    <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+                    <h2 className="text-2xl font-bold text-text tracking-tight">
                       {userDetails.firstName} {userDetails.lastName}
                     </h2>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 font-mono mt-1">
+                    <p className="text-sm text-text3 font-mono mt-1">
                       {userDetails.email}
                     </p>
                     <div className="flex items-center gap-3 mt-3">
@@ -155,10 +155,10 @@ const AdminUserDetailsModal = ({ isOpen, onClose, userId, onUserUpdate, onUserDe
                   </div>
 
                   <div className="flex flex-col items-end gap-2 mt-4 sm:mt-0">
-                    <p className="text-[10px] text-slate-400 dark:text-slate-500 uppercase font-bold tracking-widest">
+                    <p className="text-[10px] text-text3 uppercase font-bold tracking-widest">
                       Joined {formatDate(userDetails.createdAt)}
                     </p>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">
+                    <p className="text-xs text-text2 font-medium">
                       Last active: {userDetails.lastLoginAt ? dayjs(userDetails.lastLoginAt).fromNow() : 'Never'}
                     </p>
                   </div>
@@ -171,39 +171,39 @@ const AdminUserDetailsModal = ({ isOpen, onClose, userId, onUserUpdate, onUserDe
                   
                   {/* Financial Stats */}
                   <div className="col-span-1 md:col-span-2 grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <Card className="p-4 bg-white dark:bg-white/5 border-slate-200 dark:border-white/5 shadow-sm">
-                      <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 mb-2">
+                    <Card className="p-4 bg-bg2 border-border shadow-sm">
+                      <div className="flex items-center gap-2 text-text3 mb-2">
                         <Wallet className="w-4 h-4" />
                         <span className="text-[10px] font-bold uppercase tracking-widest">Net Worth</span>
                       </div>
-                      <div className="text-xl font-black text-slate-900 dark:text-slate-100">
+                      <div className="text-xl font-black text-text">
                         {formatAmount(userDetails.stats.netWorth)}
                       </div>
                     </Card>
-                    <Card className="p-4 bg-white dark:bg-white/5 border-slate-200 dark:border-white/5 shadow-sm">
-                      <div className="flex items-center gap-2 text-emerald-500 mb-2">
+                    <Card className="p-4 bg-bg2 border-border shadow-sm">
+                      <div className="flex items-center gap-2 text-green mb-2">
                         <TrendingUp className="w-4 h-4" />
                         <span className="text-[10px] font-bold uppercase tracking-widest">Total Assets</span>
                       </div>
-                      <div className="text-xl font-black text-slate-900 dark:text-slate-100">
+                      <div className="text-xl font-black text-text">
                         {formatAmount(userDetails.stats.assets)}
                       </div>
                     </Card>
-                    <Card className="p-4 bg-white dark:bg-white/5 border-slate-200 dark:border-white/5 shadow-sm">
-                      <div className="flex items-center gap-2 text-rose-500 mb-2">
+                    <Card className="p-4 bg-bg2 border-border shadow-sm">
+                      <div className="flex items-center gap-2 text-red mb-2">
                         <TrendingUp className="w-4 h-4 rotate-180" />
                         <span className="text-[10px] font-bold uppercase tracking-widest">Liabilities</span>
                       </div>
-                      <div className="text-xl font-black text-slate-900 dark:text-slate-100">
+                      <div className="text-xl font-black text-text">
                         {formatAmount(userDetails.stats.liabilities)}
                       </div>
                     </Card>
-                    <Card className="p-4 bg-white dark:bg-white/5 border-slate-200 dark:border-white/5 shadow-sm">
-                      <div className="flex items-center gap-2 text-indigo-500 mb-2">
+                    <Card className="p-4 bg-bg2 border-border shadow-sm">
+                      <div className="flex items-center gap-2 text-accent mb-2">
                         <Activity className="w-4 h-4" />
                         <span className="text-[10px] font-bold uppercase tracking-widest">Transactions</span>
                       </div>
-                      <div className="text-xl font-black text-slate-900 dark:text-slate-100">
+                      <div className="text-xl font-black text-text">
                         {userDetails.stats.totalTransactions.toLocaleString()}
                       </div>
                     </Card>
@@ -211,23 +211,23 @@ const AdminUserDetailsModal = ({ isOpen, onClose, userId, onUserUpdate, onUserDe
 
                   {/* Accounts List */}
                   <div className="col-span-1 md:col-span-2">
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-4 flex items-center gap-2">
-                      <Building className="w-4 h-4 text-slate-400" />
+                    <h3 className="text-sm font-bold text-text mb-4 flex items-center gap-2">
+                      <Building className="w-4 h-4 text-text3" />
                       Associated Accounts ({userDetails.stats.totalAccounts})
                     </h3>
                     {userDetails.accounts && userDetails.accounts.length > 0 ? (
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         {userDetails.accounts.map(acc => (
-                          <div key={acc.publicId} className="flex flex-col p-4 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/5 shadow-sm">
-                            <span className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">
+                          <div key={acc.publicId} className="flex flex-col p-4 rounded-xl bg-bg2 border border-border shadow-sm">
+                            <span className="text-xs font-bold text-text2 uppercase tracking-wider mb-1">
                               {acc.type}
                             </span>
-                            <span className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate mb-3">
+                            <span className="text-sm font-bold text-text truncate mb-3">
                               {acc.name}
                             </span>
                             <span className={cn(
                               "text-lg font-black tracking-tight",
-                              acc.balance >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+                              acc.balance >= 0 ? 'text-green' : 'text-red'
                             )}>
                               {formatAmount(acc.balance)}
                             </span>
@@ -235,8 +235,8 @@ const AdminUserDetailsModal = ({ isOpen, onClose, userId, onUserUpdate, onUserDe
                         ))}
                       </div>
                     ) : (
-                      <div className="p-8 text-center rounded-xl bg-white/50 dark:bg-white/[0.02] border border-dashed border-slate-200 dark:border-slate-800">
-                        <p className="text-sm text-slate-500">No accounts created by this user yet.</p>
+                      <div className="p-8 text-center rounded-xl bg-bg2 border border-dashed border-border">
+                        <p className="text-sm text-text3">No accounts created by this user yet.</p>
                       </div>
                     )}
                   </div>
@@ -245,10 +245,10 @@ const AdminUserDetailsModal = ({ isOpen, onClose, userId, onUserUpdate, onUserDe
               </ScrollArea>
 
               {/* Action Buttons Footer */}
-              <div className="p-6 bg-slate-100 dark:bg-white/[0.02] border-t border-slate-200 dark:border-slate-800 flex flex-wrap justify-end gap-3">
+              <div className="p-6 bg-bg3 border-t border-border flex flex-wrap justify-end gap-3">
                 <Button 
                   variant="outline" 
-                  className="bg-white dark:bg-transparent border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  className="bg-bg2 border-border text-text2 hover:bg-bg3"
                   onClick={() => handleActionClick('role')}
                 >
                   <ShieldCheck className="w-4 h-4 mr-2" />
@@ -257,8 +257,8 @@ const AdminUserDetailsModal = ({ isOpen, onClose, userId, onUserUpdate, onUserDe
                 <Button 
                   variant="outline" 
                   className={userDetails.isBlocked 
-                    ? "bg-white dark:bg-transparent border-emerald-200 dark:border-emerald-900/50 text-emerald-600 dark:text-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
-                    : "bg-white dark:bg-transparent border-amber-200 dark:border-amber-900/50 text-amber-600 dark:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/30"}
+                    ? "bg-bg2 border-border text-green hover:bg-green-bg"
+                    : "bg-bg2 border-border text-amber hover:bg-amber-bg"}
                   onClick={() => handleActionClick('block')}
                 >
                   {userDetails.isBlocked ? <CheckCircle2 className="w-4 h-4 mr-2" /> : <Ban className="w-4 h-4 mr-2" />}
@@ -266,7 +266,7 @@ const AdminUserDetailsModal = ({ isOpen, onClose, userId, onUserUpdate, onUserDe
                 </Button>
                 <Button 
                   variant="outline" 
-                  className="bg-white dark:bg-transparent border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                  className="bg-bg2 border-border text-red hover:bg-red-bg"
                   onClick={() => handleActionClick('delete')}
                 >
                   <Trash2 className="w-4 h-4 mr-2" />
@@ -289,8 +289,8 @@ const AdminUserDetailsModal = ({ isOpen, onClose, userId, onUserUpdate, onUserDe
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className={cn(
-              confirmDialog.action === 'delete' ? 'text-rose-500' :
-              confirmDialog.action === 'block' ? 'text-amber-500' : 'text-primary'
+              confirmDialog.action === 'delete' ? 'text-red' :
+              confirmDialog.action === 'block' ? 'text-amber' : 'text-primary'
             )}>
               {confirmDialog.title}
             </DialogTitle>
@@ -304,7 +304,7 @@ const AdminUserDetailsModal = ({ isOpen, onClose, userId, onUserUpdate, onUserDe
               <input 
                 type="text" 
                 placeholder="Type 'delete' to confirm"
-                className="w-full px-4 py-2 bg-white/50 dark:bg-[#0c1322]/50 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:border-rose-500/40 focus:ring-4 focus:ring-rose-500/10 transition-all text-sm placeholder:text-slate-400 dark:text-slate-100 text-slate-900"
+                className="w-full px-4 py-2 bg-bg2 border border-border rounded-xl focus:outline-none focus:border-red focus:ring-4 focus:ring-red-bg transition-all text-sm placeholder:text-text3 text-text"
                 value={deleteConfirmText}
                 onChange={(e) => setDeleteConfirmText(e.target.value)}
               />
@@ -320,8 +320,8 @@ const AdminUserDetailsModal = ({ isOpen, onClose, userId, onUserUpdate, onUserDe
             </Button>
             <Button 
               className={cn(
-                confirmDialog.action === 'delete' ? 'bg-rose-500 hover:bg-rose-600 text-white disabled:opacity-50 disabled:cursor-not-allowed' :
-                confirmDialog.action === 'block' ? 'bg-amber-500 hover:bg-amber-600 text-white' : ''
+                confirmDialog.action === 'delete' ? 'bg-red hover:bg-red text-white disabled:opacity-50 disabled:cursor-not-allowed' :
+                confirmDialog.action === 'block' ? 'bg-amber hover:bg-amber text-white' : ''
               )}
               onClick={confirmAction}
               disabled={confirmDialog.action === 'delete' && deleteConfirmText.toLowerCase() !== 'delete'}

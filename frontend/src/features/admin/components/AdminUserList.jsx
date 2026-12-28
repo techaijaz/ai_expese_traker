@@ -136,13 +136,13 @@ const AdminUserList = () => {
   const getRoleStyle = (user) => {
     if (user.role === 'admin') {
       return {
-        badge: 'dark:bg-[#1e1416] dark:text-[#f1465d] bg-rose-50 text-rose-600 border-rose-100 dark:border-[#f1465d]/20 shadow-sm',
+        badge: 'bg-red-bg text-red border-border shadow-sm',
         label: 'ADMIN NODE',
         icon: <ShieldCheck className="w-3 h-3 mr-1" />
       };
     }
     return {
-      badge: 'dark:bg-[#141b25] dark:text-[#5ba1f5] bg-sky-50 text-sky-600 border-sky-100 dark:border-[#5ba1f5]/20 shadow-sm',
+      badge: 'bg-accent-glow text-accent border-border shadow-sm',
       label: 'USER NODE',
       icon: <UserIcon className="w-3 h-3 mr-1" />
     };
@@ -156,18 +156,18 @@ const AdminUserList = () => {
             <Users size={18} />
             <span className="text-[10px] font-bold uppercase tracking-[0.2em]">Population Index</span>
           </div>
-          <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-slate-100">User Matrix</h1>
-          <p className="text-slate-500 dark:text-slate-400 text-sm">Monitor and manage access credentials across the neural network.</p>
+          <h1 className="text-3xl font-black tracking-tight text-text">User Matrix</h1>
+          <p className="text-text3 text-sm">Monitor and manage access credentials across the neural network.</p>
         </div>
         
         <div className="relative group w-full md:w-96">
-          <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none text-slate-400 transition-colors group-hover:text-primary">
+          <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none text-text3 transition-colors group-hover:text-primary">
             <Search size={18} />
           </div>
           <input 
             type="text" 
             placeholder="Search by identity or contact..."
-            className="w-full pl-12 pr-4 py-3 bg-white/50 dark:bg-[#0c1322]/50 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:border-primary/40 focus:ring-4 focus:ring-primary/10 transition-all text-sm placeholder:text-slate-400 dark:text-slate-100 text-slate-900 backdrop-blur-md"
+            className="w-full pl-12 pr-4 py-3 bg-bg2 border border-border rounded-xl focus:outline-none focus:border-primary/40 focus:ring-4 focus:ring-primary/10 transition-all text-sm placeholder:text-text3 text-text backdrop-blur-md"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -175,43 +175,43 @@ const AdminUserList = () => {
       </div>
 
       <Card className="border-none shadow-none bg-transparent overflow-visible">
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-[#0c1322]/80 backdrop-blur-xl overflow-hidden">
+        <div className="rounded-2xl border border-border bg-bg2 backdrop-blur-xl overflow-hidden">
           
           {/* ── MOBILE VIEW (LIST) ── */}
-          <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800/40">
+          <div className="md:hidden divide-y divide-border">
             {loading && users.length === 0 ? (
               <div className="h-48 flex flex-col items-center justify-center gap-3">
                 <div className="w-8 h-8 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
-                <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Scanning Database...</p>
+                <p className="text-[10px] font-black text-text3 uppercase tracking-widest">Scanning Database...</p>
               </div>
             ) : users.length === 0 ? (
               <div className="h-64 flex flex-col items-center justify-center gap-4 text-center p-8">
-                <Search className="w-10 h-10 text-slate-300 dark:text-slate-700" />
-                <p className="text-sm font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">No Entities Found</p>
-                <p className="text-xs text-slate-500">No users match your current filter criteria.</p>
+                <Search className="w-10 h-10 text-text2" />
+                <p className="text-sm font-bold text-text uppercase tracking-wider">No Entities Found</p>
+                <p className="text-xs text-text3">No users match your current filter criteria.</p>
               </div>
             ) : (
               users.map((user) => {
                 const roleStyle = getRoleStyle(user);
                 return (
-                  <div key={user.id} className="p-4 flex flex-col gap-4 active:bg-slate-50 dark:active:bg-white/5 transition-colors">
+                  <div key={user.id} className="p-4 flex flex-col gap-4 active:bg-bg3 transition-colors">
                     <div className="flex justify-between items-start">
                       <div className="flex items-center gap-3">
                         <div className="relative">
-                          <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/5 flex items-center justify-center overflow-hidden shadow-sm">
+                          <div className="w-10 h-10 rounded-xl bg-bg3 border border-border flex items-center justify-center overflow-hidden shadow-sm">
                             {user.avatar ? (
                               <img src={user.avatar} className="w-full h-full object-cover" alt="" referrerPolicy="no-referrer" />
                             ) : (
                               <span className="text-primary font-black text-sm">{user.firstName.charAt(0)}</span>
                             )}
                           </div>
-                          <div className={cn("absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-[#0c1322]", user.isVerified ? 'bg-emerald-500' : 'bg-amber-500')}></div>
+                          <div className={cn("absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-bg2", user.isVerified ? 'bg-green' : 'bg-amber')}></div>
                         </div>
                         <div className="flex flex-col">
-                          <span className="text-sm font-bold text-slate-900 dark:text-slate-100 line-clamp-1 leading-tight">
+                          <span className="text-sm font-bold text-text line-clamp-1 leading-tight">
                             {user.firstName} {user.lastName}
                           </span>
-                          <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500 uppercase tracking-tight mt-0.5">
+                          <span className="text-[10px] font-mono text-text3 uppercase tracking-tight mt-0.5">
                             {user.email}
                           </span>
                         </div>
@@ -224,25 +224,25 @@ const AdminUserList = () => {
                           {roleStyle.icon}
                           {roleStyle.label}
                         </span>
-                        <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase mt-1">
+                        <span className="text-[9px] font-bold text-text3 uppercase mt-1">
                           {user.isVerified ? 'Verified' : 'Pending'}
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 pt-1 border-t border-slate-100 dark:border-slate-800/40">
+                    <div className="flex items-center justify-between gap-3 pt-1 border-t border-border">
                       <div className="flex flex-col mt-2">
-                        <span className="text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-widest font-bold">
+                        <span className="text-[10px] text-text3 uppercase tracking-widest font-bold">
                           Last Login
                         </span>
-                        <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        <span className="text-[11px] font-semibold text-text2">
                           {user.lastLoginAt ? dayjs(user.lastLoginAt).fromNow() : 'System Origin'}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 mt-2">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-lg bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 hover:bg-primary/10 hover:text-primary transition-all flex items-center justify-center shadow-sm">
+                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-lg bg-bg3 text-text2 hover:bg-primary/10 hover:text-primary transition-all flex items-center justify-center shadow-sm">
                               <MoreVertical className="w-3.5 h-3.5" />
                             </Button>
                           </DropdownMenuTrigger>
@@ -261,11 +261,11 @@ const AdminUserList = () => {
                               Manage Role
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem className="text-amber-500 focus:text-amber-500" onClick={() => toast.warning('Block User Feature')}>
+                            <DropdownMenuItem className="text-amber focus:text-amber" onClick={() => toast.warning('Block User Feature')}>
                               <Ban className="w-4 h-4 mr-2" />
                               Block User
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="text-rose-500 focus:text-rose-500" onClick={() => {
+                            <DropdownMenuItem className="text-red focus:text-red" onClick={() => {
                               setTimeout(() => {
                                 setDeleteConfirmText('');
                                 setDeleteDialog({ isOpen: true, user });
@@ -288,13 +288,13 @@ const AdminUserList = () => {
           <div className="hidden md:block overflow-x-auto">
             <Table className="min-w-[1000px]">
               <TableHeader>
-                <TableRow className="hover:bg-transparent border-b border-slate-200 dark:border-slate-800/50 h-16">
-                  <TableHead className="w-[300px] pl-8 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Entity / Identity</TableHead>
-                  <TableHead className="w-[160px] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Access Tier</TableHead>
-                  <TableHead className="w-[140px] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Integrity Status</TableHead>
-                  <TableHead className="w-[140px] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Initialization</TableHead>
-                  <TableHead className="w-[160px] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Last Activity</TableHead>
-                  <TableHead className="w-[100px] text-right pr-8 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Protocol</TableHead>
+                <TableRow className="hover:bg-transparent border-b border-border h-16">
+                  <TableHead className="w-[300px] pl-8 text-[11px] font-bold uppercase tracking-wider text-text3">Entity / Identity</TableHead>
+                  <TableHead className="w-[160px] text-[11px] font-bold uppercase tracking-wider text-text3">Access Tier</TableHead>
+                  <TableHead className="w-[140px] text-[11px] font-bold uppercase tracking-wider text-text3">Integrity Status</TableHead>
+                  <TableHead className="w-[140px] text-[11px] font-bold uppercase tracking-wider text-text3">Initialization</TableHead>
+                  <TableHead className="w-[160px] text-[11px] font-bold uppercase tracking-wider text-text3">Last Activity</TableHead>
+                  <TableHead className="w-[100px] text-right pr-8 text-[11px] font-bold uppercase tracking-wider text-text3">Protocol</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -303,7 +303,7 @@ const AdminUserList = () => {
                     <TableCell colSpan={6} className="h-64 text-center">
                       <div className="flex flex-col items-center justify-center gap-3">
                         <div className="w-8 h-8 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
-                        <p className="text-xs font-medium text-slate-500">Scanning Database...</p>
+                        <p className="text-xs font-medium text-text3">Scanning Database...</p>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -311,9 +311,9 @@ const AdminUserList = () => {
                   <TableRow className="hover:bg-transparent">
                     <TableCell colSpan={6} className="h-[400px] text-center">
                       <div className="flex flex-col items-center justify-center gap-4">
-                        <Search className="w-12 h-12 text-slate-300 dark:text-slate-700" />
-                        <p className="text-lg font-bold text-slate-900 dark:text-slate-100">No Entities Found</p>
-                        <p className="text-sm text-slate-500">No users match your current filter criteria.</p>
+                        <Search className="w-12 h-12 text-text2" />
+                        <p className="text-lg font-bold text-text">No Entities Found</p>
+                        <p className="text-sm text-text3">No users match your current filter criteria.</p>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -323,25 +323,25 @@ const AdminUserList = () => {
                     return (
                       <TableRow 
                         key={user.id} 
-                        className="group border-b border-slate-100 dark:border-slate-800/40 hover:bg-slate-50/50 dark:hover:bg-white/[0.02] transition-colors h-20"
+                        className="group border-b border-border hover:bg-bg3 transition-colors h-20"
                       >
                         <TableCell className="pl-8">
                           <div className="flex items-center gap-4">
                             <div className="relative">
-                              <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/5 flex items-center justify-center overflow-hidden shadow-sm group-hover:scale-105 transition-transform">
+                              <div className="w-10 h-10 rounded-xl bg-bg3 border border-border flex items-center justify-center overflow-hidden shadow-sm group-hover:scale-105 transition-transform">
                                 {user.avatar ? (
                                   <img src={user.avatar} className="w-full h-full object-cover" alt="" referrerPolicy="no-referrer" />
                                 ) : (
                                   <span className="text-primary font-black text-sm">{user.firstName.charAt(0)}</span>
                                 )}
                               </div>
-                              <div className={cn("absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-[#0c1322]", user.isVerified ? 'bg-emerald-500' : 'bg-amber-500')}></div>
+                              <div className={cn("absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-bg2", user.isVerified ? 'bg-green' : 'bg-amber')}></div>
                             </div>
                             <div className="flex flex-col">
-                              <span className="text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-primary transition-colors">
+                              <span className="text-sm font-bold text-text group-hover:text-primary transition-colors">
                                 {user.firstName} {user.lastName}
                               </span>
-                              <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500 uppercase tracking-tight mt-0.5">
+                              <span className="text-[10px] font-mono text-text3 uppercase tracking-tight mt-0.5">
                                 {user.email}
                               </span>
                             </div>
@@ -359,7 +359,7 @@ const AdminUserList = () => {
                         </TableCell>
 
                         <TableCell>
-                          <div className={cn("flex items-center gap-1.5 text-xs font-bold", user.isVerified ? 'text-emerald-500' : 'text-amber-500')}>
+                          <div className={cn("flex items-center gap-1.5 text-xs font-bold", user.isVerified ? 'text-green' : 'text-amber')}>
                             {user.isVerified ? <CheckCircle2 size={14} /> : <Activity size={14} />}
                             <span className="uppercase tracking-wider text-[10px]">{user.isVerified ? 'Verified' : 'Pending'}</span>
                           </div>
@@ -367,10 +367,10 @@ const AdminUserList = () => {
 
                         <TableCell>
                           <div className="flex flex-col">
-                            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 font-mono">
+                            <span className="text-xs font-semibold text-text2 font-mono">
                               {formatDate(user.createdAt)}
                             </span>
-                            <span className="text-[9px] text-slate-400 dark:text-slate-500 uppercase font-bold tracking-wider mt-0.5">
+                            <span className="text-[9px] text-text3 uppercase font-bold tracking-wider mt-0.5">
                               Log Start
                             </span>
                           </div>
@@ -378,10 +378,10 @@ const AdminUserList = () => {
 
                         <TableCell>
                           <div className="flex flex-col">
-                            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                            <span className="text-[11px] font-semibold text-text2">
                               {user.lastLoginAt ? dayjs(user.lastLoginAt).fromNow() : 'System Origin'}
                             </span>
-                            <span className="text-[9px] text-slate-400 dark:text-slate-500 uppercase font-bold tracking-wider mt-0.5">
+                            <span className="text-[9px] text-text3 uppercase font-bold tracking-wider mt-0.5">
                               Last Login
                             </span>
                           </div>
@@ -390,7 +390,7 @@ const AdminUserList = () => {
                         <TableCell className="text-right pr-8">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="w-8 h-8 rounded-lg hover:bg-primary/10 hover:text-primary text-slate-400 md:opacity-0 md:group-hover:opacity-100 transition-all">
+                              <Button variant="ghost" size="icon" className="w-8 h-8 rounded-lg hover:bg-primary/10 hover:text-primary text-text3 md:opacity-0 md:group-hover:opacity-100 transition-all">
                                 <MoreVertical size={16} />
                               </Button>
                             </DropdownMenuTrigger>
@@ -414,7 +414,7 @@ const AdminUserList = () => {
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem 
-                                className={user.isBlocked ? "text-emerald-500 focus:text-emerald-500 dark:focus:text-emerald-500" : "text-amber-500 focus:text-amber-500 dark:focus:text-amber-500"} 
+                                className={user.isBlocked ? "text-green focus:text-green" : "text-amber focus:text-amber"} 
                                 onSelect={() => {
                                   setTimeout(() => setBlockDialog({ isOpen: true, user }), 100);
                                 }}
@@ -422,7 +422,7 @@ const AdminUserList = () => {
                                 {user.isBlocked ? <CheckCircle2 className="w-4 h-4 mr-2" /> : <Ban className="w-4 h-4 mr-2" />}
                                 {user.isBlocked ? 'Unblock User' : 'Block User'}
                               </DropdownMenuItem>
-                              <DropdownMenuItem className="text-rose-500 focus:text-rose-500 dark:focus:text-rose-500" onClick={() => {
+                              <DropdownMenuItem className="text-red focus:text-red" onClick={() => {
                                 setTimeout(() => {
                                   setDeleteConfirmText('');
                                   setDeleteDialog({ isOpen: true, user });
@@ -444,16 +444,16 @@ const AdminUserList = () => {
         </div>
 
         {/* ── PAGINATION FOOTER ── */}
-        <div className="flex flex-col md:flex-row justify-between items-center px-8 py-6 bg-slate-50/30 dark:bg-transparent border-t border-slate-100 dark:border-slate-800/50 gap-6">
-          <div className="text-[11px] font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wider order-2 md:order-1">
-            Showing <span className="text-slate-900 dark:text-slate-200 font-bold">{startRecord}-{endRecord}</span> of <span className="text-slate-900 dark:text-slate-200 font-bold">{totalRecords}</span> entries
+        <div className="flex flex-col md:flex-row justify-between items-center px-8 py-6 bg-bg3 border-t border-border gap-6">
+          <div className="text-[11px] font-medium text-text3 uppercase tracking-wider order-2 md:order-1">
+            Showing <span className="text-text font-bold">{startRecord}-{endRecord}</span> of <span className="text-text font-bold">{totalRecords}</span> entries
           </div>
 
           <div className="flex items-center gap-1 order-1 md:order-2">
             <Button
               variant="ghost"
               size="icon"
-              className="w-8 h-8 rounded-lg text-slate-400 hover:text-primary transition-colors disabled:opacity-20"
+              className="w-8 h-8 rounded-lg text-text3 hover:text-primary transition-colors disabled:opacity-20"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
             >
@@ -467,15 +467,15 @@ const AdminUserList = () => {
                   const showEllipsis = i > 0 && p - arr[i - 1] > 1;
                   return (
                     <React.Fragment key={p}>
-                      {showEllipsis && <span className="px-2 text-slate-300 dark:text-slate-700 text-[10px]">...</span>}
+                      {showEllipsis && <span className="px-2 text-text2 text-[10px]">...</span>}
                       <Button
                         variant="ghost"
                         size="sm"
                         className={cn(
                           "w-8 h-8 rounded-lg text-[11px] font-bold transition-all duration-300",
                           p === page 
-                            ? "bg-primary/10 text-primary dark:bg-primary dark:text-white shadow-[0_0_15px_rgba(var(--primary),0.3)]" 
-                            : "text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/5"
+                            ? "bg-primary/10 text-primary dark:bg-primary shadow-[0_0_15px_rgba(var(--primary),0.3)]" 
+                            : "text-text3 hover:text-text hover:bg-bg3"
                         )}
                         onClick={() => setPage(p)}
                       >
@@ -489,7 +489,7 @@ const AdminUserList = () => {
             <Button
               variant="ghost"
               size="icon"
-              className="w-8 h-8 rounded-lg text-slate-400 hover:text-primary transition-colors disabled:opacity-20"
+              className="w-8 h-8 rounded-lg text-text3 hover:text-primary transition-colors disabled:opacity-20"
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page >= totalPages}
             >
@@ -498,8 +498,8 @@ const AdminUserList = () => {
           </div>
 
           <div className="hidden lg:flex items-center gap-3 order-3 opacity-50">
-            <ShieldCheck size={14} className="text-slate-400" />
-            <span className="text-[10px] font-black text-slate-400 dark:text-slate-600 uppercase tracking-widest">
+            <ShieldCheck size={14} className="text-text3" />
+            <span className="text-[10px] font-black text-text3 uppercase tracking-widest">
               Classified Stream
             </span>
           </div>
@@ -541,7 +541,7 @@ const AdminUserList = () => {
       <Dialog open={blockDialog.isOpen} onOpenChange={(open) => !open && setBlockDialog({ isOpen: false, user: null })}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className={blockDialog.user?.isBlocked ? "text-emerald-500" : "text-amber-500"}>
+            <DialogTitle className={blockDialog.user?.isBlocked ? "text-green" : "text-amber"}>
               {blockDialog.user?.isBlocked ? 'Unblock User' : 'Block User'}
             </DialogTitle>
             <DialogDescription className="pt-2">
@@ -554,7 +554,7 @@ const AdminUserList = () => {
               Cancel
             </Button>
             <Button 
-              className={blockDialog.user?.isBlocked ? "bg-emerald-500 hover:bg-emerald-600 text-white" : "bg-amber-500 hover:bg-amber-600 text-white"}
+              className={blockDialog.user?.isBlocked ? "bg-green hover:bg-green text-white" : "bg-amber hover:bg-amber text-white"}
               onClick={handleBlockToggle}
             >
               {blockDialog.user?.isBlocked ? 'Unblock' : 'Block'}
@@ -571,7 +571,7 @@ const AdminUserList = () => {
       }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-rose-500">Delete User</DialogTitle>
+            <DialogTitle className="text-red">Delete User</DialogTitle>
             <DialogDescription className="pt-2">
               Are you sure you want to delete <strong>{deleteDialog.user?.firstName} {deleteDialog.user?.lastName}</strong>?
               This action will soft-delete their account. Type <strong>delete</strong> below to confirm.
@@ -581,7 +581,7 @@ const AdminUserList = () => {
             <input 
               type="text" 
               placeholder="Type 'delete' to confirm"
-              className="w-full px-4 py-2 bg-white/50 dark:bg-[#0c1322]/50 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:border-rose-500/40 focus:ring-4 focus:ring-rose-500/10 transition-all text-sm placeholder:text-slate-400 dark:text-slate-100 text-slate-900"
+              className="w-full px-4 py-2 bg-bg2 border border-border rounded-xl focus:outline-none focus:border-red focus:ring-4 focus:ring-red-bg transition-all text-sm placeholder:text-text3 text-text"
               value={deleteConfirmText}
               onChange={(e) => setDeleteConfirmText(e.target.value)}
             />
@@ -594,7 +594,7 @@ const AdminUserList = () => {
               Cancel
             </Button>
             <Button 
-              className="bg-rose-500 hover:bg-rose-600 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+              className="bg-red hover:bg-red text-white disabled:opacity-50 disabled:cursor-not-allowed"
               onClick={handleDelete}
               disabled={deleteConfirmText.toLowerCase() !== 'delete'}
             >
