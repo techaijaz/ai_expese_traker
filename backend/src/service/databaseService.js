@@ -20,7 +20,7 @@ import nextOccurrence from '../util/nextOccurrence.js'
 import { DEBT_TYPES } from '../util/debtTypes.js'
 import dayjs from 'dayjs'
 import writeOffModel from '../model/writeOffModel.js'
-import { VARIETIES, isRateLot, lotWorth, lotCost, round2 } from '../util/assetMath.js'
+import { BASE_RATE, isRateLot, lotWorth, lotCost, round2 } from '../util/assetMath.js'
 
 const EXPORTED_USER_FIELDS = [
     'publicId', 'firstName', 'lastName', 'email', 'phoneNumber', 'country', 'timezone',
@@ -106,23 +106,26 @@ const diff = (next = 0, previous = 0) => Math.round((next - previous) * 100) / 1
 const refusal = (message) => Object.assign(new Error(message), { clientStatus: 400 })
 
 /** An entry of a deleted account stays exactly as it was: it can be neither changed nor removed. */
-const ASSET_COLUMNS = ['userId', 'name', 'type', 'quantity', 'unit', 'variety', 'initialValue', 'currentValue', 'acquiredAt', 'description', 'transactionId']
+const ASSET_COLUMNS = ['userId', 'name', 'type', 'quantity', 'unit', 'variety', 'salePercent', 'initialValue', 'currentValue', 'acquiredAt', 'description', 'transactionId']
 /** Only real columns reach the SQL: the model turns every key into one. */
 const pickAsset = (o) => Object.fromEntries(ASSET_COLUMNS.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]))
 const purchaseTitle = (name) => 'Asset Purchase: ' + name
-/** Gold and silver carry a purity and grams; the rest have neither. */
+/** Gold and silver carry a sale percent and grams; the rest have neither. */
 const lotShape = (lot) => {
-    const allowed = VARIETIES[lot.type]
-    if (!allowed) return { ...lot, variety: null }
-    if (lot.variety && !allowed.includes(lot.variety)) throw refusal(`${lot.variety} is not a ${lot.type.toLowerCase()} purity.`)
-    // Grams only for a lot with a purity; an old row valued by hand keeps no unit
-    return { ...lot, variety: lot.variety || null, unit: lot.unit || (lot.variety ? 'g' : null) }
+    if (!BASE_RATE[lot.type]) return { ...lot, variety: null, salePercent: null }
+    const salePercent = lot.salePercent ?? null
+    // Grams only for a lot with a sale percent; an old row valued by hand keeps no unit
+    return { ...lot, salePercent, unit: lot.unit || (salePercent != null ? 'g' : null) }
 }
-/** Worth now: quantity times the day's rate for a lot with a purity (its cost until a rate is set), else as given. */
+/** A percent is worked out on grams, so an old row of "1" with no weight must be given its weight first. */
+const needGrams = (lot, quantityGiven) => {
+    if (isRateLot(lot) && !quantityGiven) throw refusal('Enter the weight in grams.')
+}
+/** Worth now: quantity times the day's pure rate times the sale percent (its cost until a rate is set), else as given. */
 const valuedLot = async (lot, userId, connection) => {
     if (!isRateLot(lot)) return lot.currentValue
-    const rate = await assetModel.findRate(userId, lot.type, lot.variety, connection)
-    return rate == null ? lot.initialValue : lotWorth(lot.quantity, rate)
+    const rate = await assetModel.findRate(userId, lot.type, BASE_RATE[lot.type], connection)
+    return rate == null ? lot.initialValue : lotWorth(lot.quantity, rate, lot.salePercent)
 }
 const frozen = (account) => refusal(`${account.name} was deleted, so this entry can no longer be changed.`)
 
@@ -1222,6 +1225,7 @@ const databaseService = {
         return await inUserTransaction(data.userId, async (connection) => {
             const { associatedAccountId, pricePerUnit, ...rest } = data
             const lot = lotShape({ ...rest, quantity: rest.quantity ?? 1 })
+            needGrams(lot, rest.quantity !== undefined)
             const cost = lotCost({ quantity: lot.quantity, pricePerUnit, initialValue: rest.initialValue })
 
             let transactionId = null
@@ -1262,9 +1266,11 @@ const databaseService = {
 
             const { pricePerUnit, ...rest } = data
             // A purity belongs to one metal, so changing the type drops it unless a new one comes with it
-            const switched = rest.type && rest.type !== old.type && rest.variety === undefined
+            const switched = rest.type && rest.type !== old.type && rest.salePercent === undefined
             const quantity = rest.quantity ?? old.quantity
-            const lot = lotShape({ ...old, ...rest, quantity, ...(switched ? { variety: null } : {}) })
+            const lot = lotShape({ ...old, ...rest, quantity, ...(switched ? { salePercent: null } : {}) })
+            // Only an old row with no unit has no known weight
+            needGrams(lot, Boolean(old.unit) || (rest.quantity !== undefined && Number(rest.quantity) !== Number(old.quantity)))
             lot.initialValue = rest.initialValue !== undefined || pricePerUnit == null ? round2(rest.initialValue ?? old.initialValue) : lotCost({ quantity, pricePerUnit })
             // A lot priced by the day's rate cannot be given a worth by hand
             lot.currentValue = isRateLot(lot) ? await valuedLot(lot, userId, connection) : round2(rest.currentValue ?? old.currentValue)
@@ -1287,13 +1293,12 @@ const databaseService = {
             return true
         }),
     getAssetRates: (userId) => assetModel.findRates(userId),
-    /** Saves today's price for one purity and re-values every lot of it, so net worth and zakat follow. */
-    setAssetRate: (userId, { type, variety, ratePerUnit }) =>
+    /** Saves today's pure-metal price and re-values every lot of that metal, so net worth and zakat follow. */
+    setAssetRate: (userId, { type, ratePerUnit }) =>
         inUserTransaction(userId, async (connection) => {
-            if (!VARIETIES[type]?.includes(variety)) throw refusal(`${variety} is not a ${String(type).toLowerCase()} purity.`)
-            await assetModel.saveRate(userId, type, variety, ratePerUnit, connection)
-            const lots = await assetModel.repriceByRate(userId, type, variety, ratePerUnit, connection)
-            return { type, variety, ratePerUnit, lots }
+            await assetModel.saveRate(userId, type, BASE_RATE[type], ratePerUnit, connection)
+            const lots = await assetModel.repriceByRate(userId, type, ratePerUnit, connection)
+            return { type, ratePerUnit, lots }
         }),
     deleteAsset: async (id, userId) => {
         return await inUserTransaction(userId, async (connection) => {

@@ -1,15 +1,14 @@
-// Gold and silver are bought in lots of grams and priced by purity; everything else is valued by hand.
-export const VARIETIES = {
-    GOLD: ['24K', '22K', '21K', '18K', '14K'],
-    SILVER: ['999', '925', '800']
-}
+// Gold and silver are bought in lots of grams. One rate a day, for pure metal (24K gold, 999 silver), prices them all;
+// each lot keeps the share of it a sarafa pays back (salePercent). Everything else is valued by hand.
+export const BASE_RATE = { GOLD: '24K', SILVER: '999' }
 
 export const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100
 
-/** A lot is priced from the day's rate only when it has a purity. Old rows have none, so they stay manual. */
-export const isRateLot = (asset) => Boolean(VARIETIES[asset.type] && asset.variety)
+/** A lot is priced from the day's rate only when it has a sale percent. Old rows have none, so they stay manual. */
+export const isRateLot = (asset) => Boolean(BASE_RATE[asset.type]) && asset.salePercent != null
 
-export const lotWorth = (quantity, rate) => round2(Number(quantity) * Number(rate))
+/** What the sarafa pays back: grams times the day's pure rate times the share he gives. */
+export const lotWorth = (quantity, rate, salePercent) => round2((Number(quantity) * Number(rate) * Number(salePercent)) / 100)
 
 /** Cost of a lot: the total if given, else quantity × price per unit, else nothing (a gift). */
 export const lotCost = ({ quantity, pricePerUnit, initialValue }) => {

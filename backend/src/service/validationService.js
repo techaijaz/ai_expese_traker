@@ -365,7 +365,7 @@ export const validationUpdateRecurringBody = Joi.object({
 const assetLot = {
     quantity: Joi.number().greater(0).max(999999999999).precision(4),
     unit: Joi.string().trim().max(16).allow(null, ''),
-    variety: Joi.string().trim().max(16).allow(null, ''),
+    salePercent: Joi.number().greater(0).max(100).precision(2).allow(null),
     pricePerUnit: Joi.number().min(0).precision(2)
 }
 
@@ -392,7 +392,6 @@ export const validationUpdateAssetBody = Joi.object({
 
 export const validationAssetRateBody = Joi.object({
     type: Joi.string().valid('GOLD', 'SILVER').required(),
-    variety: Joi.string().trim().max(16).required(),
     ratePerUnit: Joi.number().greater(0).max(99999999).precision(2).required()
 }).unknown(false)
 

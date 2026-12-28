@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import accountSchemaObj from '@/schema/accountSchema';
@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { ASSET_TYPES, VARIETIES, isMetal, hasQuantity, defaultUnit, rateOf, percentOf, signedPercent, buildAssetPayload } from '@/features/assets/assetLots';
+import { ASSET_TYPES, isMetal, hasQuantity, defaultUnit, rateOf, percentOf, signedPercent, buildAssetPayload, karatToPercent, percentToKarat, metalName } from '@/features/assets/assetLots';
 
 const LABEL = 'text-[10px] font-bold uppercase tracking-[0.2em] text-text3 ml-1';
 const FIELD = 'w-full h-11 px-4 bg-bg3 border border-border rounded-xl text-sm font-semibold shadow-none focus-visible:ring-2 focus-visible:ring-accent/20';
@@ -28,8 +28,8 @@ const FieldError = ({ text }) => (text ? <p className="text-[10px] font-medium t
 
 const emptyForm = {
   type: 'GOLD',
-  variety: '22K',
-  name: '',
+  salePercent: String(karatToPercent(22)),
+  name: 'Gold 22K',
   quantity: '',
   unit: '',
   pricePerUnit: '',
@@ -53,6 +53,9 @@ const Pill = ({ active, children, ...props }) => (
   </button>
 );
 
+/** Gold is typed in karat, silver in percent; either way what is kept is the percent. */
+const purityStart = (type) => (type === 'GOLD' ? { mode: 'K', text: '22' } : { mode: 'P', text: '100' });
+
 /** Add a purchase (a lot) of gold, silver, land, a flat, a vehicle or anything else, or edit one. */
 const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
   const isDesktop = useMediaQuery('(min-width: 768px)');
@@ -61,6 +64,9 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
   const [accounts, setAccounts] = useState([]);
   const [rates, setRates] = useState([]);
   const { formatDate, formatAmount, currencySymbol, decimalPlaces } = useFormat();
+  const [mode, setMode] = useState('K');
+  const [purityText, setPurityText] = useState('22');
+  const nameTouched = useRef(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -79,13 +85,32 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
     formState: { errors },
   } = useForm({ resolver: zodResolver(assetSchema), defaultValues: emptyForm });
 
+  // The input holds what is typed (karat or percent); the form holds the percent that is saved
+  const percentOfText = (m, text) => (text === '' ? '' : String(m === 'K' ? karatToPercent(text) : Number(text)));
+  const setPurity = (m, text) => {
+    setMode(m);
+    setPurityText(text);
+    setValue('salePercent', percentOfText(m, text));
+  };
+  const switchMode = (m) => {
+    if (m === mode) return;
+    const pct = percentOfText(mode, purityText);
+    setPurity(m, pct === '' ? '' : String(m === 'K' ? percentToKarat(pct) : pct));
+  };
+
   useEffect(() => {
     if (!isOpen) return;
-    if (!assetToEdit) return reset(emptyForm);
+    nameTouched.current = false;
+    if (!assetToEdit) {
+      reset(emptyForm);
+      return setPurity(purityStart('GOLD').mode, purityStart('GOLD').text);
+    }
+    setMode('P');
+    setPurityText(assetToEdit.salePercent == null ? '' : String(Number(assetToEdit.salePercent)));
     const qty = Number(assetToEdit.quantity) || 1;
     reset({
       type: assetToEdit.type || 'GOLD',
-      variety: assetToEdit.variety || '',
+      salePercent: assetToEdit.salePercent == null ? '' : String(Number(assetToEdit.salePercent)),
       name: assetToEdit.name || '',
       quantity: String(qty),
       unit: assetToEdit.unit || '',
@@ -96,20 +121,27 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
       description: assetToEdit.description || '',
       associatedAccountId: 'NONE',
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assetToEdit, isOpen, reset, decimalPlaces]);
 
   const v = watch();
   const metal = isMetal(v.type);
   const byQuantity = hasQuantity(v.type);
-  const byRate = metal && Boolean(v.variety);
-  const unit = v.unit || (metal && !v.variety ? '' : defaultUnit(v.type));
-  const cost = (Number(v.quantity) || 0) * (Number(v.pricePerUnit) || 0);
-  const todayRate = byRate ? rateOf(rates, v.type, v.variety) : null;
-  const worthNow = todayRate != null ? (Number(v.quantity) || 0) * todayRate : null;
+  const byRate = metal && Number(v.salePercent) > 0;
+  const unit = v.unit || (metal && !byRate ? '' : defaultUnit(v.type));
+  const cost = metal ? Number(v.initialValue) || 0 : (Number(v.quantity) || 0) * (Number(v.pricePerUnit) || 0);
+  const todayRate = byRate ? rateOf(rates, v.type) : null;
+  const worthNow = todayRate != null ? ((Number(v.quantity) || 0) * todayRate * Number(v.salePercent)) / 100 : null;
+
+  // A new gold or silver lot is named from its sale value until the person types a name of their own
+  useEffect(() => {
+    if (!assetToEdit && metal && !nameTouched.current) setValue('name', metalName(v.type, mode, purityText));
+  }, [assetToEdit, metal, v.type, mode, purityText, setValue]);
 
   const pickType = (type) => {
     setValue('type', type);
-    setValue('variety', isMetal(type) ? VARIETIES[type][type === 'GOLD' ? 1 : 0] : '');
+    if (isMetal(type)) setPurity(purityStart(type).mode, purityStart(type).text);
+    else setPurity('P', '');
     setValue('unit', defaultUnit(type));
   };
 
@@ -192,29 +224,49 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
 
       {metal && (
         <div className="space-y-1.5">
-          <label className={LABEL}>Purity</label>
-          <div className="flex flex-wrap gap-2">
-            {VARIETIES[v.type].map((p) => (
-              <Pill key={p} active={v.variety === p} onClick={() => setValue('variety', p)}>
-                {p}
-              </Pill>
-            ))}
-            {assetToEdit && !assetToEdit.variety && (
-              <Pill active={!v.variety} onClick={() => setValue('variety', '')}>
-                I set its worth myself
-              </Pill>
+          <label className={LABEL}>Sale value (share the sarafa pays back)</label>
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Input
+                inputMode="decimal"
+                autoComplete="off"
+                value={purityText}
+                placeholder="Leave blank to set its worth yourself"
+                onChange={(e) => setPurity(mode, restrictDecimals(e.target.value.replace(/[^0-9.]/g, ''), 2))}
+                className={cn(FIELD, 'pr-10', errors.salePercent && 'border-red/50')}
+              />
+              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-text3">{mode === 'K' ? 'K' : '%'}</span>
+            </div>
+            {v.type === 'GOLD' && (
+              <>
+                <Pill active={mode === 'K'} onClick={() => switchMode('K')}>
+                  Karat
+                </Pill>
+                <Pill active={mode === 'P'} onClick={() => switchMode('P')}>
+                  %
+                </Pill>
+              </>
             )}
           </div>
+          {byRate && (
+            <p className="ml-1 text-[11px] text-text3">
+              {v.type === 'GOLD' ? `${percentToKarat(v.salePercent)}K · ` : ''}
+              {Number(v.salePercent)}% of today&apos;s pure rate. Type what your sarafa gives, e.g. 80.
+            </p>
+          )}
+          <FieldError text={errors.salePercent?.message} />
         </div>
       )}
 
-      {(!metal || assetToEdit) && (
-        <div className="space-y-1.5">
-          <label className={LABEL}>Name</label>
-          <Input {...register('name')} placeholder="e.g. Flat, Pune" className={cn(FIELD, errors.name && 'border-red/50')} />
-          <FieldError text={errors.name?.message} />
-        </div>
-      )}
+      <div className="space-y-1.5">
+        <label className={LABEL}>Name</label>
+        <Input
+          {...register('name', { onChange: () => (nameTouched.current = true) })}
+          placeholder="e.g. Flat, Pune"
+          className={cn(FIELD, errors.name && 'border-red/50')}
+        />
+        <FieldError text={errors.name?.message} />
+      </div>
 
       <div className="space-y-1.5">
         <label className={LABEL}>Bought on</label>
@@ -261,9 +313,9 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
               <FieldError text={errors.quantity?.message} />
             </div>
             <div className="space-y-1.5">
-              <label className={LABEL}>Price per {unit || 'unit'}</label>
-              {moneyInput('pricePerUnit')}
-              <FieldError text={errors.pricePerUnit?.message} />
+              <label className={LABEL}>{metal ? 'Total paid' : `Price per ${unit || 'unit'}`}</label>
+              {metal ? moneyInput('initialValue') : moneyInput('pricePerUnit')}
+              <FieldError text={metal ? errors.initialValue?.message : errors.pricePerUnit?.message} />
             </div>
           </div>
           {v.type === 'LAND' && (
@@ -284,8 +336,8 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
             </div>
           )}
           <div className="flex items-baseline justify-between rounded-xl bg-bg3 px-4 py-2.5">
-            <span className="text-sm text-text3">Total cost</span>
-            <span className="font-mono font-bold text-text">{formatAmount(cost, null, 2)}</span>
+            <span className="text-sm text-text3">{metal ? 'Paid per gram' : 'Total cost'}</span>
+            <span className="font-mono font-bold text-text">{metal ? formatAmount((Number(v.quantity) > 0 ? cost / Number(v.quantity) : 0), null, 2) : formatAmount(cost, null, 2)}</span>
           </div>
         </>
       ) : (
@@ -308,12 +360,12 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
         <p className="rounded-xl bg-bg3 px-4 py-2.5 text-sm text-text2">
           {todayRate != null ? (
             <>
-              Today&apos;s {v.variety} rate is {formatAmount(todayRate, null, 2)}/{unit}, so this is worth{' '}
+              Today&apos;s pure {v.type === 'GOLD' ? 'gold (24K)' : 'silver (999)'} rate is {formatAmount(todayRate, null, 2)}/{unit}, so selling this brings{' '}
               <b className="text-text">{formatAmount(worthNow, null, 0)}</b>
               {percentOf(cost, worthNow) != null && <> · {signedPercent(percentOf(cost, worthNow))}</>}
             </>
           ) : (
-            <>No rate is set for {v.variety} yet, so this counts at what it cost. Set the rate on the Assets page.</>
+            <>No rate is set for {v.type === 'GOLD' ? 'gold' : 'silver'} yet, so this counts at what it cost. Set the rate on the Assets page.</>
           )}
         </p>
       )}
@@ -360,7 +412,8 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
         <FieldError text={errors.description?.message} />
       </div>
 
-      <div className="flex gap-3 pt-2">
+      {/* On a phone the buttons stay in view while the form scrolls above them */}
+      <div className="flex gap-3 pt-2 max-md:sticky max-md:bottom-0 max-md:bg-bg2 max-md:pb-2">
         {!isDesktop && (
           <DrawerClose asChild>
             <Button variant="outline" type="button" className="flex-1 h-12 rounded-2xl text-[10px] uppercase font-bold tracking-widest bg-bg3 border-border">
@@ -394,13 +447,16 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
   }
 
   return (
-    <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DrawerContent className="bg-bg2 border-border p-6 rounded-t-3xl max-h-[92vh] overflow-y-auto z-[5000]">
-        <DrawerHeader className="text-left px-0">
+    // repositionInputs off: vaul moves the sheet when the keyboard opens and leaves a blank strip when it closes
+    <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()} repositionInputs={false}>
+      <DrawerContent className="bg-bg2 border-border px-6 pt-2 rounded-t-3xl max-h-[92dvh] flex flex-col overflow-hidden z-[5000]">
+        <DrawerHeader className="text-left px-0 shrink-0">
           <DrawerTitle className="text-xl font-bold tracking-tight text-text">{title}</DrawerTitle>
           <DrawerDescription className="text-xs text-text3">{subtitle}</DrawerDescription>
         </DrawerHeader>
-        <div className="pb-8">{formContent}</div>
+        <div data-vaul-no-drag className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4">
+          {formContent}
+        </div>
       </DrawerContent>
     </Drawer>
   );

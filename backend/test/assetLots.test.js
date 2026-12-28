@@ -24,8 +24,8 @@ let makeTransaction
 
 // a lot as the table holds it
 const lot = (over = {}) => ({
-    id: 9, publicId: ID, name: 'Gold bought in 2025', type: 'GOLD', quantity: '10.0000', unit: 'g', variety: '22K',
-    currentValue: '71500.00', initialValue: '62000.00', acquiredAt: new Date('2025-03-12'), description: null, transactionId: null, ...over
+    id: 9, publicId: ID, name: 'Gold bought in 2025', type: 'GOLD', quantity: '10.0000', unit: 'g', variety: null, salePercent: '80.00',
+    currentValue: '57200.00', initialValue: '62000.00', acquiredAt: new Date('2025-03-12'), description: null, transactionId: null, ...over
 })
 
 beforeEach(() => {
@@ -51,16 +51,16 @@ afterAll(async () => {
     await pool.end()
 })
 
-const newLot = { name: 'Gold bought in 2025', type: 'GOLD', variety: '22K', quantity: 10, pricePerUnit: 6200, acquiredAt: '2025-03-12' }
+const newLot = { name: 'Gold bought in 2025', type: 'GOLD', salePercent: 80, quantity: 10, pricePerUnit: 6200, acquiredAt: '2025-03-12' }
 
 describe('buying gold as a lot', () => {
-    test('the server works out cost and worth now from grams, price and the day\'s rate', async () => {
+    test('the server works out cost and what a sarafa would pay from grams, price, the pure rate and the sale percent', async () => {
         const res = await call('post', '/assets', newLot)
 
         expect(res.statusCode).toBe(201)
-        expect(findRate).toHaveBeenCalledWith(user.id, 'GOLD', '22K', connection)
+        expect(findRate).toHaveBeenCalledWith(user.id, 'GOLD', '24K', connection)
         expect(create).toHaveBeenCalledWith(
-            expect.objectContaining({ quantity: 10, unit: 'g', variety: '22K', initialValue: 62000, currentValue: 71500 }),
+            expect.objectContaining({ quantity: 10, unit: 'g', salePercent: 80, initialValue: 62000, currentValue: 57200 }),
             connection
         )
         // only table columns reach the insert
@@ -69,7 +69,7 @@ describe('buying gold as a lot', () => {
 
     test('a worth sent by the client is ignored for a lot priced by rate', async () => {
         await call('post', '/assets', { ...newLot, currentValue: 1 })
-        expect(create).toHaveBeenCalledWith(expect.objectContaining({ currentValue: 71500 }), connection)
+        expect(create).toHaveBeenCalledWith(expect.objectContaining({ currentValue: 57200 }), connection)
     })
 
     test('with no rate set yet it is worth what it cost', async () => {
@@ -88,55 +88,62 @@ describe('buying gold as a lot', () => {
         expect(create.mock.calls[0][0]).not.toHaveProperty('associatedAccountId')
     })
 
-    test('land is valued by hand and carries no purity', async () => {
-        await call('post', '/assets', { name: 'Plot, Nashik', type: 'LAND', variety: '22K', quantity: 2400, unit: 'sq ft', initialValue: 2880000, currentValue: 3240000 })
+    test('land is valued by hand and carries no sale percent', async () => {
+        await call('post', '/assets', { name: 'Plot, Nashik', type: 'LAND', salePercent: 80, quantity: 2400, unit: 'sq ft', initialValue: 2880000, currentValue: 3240000 })
 
         expect(findRate).not.toHaveBeenCalled()
-        expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'LAND', variety: null, currentValue: 3240000, quantity: 2400, unit: 'sq ft' }), connection)
+        expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'LAND', salePercent: null, currentValue: 3240000, quantity: 2400, unit: 'sq ft' }), connection)
     })
 
-    test('a purity of the other metal is refused, and so is a quantity of nothing', async () => {
-        expect((await call('post', '/assets', { ...newLot, variety: '999' })).statusCode).toBe(400)
+    test('a sale percent over 100 is refused, and so is a quantity of nothing', async () => {
+        expect((await call('post', '/assets', { ...newLot, salePercent: 101 })).statusCode).toBe(422)
         expect((await call('post', '/assets', { ...newLot, quantity: 0 })).statusCode).toBe(422)
         expect(create).not.toHaveBeenCalled()
     })
 })
 
 describe("today's rate", () => {
-    test('is saved for one purity and every lot of it is re-valued', async () => {
-        const res = await call('put', '/assets/rates', { type: 'GOLD', variety: '22K', ratePerUnit: 7150.55 })
+    test('is saved for the pure metal and every lot of that metal is re-valued', async () => {
+        const res = await call('put', '/assets/rates', { type: 'GOLD', ratePerUnit: 7150.55 })
 
         expect(res.statusCode).toBe(200)
-        expect(setRate).toHaveBeenCalledWith(user.id, 'GOLD', '22K', 7150.55, connection)
-        expect(reprice).toHaveBeenCalledWith(user.id, 'GOLD', '22K', 7150.55, connection)
+        expect(setRate).toHaveBeenCalledWith(user.id, 'GOLD', '24K', 7150.55, connection)
+        expect(reprice).toHaveBeenCalledWith(user.id, 'GOLD', 7150.55, connection)
         expect(res.body.data.lots).toBe(3)
     })
 
-    test('a purity that does not belong to the metal is refused and nothing is saved', async () => {
-        const res = await call('put', '/assets/rates', { type: 'SILVER', variety: '22K', ratePerUnit: 98 })
-        expect(res.statusCode).toBe(400)
+    test('silver is saved against its 999 row', async () => {
+        await call('put', '/assets/rates', { type: 'SILVER', ratePerUnit: 98 })
+        expect(setRate).toHaveBeenCalledWith(user.id, 'SILVER', '999', 98, connection)
+    })
+
+    test('a purity in the body is refused', async () => {
+        expect((await call('put', '/assets/rates', { type: 'SILVER', variety: '22K', ratePerUnit: 98 })).statusCode).toBe(422)
         expect(setRate).not.toHaveBeenCalled()
     })
 
-    test('the repricing is one UPDATE on this person, this metal and this purity, rounded to paise', async () => {
+    test('the repricing is one UPDATE on this person and this metal, only lots with a sale percent, rounded to paise', async () => {
         jest.restoreAllMocks()
         const query = jest.fn().mockResolvedValue([{ affectedRows: 2 }])
-        await assetModel.repriceByRate(5, 'GOLD', '22K', 7150.55, { query })
+        await assetModel.repriceByRate(5, 'GOLD', 7150.55, { query })
         const [sql, values] = query.mock.calls[0]
-        expect(sql).toContain('ROUND(quantity * ?, 2)')
-        expect(sql).toContain('userId = ? AND type = ? AND variety = ? AND isDeleted = 0')
+        expect(sql).toContain('ROUND(quantity * ? * salePercent / 100, 2)')
+        expect(sql).toContain('userId = ? AND type = ? AND salePercent IS NOT NULL AND isDeleted = 0')
         expect(values[0]).toBe(7150.55)
-        expect(values.slice(2)).toEqual([5, 'GOLD', '22K'])
+        expect(values.slice(2)).toEqual([5, 'GOLD'])
     })
 
     test('the arithmetic rounds to paise', () => {
-        expect(lotWorth(8.5, 7150.55)).toBe(60779.68)
-        expect(lotWorth(0.1, 0.2)).toBe(0.02)
+        // 10 g bought for 1,30,000 and a sarafa that pays 80% of a 13,000 pure rate
+        expect(lotWorth(10, 13000, 80)).toBe(104000)
+        expect(lotWorth(8.5, 7150.55, 75)).toBe(45584.76)
+        expect(lotWorth(0.1, 0.2, 100)).toBe(0.02)
         expect(lotCost({ quantity: 10, pricePerUnit: 6200 })).toBe(62000)
         expect(lotCost({ quantity: 10, pricePerUnit: 6200, initialValue: 61999.5 })).toBe(61999.5)
         expect(lotCost({ quantity: 3 })).toBe(0)
-        expect(isRateLot({ type: 'GOLD', variety: null })).toBe(false)
-        expect(isRateLot({ type: 'VEHICLE', variety: '22K' })).toBe(false)
+        expect(isRateLot({ type: 'GOLD', salePercent: null })).toBe(false)
+        expect(isRateLot({ type: 'GOLD', salePercent: '80.00' })).toBe(true)
+        expect(isRateLot({ type: 'VEHICLE', salePercent: '80.00' })).toBe(false)
     })
 })
 
@@ -150,7 +157,7 @@ describe('editing a lot', () => {
         const res = await call('patch', `/assets/${ID}`, { quantity: 12, initialValue: 74400, currentValue: 5 })
 
         expect(res.statusCode).toBe(200)
-        expect(update).toHaveBeenCalledWith(ID, user.id, expect.objectContaining({ quantity: 12, initialValue: 74400, currentValue: 85800 }), connection)
+        expect(update).toHaveBeenCalledWith(ID, user.id, expect.objectContaining({ quantity: 12, initialValue: 74400, currentValue: 68640 }), connection)
     })
 
     test('the expense that paid for it follows the new cost, on the same connection', async () => {
@@ -168,7 +175,7 @@ describe('editing a lot', () => {
         jest.spyOn(accountModel, 'findByIdInternal').mockResolvedValue({ id: 4, isDeleted: 0 })
 
         const res = await call('patch', `/assets/${ID}`, {
-            name: 'Gold bought in 2025', type: 'GOLD', variety: '22K', quantity: 10, unit: 'g', initialValue: 62000,
+            name: 'Gold bought in 2025', type: 'GOLD', salePercent: 80, quantity: 10, unit: 'g', initialValue: 62000,
             acquiredAt: '2025-03-12T00:00:00.000Z', description: 'Wedding set'
         })
 
@@ -176,12 +183,26 @@ describe('editing a lot', () => {
         expect(moveTransaction).not.toHaveBeenCalled()
     })
 
-    test('an old row valued by hand gets no unit when edited', async () => {
-        assetModel.findByIdInternal.mockResolvedValue(lot({ variety: null, unit: null, quantity: '1.0000', currentValue: '51690.00', initialValue: '51690.00' }))
+    describe('an old row valued by hand', () => {
+        beforeEach(() => {
+            assetModel.findByIdInternal.mockResolvedValue(lot({ salePercent: null, unit: null, quantity: '1.0000', currentValue: '51690.00', initialValue: '51690.00' }))
+        })
 
-        await call('patch', `/assets/${ID}`, { description: 'x', variety: '', unit: '' })
+        test('gets no unit when edited', async () => {
+            await call('patch', `/assets/${ID}`, { description: 'x', salePercent: null, unit: '' })
+            expect(update).toHaveBeenCalledWith(ID, user.id, expect.objectContaining({ salePercent: null, unit: null, currentValue: 51690 }), connection)
+        })
 
-        expect(update).toHaveBeenCalledWith(ID, user.id, expect.objectContaining({ variety: null, unit: null, currentValue: 51690 }), connection)
+        test('is not given a sale percent without its weight, or it would be valued as 1 gram', async () => {
+            expect((await call('patch', `/assets/${ID}`, { salePercent: 80 })).statusCode).toBe(400)
+            expect((await call('patch', `/assets/${ID}`, { salePercent: 80, quantity: 1 })).statusCode).toBe(400)
+            expect(update).not.toHaveBeenCalled()
+        })
+
+        test('with its weight and a sale percent is valued from the rate', async () => {
+            await call('patch', `/assets/${ID}`, { salePercent: 80, quantity: 4, initialValue: 51690 })
+            expect(update).toHaveBeenCalledWith(ID, user.id, expect.objectContaining({ quantity: 4, unit: 'g', salePercent: 80, currentValue: 22880 }), connection)
+        })
     })
 
     test('a note alone does not touch the expense', async () => {
@@ -219,8 +240,8 @@ describe('editing a lot', () => {
         expect(update).not.toHaveBeenCalled()
     })
 
-    test('changing the metal drops the old purity', async () => {
+    test('changing the metal drops the old sale percent', async () => {
         await call('patch', `/assets/${ID}`, { type: 'VEHICLE', currentValue: 500000 })
-        expect(update).toHaveBeenCalledWith(ID, user.id, expect.objectContaining({ type: 'VEHICLE', variety: null, currentValue: 500000 }), connection)
+        expect(update).toHaveBeenCalledWith(ID, user.id, expect.objectContaining({ type: 'VEHICLE', salePercent: null, currentValue: 500000 }), connection)
     })
 })

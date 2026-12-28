@@ -10,7 +10,7 @@ import api from '@/utils/httpMethods';
 import useFormat from '@/hooks/useFormat';
 import AddAssetPopup from '@/features/accounts/components/AddAssetPopup';
 import AssetRatesDialog from '@/features/assets/AssetRatesDialog';
-import { groupLots, sumLots, isMetal, isPricedByRate, percentOf, signedPercent, rateOf } from '@/features/assets/assetLots';
+import { groupLots, sumLots, isMetal, percentOf, signedPercent, rateOf } from '@/features/assets/assetLots';
 
 const quantityText = (q, unit) => `${Number(q).toLocaleString('en-IN', { maximumFractionDigits: 4 })}${unit ? ` ${unit}` : ''}`;
 
@@ -113,7 +113,6 @@ const Assets = () => {
             const t = sumLots(group.lots);
             const metal = isMetal(group.id);
             const unit = group.lots.find((l) => l.unit)?.unit;
-            const purities = [...new Set(group.lots.filter(isPricedByRate).map((l) => l.variety))];
             return (
               <section key={group.id} className="bg-bg2 border border-border rounded-3xl overflow-hidden">
                 <div className="flex flex-wrap items-center justify-between gap-4 p-5 border-b border-border">
@@ -128,14 +127,11 @@ const Assets = () => {
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    {metal && purities.map((p) => {
-                      const r = rateOf(rates, group.id, p);
-                      return (
-                        <span key={p} className="rounded-full bg-bg3 px-3 py-1.5 text-xs font-semibold text-text2">
-                          {p} {r != null ? `${formatAmount(r, null, 2)}/g` : 'no rate yet'}
-                        </span>
-                      );
-                    })}
+                    {metal && (
+                      <span className="rounded-full bg-bg3 px-3 py-1.5 text-xs font-semibold text-text2">
+                        {group.id === 'GOLD' ? '24K' : '999'} {rateOf(rates, group.id) != null ? `${formatAmount(rateOf(rates, group.id), null, 2)}/g` : 'no rate yet'}
+                      </span>
+                    )}
                     {metal ? (
                       <Button variant="outline" size="sm" className="h-9 rounded-xl" onClick={() => setRatesFor(group.id)}>
                         Update rate
@@ -169,7 +165,7 @@ const Assets = () => {
                             <TableCell className="whitespace-nowrap text-text3">{lot.acquiredAt ? formatDate(lot.acquiredAt) : '—'}</TableCell>
                             <TableCell className="font-semibold text-text">
                               {lot.name}
-                              {lot.variety && <span className="ml-2 text-xs font-bold text-text3">{lot.variety}</span>}
+                              {lot.salePercent != null && <span className="ml-2 text-xs font-bold text-text3">{Number(lot.salePercent)}%</span>}
                             </TableCell>
                             <TableCell className="text-right font-mono">{q !== 1 || lot.unit ? quantityText(q, lot.unit) : '—'}</TableCell>
                             <TableCell className="text-right font-mono text-text3">{q > 0 && (q !== 1 || lot.unit) ? `${formatAmount(Number(lot.initialValue) / q, null, 2)}${lot.unit ? `/${lot.unit}` : ''}` : '—'}</TableCell>
@@ -224,7 +220,6 @@ const Assets = () => {
 
       <AssetRatesDialog
         type={ratesFor}
-        held={assets.filter((a) => a.type === ratesFor).map((a) => a.variety).filter(Boolean)}
         rates={rates}
         onClose={() => setRatesFor(null)}
         onSaved={() => fetchAll({ silent: true })}

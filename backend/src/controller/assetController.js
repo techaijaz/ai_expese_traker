@@ -49,7 +49,7 @@ export default {
             const { error, value } = validateJoiSchema(validationAssetRateBody, req.body)
             if (error) return httpError(next, new Error(error), req, 422)
             const result = await databaseService.setAssetRate(req.authenticatedUser.id, value)
-            logger.audit('ASSET_RATE_SET', { userId: req.authenticatedUser.publicId, type: value.type, variety: value.variety })
+            logger.audit('ASSET_RATE_SET', { userId: req.authenticatedUser.publicId, type: value.type })
             httpResponse(req, res, 200, 'Rate saved successfully', result)
         } catch (error) {
             httpError(next, error, req, 500)

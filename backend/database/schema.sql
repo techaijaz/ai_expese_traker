@@ -70,6 +70,7 @@ CREATE TABLE `assets` (
   `quantity` decimal(18,4) NOT NULL DEFAULT 1,
   `unit` varchar(16) DEFAULT NULL,
   `variety` varchar(16) DEFAULT NULL,
+  `salePercent` decimal(5,2) DEFAULT NULL,
   `currentValue` decimal(15,2) NOT NULL,
   `initialValue` decimal(15,2) DEFAULT 0.00,
   `acquiredAt` datetime DEFAULT current_timestamp(),

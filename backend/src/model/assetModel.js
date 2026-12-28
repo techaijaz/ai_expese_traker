@@ -18,7 +18,7 @@ const assetModel = {
 
     findById: async (publicId, userId, connection = pool) => {
         const [rows] = await connection.query(
-            'SELECT publicId, name, type, quantity, unit, variety, currentValue, initialValue, acquiredAt, description, (transactionId IS NOT NULL) AS hasPurchase, createdAt, updatedAt FROM assets WHERE publicId = ? AND userId = ? AND isDeleted = 0',
+            'SELECT publicId, name, type, quantity, unit, variety, salePercent, currentValue, initialValue, acquiredAt, description, (transactionId IS NOT NULL) AS hasPurchase, createdAt, updatedAt FROM assets WHERE publicId = ? AND userId = ? AND isDeleted = 0',
             [publicId, userId]
         )
         const asset = rows[0]
@@ -33,7 +33,7 @@ const assetModel = {
 
     findByIdInternal: async (id, userId, connection = pool) => {
         const [rows] = await connection.query(
-            'SELECT id, publicId, name, type, quantity, unit, variety, currentValue, initialValue, acquiredAt, description, transactionId, createdAt, updatedAt FROM assets WHERE id = ? AND userId = ? AND isDeleted = 0',
+            'SELECT id, publicId, name, type, quantity, unit, variety, salePercent, currentValue, initialValue, acquiredAt, description, transactionId, createdAt, updatedAt FROM assets WHERE id = ? AND userId = ? AND isDeleted = 0',
             [id, userId]
         )
         return rows[0] || null
@@ -41,7 +41,7 @@ const assetModel = {
 
     findAll: async (userId, connection = pool) => {
         const [rows] = await connection.query(
-            'SELECT publicId, name, type, quantity, unit, variety, currentValue, initialValue, acquiredAt, description, (transactionId IS NOT NULL) AS hasPurchase, createdAt, updatedAt FROM assets WHERE userId = ? AND isDeleted = 0 ORDER BY acquiredAt DESC, createdAt DESC',
+            'SELECT publicId, name, type, quantity, unit, variety, salePercent, currentValue, initialValue, acquiredAt, description, (transactionId IS NOT NULL) AS hasPurchase, createdAt, updatedAt FROM assets WHERE userId = ? AND isDeleted = 0 ORDER BY acquiredAt DESC, createdAt DESC',
             [userId]
         )
         return rows
@@ -90,11 +90,11 @@ const assetModel = {
         )
     },
 
-    /** Every lot of this purity is worth its grams times the new rate. Returns how many lots moved. */
-    repriceByRate: async (userId, type, variety, ratePerUnit, connection = pool) => {
+    /** Every lot of this metal with a sale percent is worth grams times the new rate times that percent. Returns how many lots moved. */
+    repriceByRate: async (userId, type, ratePerUnit, connection = pool) => {
         const [result] = await connection.query(
-            'UPDATE assets SET currentValue = ROUND(quantity * ?, 2), updatedAt = ? WHERE userId = ? AND type = ? AND variety = ? AND isDeleted = 0',
-            [ratePerUnit, new Date(), userId, type, variety]
+            'UPDATE assets SET currentValue = ROUND(quantity * ? * salePercent / 100, 2), updatedAt = ? WHERE userId = ? AND type = ? AND salePercent IS NOT NULL AND isDeleted = 0',
+            [ratePerUnit, new Date(), userId, type]
         )
         return result.affectedRows
     },
