@@ -5,7 +5,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { configureStore } from '@reduxjs/toolkit';
 import Settings from './Settings';
 import Taxonomy from './Taxonomy';
-import Counterparties from './Counterparties';
 import api from '@/utils/httpMethods';
 
 vi.mock('@/utils/httpMethods', () => ({ default: { get: vi.fn(), put: vi.fn(), post: vi.fn(), delete: vi.fn() } }));
@@ -65,14 +64,6 @@ describe('long lists on settings', () => {
     show(<Taxonomy />);
     fireEvent.click(screen.getByRole('button', { name: 'Income' }));
     expect(names()).toEqual(['Salary']);
-  });
-
-  it('puts money still to be settled first, and can show only that', async () => {
-    show(<Counterparties />);
-    await screen.findByRole('button', { name: 'Edit Rahul' });
-    expect(names()).toEqual(['Rahul', 'Amit', 'Neha']);
-    fireEvent.click(screen.getByRole('button', { name: 'Pending' }));
-    expect(names()).toEqual(['Rahul', 'Amit']);
   });
 });
 

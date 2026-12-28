@@ -342,6 +342,23 @@ export function LendForm({ party, onBack, onDone }) {
 export default function PersonPanel({ party, onClose }) {
   const { formatAmount } = useFormat();
   const [view, setView] = useState(party ? 'detail' : 'lend');
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await api.delete(`/parties/${party.publicId}`);
+      toast.success(`${party.name} deleted`);
+      onClose();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not delete it');
+      setDeleting(false);
+    } finally {
+      setBusy(false);
+    }
+  };
   const back = () => (party ? setView('detail') : onClose());
   const n = owed(party);
   const titles = { detail: party?.name, close: `Close ${party?.name}`, repay: n > 0 ? `${party?.name} paid back` : `Pay back ${party?.name}`, lend: party ? `Lend or borrow · ${party.name}` : 'Lend or borrow' };
@@ -378,8 +395,22 @@ export default function PersonPanel({ party, onClose }) {
           )}
           {party.isNpa && <p className={NOTE}>This person is closed: what is owed either way is not counted in your net worth. A repayment can still be saved.</p>}
           <History party={party} />
+          <div className="flex gap-2.5">
+            <Button type="button" variant="outline" onClick={() => setEditing(true)} className={cn(PILL, 'flex-1')}>Edit</Button>
+            <Button type="button" variant="outline" onClick={() => setDeleting(true)} className={cn(PILL, 'flex-1')}>Delete</Button>
+          </div>
+          {deleting && (
+            <div className="flex flex-col gap-3 rounded-2xl border border-[var(--amber-border)] bg-[var(--amber-bg)] p-3 text-sm text-text">
+              <p>{n === 0 ? `Delete ${party.name}? Their entries stay in your transactions.` : 'Something is still owed either way. Close this person first, then it can be deleted.'}</p>
+              <div className="flex gap-2.5">
+                <Button type="button" variant="outline" onClick={() => setDeleting(false)} className={cn(PILL, 'flex-1')}>Cancel</Button>
+                {n === 0 && <Button type="button" onClick={remove} disabled={busy} className={MAIN}>{busy ? 'Deleting…' : 'Delete'}</Button>}
+              </div>
+            </div>
+          )}
         </>
       )}
+      {editing && <AddPartyPopup open party={party} onClose={() => setEditing(false)} onSave={() => {}} />}
     </SidePanel>
   );
 }

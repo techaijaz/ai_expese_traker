@@ -3,9 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import Taxonomy from './Taxonomy';
-import Counterparties from './Counterparties';
 import DataExport from './DataExport';
-import api from '@/utils/httpMethods';
 
 vi.mock('@/utils/httpMethods', () => ({ default: { get: vi.fn() } }));
 vi.mock('@/features/categories/components/AddCategoryPopup', () => ({ default: () => null }));
@@ -27,14 +25,6 @@ describe('settings cards', () => {
     show(<Taxonomy />);
     for (const name of ['Edit Food', 'Delete Food']) {
       expect(alwaysThereOnTouch(screen.getByRole('button', { name }))).toBe(true);
-    }
-  });
-
-  it('shows edit and delete for a person on a phone', async () => {
-    api.get.mockResolvedValue({ data: [{ publicId: 'p1', name: 'Amit', relation: 'FRIEND', netDebt: 0 }] });
-    show(<Counterparties />);
-    for (const name of ['Edit Amit', 'Delete Amit']) {
-      expect(alwaysThereOnTouch(await screen.findByRole('button', { name }))).toBe(true);
     }
   });
 

@@ -15,8 +15,8 @@ const ROW = 'flex w-full items-center gap-3 rounded-2xl border-t border-border p
 const ICON = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-[15px] bg-bg3 font-headline text-lg font-bold text-text sm:h-12 sm:w-12';
 const sum = (list, pick) => list.reduce((t, x) => t + pick(x), 0);
 
-function PersonRow({ party, onOpen }) {
-  const { formatAmount } = useFormat();
+export function PersonRow({ party, onOpen }) {
+  const { formatAmount, formatDate } = useFormat();
   const n = owed(party);
   const closed = Boolean(party.isNpa);
   return (
@@ -27,9 +27,11 @@ function PersonRow({ party, onOpen }) {
           <span className="truncate text-base font-bold text-text">{party.name}</span>
           {closed && <span className="shrink-0 rounded-[999px] bg-bg3 px-2 py-0.5 text-xs font-bold text-text2">{n > 0 ? 'NPA' : 'Closed'}</span>}
         </span>
-        <span className="block text-[13px] text-text3 sm:text-sm">{n > 0 ? (closed ? 'Owes you, not counted' : 'Owes you') : closed ? 'You owe, not counted' : 'You owe'}</span>
+        <span className="block text-[13px] text-text3 sm:text-sm">
+          {[n > 0 ? (closed ? 'Owes you, not counted' : 'Owes you') : n < 0 ? (closed ? 'You owe, not counted' : 'You owe') : 'Settled', party.closedAt && `closed ${formatDate(party.closedAt)}`].filter(Boolean).join(' · ')}
+        </span>
       </span>
-      <span className={cn('shrink-0 font-headline text-base font-bold sm:text-lg', n > 0 ? 'text-green' : 'text-red')}>{formatAmount(Math.abs(n))}</span>
+      <span className={cn('shrink-0 font-headline text-base font-bold sm:text-lg', n > 0 ? 'text-green' : n < 0 ? 'text-red' : 'text-text3')}>{formatAmount(Math.abs(n))}</span>
     </button>
   );
 }
