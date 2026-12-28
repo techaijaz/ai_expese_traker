@@ -347,6 +347,8 @@ CREATE TABLE `parties` (
   `phone` varchar(20) DEFAULT NULL,
   `email` varchar(255) DEFAULT NULL,
   `isNpa` tinyint(1) NOT NULL DEFAULT 0,
+  `closedAt` date DEFAULT NULL,
+  `closedReason` varchar(200) DEFAULT NULL,
   `isDeleted` tinyint(1) DEFAULT 0,
   `createdAt` datetime NOT NULL,
   `updatedAt` datetime NOT NULL,

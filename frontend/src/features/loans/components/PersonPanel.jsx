@@ -15,6 +15,7 @@ import { toMoneyText } from '@/utils/format';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/utils/utils';
+import { closedNote, openFirst, personLabel } from '@/features/loans/closedParty';
 
 const PILL = 'border-border text-text';
 const MAIN = 'h-11 flex-1 rounded-[999px] bg-gradient-to-r from-accent to-accent2 font-bold text-white';
@@ -198,8 +199,8 @@ function RepayForm({ party, onBack, onDone }) {
   );
 }
 
-/** Wipes what is owed to ₹0 with no money moving: no account is touched. */
-function SettleForm({ party, onBack, onDone }) {
+/** Closes a person whose balance will not be settled with money: no account is touched, and they leave net worth. */
+function CloseForm({ party, onBack, onDone }) {
   const { formatAmount } = useFormat();
   const n = owed(party);
   const [day, setDay] = useState(dayjs().format('YYYY-MM-DD'));
@@ -210,11 +211,11 @@ function SettleForm({ party, onBack, onDone }) {
     e.preventDefault();
     setBusy(true);
     try {
-      await api.post(`/parties/${party.publicId}/write-off`, { expected: n, date: day, ...(reason.trim() && { reason: reason.trim() }) });
-      toast.success(`Settled with ${party.name}`);
+      await api.post(`/parties/${party.publicId}/close`, { expected: n, date: day, ...(reason.trim() && { reason: reason.trim() }) });
+      toast.success(`${party.name} is closed`);
       onDone();
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Could not settle it');
+      toast.error(err?.response?.data?.message || 'Could not close it');
     } finally {
       setBusy(false);
     }
@@ -223,20 +224,21 @@ function SettleForm({ party, onBack, onDone }) {
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <p className={NOTE}>
-        {n > 0 ? `${party.name} owes you ${formatAmount(n)}.` : `You owe ${party.name} ${formatAmount(-n)}.`} This makes it {formatAmount(0)}. No account balance changes.
+        {n > 0 ? `${party.name} owes you ${formatAmount(n)}. You will not get it back.` : `You owe ${party.name} ${formatAmount(-n)}. It was settled another way and you will not pay it.`} No account balance changes.
       </p>
       <Field label="Date">{(id) => <DateChoice id={id} value={day} max={dayjs().format('YYYY-MM-DD')} onChange={setDay} />}</Field>
       <Field label="Why (optional)">{(id) => <input id={id} className={CONTROL} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
       <p className="rounded-2xl border border-[var(--amber-border)] bg-[var(--amber-bg)] p-3 text-sm text-text">
-        {n > 0 ? `Your net worth goes down by ${formatAmount(n)}.` : `Your net worth goes up by ${formatAmount(-n)}.`} {party.name} starts again from {formatAmount(0)} the next time you lend or borrow. You can undo this from History while this panel is open.
+        {n > 0 ? `Your net worth goes down by ${formatAmount(n)}.` : `Your net worth goes up by ${formatAmount(-n)}.`} The person becomes “{party.name} ({n > 0 ? 'NPA' : 'Closed'})” and stays on record, so a later repayment can still be saved. To lend or borrow again, make a new person called {party.name}.
       </p>
-      <Buttons label="Settle to zero" onBack={onBack} disabled={busy || !day} />
+      <Buttons label="Close this person" onBack={onBack} disabled={busy || !day} />
     </form>
   );
 }
 
 /** Money lent to or borrowed from someone; `party` picks them in advance. */
 export function LendForm({ party, onBack, onDone }) {
+  const { formatAmount } = useFormat();
   const { options, spendable, preferred, spendablePreferred } = useAccounts();
   const [people, setPeople] = useState([]);
   const [adding, setAdding] = useState(false);
@@ -284,6 +286,7 @@ export function LendForm({ party, onBack, onDone }) {
   };
 
   const lent = f.type === 'LENT';
+  const note = closedNote(party || people.find((p) => p.publicId === f.partyId), f.type, f.amount, formatAmount);
   // With nobody picked in advance this is the wide popup in the middle, so fields sit side by side there
   const pair = cn('grid gap-3', !party && 'md:grid-cols-2');
   // A due-back day cannot be before the day the money moved
@@ -305,7 +308,7 @@ export function LendForm({ party, onBack, onDone }) {
       {!party && (
         <div>
           <Field label="Person">
-            {(id) => <Choice id={id} value={f.partyId} onChange={set('partyId')} placeholder="Choose a person" items={people.map((p) => [p.publicId, p.name])} />}
+            {(id) => <Choice id={id} value={f.partyId} onChange={set('partyId')} placeholder="Choose a person" items={openFirst(people).map((p) => [p.publicId, personLabel(p)])} />}
           </Field>
           <Button type="button" variant="link" onClick={() => setAdding(true)} className="mt-1.5 h-auto p-0">+ New person</Button>
         </div>
@@ -314,6 +317,7 @@ export function LendForm({ party, onBack, onDone }) {
         <Field label="Amount">{(id) => <MoneyInput id={id} value={f.amount} onChange={set('amount')} />}</Field>
         <AccountField label={lent ? 'From account' : 'Into account'} value={f.accountId} onChange={set('accountId')} options={lent ? spendable : options} />
       </div>
+      {note && <p className="rounded-2xl border border-[var(--amber-border)] bg-[var(--amber-bg)] p-3 text-sm text-text">{note}</p>}
       <div className="grid grid-cols-2 gap-3">
         <Field label="Date">{(id) => <DateChoice id={id} value={f.day} max={dayjs().format('YYYY-MM-DD')} onChange={setDay} />}</Field>
         <Field label="Due back (optional)">{(id) => <DateChoice id={id} value={f.dueDate} min={f.day} onChange={set('dueDate')} clearable />}</Field>
@@ -340,7 +344,7 @@ export default function PersonPanel({ party, onClose }) {
   const [view, setView] = useState(party ? 'detail' : 'lend');
   const back = () => (party ? setView('detail') : onClose());
   const n = owed(party);
-  const titles = { detail: party?.name, settle: `Settle ${party?.name}`, repay: n > 0 ? `${party?.name} paid back` : `Pay back ${party?.name}`, lend: party ? `Lend or borrow · ${party.name}` : 'Lend or borrow' };
+  const titles = { detail: party?.name, close: `Close ${party?.name}`, repay: n > 0 ? `${party?.name} paid back` : `Pay back ${party?.name}`, lend: party ? `Lend or borrow · ${party.name}` : 'Lend or borrow' };
 
   return (
     <SidePanel open onClose={onClose} title={titles[view]} center={!party} wide>
@@ -352,7 +356,7 @@ export default function PersonPanel({ party, onClose }) {
         />
       )}
       {view === 'repay' && <RepayForm party={party} onBack={back} onDone={() => setView('detail')} />}
-      {view === 'settle' && <SettleForm party={party} onBack={back} onDone={() => setView('detail')} />}
+      {view === 'close' && <CloseForm party={party} onBack={back} onDone={() => setView('detail')} />}
       {view === 'detail' && (
         <>
           <div>
@@ -367,9 +371,12 @@ export default function PersonPanel({ party, onClose }) {
             )}
             <Button type="button" variant="outline" onClick={() => setView('lend')} className={cn(PILL, 'flex-1')}>Lend or borrow</Button>
           </div>
-          {n !== 0 && (
-            <Button type="button" variant="outline" onClick={() => setView('settle')} className={cn(PILL, 'w-full')}>Settle without money</Button>
+          {n !== 0 && !party.isNpa && (
+            <Button type="button" variant="outline" onClick={() => setView('close')} className={cn(PILL, 'w-full')}>
+              {n > 0 ? 'Close this person (bad debt)' : 'Close this person (no longer owed)'}
+            </Button>
           )}
+          {party.isNpa && <p className={NOTE}>This person is closed: what is owed either way is not counted in your net worth. A repayment can still be saved.</p>}
           <History party={party} />
         </>
       )}

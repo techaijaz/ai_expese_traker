@@ -18,6 +18,7 @@ import aiConfigService from '../service/aiConfigService.js'
 import httpError from '../util/httpError.js'
 import httpResponse from '../util/httpResponse.js'
 import logger from '../util/logger.js'
+import { partyBuckets } from '../util/partyClosed.js'
 import { generateWithRetry, isGeminiBusy } from '../util/geminiRetry.js'
 import dayjs from 'dayjs'
 
@@ -154,13 +155,7 @@ const buildPersonalDebtResult = (debts, parties, { activeOnly = false } = {}) =>
         if (d.type === 'BORROWED') totalBorrowed += amt
         else if (d.type === 'LENT') totalLent += amt
     })
-    let netBorrowedFromParties = 0
-    let netLentToParties = 0
-    parties.forEach((p) => {
-        const nd = Number(p.netDebt || 0)
-        if (nd < 0) netBorrowedFromParties += Math.abs(nd)
-        else if (nd > 0 && !p.isNpa) netLentToParties += nd
-    })
+    const { informalDebt: netBorrowedFromParties, receivables: netLentToParties } = partyBuckets(parties)
     return {
         summary: {
             activeDebtRecords: active.length,

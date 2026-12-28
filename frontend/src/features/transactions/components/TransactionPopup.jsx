@@ -53,6 +53,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { restrictDecimals, moneyProps, toMoneyText } from '@/utils/format';
 import AddPartyPopup from '@/features/settings/components/AddPartyPopup';
+import { closedNote, moveOf, openFirst, personLabel } from '@/features/loans/closedParty';
 import {
   buildEditFormValues,
   findCategoryByName,
@@ -188,7 +189,16 @@ const TransactionPopup = ({
     [groupedCategories, transactionType, editTransaction],
   );
 
-  const filteredParties = useMemo(() => parties, [parties]);
+  // open people first; a closed one stays pickable, for paying back what is on record
+  const filteredParties = useMemo(() => openFirst(parties), [parties]);
+
+  const amountNow = watch('amount');
+  // an entry being edited has already moved this person's balance, so only its change is judged
+  const alreadyMoved =
+    editTransaction && String(resolveEntityId(editTransaction.partyId) || '') === String(selectedPartyId)
+      ? moveOf(editTransaction.debtType, editTransaction.amount)
+      : 0;
+  const closedWarning = isPartyType && selectedParty ? closedNote(selectedParty, debtType, amountNow, formatAmount, alreadyMoved) : ''
 
   const selectedAccount = accountOptions.find(
     (a) => String(resolveEntityId(a)) === String(selectedAccountId),
@@ -572,7 +582,7 @@ const TransactionPopup = ({
                   <SelectContent className="z-[4000]">
                     {filteredParties.map((p) => (
                       <SelectItem key={resolveEntityId(p)} value={resolveEntityId(p)}>
-                        {p.name} ({[p.relation, `Bal: ${formatAmount(p.netDebt || 0)}`].filter(Boolean).join(' • ')})
+                        {personLabel(p)} ({[p.relation, `Bal: ${formatAmount(p.netDebt || 0)}`].filter(Boolean).join(' • ')})
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -756,6 +766,10 @@ const TransactionPopup = ({
             </p>
           )}
         </div>
+      )}
+
+      {closedWarning && (
+        <p className="rounded-2xl border border-[var(--amber-border)] bg-[var(--amber-bg)] p-3 text-sm text-text">{closedWarning}</p>
       )}
 
       {/* ── Party Net Balance Info Card ── */}

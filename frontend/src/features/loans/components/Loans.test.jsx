@@ -94,7 +94,7 @@ describe('Loans', () => {
     renderPage([], [...parties, { publicId: 'ik', name: 'Iktidar', netDebt: '97010.01', isNpa: true }]);
     await screen.findByText('Car loan');
     expect(total('Others owe you')).toMatch(/\D5,?000$/);
-    expect(screen.getByText(/Not counted \(bad debt\):.*97,?010/)).toBeInTheDocument();
+    expect(screen.getByText(/Not counted: bad debt.*97,?010/)).toBeInTheDocument();
     const row = screen.getByRole('button', { name: /Iktidar/ });
     expect(within(row).getByText('NPA')).toBeInTheDocument();
     expect(within(row).getByText('Owes you, not counted')).toBeInTheDocument();
@@ -113,14 +113,22 @@ describe('Loans', () => {
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/transactions', expect.objectContaining({ type: 'repayment', debtType: 'REPAY_IN', partyId: 'ravi', accountId: 'hdfc', amount: 1500 })));
   });
 
-  it('settles what is owed without money', async () => {
+  it('closes a person whose money will not come back, and says what it does to net worth', async () => {
     renderPage([]);
     fireEvent.click(await screen.findByRole('button', { name: /Ravi/ }));
-    press('Settle without money');
+    press('Close this person (bad debt)');
     expect(screen.getByText(/net worth goes down by/)).toBeInTheDocument();
-    type('Why (optional)', 'Gift');
-    press('Settle to zero');
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/parties/ravi/write-off', { expected: 5000, date: '2026-12-11', reason: 'Gift' }));
+    expect(screen.getByText(/Ravi \(NPA\)/)).toBeInTheDocument();
+    type('Why (optional)', 'Gone');
+    press('Close this person');
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/parties/ravi/close', { expected: 5000, date: '2026-12-11', reason: 'Gone' }));
+  });
+
+  it('offers no closing for a person who is closed already', async () => {
+    renderPage([], [{ publicId: 'ik', name: 'Iktidar (NPA)', netDebt: '17010.01', isNpa: true }]);
+    fireEvent.click(await screen.findByRole('button', { name: /Iktidar/ }));
+    expect(screen.queryByRole('button', { name: /Close this person/ })).toBeNull();
+    expect(screen.getByText(/This person is closed/)).toBeInTheDocument();
   });
 
   it('pays the first EMI still due', async () => {

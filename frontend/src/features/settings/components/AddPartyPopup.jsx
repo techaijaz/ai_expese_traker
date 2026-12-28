@@ -70,8 +70,8 @@ const RELATION_KEYS = Object.keys(RELATION_CONFIG);
 export default function AddPartyPopup({ open, party, onClose, onSave, partyCount }) {
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const [loading, setLoading] = useState(false);
-  // money this person owes that will not come back: kept on their page, left out of net worth and zakat
-  const [npa, setNpa] = useState(false);
+  // a closed person (bad debt, or settled another way) is left out of net worth and zakat until reopened
+  const [reopen, setReopen] = useState(false);
 
   const {
     register,
@@ -93,7 +93,7 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
   // Reset form when opening or changing party
   useEffect(() => {
     if (open) {
-      setNpa(Boolean(party?.isNpa));
+      setReopen(false);
       if (party) {
         reset({
           name: party.name || '',
@@ -116,7 +116,7 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
       const res = await api[method](url, {
         name: data.name.trim(),
         relation: data.relation,
-        ...(party ? { isNpa: npa } : {}),
+        ...(party?.isNpa && reopen ? { isNpa: false } : {}),
       });
       const savedData = res.data?.party || res.data?.data || res.data;
       onSave(savedData, !!party);
@@ -227,12 +227,12 @@ export default function AddPartyPopup({ open, party, onClose, onSave, partyCount
         )}
       </div>
 
-      {party && (
-        <label htmlFor="party-npa" className="flex cursor-pointer items-start gap-3 rounded-2xl bg-bg3 p-3.5">
-          <Checkbox id="party-npa" checked={npa} onCheckedChange={(v) => setNpa(v === true)} className="mt-0.5" />
+      {party?.isNpa && (
+        <label htmlFor="party-reopen" className="flex cursor-pointer items-start gap-3 rounded-2xl bg-bg3 p-3.5">
+          <Checkbox id="party-reopen" checked={reopen} onCheckedChange={(v) => setReopen(v === true)} className="mt-0.5" />
           <span className="text-sm text-text2">
-            <span className="block font-bold text-text">Bad debt (NPA)</span>
-            Money this person owes you will not come back. It stays on their page, but is not counted in your net worth or zakat.
+            <span className="block font-bold text-text">Reopen this person</span>
+            This person is closed, so what is owed either way is not counted in your net worth or zakat. Reopening counts it again.
           </span>
         </label>
       )}

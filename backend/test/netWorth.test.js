@@ -134,11 +134,12 @@ describe('net worth overview', () => {
             expect(result.netWorth).toBe(1300)
         })
 
-        test('what you owe them still counts, so the mark cannot hide a real debt', async () => {
-            const result = await overview([acc('BANK', '1000.00')], { parties: [{ netDebt: '-400.00', isNpa: true }] })
-            expect(result.breakdown.informalDebt).toBe(400)
+        test('what you owe a closed person is left out too, and shown on its own', async () => {
+            const result = await overview([acc('BANK', '1000.00')], { parties: [{ netDebt: '-400.00', isNpa: true }, { netDebt: '-100.00' }] })
+            expect(result.breakdown.informalDebt).toBe(100)
+            expect(result.breakdown.waived).toBe(400)
             expect(result.breakdown.npa).toBe(0)
-            expect(result.netWorth).toBe(600)
+            expect(result.netWorth).toBe(900)
         })
 
         test('the sheet of Aijaz comes to 98,360.24 with the two NPA people marked', async () => {

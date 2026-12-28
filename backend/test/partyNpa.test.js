@@ -21,31 +21,31 @@ afterAll(async () => {
     await pool.end()
 })
 
-describe('Marking a person as bad debt (NPA)', () => {
+describe('Reopening a closed person', () => {
     test('is saved, and the answer still carries their balance so the list does not show them settled', async () => {
         const update = jest.spyOn(partyModel, 'update').mockResolvedValue({})
-        jest.spyOn(partyModel, 'findById').mockResolvedValue({ publicId: ID, name: 'Iktidar', relation: 'FRIEND', netDebt: '17010.01', isNpa: true })
+        jest.spyOn(partyModel, 'findById').mockResolvedValue({ publicId: ID, name: 'Iktidar', relation: 'FRIEND', netDebt: '17010.01', isNpa: false })
 
-        const res = await call('patch', `/parties/${ID}`, { isNpa: true })
+        const res = await call('patch', `/parties/${ID}`, { isNpa: false })
 
         expect(res.statusCode).toBe(200)
-        expect(update.mock.calls[0][2]).toEqual({ isNpa: true })
-        expect(res.body.data).toMatchObject({ netDebt: '17010.01', isNpa: true })
+        expect(update.mock.calls[0][2]).toEqual({ isNpa: false })
+        expect(res.body.data).toMatchObject({ netDebt: '17010.01', isNpa: false })
     })
 
     test('says not found for a person who is not there', async () => {
         jest.spyOn(partyModel, 'update').mockResolvedValue({})
         jest.spyOn(partyModel, 'findById').mockResolvedValue(null)
 
-        const res = await call('patch', `/parties/${ID}`, { isNpa: true })
+        const res = await call('patch', `/parties/${ID}`, { isNpa: false })
 
         expect(res.statusCode).toBe(404)
     })
 
-    test('only true or false is accepted', async () => {
+    test('only false is accepted; closing goes through the close route', async () => {
         const update = jest.spyOn(partyModel, 'update')
-        const res = await call('patch', `/parties/${ID}`, { isNpa: 'maybe' })
-        expect(res.statusCode).toBe(422)
+        expect((await call('patch', `/parties/${ID}`, { isNpa: 'maybe' })).statusCode).toBe(422)
+        expect((await call('patch', `/parties/${ID}`, { isNpa: true })).statusCode).toBe(422)
         expect(update).not.toHaveBeenCalled()
     })
 

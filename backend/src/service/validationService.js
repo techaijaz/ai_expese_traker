@@ -166,14 +166,15 @@ export const validationPartyBody = Joi.object({
     name: Joi.string().required().min(3).max(72).trim(),
     relation: Joi.string().valid('FRIEND', 'FAMILY', 'VENDOR', 'CLIENT').required(),
     netDebt: Joi.number().optional().default(0),
-    isNpa: Joi.boolean().optional()
+    // A person is closed with POST /parties/:id/close, never by this flag
+    isNpa: Joi.boolean().valid(false).optional()
 }).unknown(false)
 
 export const validationUpdatePartyBody = Joi.object({
     name: Joi.string().min(3).max(72).trim().optional(),
     relation: Joi.string().valid('FRIEND', 'FAMILY', 'VENDOR', 'CLIENT').optional(),
-    netDebt: Joi.number().optional(),
-    isNpa: Joi.boolean().optional()
+    // false reopens a closed person; closing is POST /parties/:id/close. The balance only moves with entries.
+    isNpa: Joi.boolean().valid(false).optional()
 }).unknown(false)
 
 export const validationWriteOffBody = Joi.object({

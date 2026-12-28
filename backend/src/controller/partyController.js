@@ -152,6 +152,7 @@ export default {
             const userId = req.authenticatedUser.id
             const party = await databaseService.deleteParty(req.params.id, userId)
             if (!party) return httpError(next, new Error('Party not found'), req, 404)
+            if (party.error === 'HAS_BALANCE') return httpError(next, new Error('Something is still owed either way. Close this person first, then it can be deleted.'), req, 409)
 
             logger.audit('PARTY_DELETED', { userId: req.authenticatedUser.publicId, partyId: req.params.id })
 
@@ -177,6 +178,27 @@ export default {
 
             logger.audit('PARTY_WRITTEN_OFF', { userId: req.authenticatedUser.publicId, partyId: req.params.id, amount: result.amount })
             httpResponse(req, res, 200, 'Settled without money', { amount: result.amount })
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    // A balance that will not be settled with money: the person is closed and leaves net worth
+    closeParty: async (req, res, next) => {
+        try {
+            const { error: paramError } = validateJoiSchema(validationIdParam, req.params)
+            if (paramError) return httpError(next, new Error(paramError), req, 422)
+            const { error, value } = validateJoiSchema(validationWriteOffBody, req.body)
+            if (error) return httpError(next, new Error(error), req, 422)
+
+            const result = await databaseService.closeParty(req.authenticatedUser.id, req.params.id, { ...value, date: dayjs(value.date).format('YYYY-MM-DD') })
+            if (result.error === 'NOT_FOUND') return httpError(next, new Error('Party not found'), req, 404)
+            if (result.error === 'ALREADY_CLOSED') return httpError(next, new Error('This person is already closed'), req, 409)
+            if (result.error === 'NOTHING_OWED') return httpError(next, new Error('Nothing is owed either way, so there is nothing to close'), req, 400)
+            if (result.error === 'CHANGED') return httpError(next, new Error('The balance has changed. Open the person again and check it.'), req, 409)
+
+            logger.audit('PARTY_CLOSED', { userId: req.authenticatedUser.publicId, partyId: req.params.id, amount: result.owed })
+            httpResponse(req, res, 200, 'Person closed', result)
         } catch (error) {
             httpError(next, error, req, 500)
         }

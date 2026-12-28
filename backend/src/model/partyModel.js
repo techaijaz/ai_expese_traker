@@ -21,7 +21,7 @@ const partyModel = {
 
     findById: async (publicId, userId, connection = pool) => {
         const [rows] = await connection.query(
-            'SELECT publicId, name, relation, phone, email, netDebt, isNpa, createdAt, updatedAt FROM parties WHERE publicId = ? AND userId = ? AND isDeleted = 0',
+            'SELECT publicId, name, relation, phone, email, netDebt, isNpa, DATE_FORMAT(closedAt, "%Y-%m-%d") AS closedAt, closedReason, createdAt, updatedAt FROM parties WHERE publicId = ? AND userId = ? AND isDeleted = 0',
             [publicId, userId]
         )
         const party = rows[0]
@@ -31,7 +31,7 @@ const partyModel = {
 
     findByUserId: async (userId, connection = pool) => {
         const [rows] = await connection.query(
-            'SELECT publicId, name, relation, phone, email, netDebt, isNpa, createdAt, updatedAt FROM parties WHERE userId = ? AND isDeleted = 0 ORDER BY createdAt DESC',
+            'SELECT publicId, name, relation, phone, email, netDebt, isNpa, DATE_FORMAT(closedAt, "%Y-%m-%d") AS closedAt, closedReason, createdAt, updatedAt FROM parties WHERE userId = ? AND isDeleted = 0 ORDER BY createdAt DESC',
             [userId]
         )
         return rows.map(shown)
@@ -94,8 +94,13 @@ const partyModel = {
 
     // The person's row, locked, as the balance a write-off must be worked out from
     findForUpdate: async (publicId, userId, connection) => {
-        const [rows] = await connection.query('SELECT id, publicId, name, netDebt FROM parties WHERE publicId = ? AND userId = ? AND isDeleted = 0 FOR UPDATE', [publicId, userId])
+        const [rows] = await connection.query('SELECT id, publicId, name, netDebt, isNpa FROM parties WHERE publicId = ? AND userId = ? AND isDeleted = 0 FOR UPDATE', [publicId, userId])
         return rows[0] || null
+    },
+
+    namesByUserId: async (userId, connection = pool) => {
+        const [rows] = await connection.query('SELECT name FROM parties WHERE userId = ? AND isDeleted = 0', [userId])
+        return rows.map((r) => r.name)
     },
 
     countByUserId: async (userId, connection = pool) => {

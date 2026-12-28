@@ -20,6 +20,7 @@ import nextOccurrence from '../util/nextOccurrence.js'
 import { DEBT_TYPES } from '../util/debtTypes.js'
 import dayjs from 'dayjs'
 import writeOffModel from '../model/writeOffModel.js'
+import { partyBuckets, closedName, reopenedName } from '../util/partyClosed.js'
 import { BASE_RATE, isRateLot, lotWorth, lotCost, round2 } from '../util/assetMath.js'
 
 const EXPORTED_USER_FIELDS = [
@@ -1173,12 +1174,47 @@ const databaseService = {
     },
     // The saved person as the app shows them (balance included), or null when there is no such person
     updateParty: async (id, userId, updateData) => {
-        await partyModel.update(id, userId, updateData)
+        const data = { ...updateData }
+        if (data.isNpa === false) {
+            // Reopening: the closing day goes, and the name loses "(NPA)" when it still carries it and the plain name is free
+            const current = await partyModel.findById(id, userId)
+            if (current?.isNpa) {
+                data.closedAt = null
+                data.closedReason = null
+                if (data.name === undefined || data.name === current.name) data.name = reopenedName(current.name, await partyModel.namesByUserId(userId))
+            }
+        }
+        await partyModel.update(id, userId, data)
         return partyModel.findById(id, userId)
     },
-    deleteParty: (id, userId) => {
-        return partyModel.delete(id, userId)
-    },
+    // Only a person with nothing owed either way can go: otherwise the money would drop out of net worth unseen
+    deleteParty: (id, userId) =>
+        inUserTransaction(userId, async (connection) => {
+            const party = await partyModel.findForUpdate(id, userId, connection)
+            if (!party) return null
+            const owed = Math.round(Number(party.netDebt) * 100) / 100
+            if (owed !== 0) return { error: 'HAS_BALANCE', owed }
+            await partyModel.delete(id, userId, connection)
+            return party
+        }),
+
+    /**
+     * Closes a person whose balance will not be settled with money: they leave net worth and zakat
+     * either way (NPA when they owe you, Closed when you owe them), keep their balance on record, and
+     * get "(NPA)" / "(Closed)" in the name so the plain name is free for a new person.
+     */
+    closeParty: (userId, partyPublicId, { expected, date, reason }) =>
+        inUserTransaction(userId, async (connection) => {
+            const party = await partyModel.findForUpdate(partyPublicId, userId, connection)
+            if (!party) return { error: 'NOT_FOUND' }
+            if (Number(party.isNpa)) return { error: 'ALREADY_CLOSED' }
+            const owed = Math.round(Number(party.netDebt) * 100) / 100
+            if (owed === 0) return { error: 'NOTHING_OWED' }
+            if (Math.round(Number(expected) * 100) !== Math.round(owed * 100)) return { error: 'CHANGED', owed }
+            const name = closedName(party.name, owed > 0, await partyModel.namesByUserId(userId, connection))
+            await partyModel.updateInternal(party.id, userId, { isNpa: 1, name, closedAt: date, closedReason: reason || null }, connection)
+            return { name, owed }
+        }),
     countParties: (userId) => {
         return partyModel.countByUserId(userId)
     },
@@ -1589,20 +1625,8 @@ const databaseService = {
         // Parties: netDebt > 0 = Given (receivables); netDebt < 0 = Taken (informalDebt).
         // Receivables are NOT mixed into totalAssets.
         const parties = await partyModel.findByUserId(userId)
-        // A person marked NPA (money that will not come back) is left out while they owe you; if the
-        // balance turns round and you owe them, that is a real debt and still counts.
-        let informalDebt = 0
-        let receivables = 0
-        let npa = 0
-        parties.forEach((p) => {
-            const nd = Number(p.netDebt) || 0
-            if (nd < 0) {
-                informalDebt += Math.abs(nd)
-            } else if (nd > 0) {
-                if (p.isNpa) npa += nd
-                else receivables += nd
-            }
-        })
+        // A closed person (NPA: owes you, Closed: you owe them) is left out either way.
+        const { informalDebt, receivables, npa, waived } = partyBuckets(parties)
 
         const totalLiabilities = formalLoansDebt + creditCardDebt + informalDebt + overdrawn
         const personalNet = receivables - informalDebt
@@ -1624,6 +1648,7 @@ const databaseService = {
                 informalDebt,
                 receivables,
                 npa,
+                waived,
                 personalNet
             }
         }

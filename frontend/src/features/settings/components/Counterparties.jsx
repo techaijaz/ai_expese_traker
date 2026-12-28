@@ -80,7 +80,7 @@ export default function Counterparties({ className }) {
   const owed = ({ netDebt, isNpa }) => (
     <span className={cn('shrink-0 text-[13px] font-semibold tabular-nums', netDebt > 0 ? 'text-green' : netDebt < 0 ? 'text-red' : 'text-text3')}>
       {netDebt === 0 ? 'Settled' : `${netDebt > 0 ? 'Owes you' : 'You owe'} ${formatAmount(Math.abs(netDebt))}`}
-      {isNpa && netDebt > 0 ? ' · NPA' : ''}
+      {isNpa && netDebt !== 0 ? ' · not counted' : ''}
     </span>
   );
 
