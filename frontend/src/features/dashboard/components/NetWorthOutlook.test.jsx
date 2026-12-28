@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
-import { GoalLine, WhatChanged, WorthWatching } from './NetWorthOutlook';
+import { WhatChanged, WorthWatching } from './NetWorthOutlook';
 import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('sonner');
@@ -11,25 +11,14 @@ const store = () => configureStore({ reducer: { auth: (state = { user: { isAccou
 
 const base = () => ({
   netWorth: 1435800,
-  goalPct: 10,
-  goal: { pct: 10, targetAmount: null, targetDate: null },
-  pace: { status: 'ready', pct: 7, months: 12, from: 1341900 },
-  goalCheck: { from: 1341900, months: 12, shouldBe: 1476090, short: 40290, pointsBehind: 3 },
-  projections: [{ years: 10, goal: 3724095, pace: 2824436, gap: 899659, goalToday: 2079515, paceToday: 1577150 }],
-  series: null,
-  notPositive: false,
-  inflationPct: 6,
-  milestones: [],
-  target: null,
   changes: null,
-  debtPlan: null,
-  assumptions: { cardApr: 40, cardMinPct: 5, cardMinFloor: 500 },
+  debts: [],
+  assumptions: { cardApr: 40 },
   watch: [],
 });
 
 const Together = ({ outlook }) => (
   <>
-    <GoalLine outlook={outlook} />
     <WhatChanged outlook={outlook} />
     <WorthWatching outlook={outlook} />
   </>
@@ -47,17 +36,6 @@ const show = (outlook) =>
 beforeEach(() => vi.clearAllMocks());
 
 describe('Net worth outlook', () => {
-  it('says how fast net worth is growing in one line, and links to the plan on Analysis', async () => {
-    show(base());
-    expect(screen.getByText('Growing 7.0% a year, over 12 months')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open your plan' })).toHaveAttribute('href', '/analysis');
-  });
-
-  it('says the pace is still collecting when there is too little history', async () => {
-    show({ ...base(), pace: { status: 'collecting' } });
-    expect(screen.getByText(/appears after 2 months of history/)).toBeInTheDocument();
-  });
-
   it('shows what changed last month with debts counted the right way round', async () => {
     show({ ...base(), changes: { month: '2026-11-01', total: 16900, rows: [{ key: 'investments', label: 'Investments', change: 6900 }, { key: 'physicalAssets', label: 'Things you own', change: -4000 }] } });
     expect(screen.getByText('What changed in November')).toBeInTheDocument();

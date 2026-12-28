@@ -1,7 +1,5 @@
 import dayjs from 'dayjs';
-import { Link } from 'react-router-dom';
 import useFormat from '@/hooks/useFormat';
-import { CARD } from './Panel';
 import { cn } from '@/utils/utils';
 import { Section } from '@/components/common/PageParts';
 import ListRow from '@/components/common/ListRow';
@@ -23,26 +21,6 @@ const WATCH = {
     note: 'last month',
   },
 };
-
-/** How fast net worth is growing, in one line; the plan itself is on Analysis. `outlook` is null while it loads. */
-export function GoalLine({ outlook }) {
-  if (!outlook) return null;
-  const { pace } = outlook;
-  let line;
-  if (pace.status === 'ready') line = `Growing ${pace.pct.toFixed(1)}% a year, over ${pace.months} months`;
-  else if (pace.status === 'collecting') line = 'Your real pace appears after 2 months of history';
-  else line = 'Your net worth is at or below zero, so a growth rate would not mean much';
-
-  return (
-    <Link to="/analysis" aria-label="Open your plan" className={cn(CARD, 'flex items-center gap-3 px-4 py-3.5 sm:px-5')}>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm text-text3">Your real pace</span>
-        <span className="mt-0.5 block text-base font-bold text-text">{line}</span>
-      </span>
-      <span className="shrink-0 text-[15px] font-bold text-accent">See your plan →</span>
-    </Link>
-  );
-}
 
 /** What changed in the last whole month, part by part. */
 export function WhatChanged({ outlook }) {

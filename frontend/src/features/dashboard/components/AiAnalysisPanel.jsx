@@ -24,7 +24,7 @@ export default function AiAnalysisPanel({ onClose }) {
   return (
     <SidePanel open center onClose={onClose} title="AI analysis">
       <div className="flex flex-col gap-3.5">
-        <span className="w-fit rounded-full bg-bg4 px-2.5 py-1 text-xs font-bold tracking-wide text-accent">AI&apos;S GUESS</span>
+        <span className="w-fit rounded-full bg-bg4 px-2.5 py-1 text-xs font-bold tracking-wide text-accent">AI SUGGESTIONS</span>
 
         {loading && (
           <div className="flex flex-col gap-2.5" aria-label="Loading">
@@ -39,6 +39,9 @@ export default function AiAnalysisPanel({ onClose }) {
         {!loading && analysis && (
           <>
             <p className="text-[15px] leading-relaxed text-text2">{analysis.summary}</p>
+            <p role="note" className="rounded-2xl border border-red/40 bg-bg3 p-3 text-sm leading-snug text-text">
+              ⚠ These are AI suggestions, not financial advice. They rest only on your numbers today and can be wrong. Check them yourself, or ask someone who knows, before any big step.
+            </p>
             <ol className="flex flex-col gap-2.5">
               {analysis.tips.map((tip, i) => (
                 <li key={tip.title} className="flex gap-3 rounded-2xl bg-bg3 p-3">
@@ -54,7 +57,7 @@ export default function AiAnalysisPanel({ onClose }) {
         )}
 
         <p className="text-[13px] leading-snug text-text3">
-          An AI&apos;s guess from your totals and goal, not financial advice. No names or account numbers are sent.
+          The AI saw your totals and debts only, never names or account numbers. Today&apos;s numbers, no forecasts.
           {used != null && limit != null && ` You have used ${used} of ${limit} AI requests today.`}
         </p>
 

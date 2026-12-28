@@ -13,19 +13,9 @@ const store = () => configureStore({ reducer: { auth: (state = { user: { isAccou
 
 const base = () => ({
   netWorth: 1435800,
-  goalPct: 10,
-  goal: { pct: 10, targetAmount: null, targetDate: null },
-  pace: { status: 'ready', pct: 7, months: 12, from: 1341900 },
-  goalCheck: { from: 1341900, months: 12, shouldBe: 1476090, short: 40290, pointsBehind: 3 },
-  projections: [{ years: 10, goal: 3724095, pace: 2824436, gap: 899659, goalToday: 2079515, paceToday: 1577150 }],
-  series: null,
-  notPositive: false,
-  inflationPct: 6,
-  milestones: [],
-  target: null,
   changes: null,
-  debtPlan: null,
-  assumptions: { cardApr: 40, cardMinPct: 5, cardMinFloor: 500 },
+  debts: [],
+  assumptions: { cardApr: 40 },
   watch: [],
 });
 
@@ -43,81 +33,50 @@ const show = async (outlook, over = overview) => {
       </MemoryRouter>
     </Provider>,
   );
-  await screen.findByText('Your real pace');
+  await screen.findByText('What you own and owe');
 };
 
 beforeEach(() => vi.clearAllMocks());
 
-const withTarget = (over = {}) => ({
-  ...base(),
-  target: { targetAmount: 7000000, targetDate: '2040-12-31', months: 168, saving: 0, returnPct: 10, investable: 336617, have: 400000, short: 6600000, monthlyNeeded: 25000, returnNeeded: 34.3, ...over },
-});
-
 describe('Analysis', () => {
-  it('asks for the target in two amounts and says what it would take', async () => {
-    await show(withTarget());
-    expect(screen.getByLabelText('You put aside each month')).toBeInTheDocument();
-    expect(screen.getByLabelText('Investments and gold grow (% a year)')).toBeInTheDocument();
-    expect(screen.getByText('Short by')).toBeInTheDocument();
-    expect(screen.getByText('34.3% a year')).toBeInTheDocument();
-    expect(screen.getByText(/\$25000/)).toBeInTheDocument();
-  });
-
-  it('says plainly when no growth rate can get there, and when the target is reached', async () => {
-    await show(withTarget({ returnNeeded: null }));
-    expect(screen.getByText('Not possible')).toBeInTheDocument();
-    expect(screen.getByText(/No growth rate gets there/)).toBeInTheDocument();
-  });
-
-  it('says the target is reached when the numbers get there', async () => {
-    await show(withTarget({ have: 7100000, short: 0, monthlyNeeded: 0, returnNeeded: 0 }));
-    expect(screen.getByText('Ahead by')).toBeInTheDocument();
-    expect(screen.getByText('At these numbers you reach your target.')).toBeInTheDocument();
-  });
-
-  it('shows the real pace, and the guess for what could happen at it', async () => {
+  it('shows today\'s facts only: nothing about pace, targets, milestones or guesses', async () => {
     await show(base());
-    expect(screen.getByText('7.0%')).toBeInTheDocument();
-    expect(screen.getByText('12 months')).toBeInTheDocument();
-    expect(screen.getByText('A GUESS, NOT REAL DATA')).toBeInTheDocument();
-    expect(screen.queryByText(/goal/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/A GUESS/i)).toBeNull();
+    expect(screen.queryByText(/real pace/i)).toBeNull();
+    expect(screen.queryByText(/what could happen/i)).toBeNull();
+    expect(screen.queryByText(/milestones/i)).toBeNull();
+    expect(screen.queryByText(/target/i)).toBeNull();
+    expect(screen.queryByLabelText('Extra each month')).toBeNull();
   });
 
-  it('says it is still collecting when there is too little history, and makes no pace guess', async () => {
-    await show({ ...base(), pace: { status: 'collecting' }, projections: [{ years: 5, goal: null, pace: null, gap: null, goalToday: null, paceToday: null }] });
-    expect(screen.getByText('Collecting')).toBeInTheDocument();
-    expect(screen.queryByText('What could happen')).not.toBeInTheDocument();
-  });
-
-  it('asks for a target when there is none, and offers to change it when there is one', async () => {
-    await show(base());
-    expect(screen.getByRole('button', { name: 'Set a target' })).toBeInTheDocument();
-  });
-
-  it('does not project a net worth at or below zero, and explains why', async () => {
-    await show({ ...base(), netWorth: -50000, notPositive: true, projections: null, pace: { status: 'unavailable' } });
-    expect(screen.getByText(/at or below zero/)).toBeInTheDocument();
-    expect(screen.queryByText('What could happen')).not.toBeInTheDocument();
-  });
-
-  it('marks a card rate as assumed and shows what paying a debt first would cost', async () => {
+  it('lists the debts in the given order with balance and rate, marking a card\'s rate as assumed', async () => {
     await show({
       ...base(),
-      debtPlan: {
-        extra: 0,
-        minimumsOnly: { months: 40, interest: 58000 },
-        withPlan: { months: 13, interest: 28000 },
-        interestSaved: 30000,
-        order: [
-          { step: 1, name: 'HDFC card', kind: 'Credit card', balance: 24200, apr: 40, assumed: true, clearedInMonths: 3, savedIfFirst: 30000, costIfFirst: 0 },
-          { step: 2, name: 'SBI loan', kind: 'Loan', balance: 150000, apr: 11, assumed: false, clearedInMonths: 10, savedIfFirst: 24000, costIfFirst: 6000 },
-        ],
-      },
+      debts: [
+        { step: 1, name: 'HDFC card', kind: 'Credit card', balance: 24200, apr: 40, assumed: true },
+        { step: 2, name: 'SBI loan', kind: 'Loan', balance: 150000, apr: 11, assumed: false },
+      ],
     });
-    expect(screen.getByText(/Credit card · assumed 40% a year/)).toBeInTheDocument();
+    expect(screen.getByText('Pay off debts, in this order')).toBeInTheDocument();
+    expect(screen.getByText('HDFC card')).toBeInTheDocument();
+    expect(screen.getByText(/Credit card · rate assumed 40% a year/)).toBeInTheDocument();
     expect(screen.getByText(/Loan · 11% a year/)).toBeInTheDocument();
-    expect(screen.getByText('Best first')).toBeInTheDocument();
-    expect(screen.getByText(/\+\$6000/)).toBeInTheDocument();
+    expect(screen.queryByText(/cleared|debt-free|interest you save/i)).toBeNull();
+  });
+
+  it('has no debt section when there are no debts', async () => {
+    await show(base());
+    expect(screen.queryByText('Pay off debts, in this order')).toBeNull();
+  });
+
+  it('shows what changed last month and what is worth watching', async () => {
+    await show({
+      ...base(),
+      changes: { month: '2026-11-01', total: 12400, rows: [{ key: 'investments', label: 'Investments', change: 12400 }] },
+      watch: [{ key: 'investments-below', count: 2, amount: 6500 }],
+    });
+    expect(screen.getByText(/What changed in November/)).toBeInTheDocument();
+    expect(screen.getByText('Worth watching')).toBeInTheDocument();
   });
 
   it('shows what you own and owe as shares, with the balance against the healthy line', async () => {

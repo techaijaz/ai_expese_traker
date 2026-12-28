@@ -10,7 +10,7 @@ const DAILY_LIMIT = 500
 export const canUseNetWorthAi = () => true
 
 /**
- * The facts the AI sees: totals, the real pace and the debts by kind and rate.
+ * The facts the AI sees: today's totals, the debts by kind and rate, and how last month went.
  * No names, no account or loan names, no email, nothing that says who the person is.
  */
 export const factsFor = (outlook, overview) => ({
@@ -27,8 +27,8 @@ export const factsFor = (outlook, overview) => ({
         overdrawn: overview.overdrawn,
         owedToPeople: overview.breakdown.informalDebt
     },
-    realPace: outlook.pace.status === 'ready' ? { pctPerYear: outlook.pace.pct, basedOnMonths: outlook.pace.months } : null,
-    debts: (outlook.debtPlan?.order || []).map((d) => ({ kind: d.kind, balance: d.balance, ratePctPerYear: d.apr, rateIsAssumed: d.assumed })),
+    debts: outlook.debts.map((d) => ({ kind: d.kind, balance: d.balance, ratePctPerYear: d.apr, rateIsAssumed: d.assumed })),
+    changeLastMonth: outlook.changes?.total ?? null,
     investmentsBelowWhatWasPutIn: outlook.watch.find((w) => w.key === 'investments-below')?.amount || 0
 })
 
@@ -36,6 +36,7 @@ export const buildPrompt = (facts, language, currency = 'INR') => `You are a car
 Use only the facts below. Do not invent numbers, products or returns. Never promise a result.
 Write in ${language === 'hi' ? 'simple Hindi (Devanagari)' : 'plain English'}.
 Reply with ONLY a JSON object, no markdown: {"summary": "one or two sentences on where they stand", "tips": [{"title": "short", "body": "one or two sentences"}, ...exactly three]}
+Talk only about today: do not forecast future values, growth or dates.
 Rank the tips by what would help most. Say when a rate is assumed.
 Facts: ${JSON.stringify(facts)}`
 

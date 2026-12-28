@@ -13,7 +13,7 @@ import { cn } from '@/utils/utils';
 import { ADD, Section, Total } from '@/components/common/PageParts';
 import ListRow from '@/components/common/ListRow';
 import NetWorthAssetPanel from './NetWorthAssetPanel';
-import { GoalLine, WhatChanged, WorthWatching } from './NetWorthOutlook';
+import { WhatChanged, WorthWatching } from './NetWorthOutlook';
 import useOutlook from '../hooks/useOutlook';
 import { netWorthAdvice } from '../utils/netWorthAdvice';
 
@@ -144,7 +144,6 @@ export default function NetWorth() {
         <Button variant="outline" onClick={() => navigate('/analysis')} className={cn(OUTLINE, 'shrink-0')}>Detailed analysis</Button>
       </section>
 
-      <GoalLine outlook={outlook} />
 
       {empty && assets.length === 0 && (
         <section className={cn(CARD, 'px-4 py-10 text-center text-text3')}>
