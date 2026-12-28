@@ -118,6 +118,9 @@ export default function FinancialAnalysis() {
           {ratio != null && <p className="px-1.5 text-sm text-text3 sm:px-2">{`Under ${currencySymbol}${HEALTHY_RATIO.toFixed(2)} is a healthy balance.`}</p>}
           <Shares title="You own" total={own} rows={owns} fill="bg-gradient-to-r from-accent to-accent2" money={money} />
           {owes.length > 0 && <Shares title="You owe" total={overview.totalLiabilities} rows={owes} fill="bg-red" money={money} />}
+          {(overview.breakdown.npa > 0 || overview.breakdown.waived > 0) && (
+            <p className="px-1.5 text-sm text-text3 sm:px-2">{`Not counted above: ${money(overview.breakdown.npa + overview.breakdown.waived)} from closed people.`}</p>
+          )}
         </Section>
       )}
 

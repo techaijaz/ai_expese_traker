@@ -109,6 +109,12 @@ export default function NetWorth() {
     { key: 'people', letter: 'M', name: 'Money you owe people', sub: 'People who lent to you', value: o.breakdown.informalDebt, note: 'to pay back', to: '/loans' },
   ].filter((r) => r.value > 0);
 
+  // Closed people: counted in neither total above, so say where that money went
+  const notCounted = [
+    { key: 'npa', letter: 'N', name: 'Closed, they owed you', sub: 'NPA · taken out of your net worth', value: o.breakdown.npa, note: 'written off' },
+    { key: 'waived', letter: 'C', name: 'Closed, you owed them', sub: 'Taken out of what you owe', value: o.breakdown.waived, note: 'no longer owed' },
+  ].filter((r) => r.value > 0);
+
   const share = (value) => (own > 0 ? `${Math.round((value / own) * 100)}% of what you own` : undefined);
   const trend = history.length >= 2 ? history.slice(-12).map((h) => ({ label: dayjs(h.date).format('MMM'), netWorth: h.netWorth })) : null;
   const change = trend ? trend[trend.length - 1].netWorth - trend[0].netWorth : 0;
@@ -214,6 +220,14 @@ export default function NetWorth() {
         <Section title="What you owe">
           {owes.map((r) => (
             <ListRow key={r.key} icon={r.letter} title={r.name} sub={r.sub} amount={money(r.value)} tone="text-red" caption={r.note} onOpen={() => navigate(r.to)} />
+          ))}
+        </Section>
+      )}
+
+      {notCounted.length > 0 && (
+        <Section title="Not counted">
+          {notCounted.map((r) => (
+            <ListRow key={r.key} icon={r.letter} title={r.name} sub={r.sub} amount={money(r.value)} caption={r.note} onOpen={() => navigate('/people')} />
           ))}
         </Section>
       )}
