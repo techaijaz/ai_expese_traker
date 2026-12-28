@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 import { configureStore } from '@reduxjs/toolkit';
@@ -8,6 +8,7 @@ import api from '@/utils/httpMethods';
 import People from './People';
 
 vi.mock('@/utils/httpMethods');
+vi.mock('@/utils/axiosInstance');
 vi.mock('sonner');
 vi.mock('@/hooks/use-media-query', () => ({ useMediaQuery: () => true }));
 
@@ -64,5 +65,20 @@ describe('People page', () => {
     expect(await screen.findByRole('button', { name: /Close this person/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Delete' })).toBeTruthy();
+  });
+});
+
+describe('the statement', () => {
+  it('asks for the days, and downloads the PDF for them', async () => {
+    const { default: axiosInstance } = await import('@/utils/axiosInstance');
+    axiosInstance.get.mockResolvedValue({ data: new Blob(['%PDF']), headers: { 'content-disposition': 'attachment; filename="statement_Rahul_2026-12-28.pdf"' } });
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: /Rahul/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Download statement' }));
+    expect(screen.getByText('From (optional)')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Download statement (PDF)' }));
+    await waitFor(() => expect(axiosInstance.get).toHaveBeenCalledWith('/parties/r/statement', expect.objectContaining({ params: {}, responseType: 'blob' })));
   });
 });

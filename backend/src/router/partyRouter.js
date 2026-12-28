@@ -8,6 +8,8 @@ router.route('/').post(authentication, partyController.createParty).get(authenti
 
 router.route('/:id').patch(authentication, partyController.updateParty).delete(authentication, partyController.deleteParty)
 
+router.route('/:id/statement').get(authentication, partyController.getStatement)
+
 router.route('/:id/close').post(authentication, partyController.closeParty)
 
 router.route('/:id/write-off').post(authentication, partyController.writeOff)

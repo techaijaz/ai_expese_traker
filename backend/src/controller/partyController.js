@@ -1,9 +1,10 @@
 import httpResponse from '../util/httpResponse.js'
 import httpError from '../util/httpError.js'
 import databaseService from '../service/databaseService.js'
-import { validateJoiSchema, validationPartyBody, validationUpdatePartyBody, validationIdParam, validationWriteOffBody, validationWriteOffParams } from '../service/validationService.js'
+import { validateJoiSchema, validationPartyBody, validationUpdatePartyBody, validationIdParam, validationWriteOffBody, validationWriteOffParams, validationStatementQuery } from '../service/validationService.js'
 import logger from '../util/logger.js'
 import dayjs from 'dayjs'
+import { renderStatementPdf } from '../util/partyStatementPdf.js'
 
 export default {
     /**
@@ -199,6 +200,37 @@ export default {
 
             logger.audit('PARTY_CLOSED', { userId: req.authenticatedUser.publicId, partyId: req.params.id, amount: result.owed })
             httpResponse(req, res, 200, 'Person closed', result)
+        } catch (error) {
+            httpError(next, error, req, 500)
+        }
+    },
+
+    // One person's statement as a PDF download
+    getStatement: async (req, res, next) => {
+        try {
+            const { error: paramError } = validateJoiSchema(validationIdParam, req.params)
+            if (paramError) return httpError(next, new Error(paramError), req, 422)
+            const { error, value } = validateJoiSchema(validationStatementQuery, req.query)
+            if (error) return httpError(next, new Error(error), req, 422)
+
+            const result = await databaseService.partyStatement(req.authenticatedUser.id, req.params.id, value)
+            if (!result) return httpError(next, new Error('Party not found'), req, 404)
+
+            const { party, statement } = result
+            const closedNote = party.isNpa ? [`Closed${party.closedAt ? ` on ${party.closedAt}` : ''}${party.closedReason ? `: ${party.closedReason}` : ''}.`, 'Not counted in net worth.'].join(' ') : ''
+            const pdf = await renderStatementPdf(statement, {
+                name: party.name,
+                tag: party.isNpa ? (Number(party.netDebt) < 0 ? 'Closed' : 'NPA') : '',
+                period: value.from || value.to ? `${value.from || 'start'} to ${value.to || 'today'}` : 'All entries',
+                generated: dayjs().format('YYYY-MM-DD'),
+                from: value.from,
+                to: value.to,
+                closedNote
+            })
+
+            logger.audit('PARTY_STATEMENT_DOWNLOADED', { userId: req.authenticatedUser.publicId, partyId: req.params.id })
+            const file = `statement_${party.name.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'person'}_${dayjs().format('YYYY-MM-DD')}.pdf`
+            res.status(200).set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${file}"`, 'Cache-Control': 'no-store' }).send(pdf)
         } catch (error) {
             httpError(next, error, req, 500)
         }

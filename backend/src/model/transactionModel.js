@@ -176,6 +176,18 @@ const transactionModel = {
         }
     },
 
+    /** What moved one person's balance: their live debt and repayment entries, oldest first. */
+    findPartyEntries: async (userId, partyId, connection = pool) => {
+        const [rows] = await connection.query(
+            `SELECT title, notes, type, debtType, amount, DATE_FORMAT(date, "%Y-%m-%d") AS day, createdAt
+             FROM transactions
+             WHERE userId = ? AND partyId = ? AND isDeleted = 0 AND amount > 0 AND type IN ('debt', 'repayment')
+             ORDER BY date, createdAt`,
+            [userId, partyId]
+        )
+        return rows
+    },
+
     findAll: async (userId, filters = {}, connection = pool) => {
         const { search, dateFrom, dateTo, categoryId, accountId, type, partyId, limit, page, id } = filters
         let query = `

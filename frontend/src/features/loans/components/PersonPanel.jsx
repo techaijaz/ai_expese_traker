@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import dayjs from 'dayjs';
 import api from '@/utils/httpMethods';
+import axiosInstance from '@/utils/axiosInstance';
 import SidePanel from '@/features/transactions/components/SidePanel';
 import { saveFilters } from '@/features/transactions/state/transactionSlice';
 import { setAccounts } from '@/features/accounts/state/accountSlice';
@@ -236,6 +237,41 @@ function CloseForm({ party, onBack, onDone }) {
   );
 }
 
+/** The person's statement as a PDF for the days chosen, or for every entry when both are left empty. */
+function StatementForm({ party, onBack }) {
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const download = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const res = await axiosInstance.get(`/parties/${party.publicId}/statement`, { params: { ...(from && { from }), ...(to && { to }) }, responseType: 'blob', withCredentials: true });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(res.data);
+      link.download = (/filename="([^"]+)"/.exec(res.headers?.['content-disposition'] || '') || [])[1] || 'statement.pdf';
+      link.click();
+      URL.revokeObjectURL(link.href);
+    } catch {
+      toast.error('Could not make the statement');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={download} className="flex flex-col gap-4">
+      <p className={NOTE}>A PDF with where {party.name} started, what you gave, what you got back and where it stands. Leave the days empty for every entry.</p>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="From (optional)">{(id) => <DateChoice id={id} value={from} max={to || dayjs().format('YYYY-MM-DD')} onChange={setFrom} clearable />}</Field>
+        <Field label="To (optional)">{(id) => <DateChoice id={id} value={to} min={from || undefined} max={dayjs().format('YYYY-MM-DD')} onChange={setTo} clearable />}</Field>
+      </div>
+      <Buttons label={busy ? 'Making it…' : 'Download statement (PDF)'} onBack={onBack} disabled={busy} />
+    </form>
+  );
+}
+
 /** Money lent to or borrowed from someone; `party` picks them in advance. */
 export function LendForm({ party, onBack, onDone }) {
   const { formatAmount } = useFormat();
@@ -361,7 +397,7 @@ export default function PersonPanel({ party, onClose }) {
   };
   const back = () => (party ? setView('detail') : onClose());
   const n = owed(party);
-  const titles = { detail: party?.name, close: `Close ${party?.name}`, repay: n > 0 ? `${party?.name} paid back` : `Pay back ${party?.name}`, lend: party ? `Lend or borrow · ${party.name}` : 'Lend or borrow' };
+  const titles = { detail: party?.name, close: `Close ${party?.name}`, statement: `Statement · ${party?.name}`, repay: n > 0 ? `${party?.name} paid back` : `Pay back ${party?.name}`, lend: party ? `Lend or borrow · ${party.name}` : 'Lend or borrow' };
 
   return (
     <SidePanel open onClose={onClose} title={titles[view]} center={!party} wide>
@@ -373,6 +409,7 @@ export default function PersonPanel({ party, onClose }) {
         />
       )}
       {view === 'repay' && <RepayForm party={party} onBack={back} onDone={() => setView('detail')} />}
+      {view === 'statement' && <StatementForm party={party} onBack={back} />}
       {view === 'close' && <CloseForm party={party} onBack={back} onDone={() => setView('detail')} />}
       {view === 'detail' && (
         <>
@@ -395,6 +432,7 @@ export default function PersonPanel({ party, onClose }) {
           )}
           {party.isNpa && <p className={NOTE}>This person is closed: what is owed either way is not counted in your net worth. A repayment can still be saved.</p>}
           <History party={party} />
+          <Button type="button" variant="outline" onClick={() => setView('statement')} className={cn(PILL, 'w-full')}>Download statement</Button>
           <div className="flex gap-2.5">
             <Button type="button" variant="outline" onClick={() => setEditing(true)} className={cn(PILL, 'flex-1')}>Edit</Button>
             <Button type="button" variant="outline" onClick={() => setDeleting(true)} className={cn(PILL, 'flex-1')}>Delete</Button>

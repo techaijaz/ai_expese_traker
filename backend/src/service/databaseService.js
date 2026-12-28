@@ -21,6 +21,7 @@ import { DEBT_TYPES } from '../util/debtTypes.js'
 import dayjs from 'dayjs'
 import writeOffModel from '../model/writeOffModel.js'
 import { partyBuckets, closedName, reopenedName } from '../util/partyClosed.js'
+import { buildStatement } from '../util/partyStatement.js'
 import { BASE_RATE, isRateLot, lotWorth, lotCost, round2 } from '../util/assetMath.js'
 
 const EXPORTED_USER_FIELDS = [
@@ -81,7 +82,7 @@ const toUpdatedAccount = (account, snap) => {
 }
 
 /** What one entry does to account balances (by account id) and to what its party owes. */
-const entryEffects = ({ type, debtType, amount, accountId, targetAccountId }) => {
+export const entryEffects = ({ type, debtType, amount, accountId, targetAccountId }) => {
     const value = Number(amount)
     const out = { accounts: {}, party: 0 }
     if (type === 'expense') out.accounts[accountId] = -value
@@ -1197,6 +1198,22 @@ const databaseService = {
             await partyModel.delete(id, userId, connection)
             return party
         }),
+
+    /** The person and their statement for the days asked (all of it with none), or null when there is no such person. */
+    partyStatement: async (userId, partyPublicId, { from = null, to = null } = {}) => {
+        const party = await partyModel.findById(partyPublicId, userId)
+        const inner = party && (await partyModel.findByPublicIdInternal(partyPublicId, userId))
+        if (!party || !inner) return null
+        const [entries, writeOffs] = await Promise.all([transactionModel.findPartyEntries(userId, inner.id), writeOffModel.findByParty(inner.id, userId)])
+        const statement = buildStatement({
+            netDebt: party.netDebt,
+            entries: entries.map((e) => ({ day: e.day, at: e.createdAt, note: e.notes || e.title || (e.type === 'repayment' ? 'Repayment' : 'Debt'), move: entryEffects(e).party })),
+            writeOffs: writeOffs.map((w) => ({ day: w.date, at: w.createdAt, note: `Settled without payment${w.reason ? `: ${w.reason}` : ''}`, move: Number(w.amount) })),
+            from,
+            to
+        })
+        return { party, statement }
+    },
 
     /**
      * Closes a person whose balance will not be settled with money: they leave net worth and zakat
