@@ -1,8 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { periodRows } from '../../dashboardLogic'
 import { formatAmount } from '../../format'
 import { Row } from '../../kit'
-import { theme } from '../../theme'
+import { createStyles, theme } from '../../theme'
 
 export default function PeriodTotals({ overview }) {
   return (
@@ -16,8 +16,8 @@ export default function PeriodTotals({ overview }) {
   )
 }
 
-const st = StyleSheet.create({
+const st = createStyles((theme) => ({
   list: { marginTop: 12 },
   value: { fontSize: 18, fontWeight: '700', color: theme.text },
   note: { fontSize: 14, color: theme.text3 }
-})
+}))

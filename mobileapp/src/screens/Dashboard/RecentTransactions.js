@@ -1,8 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { recentRow } from '../../dashboardLogic'
 import { formatAmount } from '../../format'
 import { Row } from '../../kit'
-import { theme } from '../../theme'
+import { createStyles, theme } from '../../theme'
 
 export default function RecentTransactions({ transactions }) {
   if (transactions.length === 0) return <Text style={st.empty}>No transactions yet.</Text>
@@ -27,9 +27,9 @@ export default function RecentTransactions({ transactions }) {
   )
 }
 
-const st = StyleSheet.create({
+const st = createStyles((theme) => ({
   list: { marginTop: 12 },
   empty: { textAlign: 'center', color: theme.text3, fontSize: 14, paddingVertical: 24 },
   amount: { fontSize: 18, fontWeight: '600' },
   about: { fontSize: 14, color: theme.text3 }
-})
+}))

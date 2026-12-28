@@ -1,6 +1,6 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { theme } from '../theme'
+import { createStyles, theme } from '../theme'
 import { Icon } from '../kit'
 import { confirmLogout } from './confirmLogout'
 import { visibleNav } from './nav'
@@ -53,7 +53,7 @@ function Panel({ user, page, onGo, onClose, onLogout }) {
   )
 }
 
-const st = StyleSheet.create({
+const st = createStyles((theme) => ({
   root: { flex: 1, flexDirection: 'row' },
   panel: { width: 290, backgroundColor: theme.bg2, paddingTop: 36, paddingBottom: 12, paddingHorizontal: 12 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
@@ -66,4 +66,4 @@ const st = StyleSheet.create({
   dim: { color: theme.text3 },
   soon: { fontSize: 10, fontWeight: '700', color: theme.text3, backgroundColor: theme.bg3, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden' },
   foot: { borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 8 }
-})
+}))

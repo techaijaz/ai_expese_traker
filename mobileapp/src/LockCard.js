@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native'
+import { Pressable, Switch, Text, View } from 'react-native'
 import { authenticate, canLock, saveLock } from './lock'
 import { IDLE_CHOICES } from './lockPolicy'
-import { colors } from './ui'
+import { createStyles, theme } from './theme'
 
 export default function LockCard({ settings, onChange }) {
   const [note, setNote] = useState('')
@@ -27,7 +27,7 @@ export default function LockCard({ settings, onChange }) {
           <Text style={st.heading}>App lock</Text>
           <Text style={st.body}>Ask for your fingerprint, face or phone PIN to open Capistat.</Text>
         </View>
-        <Switch accessibilityLabel="App lock" value={settings.on} onValueChange={toggle} trackColor={{ true: colors.brand }} />
+        <Switch accessibilityLabel="App lock" value={settings.on} onValueChange={toggle} trackColor={{ true: theme.accent }} />
       </View>
       {settings.on && (
         <View style={st.seg}>
@@ -44,17 +44,17 @@ export default function LockCard({ settings, onChange }) {
   )
 }
 
-const st = StyleSheet.create({
-  card: { backgroundColor: '#fff', borderRadius: 18, padding: 18, marginBottom: 16, borderWidth: 1, borderColor: colors.line },
+const st = createStyles((theme) => ({
+  card: { backgroundColor: theme.bg2, borderRadius: 18, padding: 18, marginBottom: 16, borderWidth: 1, borderColor: theme.border },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   text: { flex: 1 },
-  heading: { fontSize: 17, fontWeight: '700', color: colors.ink, marginBottom: 4 },
-  body: { color: colors.mute, lineHeight: 20 },
+  heading: { fontSize: 17, fontWeight: '700', color: theme.text, marginBottom: 4 },
+  body: { color: theme.text2, lineHeight: 20 },
   seg: { flexDirection: 'row', gap: 8, marginTop: 14 },
-  opt: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: colors.line },
-  optOn: { backgroundColor: colors.soft, borderColor: colors.brand },
-  optText: { color: colors.mute, fontWeight: '600' },
-  optTextOn: { color: colors.link },
-  hint: { color: colors.mute, fontSize: 13, marginTop: 10 },
-  error: { color: colors.bad, marginTop: 10 }
-})
+  opt: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: theme.border },
+  optOn: { backgroundColor: theme.accentGlow, borderColor: theme.accent },
+  optText: { color: theme.text2, fontWeight: '600' },
+  optTextOn: { color: theme.link },
+  hint: { color: theme.text2, fontSize: 13, marginTop: 10 },
+  error: { color: theme.red, marginTop: 10 }
+}))

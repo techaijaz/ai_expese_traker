@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AppState, Linking, PermissionsAndroid, StyleSheet, Text } from 'react-native'
+import { AppState, Linking, PermissionsAndroid, Text } from 'react-native'
 import { Card } from '../../kit'
 import { withoutLock } from '../../lock'
 import SmsCard from '../../SmsCard'
-import { theme } from '../../theme'
+import { createStyles } from '../../theme'
 import { Button } from '../../ui'
 
 const SMS = [PermissionsAndroid.PERMISSIONS.RECEIVE_SMS, PermissionsAndroid.PERMISSIONS.READ_SMS]
@@ -53,9 +53,9 @@ export default function SmsAccessCard() {
   )
 }
 
-const st = StyleSheet.create({
+const st = createStyles((theme) => ({
   heading: { fontSize: 17, fontWeight: '700', color: theme.text, marginBottom: 6 },
   body: { color: theme.text, lineHeight: 21, marginBottom: 6 },
   good: { color: theme.green },
   hint: { color: theme.text3, fontSize: 13, lineHeight: 18, marginTop: 10 }
-})
+}))

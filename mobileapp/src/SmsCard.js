@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AppState, StyleSheet, Switch, Text, View } from 'react-native'
+import { AppState, Switch, Text, View } from 'react-native'
 import SmsCapture from '../modules/sms-capture'
-import { Button, colors } from './ui'
+import { createStyles } from './theme'
+import { Button } from './ui'
 
 const SAMPLE = ['VM-HDFCBK', 'Rs.1.00 debited from your account for UPI payment to Capistat Test. This is a sample message.']
 
@@ -47,8 +48,8 @@ export default function SmsCard() {
   )
 }
 
-const st = StyleSheet.create({
+const st = createStyles((theme) => ({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  body: { color: colors.ink, flexShrink: 1, lineHeight: 21 },
-  hint: { color: colors.mute, fontSize: 13, lineHeight: 19, marginTop: 8 }
-})
+  body: { color: theme.text, flexShrink: 1, lineHeight: 21 },
+  hint: { color: theme.text2, fontSize: 13, lineHeight: 19, marginTop: 8 }
+}))

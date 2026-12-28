@@ -1,8 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { dueTone, dueWhen, daysUntil } from '../../dashboardLogic'
 import { formatAmount } from '../../format'
 import { Row } from '../../kit'
-import { theme, tones } from '../../theme'
+import { createStyles, theme, tones } from '../../theme'
 
 const SHOWN = 4
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
@@ -36,7 +36,7 @@ export default function UpcomingPayments({ payments }) {
   )
 }
 
-const st = StyleSheet.create({
+const st = createStyles((theme) => ({
   list: { marginTop: 12 },
   empty: { textAlign: 'center', color: theme.text3, fontSize: 14, paddingVertical: 24 },
   day: { fontSize: 20, fontWeight: '700', lineHeight: 22 },
@@ -46,4 +46,4 @@ const st = StyleSheet.create({
   paid: { backgroundColor: theme.text, borderRadius: 999, minHeight: 44, paddingHorizontal: 14, justifyContent: 'center' },
   paidText: { color: theme.bg2, fontSize: 14, fontWeight: '700' },
   more: { paddingTop: 8, fontSize: 14, color: theme.text3 }
-})
+}))

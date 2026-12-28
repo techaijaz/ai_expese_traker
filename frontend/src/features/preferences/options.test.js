@@ -12,7 +12,8 @@ describe('the phone app offers the same choices as the web', () => {
   });
   it('same languages, themes and accent colours', () => {
     [...LANGUAGES, ...THEMES].forEach(([value, label]) => expect(regions).toContain(`['${value}', '${label}']`));
-    ACCENTS.forEach((a) => expect(regions).toContain(`{ key: '${a.key}', color: '${a.color}', name: '${a.name}' }`));
+    // the phone paints the dots in the accent's real colour, so only key and name are shared
+    ACCENTS.forEach((a) => expect(regions).toMatch(new RegExp(`key: '${a.key}', color: '#[0-9a-f]{6}', name: '${a.name}'`)));
   });
   it('same date formats and financial years', () => {
     DATE_FORMATS.forEach(([value]) => expect(regions).toContain(`'${value}'`));

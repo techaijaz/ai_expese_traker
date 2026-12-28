@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { checkPassword, liveCheck } from '../../passwordRules'
-import { theme } from '../../theme'
+import { createStyles, theme } from '../../theme'
 import { Field } from '../../ui'
 
 // Centred dialog: title, text, fields, Cancel and a confirm button. `onSubmit(values)` returns an error text or '' when done.
@@ -84,7 +84,7 @@ export function SetPasswordDialog({ onConfirm, onCancel }) {
   )
 }
 
-const st = StyleSheet.create({
+const st = createStyles((theme) => ({
   root: { flex: 1 },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.45)' },
   center: { flexGrow: 1, justifyContent: 'center', padding: 20 },
@@ -100,4 +100,4 @@ const st = StyleSheet.create({
   cancelText: { fontWeight: '700', color: theme.text2 },
   confirm: { flex: 1.5 },
   confirmText: { fontWeight: '700', color: '#fff', textAlign: 'center' }
-})
+}))

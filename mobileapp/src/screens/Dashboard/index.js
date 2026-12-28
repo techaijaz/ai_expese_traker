@@ -1,7 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { formatAmount } from '../../format'
 import { Card, Icon, PanelState, Section } from '../../kit'
-import { theme } from '../../theme'
+import { createStyles, theme } from '../../theme'
 import BudgetOverview from './BudgetOverview'
 import CategoryBars from './CategoryBars'
 import NetWorthCard from './NetWorthCard'
@@ -57,8 +57,8 @@ export default function Dashboard() {
   )
 }
 
-const st = StyleSheet.create({
+const st = createStyles((theme) => ({
   page: { gap: 18 },
   period: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 16, borderWidth: 1, borderColor: theme.border, borderRadius: 999, backgroundColor: theme.bg2 },
   periodText: { fontWeight: '600', color: theme.text }
-})
+}))

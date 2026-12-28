@@ -1,13 +1,11 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { categoryRows } from '../../dashboardLogic'
 import { formatAmount } from '../../format'
-import { theme } from '../../theme'
-
-// Web shades: accent, accent 65% on white, accent 55% on black, accent 38% on white, then the last step of the palette
-const SHADES = [theme.accent, '#f9b57f', '#6e3e19', '#fbcfae', theme.bg5]
+import { createStyles, theme } from '../../theme'
 
 export default function CategoryBars({ categories }) {
   const rows = categoryRows(categories)
+  const SHADES = theme.shades // the web's shades of the accent
   if (rows.length === 0) return <Text style={st.empty}>No spending in this period.</Text>
   return (
     <View>
@@ -26,7 +24,7 @@ export default function CategoryBars({ categories }) {
   )
 }
 
-const st = StyleSheet.create({
+const st = createStyles((theme) => ({
   empty: { textAlign: 'center', color: theme.text3, fontSize: 14, paddingVertical: 24 },
   bar: { flexDirection: 'row', height: 16, gap: 3, borderRadius: 999, overflow: 'hidden', marginTop: 12, marginBottom: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
@@ -34,4 +32,4 @@ const st = StyleSheet.create({
   name: { flex: 1, fontSize: 16, color: theme.text },
   share: { fontSize: 14, color: theme.text3 },
   value: { fontSize: 18, fontWeight: '700', color: theme.text }
-})
+}))

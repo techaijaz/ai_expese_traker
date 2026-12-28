@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { experimentalGradient, theme } from '../theme'
+import { createStyles, experimentalGradient, theme } from '../theme'
 import { Icon } from '../kit'
 import { barItems } from './nav'
 
@@ -31,9 +31,9 @@ export default function BottomBar({ page, onGo, onMore }) {
   )
 }
 
-const st = StyleSheet.create({
+const st = createStyles((theme) => ({
   bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingTop: 4, paddingBottom: 8, backgroundColor: theme.bg2, borderTopWidth: 1, borderTopColor: theme.border },
   item: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 4 },
   label: { fontSize: 10, fontWeight: '700' },
   plus: { width: 56, height: 56, marginTop: -24, marginHorizontal: 4, borderRadius: 999, borderWidth: 4, borderColor: theme.bg2, backgroundColor: theme.accent, alignItems: 'center', justifyContent: 'center', ...experimentalGradient }
-})
+}))

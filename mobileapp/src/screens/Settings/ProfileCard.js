@@ -1,13 +1,13 @@
 import * as ImagePicker from 'expo-image-picker'
 import { useState } from 'react'
-import { Image, StyleSheet, Text, View } from 'react-native'
+import { Image, Text, View } from 'react-native'
 import { API_URL } from '../../config'
 import { Card } from '../../kit'
 import { Notice } from '../../kit/settings'
 import { withoutLock } from '../../lock'
 import { avatarUrl, checkPassword, liveCheck } from '../../passwordRules'
 import { api } from '../../session'
-import { theme } from '../../theme'
+import { createStyles } from '../../theme'
 import { Button, Field } from '../../ui'
 
 const MAX_PHOTO = 2 * 1024 * 1024 // the server refuses bigger pictures
@@ -126,7 +126,7 @@ export default function ProfileCard({ user, onUser }) {
   )
 }
 
-const st = StyleSheet.create({
+const st = createStyles((theme) => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: theme.accent, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   photo: { width: 56, height: 56 },
@@ -141,4 +141,4 @@ const st = StyleSheet.create({
   form: { marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: theme.border },
   error: { fontSize: 12, fontWeight: '700', color: theme.red, marginTop: -8, marginBottom: 10 },
   good: { fontSize: 12, fontWeight: '700', color: theme.green, marginTop: -8, marginBottom: 10 }
-})
+}))

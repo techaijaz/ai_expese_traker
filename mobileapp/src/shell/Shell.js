@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native'
+import { BackHandler, ScrollView, View } from 'react-native'
 import Dashboard from '../screens/Dashboard'
 import Settings from '../screens/Settings'
 import Soon from '../screens/Soon'
-import { theme } from '../theme'
+import { createStyles } from '../theme'
 import BottomBar from './BottomBar'
 import MorePanel from './MorePanel'
 import { canOpen, NAV } from './nav'
@@ -42,7 +42,7 @@ export default function Shell({ user, onUser, lock, onLockChange, onLogout, onEr
   )
 }
 
-const st = StyleSheet.create({
+const st = createStyles((theme) => ({
   shell: { flex: 1, backgroundColor: theme.bg },
   body: { padding: 16, paddingBottom: 32 }
-})
+}))

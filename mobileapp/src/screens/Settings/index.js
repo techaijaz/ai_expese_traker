@@ -4,6 +4,7 @@ import LockCard from '../../LockCard'
 import { api } from '../../session'
 import { confirmLogout } from '../../shell/confirmLogout'
 import { Button } from '../../ui'
+import AppearanceCard from './AppearanceCard'
 import DangerCard from './DangerCard'
 import DataCard from './DataCard'
 import MetricsCard from './MetricsCard'
@@ -12,7 +13,7 @@ import RegionCard from './RegionCard'
 import SmsAccessCard from './SmsAccessCard'
 
 // The web's Settings, card by card in the web's order, plus the two phone-only cards (SMS access, App lock).
-// Phase 2 adds Categories and People, phase 3 the Look card.
+// Phase 2 adds Categories and People.
 export default function Settings({ user, onUser, lock, onLockChange, onLogout, onErased, onDeleted }) {
   const [leaving, setLeaving] = useState(false)
 
@@ -38,6 +39,7 @@ export default function Settings({ user, onUser, lock, onLockChange, onLogout, o
   return (
     <View style={st.page}>
       <ProfileCard user={user} onUser={onUser} />
+      <AppearanceCard user={user} onUser={onUser} />
       <RegionCard user={user} onUser={onUser} />
       <MetricsCard user={user} />
       <SmsAccessCard />

@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native'
-import { theme, tones } from '../theme'
+import { Pressable, Switch, Text, View } from 'react-native'
+import { createStyles, theme, tones } from '../theme'
 import Icon from './Icon'
 
 export { Icon }
@@ -60,7 +60,7 @@ export function PanelState({ data, what, onRetry, children }) {
   return children(data)
 }
 
-export const st = StyleSheet.create({
+export const st = createStyles((theme) => ({
   card: { backgroundColor: theme.bg2, borderRadius: theme.radius.card, borderWidth: 1, borderColor: theme.border, padding: 20, boxShadow: theme.cardShadow },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12 },
   title: { fontSize: 20, fontWeight: '700', color: theme.text },
@@ -79,4 +79,4 @@ export const st = StyleSheet.create({
   retry: { alignSelf: 'flex-start', marginTop: 8, borderWidth: 1, borderColor: theme.border, borderRadius: theme.radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
   retryText: { fontSize: 12, fontWeight: '600', color: theme.text },
   loading: { marginTop: 12, height: 112, borderRadius: 16, backgroundColor: theme.bg3 }
-})
+}))

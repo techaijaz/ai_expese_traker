@@ -21,10 +21,10 @@ export const zoneFor = (zones, deviceZone) => (zones.includes(deviceZone) ? devi
 export const LANGUAGES = [['en', 'English'], ['hi', 'हिंदी']]
 export const THEMES = [['light', 'Light'], ['dark', 'Dark'], ['system', 'System']]
 export const ACCENTS = [
-  { key: 'lightblue', color: '#5B8DEF', name: 'Sky Blue' },
-  { key: 'mint', color: '#2DD4A0', name: 'Mint' },
-  { key: 'orange', color: '#F58A38', name: 'Orange' },
-  { key: 'purple', color: '#A78BFA', name: 'Violet' },
-  { key: 'tomato', color: '#FF6B6B', name: 'Tomato' },
-  { key: 'brown', color: '#92400E', name: 'Brown' }
+  { key: 'lightblue', color: '#3b82f6', name: 'Sky Blue' },
+  { key: 'mint', color: '#10b981', name: 'Mint' },
+  { key: 'orange', color: '#f58a38', name: 'Orange' },
+  { key: 'purple', color: '#8b5cf6', name: 'Violet' },
+  { key: 'tomato', color: '#ef4444', name: 'Tomato' },
+  { key: 'brown', color: '#92400e', name: 'Brown' }
 ]

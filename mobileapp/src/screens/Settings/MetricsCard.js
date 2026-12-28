@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { SettingsCard } from '../../kit/settings'
 import { categoryCount, lastSignIn } from '../../metrics'
 import { regionFrom } from '../../regions'
 import { api } from '../../session'
-import { theme } from '../../theme'
+import { createStyles } from '../../theme'
 
 // Four counts, each from its own call so one failure only blanks its own tile (shown as –).
 export default function MetricsCard({ user }) {
@@ -43,10 +43,10 @@ export default function MetricsCard({ user }) {
   )
 }
 
-const st = StyleSheet.create({
+const st = createStyles((theme) => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingTop: 6 },
   tile: { width: '48%', backgroundColor: theme.bg3, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12 },
   value: { fontSize: 24, fontWeight: '800', color: theme.text },
   label: { fontSize: 12, color: theme.text3 },
   previous: { fontSize: 12, color: theme.text3, marginTop: 12 }
-})
+}))

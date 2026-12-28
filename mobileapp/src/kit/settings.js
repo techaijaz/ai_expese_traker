@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { theme } from '../theme'
+import { createStyles, theme } from '../theme'
 import Icon from './Icon'
 import { Card } from './index'
 
@@ -103,7 +103,7 @@ export function Notice({ text, tone = 'ok' }) {
   return <Text style={[st.notice, { color: tone === 'error' ? theme.red : theme.green }]}>{text}</Text>
 }
 
-const st = StyleSheet.create({
+const st = createStyles((theme) => ({
   cardTitle: { fontSize: 20, fontWeight: '700', color: theme.text, marginBottom: 6 },
   danger: { borderColor: 'rgba(239, 68, 68, 0.4)' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 12, borderTopWidth: 1, borderTopColor: theme.border },
@@ -134,4 +134,4 @@ const st = StyleSheet.create({
   smallDanger: { borderColor: 'rgba(239, 68, 68, 0.4)' },
   smallText: { fontSize: 14, fontWeight: '700' },
   notice: { fontSize: 13, marginTop: 2, marginBottom: 4 }
-})
+}))

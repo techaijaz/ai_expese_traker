@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { authenticate } from './lock'
-import { Button, colors, LinkText } from './ui'
+import { createStyles } from './theme'
+import { Button, LinkText } from './ui'
 
 const WHY = {
   user_cancel: 'Unlock was cancelled. Try again.',
@@ -37,13 +38,13 @@ export default function LockScreen({ onUnlock, onLogout }) {
   )
 }
 
-const st = StyleSheet.create({
+const st = createStyles((theme) => ({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 },
-  badge: { width: 76, height: 76, borderRadius: 24, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
+  badge: { width: 76, height: 76, borderRadius: 24, backgroundColor: theme.accentGlow, alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
   lockIcon: { fontSize: 34 },
-  title: { fontSize: 24, fontWeight: '800', color: colors.ink },
-  sub: { color: colors.mute, marginTop: 6, marginBottom: 22 },
+  title: { fontSize: 24, fontWeight: '800', color: theme.text },
+  sub: { color: theme.text2, marginTop: 6, marginBottom: 22 },
   btn: { alignSelf: 'stretch' },
-  error: { color: colors.bad, marginTop: 14, textAlign: 'center' },
+  error: { color: theme.red, marginTop: 14, textAlign: 'center' },
   link: { marginTop: 22 }
-})
+}))

@@ -1,7 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { safeToSpend } from '../../dashboardLogic'
 import { formatAmount } from '../../format'
-import { theme } from '../../theme'
+import { createStyles, theme } from '../../theme'
 
 // What the banks hold after card dues and bills; what people owe you is not part of it.
 export default function SafeToSpend({ accounts, upcoming }) {
@@ -15,9 +15,9 @@ export default function SafeToSpend({ accounts, upcoming }) {
   )
 }
 
-const st = StyleSheet.create({
+const st = createStyles((theme) => ({
   box: { marginTop: 8 },
   big: { fontSize: 30, fontWeight: '800', color: theme.text },
   day: { fontSize: 14, fontWeight: '600', color: theme.text },
   note: { fontSize: 13, color: theme.text2, marginTop: 8 }
-})
+}))

@@ -11,13 +11,15 @@ import Onboarding from './src/screens/Onboarding'
 import { regionFrom } from './src/regions'
 import { api } from './src/session'
 import Shell from './src/shell/Shell'
-import { colors } from './src/ui'
+import { useLook } from './src/look'
+import { createStyles, theme } from './src/theme'
 
 export default function App() {
   const [user, setUser] = useState(undefined) // undefined = still reading the saved sign-in
   const [lock, setLock] = useState(null) // null = still reading the lock setting
   const [locked, setLocked] = useState(true) // starts locked, so a cold start never flashes the app
   const [shellKey, setShellKey] = useState(0) // a new key starts the shell over (after Erase data)
+  const look = useLook(user) // the signed-in person's Theme and Accent; every screen below reads it
   const leftAt = useRef(null)
   const lockRef = useRef(lock)
   lockRef.current = lock
@@ -50,9 +52,9 @@ export default function App() {
 
   return (
     <KeyboardAvoidingView style={st.screen} behavior="padding">
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={look.dark ? 'light-content' : 'dark-content'} />
       {user === undefined || lock === null ? (
-        <View style={st.center}><ActivityIndicator size="large" color={colors.brand} /></View>
+        <View style={st.center}><ActivityIndicator size="large" color={theme.accent} /></View>
       ) : user && Number(user.onboardingDone) === 0 ? (
         // a new account sets up its look and first account before anything else (the web's onboarding)
         <SafeAreaProvider><Onboarding user={user} onUser={setUser} onLogout={logout} /></SafeAreaProvider>
@@ -71,10 +73,10 @@ export default function App() {
   )
 }
 
-const st = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg, paddingTop: StatusBar.currentHeight || 24 },
+const st = createStyles((theme) => ({
+  screen: { flex: 1, backgroundColor: theme.bg, paddingTop: StatusBar.currentHeight || 24 },
   center: { flex: 1, justifyContent: 'center' },
-  lock: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.bg },
+  lock: { ...StyleSheet.absoluteFillObject, backgroundColor: theme.bg },
   centred: { flexGrow: 1, justifyContent: 'center' },
   content: { padding: 22, paddingTop: 24, paddingBottom: 48 }
-})
+}))

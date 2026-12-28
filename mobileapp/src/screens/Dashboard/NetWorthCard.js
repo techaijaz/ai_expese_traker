@@ -1,8 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { formatAmount } from '../../format'
 import { netWorthLines } from '../../dashboardLogic'
 import { Card, Pill, PanelState } from '../../kit'
-import { theme } from '../../theme'
+import { createStyles, theme } from '../../theme'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const money = (value) => formatAmount(value, 0)
@@ -49,7 +49,7 @@ export default function NetWorthCard({ overview, upcoming, onRetry }) {
   )
 }
 
-const st = StyleSheet.create({
+const st = createStyles((theme) => ({
   card: { padding: 20 },
   title: { fontSize: 15, color: theme.text2 },
   sub: { fontSize: 12, color: theme.text3 },
@@ -64,4 +64,4 @@ const st = StyleSheet.create({
   value: { fontSize: 14, fontWeight: '700', color: theme.text },
   total: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 12, borderTopWidth: 2, borderTopColor: theme.border },
   totalText: { fontSize: 15, fontWeight: '800', color: theme.text }
-})
+}))

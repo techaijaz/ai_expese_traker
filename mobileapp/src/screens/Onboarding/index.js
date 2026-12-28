@@ -1,13 +1,13 @@
 import Country from 'country-state-city/lib/country'
 import { useEffect, useMemo, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, Text, View } from 'react-native'
 import { setRegion } from '../../format'
 import { Segmented, Notice, PickerSheet } from '../../kit/settings'
 import { accountFor, changeCountry, detectRegion } from '../../onboarding'
 import { ACCENTS, CURRENCIES, DATE_FORMATS, FISCAL_YEARS, LANGUAGES, THEMES } from '../../regions'
 import { api } from '../../session'
-import { Button, Field, LinkText, warm } from '../../ui'
-import { theme } from '../../theme'
+import { Button, Field, LinkText } from '../../ui'
+import { createStyles } from '../../theme'
 
 const ALL = Country.getAllCountries()
 const pairs = (list) => list.map(([value, label]) => ({ value, label }))
@@ -146,23 +146,23 @@ export default function Onboarding({ user, onUser, onLogout }) {
 
 const Err = ({ text }) => (text ? <Text style={st.err}>{text}</Text> : null)
 
-const st = StyleSheet.create({
+const st = createStyles((theme) => ({
   page: { padding: 22, paddingBottom: 48 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
   seg: { width: 34, height: 5, borderRadius: 9, backgroundColor: theme.bg5 },
   on: { backgroundColor: theme.accent },
   step: { fontSize: 12, color: theme.text3, marginLeft: 6 },
-  title: { fontSize: 24, fontWeight: '700', color: warm.ink },
+  title: { fontSize: 24, fontWeight: '700', color: theme.text },
   sub: { color: theme.text2, marginTop: 4, marginBottom: 8 },
   body: { marginTop: 6 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 10 },
-  label: { fontSize: 15, fontWeight: '600', color: warm.ink },
+  label: { fontSize: 15, fontWeight: '600', color: theme.text },
   note: { fontSize: 13, color: theme.text3, marginBottom: 6 },
   ready: { fontSize: 13, color: theme.green, marginBottom: 12 },
   dots: { flexDirection: 'row', gap: 12, marginTop: 10, marginBottom: 22 },
   dot: { width: 32, height: 32, borderRadius: 16 },
-  dotOn: { borderWidth: 3, borderColor: '#fff', boxShadow: `0 0 0 2px ${warm.ink}` },
+  dotOn: { borderWidth: 3, borderColor: theme.bg2, boxShadow: `0 0 0 2px ${theme.text}` },
   err: { color: theme.red, fontSize: 13, marginTop: -8, marginBottom: 10 },
   under: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
   out: { alignItems: 'center', marginTop: 28 }
-})
+}))

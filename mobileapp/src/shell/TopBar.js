@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Image, StyleSheet, Text, View } from 'react-native'
+import { Image, Text, View } from 'react-native'
 import { API_URL } from '../config'
 import { avatarUrl } from '../passwordRules'
-import { theme } from '../theme'
+import { createStyles, theme } from '../theme'
 import { Icon } from '../kit'
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -37,7 +37,7 @@ export default function TopBar({ page, user }) {
   )
 }
 
-const st = StyleSheet.create({
+const st = createStyles((theme) => ({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.bg2, borderBottomWidth: 1, borderBottomColor: theme.border },
   text: { flex: 1, minWidth: 0 },
   title: { fontSize: 20, fontWeight: '800', color: theme.text },
@@ -46,4 +46,4 @@ const st = StyleSheet.create({
   avatar: { width: 40, height: 40, borderRadius: 16, overflow: 'hidden', backgroundColor: theme.accent, alignItems: 'center', justifyContent: 'center' },
   photo: { width: 40, height: 40 },
   initials: { color: '#fff', fontSize: 12, fontWeight: '900' }
-})
+}))
