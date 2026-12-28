@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import api from '@/utils/httpMethods';
 import {
   Dialog,
@@ -11,15 +11,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Badge } from '@/components/ui/badge';
 import { 
-  User as UserIcon, 
-  Shield, 
   Wallet, 
   Activity, 
-  CalendarDays,
   TrendingUp,
-  CreditCard,
   Building,
   Ban,
   Trash2,
@@ -42,27 +37,33 @@ const AdminUserDetailsModal = ({ isOpen, onClose, userId, onUserUpdate, onUserDe
   const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, action: null, title: '', description: '' });
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
 
+  // The parent may pass a new onClose on every render; a ref keeps the fetch from running again for that
+  const onCloseRef = useRef(onClose);
   useEffect(() => {
-    if (isOpen && userId) {
-      fetchUserDetails();
-    } else {
-      setUserDetails(null);
-    }
-  }, [isOpen, userId]);
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
-  const fetchUserDetails = async () => {
-    setLoading(true);
-    try {
-      const response = await api.get(`/admin/users/${userId}`);
-      setUserDetails(response.data);
-    } catch (error) {
-      console.error('Failed to fetch user details:', error);
-      toast.error('Failed to fetch user details');
-      onClose();
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (!(isOpen && userId)) {
+      setUserDetails(null);
+      return undefined;
     }
-  };
+    let current = true;
+    setLoading(true);
+    api
+      .get(`/admin/users/${userId}`)
+      .then((response) => current && setUserDetails(response.data))
+      .catch((error) => {
+        if (!current) return;
+        console.error('Failed to fetch user details:', error);
+        toast.error('Failed to fetch user details');
+        onCloseRef.current();
+      })
+      .finally(() => current && setLoading(false));
+    return () => {
+      current = false;
+    };
+  }, [isOpen, userId]);
 
   const handleActionClick = (actionType) => {
     let config = { isOpen: true, action: actionType };
@@ -101,7 +102,7 @@ const AdminUserDetailsModal = ({ isOpen, onClose, userId, onUserUpdate, onUserDe
         if (onUserUpdate) onUserUpdate({ role: newRole });
         toast.success(`User role updated to ${newRole} successfully`);
       }
-    } catch (error) {
+    } catch {
       toast.error('Action failed');
     } finally {
       setConfirmDialog({ isOpen: false, action: null, title: '', description: '' });

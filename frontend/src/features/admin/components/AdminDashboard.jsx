@@ -2,10 +2,7 @@ import { useState, useEffect } from "react";
 import {
   Users,
   ShieldCheck,
-  ArrowUpRight,
-  ArrowDownRight,
   Globe,
-  PieChart as PieChartIcon,
   Activity,
   Clock,
 } from "lucide-react";

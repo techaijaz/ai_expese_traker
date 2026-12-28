@@ -11,7 +11,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Activity,
-  Pencil,
   Trash2,
   Ban,
   UserCog
@@ -90,7 +89,7 @@ const AdminUserList = () => {
       
       setUsers(users.map(u => u.id === roleDialog.user.id ? { ...u, role: newRole } : u));
       toast.success(`User role updated to ${newRole} successfully`);
-    } catch (error) {
+    } catch {
       toast.error('Failed to update user role');
     } finally {
       setRoleDialog({ isOpen: false, user: null });
@@ -105,7 +104,7 @@ const AdminUserList = () => {
       
       setUsers(users.map(u => u.id === blockDialog.user.id ? { ...u, isBlocked: newBlockStatus } : u));
       toast.success(`User ${newBlockStatus ? 'blocked' : 'unblocked'} successfully`);
-    } catch (error) {
+    } catch {
       toast.error('Failed to update user block status');
     } finally {
       setBlockDialog({ isOpen: false, user: null });
@@ -113,22 +112,22 @@ const AdminUserList = () => {
   };
 
   useEffect(() => {
-    fetchUsers();
+    let current = true;
+    setLoading(true);
+    api
+      .get('/admin/users', { page, search })
+      .then((response) => {
+        if (!current) return;
+        setUsers(response.data?.users || []);
+        setTotalPages(response.data?.totalPages || 1);
+        setTotalRecords(response.data?.totalUsers || response.data?.users?.length || 0);
+      })
+      .catch((error) => current && console.error('Error fetching users:', error))
+      .finally(() => current && setLoading(false));
+    return () => {
+      current = false;
+    };
   }, [page, search]);
-
-  const fetchUsers = async () => {
-    try {
-      setLoading(true);
-      const response = await api.get('/admin/users', { page, search });
-      setUsers(response.data?.users || []);
-      setTotalPages(response.data?.totalPages || 1);
-      setTotalRecords(response.data?.totalUsers || response.data?.users?.length || 0);
-    } catch (error) {
-      console.error('Error fetching users:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const startRecord = (page - 1) * 20 + 1; // Assuming 20 per page
   const endRecord = Math.min(page * 20, totalRecords);
@@ -524,7 +523,7 @@ const AdminUserList = () => {
           <DialogHeader>
             <DialogTitle className="text-primary">Change Role</DialogTitle>
             <DialogDescription className="pt-2">
-              Are you sure you want to change {roleDialog.user?.firstName}'s role from <strong>{roleDialog.user?.role}</strong> to <strong>{roleDialog.user?.role === 'admin' ? 'user' : 'admin'}</strong>?
+              Are you sure you want to change {roleDialog.user?.firstName}&apos;s role from <strong>{roleDialog.user?.role}</strong> to <strong>{roleDialog.user?.role === 'admin' ? 'user' : 'admin'}</strong>?
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0 mt-4">
