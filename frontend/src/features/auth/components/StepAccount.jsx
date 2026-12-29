@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Check, CreditCard, Landmark, TrendingUp, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { accountSchema } from '@/schema/onboardingSchema';
@@ -8,10 +9,10 @@ import { moneyProps } from '@/utils/format';
 import useFormat from '@/hooks/useFormat';
 
 const TYPES = {
-  BANK: { icon: '🏦', tab: 'Bank', name: 'Bank name', example: 'HDFC Savings', balance: 'Balance today' },
-  CREDIT_CARD: { icon: '💳', tab: 'Credit card', name: 'Card name', example: 'ICICI Amazon Pay', balance: 'Amount due today' },
-  WALLET: { icon: '👛', tab: 'Wallet', name: 'Wallet name', example: 'Paytm', balance: 'Balance today' },
-  INVESTMENT: { icon: '📈', tab: 'Investment', name: 'Investment name', example: 'Zerodha', balance: 'Current value' },
+  BANK: { Icon: Landmark, tab: 'Bank', name: 'Bank name', example: 'HDFC Savings', balance: 'Balance today' },
+  CREDIT_CARD: { Icon: CreditCard, tab: 'Credit card', name: 'Card name', example: 'ICICI Amazon Pay', balance: 'Amount due today' },
+  WALLET: { Icon: Wallet, tab: 'Wallet', name: 'Wallet name', example: 'Paytm', balance: 'Balance today' },
+  INVESTMENT: { Icon: TrendingUp, tab: 'Investment', name: 'Investment name', example: 'Zerodha', balance: 'Current value' },
 };
 const NETWORKS = [['VISA', 'Visa'], ['RUPAY', 'RuPay'], ['MASTERCARD', 'Mastercard']];
 
@@ -44,13 +45,13 @@ export default function StepAccount({ account, update, onFinish, onSkip, onBack,
 
   return (
     <>
-      <p className="ob-ready">✓ A Cash account is already created for you.</p>
+      <p className="ob-ready"><Check size={16} aria-hidden="true" style={{ display: 'inline', verticalAlign: '-3px', marginRight: 6 }} />A Cash account is already created for you.</p>
 
       <Tabs value={account.type} onValueChange={(v) => { setErrors({}); update({ type: v }); }}>
         <TabsList className="ob-types">
           {Object.entries(TYPES).map(([value, t]) => (
             <TabsTrigger key={value} value={value}>
-              <span aria-hidden="true">{t.icon}</span>
+              <t.Icon size={16} aria-hidden="true" />
               {t.tab}
             </TabsTrigger>
           ))}

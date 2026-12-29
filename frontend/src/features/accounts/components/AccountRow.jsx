@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 import { useRef } from 'react';
-import { MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal, Star } from 'lucide-react';
 import useFormat from '@/hooks/useFormat';
 import { cn } from '@/utils/utils';
 import { Button } from '@/components/ui/button';
@@ -77,7 +77,7 @@ export default function AccountRow({ account, onOpen, onAction, onEdit, onDelete
             <span className="block truncate text-base font-bold">{nameOf(account)}</span>
             <span className="block text-xs text-white/80">{typeName}</span>
           </span>
-          {Number(account.isDefault) === 1 && <span className="shrink-0 rounded-[999px] bg-white/20 px-2.5 py-0.5 text-xs font-bold">★ Default</span>}
+          {Number(account.isDefault) === 1 && <span className="shrink-0 rounded-[999px] bg-white/20 px-2.5 py-0.5 text-xs font-bold"><Star size={12} aria-hidden="true" className="mr-1 inline -translate-y-px fill-current" />Default</span>}
         </span>
         <span className="mb-2 mt-auto flex min-h-[28px] items-center gap-3 pt-3">
           {NEEDS_DIGITS.includes(account.type) && <span aria-hidden="true" className="h-6 w-8 rounded-[5px] bg-gradient-to-br from-amber-200 to-amber-500" />}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Check } from 'lucide-react';
 import dayjs from 'dayjs';
 import { toast } from 'sonner';
 import api from '@/utils/httpMethods';
@@ -144,7 +145,7 @@ export default function Zakat() {
         {z.payments.map((p) => (
           <ListRow
             key={p.id}
-            icon="✓"
+            icon={<Check size={20} />}
             title={p.recipient || 'Zakat'}
             sub={`${dayjs(p.paidOn).format('D MMM YYYY')}${p.accountName ? ` · from ${p.accountName}` : ''}${p.thisYear ? '' : ` · for ${p.forHijriYear}`}${p.note ? ` · ${p.note}` : ''}`}
             amount={money(p.amount)}

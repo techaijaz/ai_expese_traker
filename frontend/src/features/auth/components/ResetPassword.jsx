@@ -2,6 +2,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import authSchema from '@/schema/authSchema';
 import { useNavigate, useParams, Link } from 'react-router-dom';
+import { AlertCircle } from 'lucide-react';
 import api from '@/utils/httpMethods';
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
@@ -59,7 +60,7 @@ function ResetPassword() {
   if (isExpired) {
     return (
       <AuthShell center title="Link expired" subtitle="Your password reset link has expired. Request a new one to continue.">
-        <Notice tone="err">!</Notice>
+        <Notice tone="err"><AlertCircle size={28} /></Notice>
         <AuLink to="/forgot-password">Request a new link</AuLink>
       </AuthShell>
     );

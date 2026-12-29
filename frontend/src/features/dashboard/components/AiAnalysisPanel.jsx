@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import api from '@/utils/httpMethods';
 import SidePanel from '@/features/transactions/components/SidePanel';
 import { Button } from '@/components/ui/button';
@@ -40,7 +41,7 @@ export default function AiAnalysisPanel({ onClose }) {
           <>
             <p className="text-[15px] leading-relaxed text-text2">{analysis.summary}</p>
             <p role="note" className="rounded-2xl border border-red/40 bg-bg3 p-3 text-sm leading-snug text-text">
-              ⚠ These are AI suggestions, not financial advice. They rest only on your numbers today and can be wrong. Check them yourself, or ask someone who knows, before any big step.
+              <AlertTriangle size={16} aria-hidden="true" className="mr-1.5 inline -translate-y-px text-red" />These are AI suggestions, not financial advice. They rest only on your numbers today and can be wrong. Check them yourself, or ask someone who knows, before any big step.
             </p>
             <ol className="flex flex-col gap-2.5">
               {analysis.tips.map((tip, i) => (

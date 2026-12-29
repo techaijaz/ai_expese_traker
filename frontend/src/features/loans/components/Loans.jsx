@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Landmark } from 'lucide-react';
 import { toast } from 'sonner';
 import dayjs from 'dayjs';
 import api from '@/utils/httpMethods';
@@ -44,7 +45,7 @@ function BankRow({ loan, onOpen }) {
   const when = closed ? 'Paid off' : [loan.nextDueDate && `Next EMI ${formatDate(loan.nextDueDate)}`, `${loan.emisLeft} EMIs left`].filter(Boolean).join(' · ');
   return (
     <button type="button" onClick={onOpen} className={ROW}>
-      <span aria-hidden="true" className={ICON}>🏦</span>
+      <span aria-hidden="true" className={ICON}><Landmark size={20} /></span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
           <span className="truncate text-base font-bold text-text">{loan.bankName}</span>

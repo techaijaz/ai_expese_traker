@@ -4,6 +4,7 @@ import {
   useParams,
   useLocation,
 } from 'react-router-dom';
+import { AlertCircle, Check, Mail } from 'lucide-react';
 import { useDispatch } from 'react-redux';
 import api from '@/utils/httpMethods';
 import { toast } from 'sonner';
@@ -116,9 +117,9 @@ function EmailVerification() {
 
   const screens = {
     verifying: { title: 'Verifying your email', tone: 'wait', icon: null },
-    success: { title: 'Email verified', tone: 'ok', icon: '✓' },
-    error: { title: 'Verification link expired', tone: 'err', icon: '!' },
-    pending: { title: 'Check your email', tone: 'mail', icon: '✉' },
+    success: { title: 'Email verified', tone: 'ok', icon: <Check size={28} /> },
+    error: { title: 'Verification link expired', tone: 'err', icon: <AlertCircle size={28} /> },
+    pending: { title: 'Check your email', tone: 'mail', icon: <Mail size={28} /> },
   };
   const { title, tone, icon } = screens[status];
 

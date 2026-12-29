@@ -5,15 +5,16 @@ import Eye from 'lucide-react/dist/esm/icons/eye'; // deep imports: the lucide b
 import EyeOff from 'lucide-react/dist/esm/icons/eye-off';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Plane, Receipt, Utensils, House } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import './auth.css';
 
 // Chips and amounts that rise from the bottom and fade out (position, class, text).
 const FLOATERS = [
-  [{ left: '7vw', top: '22vh' }, 'au-chip', '🍽 Food'],
-  [{ left: '14vw', top: '64vh' }, 'au-chip au-inner', '✈ Travel'],
-  [{ right: '9vw', top: '20vh' }, 'au-chip', '🏠 Rent'],
-  [{ right: '6vw', top: '58vh' }, 'au-chip', '🧾 Bills'],
+  [{ left: '7vw', top: '22vh' }, 'au-chip', [Utensils, 'Food']],
+  [{ left: '14vw', top: '64vh' }, 'au-chip au-inner', [Plane, 'Travel']],
+  [{ right: '9vw', top: '20vh' }, 'au-chip', [House, 'Rent']],
+  [{ right: '6vw', top: '58vh' }, 'au-chip', [Receipt, 'Bills']],
   [{ left: '12vw', top: '42vh' }, 'au-amt out au-inner', '-₹250'],
   [{ right: '14vw', top: '40vh' }, 'au-amt au-inner', '+₹12,000'],
   [{ left: '24vw', top: '80vh', '--o': 0.5 }, 'au-amt out au-inner', '-₹1,899'],
@@ -42,9 +43,15 @@ export default function AuthShell({ wide, center, title, subtitle, children }) {
           <path className="line" d="M0 250 C140 230 200 180 330 200 S520 120 640 150 S860 210 980 140 S1220 60 1440 40" />
           <circle cx="1432" cy="40" r="7" />
         </svg>
-        {FLOATERS.map(([pos, cls, text], i) => (
-          <div key={text} className={`au-f ${cls}`} style={{ ...pos, '--i': i + 1 }}>{text}</div>
-        ))}
+        {FLOATERS.map(([pos, cls, content], i) => {
+          const [Icon, text] = Array.isArray(content) ? content : [null, content];
+          return (
+            <div key={text} className={`au-f ${cls}`} style={{ ...pos, '--i': i + 1 }}>
+              {Icon && <Icon size={14} aria-hidden="true" style={{ marginRight: 6, verticalAlign: '-2px' }} />}
+              {text}
+            </div>
+          );
+        })}
       </div>
       <main className={`au-card${wide ? ' wide' : ''}${center ? ' center' : ''}`}>
         <div className="au-logo"><Logo /><b>Capistat</b></div>

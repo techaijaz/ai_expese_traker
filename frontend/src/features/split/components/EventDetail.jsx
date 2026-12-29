@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import dayjs from 'dayjs';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Receipt } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '@/utils/httpMethods';
 import useDataChanged from '@/hooks/useDataChanged';
@@ -121,7 +121,7 @@ export default function EventDetail() {
     day.total += Number(tx.amount);
     day.items.push(tx);
   });
-  const iconOf = (tx) => categories.find((c) => String(c.publicId || c.id) === String(tx.categoryId))?.icon || '🧾';
+  const iconOf = (tx) => categories.find((c) => String(c.publicId || c.id) === String(tx.categoryId))?.icon || <Receipt size={20} />;
 
   const balanceLabel = myBalance > 0 ? (done ? 'You were owed' : 'You are owed') : myBalance < 0 ? (done ? 'You owed' : 'You owe') : 'Your balance';
 

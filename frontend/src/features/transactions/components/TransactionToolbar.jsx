@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { X } from 'lucide-react';
 import SidePanel from './SidePanel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -76,7 +77,7 @@ export default function TransactionToolbar({
               aria-label={`Remove ${name}`}
               className="rounded-[999px] border border-border bg-bg3 px-3 py-1.5 text-sm font-semibold text-text"
             >
-              {name} ✕
+              {name} <X size={14} aria-hidden="true" className="ml-1 inline -translate-y-px" />
             </button>
           ))}
         </div>

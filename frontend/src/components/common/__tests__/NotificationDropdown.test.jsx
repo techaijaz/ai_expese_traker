@@ -88,7 +88,7 @@ describe('SMS notification', () => {
 
   test('shows where a settled SMS went, without buttons', async () => {
     await openWith({ status: 'APPROVED' });
-    expect(screen.getByText('✓ Added to SBI Card ••1234')).toBeInTheDocument();
+    expect(screen.getByText('Added to SBI Card ••1234')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ignore' })).not.toBeInTheDocument();
   });
 });

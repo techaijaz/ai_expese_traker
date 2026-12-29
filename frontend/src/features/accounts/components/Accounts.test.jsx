@@ -109,7 +109,7 @@ describe('Accounts screen', () => {
     renderPage();
 
     expect((await row('HDFC')).textContent).toContain('•••• 5678');
-    expect((await row('HDFC')).textContent).toContain('★ Default');
+    expect((await row('HDFC')).textContent).toContain('Default');
     expect((await row('SBI Card')).textContent).toContain('$95044 left');
     expect((await row('SBI Card')).textContent).toContain('Pay by');
     expect((await row('Fund')).textContent).toContain('Invested $1500');

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Check } from 'lucide-react';
 import { useDispatch } from 'react-redux';
 import { Link } from 'react-router-dom';
 import dayjs from 'dayjs';
@@ -74,7 +75,7 @@ export default function SmsCard({ notification }) {
       </p>
 
       {sms.status === 'APPROVED' && (
-        <p className="mt-2 text-xs font-semibold text-[var(--green,#047857)]">✓ Added{account && ` to ${account.name}${tail}`}</p>
+        <p className="mt-2 text-xs font-semibold text-[var(--green,#047857)]"><Check size={14} aria-hidden="true" className="mr-1 inline -translate-y-px" />Added{account && ` to ${account.name}${tail}`}</p>
       )}
       {sms.status === 'REJECTED' && <p className={`mt-2 ${muted}`}>Ignored</p>}
 

@@ -2,6 +2,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import authSchema from '@/schema/authSchema';
 import { Link } from 'react-router-dom';
+import { Mail } from 'lucide-react';
 import api from '@/utils/httpMethods';
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
@@ -47,7 +48,7 @@ function ForgotPassword() {
         title="Check your email"
         subtitle={`If an account exists for ${sentTo}, we've sent a password reset link. It expires in 15 minutes.`}
       >
-        <Notice tone="mail">✉</Notice>
+        <Notice tone="mail"><Mail size={28} /></Notice>
         <AuLink to="/signin">Back to sign in</AuLink>
       </AuthShell>
     );

@@ -1,5 +1,8 @@
+import { createElement } from 'react';
+import { ArrowLeftRight, Handshake, Package, Wallet } from 'lucide-react';
+
 const LABELS = { income: 'Income', expense: 'Expense', transfer: 'Transfer', debt: 'Debt', repayment: 'Repayment' };
-const ICONS = { income: '💰', transfer: '🔁', debt: '🤝', repayment: '🤝' };
+const ICONS = { income: Wallet, transfer: ArrowLeftRight, debt: Handshake, repayment: Handshake };
 
 /** Whether the money came in: income, money borrowed, or a loan being paid back. */
 const cameIn = (type, debtType = '') =>
@@ -18,7 +21,7 @@ export function readEntry(t) {
     type,
     label,
     route,
-    icon: t.categoryId?.icon || ICONS[type] || '📦',
+    icon: t.categoryId?.icon || createElement(ICONS[type] || Package, { size: 20, 'aria-hidden': true }),
     title: t.title || 'Untitled',
     about: [t.categoryId?.name || label, t.partyId?.name, route].filter(Boolean).join(' · '),
     sign: moved ? '' : inward ? '+' : '-',
