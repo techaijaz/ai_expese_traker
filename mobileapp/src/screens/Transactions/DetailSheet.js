@@ -15,7 +15,12 @@ export default function DetailSheet({ txn, onClose, onDeleted }) {
   const pressed = useRef(false) // state updates too late for a fast second tap
   const e = txn ? readEntry(txn) : null
 
-  const close = () => { setConfirming(false); setError(''); onClose() }
+  const close = () => {
+    if (pressed.current) return // a delete is on its way; its answer must land here
+    setConfirming(false)
+    setError('')
+    onClose()
+  }
   const remove = async () => {
     if (pressed.current) return
     pressed.current = true

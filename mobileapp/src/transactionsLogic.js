@@ -100,11 +100,13 @@ const endParam = (month) => `${dayKey(endDay(month))}T23:59:59`
 
 const encode = (params) =>
   Object.entries(params)
-    .filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== 'all')
+    .filter(([, v]) => v !== undefined && v !== null && v !== '')
     .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
     .join('&')
 
-const filterParams = (f) => ({ categoryId: f.category, accountId: f.account, type: f.type, partyId: f.party, search: f.search?.trim() })
+// 'all' means no filter for these four; it is a real word to search for
+const unless = (v) => (v === 'all' ? undefined : v)
+const filterParams = (f) => ({ categoryId: unless(f.category), accountId: unless(f.account), type: unless(f.type), partyId: unless(f.party), search: f.search?.trim() })
 
 /** GET /transactions for a month and the filters, `page` from 1. The web asks for 20 a page. */
 export const listPath = (month, f = {}, page = 1) =>
@@ -119,6 +121,24 @@ export function totalsOf(overview) {
   const now = overview?.currentMonth
   if (!now || now.income == null || now.expense == null) return { income: null, expense: null, saved: null }
   return { income: Number(now.income), expense: Number(now.expense), saved: Number(now.income) - Number(now.expense) }
+}
+
+/**
+ * Fetches pages 1..`pages` of the month (stopping at the last one that exists) and joins them, each entry once.
+ * `loaded` is the number of the last page fetched, so the next "Load older" asks for loaded + 1.
+ */
+export async function fetchPages(request, month, f, pages) {
+  let rows = []
+  let last = { pages: 1, total: 0 }
+  let loaded = 0
+  for (let page = 1; page <= pages; page++) {
+    const res = await request(listPath(month, f, page))
+    rows = appendRows(rows, res?.transactions || [])
+    last = res?.pagination || last
+    loaded = page
+    if (page >= (last.pages || 1)) break
+  }
+  return { rows, pagination: last, loaded }
 }
 
 export const appliedFilters = (f) => ['type', 'account', 'category', 'party'].filter((k) => f[k] && f[k] !== 'all')

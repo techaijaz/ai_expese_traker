@@ -1,7 +1,7 @@
 // Run: npm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { appendRows, appliedFilters, cameIn, dayLabel, deleteNote, groupByDay, iconFor, listPath, monthTitle, readEntry, stepMonth, totalsOf, totalsPath } from './transactionsLogic.js'
+import { appendRows, appliedFilters, cameIn, dayLabel, deleteNote, fetchPages, groupByDay, iconFor, listPath, monthTitle, readEntry, stepMonth, totalsOf, totalsPath } from './transactionsLogic.js'
 
 const money = (n) => `₹${n}`
 const row = (over) => ({ publicId: String(Math.random()), type: 'expense', amount: 100, title: 'Lunch', date: '2026-12-30T10:00:00', accountId: { name: 'KOTAK' }, ...over })
@@ -122,4 +122,61 @@ test('the delete note matches what the server does, for every kind of entry', ()
   assert.equal(deleteNote(row({ type: 'repayment', debtType: 'REPAY_OUT', partyId: { name: 'Rahul' }, amount: 100 }), money), 'The balance of KOTAK goes up by ₹100. What is owed between you and Rahul changes back.')
   assert.equal(deleteNote(row({ type: 'repayment', debtType: 'REPAY_IN', partyId: { name: 'Rahul' }, amount: 100 }), money), 'The balance of KOTAK goes down by ₹100. What is owed between you and Rahul changes back.')
   assert.match(deleteNote(row({ type: 'repayment', debtType: 'REPAY_OUT', title: 'EMI Payment - HDFC', amount: 9000 }), money), /The instalment is due again\.$/)
+})
+
+// a fake server with 45 entries, 20 to a page, newest first
+const server = (count = 45) => {
+  const all = Array.from({ length: count }, (_, i) => ({ publicId: `t${i + 1}`, title: `Entry ${i + 1}` }))
+  const calls = []
+  const request = async (path) => {
+    const page = Number(/page=(\d+)/.exec(path)[1])
+    calls.push(page)
+    return { transactions: all.slice((page - 1) * 20, page * 20), pagination: { total: all.length, page, pages: Math.ceil(all.length / 20), limit: 20 } }
+  }
+  return { all, calls, request }
+}
+const month = new Date(2026, 11, 1)
+
+test('paging: page 1, then 2, then 3 gives all 45 entries once', async () => {
+  const { request } = server()
+  let shown = []
+  let loaded = 0
+  const first = await fetchPages(request, month, {}, 1)
+  shown = first.rows
+  loaded = first.loaded
+  assert.equal(loaded, 1)
+  assert.equal(first.pagination.pages, 3)
+  for (const next of [2, 3]) {
+    const more = await request(listPath(month, {}, loaded + 1))
+    loaded += 1
+    assert.equal(more.pagination.page, next)
+    shown = appendRows(shown, more.transactions)
+  }
+  assert.deepEqual(shown.map((r) => r.publicId), Array.from({ length: 45 }, (_, i) => `t${i + 1}`))
+})
+
+test('paging: a reload of the pages shown loses nothing, and stops at the last page', async () => {
+  const { request, calls } = server(45)
+  const all = await fetchPages(request, month, {}, 3)
+  assert.equal(all.rows.length, 45)
+  assert.equal(all.loaded, 3)
+  // after deletes only 30 are left: asking for 3 pages still ends at 2
+  const fewer = server(30)
+  const reloaded = await fetchPages(fewer.request, month, {}, 3)
+  assert.equal(reloaded.rows.length, 30)
+  assert.equal(reloaded.loaded, 2)
+  assert.deepEqual(fewer.calls, [1, 2])
+  assert.deepEqual(calls, [1, 2, 3])
+})
+
+test('paging: a two page month knows there is nothing more after page 2', async () => {
+  const { request } = server(30)
+  const r = await fetchPages(request, month, {}, 2)
+  assert.equal(r.loaded >= r.pagination.pages, true)
+})
+
+test('searching the word "all" is sent, only the filters treat all as no filter', () => {
+  const path = listPath(month, { type: 'all', search: 'all' })
+  assert.match(path, /search=all/)
+  assert.doesNotMatch(path, /type=/)
 })

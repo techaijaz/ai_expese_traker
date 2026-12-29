@@ -166,7 +166,7 @@ export default function Transactions() {
 
       <FilterSheet visible={filterOpen} onClose={() => setFilterOpen(false)} filters={filters} onChange={setFilters} onClear={clear} total={data.rows === undefined || data.rows === null ? null : data.total}
         lists={{ accounts: options(lists.accounts), categories: options(lists.categories), parties: options(lists.parties) }} />
-      <DetailSheet txn={selected} onClose={() => setSelected(null)} onDeleted={() => { setSelected(null); data.reload() }} />
+      <DetailSheet txn={selected} onClose={() => setSelected(null)} onDeleted={() => { data.remove(selected.publicId || selected.id); setSelected(null); data.reload() }} />
     </View>
   )
 }

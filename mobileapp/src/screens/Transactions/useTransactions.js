@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { api } from '../../session'
-import { appendRows, listPath, totalsPath } from '../../transactionsLogic'
+import { appendRows, fetchPages as fetchUpTo, listPath, totalsPath } from '../../transactionsLogic'
 
 // The month's entries, 20 at a time from page 1, and the month's totals. An answer for an older month, filter or
 // search is dropped. rows: undefined while loading, null when the first page failed.
@@ -17,18 +17,10 @@ export default function useTransactions(month, filters) {
   const fetchPages = useCallback(async (pages) => {
     const gen = ++generation.current
     try {
-      let rows = []
-      let last = { pages: 1, total: 0 }
-      let page = 1
-      for (; page <= pages; page++) {
-        const res = await api.request('GET', listPath(month, filters, page))
-        if (gen !== generation.current) return
-        rows = appendRows(rows, res?.transactions || [])
-        last = res?.pagination || last
-        if (page >= (last.pages || 1)) break
-      }
-      loaded.current = Math.min(page, last.pages || 1)
-      setList({ rows, total: last.total ?? rows.length, pages: last.pages || 1, page: loaded.current })
+      const { rows, pagination, loaded: upTo } = await fetchUpTo((path) => api.request('GET', path), month, filters, pages)
+      if (gen !== generation.current) return
+      loaded.current = upTo
+      setList({ rows, total: pagination.total ?? rows.length, pages: pagination.pages || 1, page: upTo })
       setMoreFailed(false)
     } catch {
       if (gen !== generation.current) return
@@ -89,9 +81,14 @@ export default function useTransactions(month, filters) {
     } catch {
       if (gen === generation.current) setMoreFailed(true)
     } finally {
-      if (gen === generation.current) setLoadingMore(false)
+      setLoadingMore(false)
     }
   }, [loadingMore, list, month, filters])
 
-  return { rows: list.rows, total: list.total, hasMore: list.page < list.pages, overview, loadingMore, moreFailed, loadMore, reload, retry: start }
+  // a deleted entry leaves the list at once; the reload that follows makes it exact
+  const remove = useCallback((id) => {
+    setList((s) => (Array.isArray(s.rows) ? { ...s, rows: s.rows.filter((r) => (r.publicId || r.id) !== id), total: Math.max(0, s.total - 1) } : s))
+  }, [])
+
+  return { rows: list.rows, total: list.total, hasMore: list.page < list.pages, overview, loadingMore, moreFailed, loadMore, reload, remove, retry: start }
 }
