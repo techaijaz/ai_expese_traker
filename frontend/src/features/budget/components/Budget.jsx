@@ -53,10 +53,12 @@ export default function Budget() {
     <div className="page-body flex flex-col gap-3.5 pt-0">
       <section aria-label="Month" className={cn(CARD, 'p-3.5 sm:p-5')}>
         <div className="mb-3.5 flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <Button type="button" variant="outline" size="icon" aria-label="Previous month" onClick={() => setMonth(month.subtract(1, 'month'))} className={ROUND}>‹</Button>
-          <h2 className="min-w-0 flex-1 text-center font-headline text-lg font-semibold text-text sm:flex-none sm:min-w-[170px] sm:text-xl">{month.format('MMMM YYYY')}</h2>
-          <Button type="button" variant="outline" size="icon" aria-label="Next month" disabled={isNow} onClick={() => setMonth(month.add(1, 'month'))} className={ROUND}>›</Button>
-          {isNow && <p className="order-last w-full text-center text-sm text-text3 sm:order-none sm:ml-auto sm:w-auto">{`${daysLeft} days left in ${month.format('MMMM')}`}</p>}
+          <h2 className="min-w-0 flex-1 font-headline text-lg font-semibold text-text sm:flex-none sm:min-w-[170px] sm:text-xl">{month.format('MMMM YYYY')}</h2>
+          <div className="flex gap-1.5">
+            <Button type="button" variant="outline" size="icon" aria-label="Previous month" onClick={() => setMonth(month.subtract(1, 'month'))} className={ROUND}>‹</Button>
+            <Button type="button" variant="outline" size="icon" aria-label="Next month" disabled={isNow} onClick={() => setMonth(month.add(1, 'month'))} className={ROUND}>›</Button>
+          </div>
+          {isNow && <p className="w-full text-sm text-text3 sm:ml-2 sm:w-auto">{`${daysLeft} days left in ${month.format('MMMM')}`}</p>}
           <Button onClick={() => setOpenId('new')} className={cn(ADD, 'ml-auto', isNow && 'sm:ml-3')}>+ Add budget</Button>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">

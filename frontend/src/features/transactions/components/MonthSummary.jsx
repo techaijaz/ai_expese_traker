@@ -60,12 +60,12 @@ export default function MonthSummary({ dateRange, setDateRange, inflow, outflow,
   return (
     <section className={cn(CARD, 'p-3.5 sm:p-5')}>
       <div className="mb-3.5 flex flex-wrap items-center gap-1 sm:gap-2">
+        <h2 className="min-w-0 flex-1 whitespace-nowrap font-headline text-base font-semibold sm:min-w-[200px] sm:flex-none sm:text-xl">
+          {nameOf(dateRange)}
+        </h2>
         <button type="button" className={arrow} onClick={() => step(-1)} aria-label="Previous month">
           <ChevronLeft className="h-4 w-4" />
         </button>
-        <h2 className="min-w-0 flex-1 whitespace-nowrap text-center font-headline text-base font-semibold sm:min-w-[200px] sm:flex-none sm:text-xl">
-          {nameOf(dateRange)}
-        </h2>
         <button type="button" className={arrow} onClick={() => step(1)} aria-label="Next month">
           <ChevronRight className="h-4 w-4" />
         </button>
