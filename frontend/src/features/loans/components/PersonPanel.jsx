@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import dayjs from 'dayjs';
@@ -7,31 +7,20 @@ import api from '@/utils/httpMethods';
 import axiosInstance from '@/utils/axiosInstance';
 import SidePanel from '@/features/transactions/components/SidePanel';
 import { saveFilters } from '@/features/transactions/state/transactionSlice';
-import { setAccounts } from '@/features/accounts/state/accountSlice';
 import { CONTROL, Field, Buttons, MoneyInput, Choice, DateChoice } from '@/features/accounts/components/AccountActionForm';
 import AddPartyPopup from '@/features/settings/components/AddPartyPopup';
-import { activeAccounts, resolveEntityId, spendableAccounts } from '@/utils/transactionFormUtils';
+import { resolveEntityId } from '@/utils/transactionFormUtils';
 import useFormat from '@/hooks/useFormat';
 import { toMoneyText } from '@/utils/format';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/utils/utils';
 import { closedNote, openFirst, personLabel } from '@/features/loans/closedParty';
+import { owed, momentOf, useAccounts } from '../personHelpers';
 
 const PILL = 'border-border text-text';
 const MAIN = 'h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 font-bold text-white';
 const NOTE = 'rounded-2xl bg-bg3 p-3 text-sm text-text2';
-
-/** Above zero they owe you; below zero you owe them. */
-export const owed = (party) => Number(party?.netDebt) || 0;
-export const owedText = (party, formatAmount) => {
-  const n = owed(party);
-  if (!n) return 'Settled';
-  return n > 0 ? `owes you ${formatAmount(n)}` : `you owe ${formatAmount(-n)}`;
-};
-
-/** A day picked in a form, at the time it is now, as the moment the entry happened. */
-export const momentOf = (day) => dayjs(`${day}T${dayjs().format('HH:mm:ss')}`).toISOString();
 
 // Which way each entry moved your money
 const ENTRY = {
@@ -121,26 +110,6 @@ function History({ party }) {
     </div>
   );
 }
-
-/** `spend` lists only accounts money can be paid from; without it every active account. */
-export function useAccounts(spend = false) {
-  const dispatch = useDispatch();
-  const { accounts = [] } = useSelector((state) => state.accounts);
-  useEffect(() => {
-    if (!accounts.length) api.get('/accounts').then((res) => dispatch(setAccounts(res?.data || []))).catch(() => {});
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const options = spend ? spendableAccounts(accounts) : activeAccounts(accounts);
-  const preferred = resolveEntityId(options.find((a) => a.isDefault));
-  const spendable = spendableAccounts(accounts);
-  const spendablePreferred = resolveEntityId(spendable.find((a) => a.isDefault) || spendable[0]);
-  return { options, spendable, preferred, spendablePreferred };
-}
-
-/** The account a record already uses stays listed even when it is no longer offered for new ones. */
-export function withOwnAccount(options, own) {
-  return own && !options.some((a) => resolveEntityId(a) === own.id) ? [...options, { publicId: own.id, name: own.deleted ? `${own.name} (deleted)` : own.name }] : options;
-}
-
 export function AccountField({ label, value, onChange, options, optional }) {
   const items = options.map((a) => [resolveEntityId(a), a.name]);
   return (

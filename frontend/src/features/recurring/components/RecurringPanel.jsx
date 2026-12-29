@@ -17,25 +17,14 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/utils/utils';
-import { DONE, EVERY, SignedAmount, accountsText, isActive, needsYou, whenText, daysUntil } from './RecurringRow';
+import { SignedAmount } from './RecurringRow';
+import { DONE, EVERY, accountsText, isActive, needsYou, whenText, daysUntil, recordNow } from '../recurringHelpers';
 
 const PILL = 'border-border text-text';
 const DANGER = 'flex-1 border-red font-bold text-red hover:border-red hover:text-red';
 const MAIN = 'h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 font-bold text-white';
 const NOTE = 'rounded-2xl bg-bg3 p-3 text-sm text-text2';
 const TYPES = { EXPENSE: 'Expense', INCOME: 'Income', TRANSFER: 'Transfer' };
-
-/** Adds the date a rule is due on as an entry now. The page reloads itself after. */
-export async function recordNow(rule) {
-  try {
-    await api.post(`/recurring/${rule.publicId}/pay`, { dueDate: rule.nextDueDate });
-    toast.success(`${rule.title} added`);
-    return true;
-  } catch (e) {
-    toast.error(e?.response?.data?.message || `Could not add ${rule.title}`);
-    return false;
-  }
-}
 
 function History({ rule }) {
   const { formatAmount } = useFormat();

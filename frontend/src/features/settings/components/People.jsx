@@ -9,7 +9,8 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/utils/utils';
 import { ADD, Section, Total } from '@/components/common/PageParts';
 import AddPartyPopup from '@/features/settings/components/AddPartyPopup';
-import PersonPanel, { owed } from '@/features/loans/components/PersonPanel';
+import PersonPanel from '@/features/loans/components/PersonPanel';
+import { owed } from '@/features/loans/personHelpers';
 import { PersonRow } from '@/features/loans/components/Loans';
 
 const TABS = [['active', 'Active'], ['pending', 'Pending'], ['closed', 'Closed']];

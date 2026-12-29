@@ -10,7 +10,7 @@ import useFormat from '@/hooks/useFormat';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/utils';
 import { BalanceForm, MoveForm } from './AccountActionForm';
-import { actionsFor, missingDigits, nameOf, owedOn } from './AccountRow';
+import { actionsFor, missingDigits, nameOf, owedOn } from '../accountHelpers';
 
 const PILL = 'h-11 rounded-[999px] border border-border text-sm font-semibold text-text hover:bg-bg3';
 

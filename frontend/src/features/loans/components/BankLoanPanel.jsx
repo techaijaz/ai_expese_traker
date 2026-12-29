@@ -13,19 +13,13 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/utils/utils';
-import { AccountField, momentOf, useAccounts, withOwnAccount } from './PersonPanel';
+import { AccountField } from './PersonPanel';
+import { momentOf, useAccounts, withOwnAccount } from '../personHelpers';
+import { LOAN_TYPES, emiOf } from '../loanHelpers';
 
 const PILL = 'border-border text-text';
 const MAIN = 'h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 font-bold text-white';
 const NOTE = 'rounded-2xl bg-bg3 p-3 text-sm text-text2';
-export const LOAN_TYPES = { HOME: 'Home', CAR: 'Car', PERSONAL: 'Personal', EDUCATION: 'Education', BUSINESS: 'Business', OTHER: 'Other' };
-
-/** The monthly payment for a loan, as the bank works it out. */
-export const emiOf = (principal, rate, months) => {
-  const r = rate / 1200;
-  if (!(principal > 0) || !(months > 0)) return 0;
-  return r ? (principal * r * (1 + r) ** months) / ((1 + r) ** months - 1) : principal / months;
-};
 
 /** EMIs paid through this app, as opposed to ones paid before the loan was added. */
 const recordedHere = (schedule) => schedule.some((s) => s.status === 'PAID' && !s.paidBefore);

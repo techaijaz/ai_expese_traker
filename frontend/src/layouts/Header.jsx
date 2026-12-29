@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import PeriodPicker from '@/components/common/PeriodPicker';
 import NotificationDropdown from '@/components/common/NotificationDropdown';
-import { useTheme } from '@/context/ThemeContext';
+import { useTheme } from '@/context/useTheme';
 import useLogout from '@/hooks/useLogout';
 import { pageMeta } from './pageMeta';
 import { getBackendOrigin } from '@/utils/backendOrigin';

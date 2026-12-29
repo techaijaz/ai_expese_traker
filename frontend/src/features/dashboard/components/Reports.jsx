@@ -90,6 +90,8 @@ const Reports = () => {
 
   useEffect(() => {
     fetchReportData();
+    // Loads again only when the period or tab changes; fetchReportData is rebuilt on every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [period, activeTab]);
 
   const handleExport = async (type) => {

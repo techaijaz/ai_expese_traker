@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cn } from '@/utils/utils';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { nameOf, owedOn } from './AccountRow';
+import { nameOf, owedOn } from '../accountHelpers';
 
 export const CONTROL = 'h-11 w-full rounded-[14px] border border-border bg-bg3 px-3 text-sm text-text';
 // Accounts money can be paid out of

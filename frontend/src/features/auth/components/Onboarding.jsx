@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import api from '@/utils/httpMethods';
-import { useTheme } from '@/context/ThemeContext';
+import { useTheme } from '@/context/useTheme';
 import { setOnboardingDone, updateRegion, updateSettings } from '@/features/auth/state/authSlice';
 import AuthShell from './AuthShell';
 import StepPreferences from './StepPreferences';

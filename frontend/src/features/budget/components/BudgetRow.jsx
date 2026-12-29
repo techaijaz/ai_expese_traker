@@ -1,12 +1,8 @@
 import CategoryIcon from '@/features/categories/components/CategoryIcon';
 import useFormat from '@/hooks/useFormat';
 import { cn } from '@/utils/utils';
+import { leftText } from '../budgetHelpers';
 
-/** "₹500 left" or "₹12,000 over". */
-export const leftText = (b, formatAmount) => {
-  const left = b.budgetAmount - b.spentAmount;
-  return left < 0 ? `${formatAmount(-left)} over` : `${formatAmount(left)} left`;
-};
 
 export function Meter({ percent, className }) {
   const tone = percent > 100 ? 'bg-red' : percent >= 80 ? 'bg-amber' : 'bg-accent';

@@ -7,8 +7,9 @@ import { CARD } from '@/features/dashboard/components/Panel';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/utils';
 import { ADD, Section, Total } from '@/components/common/PageParts';
-import RecurringRow, { DONE, PER_MONTH, isActive, needsYou, whenText } from './RecurringRow';
-import RecurringPanel, { recordNow } from './RecurringPanel';
+import RecurringRow from './RecurringRow';
+import { DONE, PER_MONTH, isActive, needsYou, whenText, recordNow } from '../recurringHelpers';
+import RecurringPanel from './RecurringPanel';
 
 const byDate = (a, b) => a.nextDueDate.localeCompare(b.nextDueDate);
 

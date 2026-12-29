@@ -1,5 +1,5 @@
 import { useDispatch } from 'react-redux';
-import { useTheme } from '@/context/ThemeContext';
+import { useTheme } from '@/context/useTheme';
 import { updateSettings } from '@/features/auth/state/authSlice';
 import api from '@/utils/httpMethods';
 import {

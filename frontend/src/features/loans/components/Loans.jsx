@@ -9,8 +9,10 @@ import { CARD } from '@/features/dashboard/components/Panel';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/utils';
 import { ADD, Section, Total } from '@/components/common/PageParts';
-import PersonPanel, { owed } from './PersonPanel';
-import BankLoanPanel, { LOAN_TYPES } from './BankLoanPanel';
+import PersonPanel from './PersonPanel';
+import { owed } from '../personHelpers';
+import BankLoanPanel from './BankLoanPanel';
+import { LOAN_TYPES } from '../loanHelpers';
 
 const ROW = 'flex w-full items-center gap-3 rounded-2xl border-t border-border px-1.5 py-2.5 text-left hover:bg-bg3 sm:px-2';
 const ICON = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-[15px] bg-bg3 font-headline text-lg font-bold text-text sm:h-12 sm:w-12';

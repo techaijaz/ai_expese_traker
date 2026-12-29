@@ -113,6 +113,8 @@ function EmailVerification() {
     };
 
     verifyToken();
+    // Once per link: a link token works one time, so a changed navigate or dispatch must not verify it again
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, code]);
 
   const screens = {

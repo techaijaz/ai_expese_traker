@@ -1,8 +1,8 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ThemeContext } from './useTheme';
 import { useSelector } from 'react-redux';
 import i18n from 'i18next';
 
-const ThemeContext = createContext(null);
 
 export function ThemeProvider({ children }) {
   const user = useSelector((state) => state.auth.user);
@@ -87,10 +87,4 @@ export function ThemeProvider({ children }) {
       {children}
     </ThemeContext.Provider>
   );
-}
-
-export function useTheme() {
-  const ctx = useContext(ThemeContext);
-  if (!ctx) throw new Error('useTheme must be used inside ThemeProvider');
-  return ctx;
 }

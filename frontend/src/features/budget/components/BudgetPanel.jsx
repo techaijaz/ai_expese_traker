@@ -14,7 +14,8 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/utils/utils';
-import { Meter, leftText } from './BudgetRow';
+import { Meter } from './BudgetRow';
+import { leftText } from '../budgetHelpers';
 
 const PILL = 'border-border text-text';
 const DANGER = 'flex-1 border-red font-bold text-red hover:border-red hover:text-red';

@@ -6,7 +6,7 @@ import SidePanel from '@/features/transactions/components/SidePanel';
 import { Input } from '@/components/ui/input';
 import useFormat from '@/hooks/useFormat';
 import { spendableAccounts } from '@/utils/transactionFormUtils';
-import { nameOf } from '@/features/accounts/components/AccountRow';
+import { nameOf } from '@/features/accounts/accountHelpers';
 import { HIJRI_MONTHS } from '../utils/hijriMonths';
 import { Field, Choice, MoneyInput, DateChoice, Buttons, CONTROL } from '@/features/accounts/components/AccountActionForm';
 
