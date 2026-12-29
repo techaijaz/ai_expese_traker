@@ -38,7 +38,6 @@ export default function AuthShell({ wide, center, title, subtitle, children }) {
   return (
     <div className="au-page">
       <div className="au-bg" aria-hidden="true">
-        <div className="au-light" />
         <svg className="au-chart" viewBox="0 0 1440 300" preserveAspectRatio="none">
           <path className="line" d="M0 250 C140 230 200 180 330 200 S520 120 640 150 S860 210 980 140 S1220 60 1440 40" />
           <circle cx="1432" cy="40" r="7" />
