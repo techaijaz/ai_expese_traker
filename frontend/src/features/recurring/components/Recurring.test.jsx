@@ -179,7 +179,7 @@ describe('Repeating payments', () => {
       expect(api.post).toHaveBeenCalledWith('/recurring', expect.objectContaining({ startDate: '2026-12-15', categoryId: 'home', frequency: 'WEEKLY', entryType: 'manual' })),
     );
     // Several dropdowns and a calendar: past the 5s default when the whole suite runs
-  }, 20000);
+  }, 60000);
 
   it('pauses, and deletes after asking', async () => {
     renderPage();

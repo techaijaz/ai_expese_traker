@@ -35,7 +35,7 @@ describe('Account API Integration & BOLA Checks', () => {
     }
 
     describe('BOLA (Broken Object Level Authorization) Protection', () => {
-        test("should prevent User B from updating User A's account", async () => {
+        test('should prevent User B from updating User A\'s account', async () => {
             // User B is logged in
             setupAuth(mockUserB)
 
@@ -59,7 +59,7 @@ describe('Account API Integration & BOLA Checks', () => {
             expect(updateAccountSpy).not.toHaveBeenCalled()
         })
 
-        test("should prevent User B from deleting User A's account", async () => {
+        test('should prevent User B from deleting User A\'s account', async () => {
             setupAuth(mockUserB)
             const accountId = '550e8400-e29b-41d4-a716-446655440001'
 

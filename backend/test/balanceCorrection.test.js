@@ -93,6 +93,6 @@ describe('The correction entry', () => {
         await transactionModel.getReportByCategory(1, new Date(), new Date(), 'expense', { query })
         await transactionModel.getReportTrend(1, new Date(), new Date(), 'day', 0, { query })
 
-        for (const [sql] of query.mock.calls) expect(sql).toContain("'balance correction'")
+        for (const [sql] of query.mock.calls) expect(sql).toContain('\'balance correction\'')
     })
 })

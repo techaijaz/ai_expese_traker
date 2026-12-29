@@ -437,7 +437,6 @@ const reportController = {
                     }
                     
                     // Footer
-                    const totalPages = doc.bufferedPageRange ? doc.bufferedPageRange().count : 1;
                     const pages = doc.bufferedPageRange();
                     for (let i = 0; i < pages.count; i++) {
                         doc.switchToPage(i);

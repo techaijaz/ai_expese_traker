@@ -37,7 +37,7 @@ describe('Loan API BOLA Checks', () => {
     }
 
     describe('BOLA Protection', () => {
-        test("should prevent User B from updating User A's loan", async () => {
+        test('should prevent User B from updating User A\'s loan', async () => {
             setupAuth(mockUserB)
 
             // Mock findLoanById to return null for User B trying to access User A's loan
@@ -50,7 +50,7 @@ describe('Loan API BOLA Checks', () => {
             expect(updateLoanSpy).not.toHaveBeenCalled()
         })
 
-        test("should prevent User B from deleting User A's loan", async () => {
+        test('should prevent User B from deleting User A\'s loan', async () => {
             setupAuth(mockUserB)
 
             findLoanSpy.mockResolvedValue(null)

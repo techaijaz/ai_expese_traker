@@ -68,7 +68,7 @@ const safeExtractReplyText = (response) => {
     try {
         const text = response.text()
         if (text && text.trim()) return text
-    } catch (_) {
+    } catch {
         // response.text() throws when the model returns no text part
     }
 

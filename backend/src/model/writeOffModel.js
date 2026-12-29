@@ -15,7 +15,7 @@ const writeOffModel = {
 
     findByParty: async (partyId, userId, connection = pool) => {
         const [rows] = await connection.query(
-            "SELECT publicId, amount, DATE_FORMAT(date, '%Y-%m-%d') AS date, reason, createdAt FROM party_write_offs WHERE partyId = ? AND userId = ? ORDER BY date DESC, id DESC",
+            'SELECT publicId, amount, DATE_FORMAT(date, \'%Y-%m-%d\') AS date, reason, createdAt FROM party_write_offs WHERE partyId = ? AND userId = ? ORDER BY date DESC, id DESC',
             [partyId, userId]
         )
         return rows

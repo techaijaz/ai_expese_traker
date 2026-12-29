@@ -66,7 +66,7 @@ async function handleUp(connection) {
     const [rows] = await connection.query('SELECT * FROM migrations_log WHERE migration_name = "baseline"')
     if (rows.length === 0) {
         // Check if users table exists to determine if this is an existing database
-        const [tables] = await connection.query("SHOW TABLES LIKE 'users'")
+        const [tables] = await connection.query('SHOW TABLES LIKE \'users\'')
         if (tables.length > 0) {
             console.log('Existing database detected. Skipping schema.sql execution to prevent data loss.')
             await connection.query('INSERT INTO migrations_log (migration_name) VALUES ("baseline")')

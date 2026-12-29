@@ -31,7 +31,7 @@ describe('Formal Loan API BOLA Checks', () => {
     }
 
     describe('BOLA Protection', () => {
-        test("should prevent User B from viewing User A's formal loan details", async () => {
+        test('should prevent User B from viewing User A\'s formal loan details', async () => {
             setupAuth(mockUserB)
 
             const loanId = '550e8400-e29b-41d4-a716-446655440000'
@@ -43,7 +43,7 @@ describe('Formal Loan API BOLA Checks', () => {
             expect(response.body.message).toBe('Loan not found')
         })
 
-        test("should prevent User B from paying EMI for User A's formal loan", async () => {
+        test('should prevent User B from paying EMI for User A\'s formal loan', async () => {
             setupAuth(mockUserB)
 
             const scheduleId = '550e8400-e29b-41d4-a716-446655440001'
@@ -60,7 +60,7 @@ describe('Formal Loan API BOLA Checks', () => {
             expect(payEMISpy).toHaveBeenCalledWith(mockUserB.id, scheduleId, accountId)
         })
 
-        test("should prevent User B from prepaying User A's formal loan", async () => {
+        test('should prevent User B from prepaying User A\'s formal loan', async () => {
             setupAuth(mockUserB)
 
             const loanId = '550e8400-e29b-41d4-a716-446655440003'

@@ -126,7 +126,7 @@ const accountModel = {
     },
 
     countOtherThanCash: async (userId, connection = pool) => {
-        const [rows] = await connection.query("SELECT COUNT(*) as count FROM accounts WHERE userId = ? AND type != 'CASH' AND isDeleted = 0", [
+        const [rows] = await connection.query('SELECT COUNT(*) as count FROM accounts WHERE userId = ? AND type != \'CASH\' AND isDeleted = 0', [
             userId
         ])
         return rows[0].count

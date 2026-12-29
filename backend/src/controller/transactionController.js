@@ -239,7 +239,6 @@ export default {
 
             const userId = req.authenticatedUser.id
             const transactionId = req.params.id
-            const { body } = req
 
             const payload = {
                 ...value,

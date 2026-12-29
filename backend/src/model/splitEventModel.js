@@ -67,7 +67,7 @@ const splitEventModel = {
     /** active -> completed, only for the admin and only once. False means nothing changed. */
     complete: async (publicId, adminId, connection = pool) => {
         const [result] = await connection.query(
-            "UPDATE split_events SET status = 'completed' WHERE publicId = ? AND admin = ? AND status = 'active' AND isDeleted = 0",
+            'UPDATE split_events SET status = \'completed\' WHERE publicId = ? AND admin = ? AND status = \'active\' AND isDeleted = 0',
             [publicId, adminId]
         )
         return result.affectedRows > 0

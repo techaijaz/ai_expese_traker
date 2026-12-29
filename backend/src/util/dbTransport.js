@@ -26,6 +26,8 @@ export default class DatabaseTransport extends Transport {
 
         pool.query('INSERT INTO system_logs (level, message, meta) VALUES (?, ?, ?)', [logData.level, logData.message, logData.meta])
             .catch(err => {
+                // The logger itself failed, so it cannot report this to itself
+                // eslint-disable-next-line no-console
                 console.error('[DatabaseTransport] Failed to log to database:', err.message)
             })
 

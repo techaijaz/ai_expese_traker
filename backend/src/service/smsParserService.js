@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
 import aiConfigService from './aiConfigService.js'
+import logger from '../util/logger.js'
 
 const BANK_SENDERS = [
   'HDFC', 'SBI', 'ICICI', 'AXIS', 'KOTAK', 'PNB', 'BOB', 'CANARA', 'IDBI',
@@ -166,7 +167,8 @@ SMS Content: "${smsContent}"`
             }
         }
     } catch (e) {
-        console.error('AI Parsing Error', e)
+        // A failed parse is just no result; the caller falls back to null. Only the message is logged, never the SMS text.
+        logger.error('AI_SMS_PARSE_FAILED', { meta: e.message })
     }
     return null
 }

@@ -126,7 +126,7 @@ const loanScheduleModel = {
     },
 
     deleteFutureSchedulesInternal: async (loanId, userId, fromInstallmentNo, connection = pool) => {
-        await connection.query("DELETE FROM loan_schedules WHERE loanId = ? AND userId = ? AND installmentNo >= ? AND status = 'PENDING'", [
+        await connection.query('DELETE FROM loan_schedules WHERE loanId = ? AND userId = ? AND installmentNo >= ? AND status = \'PENDING\'', [
             loanId,
             userId,
             fromInstallmentNo
@@ -179,7 +179,7 @@ const loanScheduleModel = {
     },
 
     markAsPaidInternal: async (id, userId, transactionId, paidAt = new Date(), connection = pool) => {
-        await connection.query("UPDATE loan_schedules SET status = 'PAID', transactionId = ?, paidAt = ? WHERE id = ? AND userId = ?", [
+        await connection.query('UPDATE loan_schedules SET status = \'PAID\', transactionId = ?, paidAt = ? WHERE id = ? AND userId = ?', [
             transactionId,
             paidAt,
             id,

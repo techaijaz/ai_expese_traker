@@ -102,7 +102,7 @@ describe('buying gold as a lot', () => {
     })
 })
 
-describe("today's rate", () => {
+describe('today\'s rate', () => {
     test('is saved for the pure metal and every lot of that metal is re-valued', async () => {
         const res = await call('put', '/assets/rates', { type: 'GOLD', ratePerUnit: 7150.55 })
 

@@ -39,7 +39,7 @@ const aiConfigService = {
         if (row[KEY]) {
             try {
                 apiKey = secretBox.open(row[KEY])
-            } catch (error) {
+            } catch {
                 logger.error('AI_KEY_UNREADABLE', { meta: 'The saved AI key cannot be opened: AI_KEY_SECRET changed or the value is damaged.' })
             }
         }

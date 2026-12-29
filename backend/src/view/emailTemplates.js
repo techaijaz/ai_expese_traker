@@ -8,7 +8,7 @@ const INK = '#2b1608'
 const MUTE = '#86664f'
 const ORANGE = '#f07a28'
 
-const esc = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const esc = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[c])
 
 /**
  * One layout for every email.
@@ -64,7 +64,7 @@ export const accountVerificationTemplate = (firstName, confirmationUrl) =>
         intro: 'Thanks for signing up. Confirm your email to start tracking your money.',
         cta: 'Verify email',
         url: confirmationUrl,
-        note: "If you didn't create this account, you can ignore this email."
+        note: 'If you didn\'t create this account, you can ignore this email.'
     })
 
 const FEATURES = [
@@ -77,7 +77,7 @@ export const welcomeTemplate = (firstName, dashboardUrl) =>
     layout({
         title: 'Your email is verified',
         name: firstName,
-        intro: "You're all set. Here's what you can do with Capistat:",
+        intro: 'You\'re all set. Here\'s what you can do with Capistat:',
         extra: `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom:24px;">${FEATURES.map(
             ([heading, text]) =>
                 `<tr><td style="padding:10px 0; border-top:1px solid #f3ece5; font-size:15px;"><strong>${heading}</strong><br /><span style="color:${MUTE};">${text}</span></td></tr>`
@@ -94,7 +94,7 @@ export const passwordResetTemplate = (firstName, resetUrl) =>
         intro: 'We got a request to reset your password. This link expires in 15 minutes.',
         cta: 'Reset password',
         url: resetUrl,
-        note: "If you didn't ask for this, you can ignore this email. Your password won't change."
+        note: 'If you didn\'t ask for this, you can ignore this email. Your password won\'t change.'
     })
 
 export const passwordChangedTemplate = (firstName, forgotPasswordUrl) =>
@@ -104,5 +104,5 @@ export const passwordChangedTemplate = (firstName, forgotPasswordUrl) =>
         intro: 'Your Capistat password was just changed. If this was you, no action is needed.',
         cta: 'Reset password',
         url: forgotPasswordUrl,
-        note: "If it wasn't you, reset your password right away."
+        note: 'If it wasn\'t you, reset your password right away.'
     })

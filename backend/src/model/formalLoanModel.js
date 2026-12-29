@@ -148,7 +148,7 @@ const formalLoanModel = {
         // Check if closed
         const [rows] = await connection.query('SELECT outstandingBalance FROM formal_loans WHERE id = ?', [id])
         if (rows[0] && rows[0].outstandingBalance <= 0) {
-            await connection.query("UPDATE formal_loans SET status = 'CLOSED', outstandingBalance = 0 WHERE id = ?", [id])
+            await connection.query('UPDATE formal_loans SET status = \'CLOSED\', outstandingBalance = 0 WHERE id = ?', [id])
         }
     }
 }

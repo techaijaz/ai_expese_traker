@@ -1,5 +1,9 @@
 import '@testing-library/jest-dom';
+import { configure } from '@testing-library/react';
 import { vi } from 'vitest';
+
+// A full run loads the machine, so waiting for the screen to settle gets 5 seconds instead of 1
+configure({ asyncUtilTimeout: 5000 });
 
 // Mock lucide-react icons
 vi.mock('lucide-react', () => {

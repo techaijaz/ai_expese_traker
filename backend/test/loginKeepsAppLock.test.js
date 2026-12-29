@@ -50,7 +50,7 @@ describe('signing in on a browser that has the app lock on', () => {
         expect(unlock).not.toHaveBeenCalled()
     })
 
-    test("someone else's lock is not carried over", async () => {
+    test('someone else\'s lock is not carried over', async () => {
         const res = await login(lockedCookie(99))
 
         expect(quiker.verifyToken(res.body.data.accessToken, config.ACCESS_TOKEN.SECRET).lockId).toBeUndefined()

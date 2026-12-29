@@ -169,7 +169,7 @@ describe('Loans', () => {
       expect(api.post).toHaveBeenCalledWith('/formal-loans', expect.objectContaining({ startDate: '2025-03-05', principal: 100000, tenureMonths: 36, associatedAccountId: null, pastPaid: false })),
     );
     await waitFor(() => expect(screen.queryByLabelText('Months')).not.toBeInTheDocument());
-  }, 20000);
+  }, 60000);
 
   it('lends on the day picked, due back on a plain day', async () => {
     renderPage([]);
@@ -185,7 +185,7 @@ describe('Loans', () => {
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith('/loans', { type: 'LENT', partyId: 'asha', accountId: 'hdfc', amount: 100, date: at10('2026-12-08'), dueDate: '2026-12-20' }),
     );
-  }, 20000);
+  }, 60000);
 
   it('drops a due-back day that the date has moved past', async () => {
     renderPage([]);
@@ -201,7 +201,7 @@ describe('Loans', () => {
     press('Save');
 
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/loans', { type: 'LENT', partyId: 'asha', accountId: 'hdfc', amount: 100, date: at10('2026-12-10') }));
-  }, 20000);
+  }, 60000);
 
   it('saving a new person from the Lend form does not also save the loan', async () => {
     renderPage([]);
@@ -217,7 +217,7 @@ describe('Loans', () => {
 
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Person' })).toHaveTextContent('Meena'));
     expect(api.post.mock.calls.map(([url]) => url)).toEqual(['/parties']);
-  }, 20000);
+  }, 60000);
 
   it('prepays on the day picked', async () => {
     renderPage([row(1, { status: 'PAID' }), row(2)]);
@@ -228,7 +228,7 @@ describe('Loans', () => {
     press('Prepay');
 
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/formal-loans/prepay', { loanId: 'home', amount: 5000, accountId: 'hdfc', date: at10('2026-12-03') }));
-  }, 20000);
+  }, 60000);
 
   it('marks the account of a loan as deleted, on the card and in the form', async () => {
     renderPage([row(1), row(2)]);

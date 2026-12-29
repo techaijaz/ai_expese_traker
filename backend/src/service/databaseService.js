@@ -1441,7 +1441,7 @@ const databaseService = {
                 data.startDate !== dayjs(loan.startDate).format('YYYY-MM-DD')
 
             // Saying past EMIs were paid fixes a loan added before that choice existed
-            const [[{ backdated }]] = await connection.query("SELECT COUNT(*) AS backdated FROM loan_schedules WHERE loanId = ? AND status = 'PENDING' AND dueDate < ?", [
+            const [[{ backdated }]] = await connection.query('SELECT COUNT(*) AS backdated FROM loan_schedules WHERE loanId = ? AND status = \'PENDING\' AND dueDate < ?', [
                 loan.id,
                 today
             ])
@@ -1450,7 +1450,7 @@ const databaseService = {
                 // Money already paid here, as EMIs or a prepayment, belongs to the plan it was paid against
                 const [[{ booked }]] = await connection.query('SELECT COUNT(*) AS booked FROM loan_schedules WHERE loanId = ? AND transactionId IS NOT NULL', [loan.id])
                 const [[{ prepaid }]] = await connection.query(
-                    "SELECT COUNT(*) AS prepaid FROM transactions WHERE userId = ? AND isDeleted = 0 AND type = 'repayment' AND title = ?",
+                    'SELECT COUNT(*) AS prepaid FROM transactions WHERE userId = ? AND isDeleted = 0 AND type = \'repayment\' AND title = ?',
                     [userId, `Prepayment - ${loan.bankName}`]
                 )
                 if (Number(booked) || Number(prepaid)) {
@@ -1464,7 +1464,7 @@ const databaseService = {
 
             if (data.bankName !== loan.bankName) {
                 // ponytail: a prepayment is known by its title, so the title follows the loan's name
-                await connection.query("UPDATE transactions SET title = ? WHERE userId = ? AND type = 'repayment' AND title = ?", [
+                await connection.query('UPDATE transactions SET title = ? WHERE userId = ? AND type = \'repayment\' AND title = ?', [
                     `Prepayment - ${data.bankName}`,
                     userId,
                     `Prepayment - ${loan.bankName}`
@@ -1524,7 +1524,7 @@ const databaseService = {
             await formalLoanModel.updateBalanceInternal(loan.id, userId, installment.principalComponent, connection)
 
             // The last EMI closes the loan, even one left a few paise over by older rounding
-            const [[{ pending }]] = await connection.query("SELECT COUNT(*) AS pending FROM loan_schedules WHERE loanId = ? AND status = 'PENDING'", [loan.id])
+            const [[{ pending }]] = await connection.query('SELECT COUNT(*) AS pending FROM loan_schedules WHERE loanId = ? AND status = \'PENDING\'', [loan.id])
             if (!Number(pending)) await formalLoanModel.updateInternal(loan.id, userId, { status: 'CLOSED', outstandingBalance: 0 }, connection)
 
             const [[paid]] = await connection.query('SELECT * FROM loan_schedules WHERE id = ?', [installment.id])

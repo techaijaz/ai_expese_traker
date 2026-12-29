@@ -21,17 +21,17 @@ app.set('trust proxy', Number(process.env.TRUST_PROXY) || 0)
 // Middlewares
 app.use(compression())
 app.use(helmet({
-    crossOriginResourcePolicy: { policy: "cross-origin" },
-    crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
     contentSecurityPolicy: {
         directives: {
-            defaultSrc: ["'self'"],
-            scriptSrc: ["'self'", "'unsafe-inline'", "https://accounts.google.com"],
-            frameSrc: ["'self'", "https://accounts.google.com"],
-            connectSrc: ["'self'", "https://accounts.google.com", "https://fonts.googleapis.com", "https://fonts.gstatic.com"],
-            imgSrc: ["'self'", "data:", "https://*.googleusercontent.com"],
-            styleSrc: ["'self'", "'unsafe-inline'", "https://accounts.google.com", "https://fonts.googleapis.com"],
-            fontSrc: ["'self'", "https://fonts.gstatic.com"]
+            defaultSrc: ['\'self\''],
+            scriptSrc: ['\'self\'', '\'unsafe-inline\'', 'https://accounts.google.com'],
+            frameSrc: ['\'self\'', 'https://accounts.google.com'],
+            connectSrc: ['\'self\'', 'https://accounts.google.com', 'https://fonts.googleapis.com', 'https://fonts.gstatic.com'],
+            imgSrc: ['\'self\'', 'data:', 'https://*.googleusercontent.com'],
+            styleSrc: ['\'self\'', '\'unsafe-inline\'', 'https://accounts.google.com', 'https://fonts.googleapis.com'],
+            fontSrc: ['\'self\'', 'https://fonts.gstatic.com']
         }
     }
 }))

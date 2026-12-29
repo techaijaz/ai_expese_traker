@@ -38,7 +38,7 @@ describe('Transaction API Integration & BOLA Checks', () => {
     }
 
     describe('BOLA (Broken Object Level Authorization) Protection', () => {
-        test("should prevent User B from updating User A's transaction", async () => {
+        test('should prevent User B from updating User A\'s transaction', async () => {
             setupAuth(mockUserB)
 
             // Mock getPopulatedTransaction to return null for User B trying to access User A's data
@@ -57,7 +57,7 @@ describe('Transaction API Integration & BOLA Checks', () => {
             expect(updateTransactionSpy).not.toHaveBeenCalled()
         })
 
-        test("should prevent User B from deleting User A's transaction", async () => {
+        test('should prevent User B from deleting User A\'s transaction', async () => {
             setupAuth(mockUserB)
 
             // Mock getPopulatedTransaction to return null for User B

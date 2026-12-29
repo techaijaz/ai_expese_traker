@@ -363,7 +363,7 @@ const transactionModel = {
     },
 
     countAll: async (userId, filters, connection = pool) => {
-        const { search, dateFrom, dateTo, categoryId, accountId, type, partyId, limit, page, id } = filters
+        const { search, dateFrom, dateTo, categoryId, accountId, type, partyId, id } = filters
         let query = `
             SELECT COUNT(*) as count 
             FROM transactions t
