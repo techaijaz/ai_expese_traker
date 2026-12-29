@@ -37,6 +37,9 @@ export const paysOut = (form) => {
   return type === 'expense' || (type === 'debt' && form.direction === 'LENT') || (type === 'repayment' && form.direction === 'REPAY_OUT')
 }
 
+/** GET /accounts sends each account's id as `id` (no `publicId`); every list and payload here uses `publicId`. */
+export const withPublicIds = (accounts) => (Array.isArray(accounts) ? accounts : []).map((a) => ({ ...a, publicId: a.publicId || a.id }))
+
 const usable = (a) => a && !a.isDeleted && Number(a.isActive ?? 1) === 1
 const spendable = (a) => a.type !== 'INVESTMENT'
 

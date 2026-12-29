@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DeviceEventEmitter } from 'react-native'
-import { buildPayload, ENTRY_SAVED, newForm, saveFailure, settle, typeOf, validate, withKind, withTab } from '../../entryLogic'
+import { buildPayload, withPublicIds, ENTRY_SAVED, newForm, saveFailure, settle, typeOf, validate, withKind, withTab } from '../../entryLogic'
 import { api } from '../../session'
 
 // api.js has no timeout; a hung save must not trap the person in the sheet. The answer then is "could not confirm".
@@ -24,7 +24,7 @@ export default function useAddEntry(onSaved) {
     Promise.all([api.request('GET', '/accounts'), api.request('GET', '/categories'), api.request('GET', '/parties')])
       .then(([acc, cat, par]) => {
         if (cancelled) return
-        accounts.current = Array.isArray(acc) ? acc : []
+        accounts.current = withPublicIds(acc)
         setLists({ status: 'ready', accounts: accounts.current, categories: cat?.grouped || {}, people: Array.isArray(par) ? par : [] })
         setForm((f) => settle(f, accounts.current)) // the default account, unless the person already picked one
       })

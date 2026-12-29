@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { accountLabelOf, availableOf, buildPayload, closedNote, dayChoices, directionSentence, entryDate, fromAccounts, newForm, parseAmount, paysOut, personOptions, saveFailure, settle, titleFor, toAccounts, typeOf, validate, withKind, withTab } from './entryLogic.js'
+import { withPublicIds, accountLabelOf, availableOf, buildPayload, closedNote, dayChoices, directionSentence, entryDate, fromAccounts, newForm, parseAmount, paysOut, personOptions, saveFailure, settle, titleFor, toAccounts, typeOf, validate, withKind, withTab } from './entryLogic.js'
 
 const ACCOUNTS = [
   { publicId: 'a1', name: 'KOTAK', type: 'BANK', balance: '48250', isActive: 1, isDefault: 1 },
@@ -229,4 +229,11 @@ test('no default account: the person chooses; an investment default falls back t
   assert.equal(settle(newForm(), plain).accountId, '')
   const investDefault = plain.map((a) => (a.publicId === 'a3' ? { ...a, isDefault: 1 } : a))
   assert.equal(settle(newForm(), investDefault).accountId, 'a1')
+})
+
+test('the accounts list sends id, not publicId: both work', () => {
+  const list = withPublicIds([{ id: 'x1', name: 'A' }, { publicId: 'x2', id: 'x2', name: 'B' }])
+  assert.deepEqual(list.map((a) => a.publicId), ['x1', 'x2'])
+  assert.deepEqual(withPublicIds(undefined), [])
+  assert.equal(settle(newForm(), withPublicIds([{ id: 'x1', type: 'BANK', isActive: 1, isDefault: 1 }])).accountId, 'x1')
 })
