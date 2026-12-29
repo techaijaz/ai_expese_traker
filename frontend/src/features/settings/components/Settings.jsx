@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import UserIdentity from '@/features/settings/components/UserIdentity';
 import Taxonomy from '@/features/settings/components/Taxonomy';
@@ -18,7 +17,6 @@ import { updateHasPassword } from '@/features/auth/state/authSlice';
 import { setCategories } from '@/features/categories/state/categorySlice';
 
 export default function Settings() {
-  const navigate = useNavigate();
   const dispatch = useDispatch();
   const currentUser = useSelector((s) => s.auth.user);
   const [showResetModal, setShowResetModal] = useState(false);
@@ -53,15 +51,12 @@ export default function Settings() {
   const handleDeleteAccount = () => askPassword('delete');
 
   const handleSetPwdConfirm = async (newPassword) => {
-    try {
-      await api.put('/users/change-password', { newPassword });
-      dispatch(updateHasPassword(true));
-      setShowSetPwdModal(false);
-      // Wait a bit then show reset modal
-      setTimeout(() => (afterPassword === 'delete' ? setShowDeleteModal(true) : setShowResetModal(true)), 300);
-    } catch (err) {
-      throw err; // Handled by modal
-    }
+    // A failure is thrown on to the modal, which shows it
+    await api.put('/users/change-password', { newPassword });
+    dispatch(updateHasPassword(true));
+    setShowSetPwdModal(false);
+    // Wait a bit then show reset modal
+    setTimeout(() => (afterPassword === 'delete' ? setShowDeleteModal(true) : setShowResetModal(true)), 300);
   };
 
   const confirmHardReset = async (password) => {

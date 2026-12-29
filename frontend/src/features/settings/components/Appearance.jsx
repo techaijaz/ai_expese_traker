@@ -30,7 +30,7 @@ export default function Appearance({ className }) {
     try {
       const resData = await api.put('/user-settings', { theme: newTheme });
       dispatch(updateSettings(resData.data));
-    } catch (err) {
+    } catch {
       console.error('Failed to save theme in DB');
     }
   };
@@ -42,7 +42,7 @@ export default function Appearance({ className }) {
         accentColor: newAccent,
       });
       dispatch(updateSettings(resData.data));
-    } catch (err) {
+    } catch {
       console.error('Failed to save accent in DB');
     }
   };
@@ -52,7 +52,7 @@ export default function Appearance({ className }) {
     try {
       const resData = await api.put('/user-settings', { language: newLang });
       dispatch(updateSettings(resData.data));
-    } catch (err) {
+    } catch {
       console.error('Failed to save language in DB');
     }
   };

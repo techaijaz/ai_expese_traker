@@ -105,10 +105,10 @@ export default function Taxonomy({ className }) {
               <DialogDescription className="text-sm text-[var(--text3)] mt-2">
                 Deleting{' '}
                 <span className="text-text font-bold">
-                  "{deleteCatModal?.name}"
+                  &quot;{deleteCatModal?.name}&quot;
                 </span>{' '}
                 will result in its transactions being orphaned or reassigned to
-                "General". This cannot be undone.
+                &quot;General&quot;. This cannot be undone.
               </DialogDescription>
             </DialogHeader>
             <div className="flex gap-3 justify-end mt-4">
