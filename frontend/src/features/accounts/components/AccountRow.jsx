@@ -3,16 +3,17 @@ import { useRef } from 'react';
 import { MoreHorizontal, Star } from 'lucide-react';
 import useFormat from '@/hooks/useFormat';
 import { cn } from '@/utils/utils';
+import { cardBackground } from '../accountColour';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
-// What each type is called and the colour of its card
+// What each type is called
 const FACES = {
-  CASH: ['Cash in hand', 'from-emerald-800 to-emerald-600'],
-  BANK: ['Bank', 'from-blue-800 to-blue-500'],
-  CREDIT_CARD: ['Credit card', 'from-gray-900 to-gray-600'],
-  WALLET: ['Wallet', 'from-violet-800 to-violet-500'],
-  INVESTMENT: ['Investment', 'from-orange-800 to-amber-600'],
+  CASH: 'Cash in hand',
+  BANK: 'Bank',
+  CREDIT_CARD: 'Credit card',
+  WALLET: 'Wallet',
+  INVESTMENT: 'Investment',
 };
 export const NEEDS_DIGITS = ['BANK', 'CREDIT_CARD'];
 
@@ -55,7 +56,7 @@ export default function AccountRow({ account, onOpen, onAction, onEdit, onDelete
   const showMenu = (open) => {
     if (open && window.innerHeight - more.current.getBoundingClientRect().bottom < 200) more.current.scrollIntoView({ block: 'center' });
   };
-  const [typeName, colours] = FACES[account.type] || FACES.WALLET;
+  const typeName = FACES[account.type] || FACES.WALLET;
   const balance = Number(account.balance || 0);
   const owed = owedOn(account);
   const limit = Number(account.creditLimit || 0);
@@ -70,7 +71,8 @@ export default function AccountRow({ account, onOpen, onAction, onEdit, onDelete
       <button
         type="button"
         onClick={onOpen}
-        className={cn('flex min-h-[160px] flex-1 flex-col bg-gradient-to-br p-4 text-left text-white', colours, !isActive && 'grayscale')}
+        style={{ background: cardBackground(account.name) }}
+        className={cn('flex min-h-[160px] flex-1 flex-col p-4 text-left text-white', !isActive && 'grayscale')}
       >
         <span className="flex w-full items-start justify-between gap-2">
           <span className="min-w-0">
@@ -80,7 +82,7 @@ export default function AccountRow({ account, onOpen, onAction, onEdit, onDelete
           {Number(account.isDefault) === 1 && <span className="shrink-0 rounded-[999px] bg-white/20 px-2.5 py-0.5 text-xs font-bold"><Star size={12} aria-hidden="true" className="mr-1 inline -translate-y-px fill-current" />Default</span>}
         </span>
         <span className="mb-2 mt-auto flex min-h-[28px] items-center gap-3 pt-3">
-          {NEEDS_DIGITS.includes(account.type) && <span aria-hidden="true" className="h-6 w-8 rounded-[5px] bg-gradient-to-br from-amber-200 to-amber-500" />}
+          {NEEDS_DIGITS.includes(account.type) && <span aria-hidden="true" className="relative h-6 w-8 rounded-[5px] bg-[#E3B54A] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.18)] after:absolute after:inset-y-0 after:left-1/2 after:w-px after:bg-black/20 before:absolute before:inset-x-0 before:top-1/2 before:h-px before:bg-black/20" />}
           {account.accountNumber && <span className="font-mono text-sm font-semibold tracking-[0.14em]">{`•••• ${account.accountNumber}`}</span>}
           {missingDigits(account) && <span className="rounded-[999px] bg-white px-2 py-0.5 text-xs font-bold text-amber-700">Add last 4 digits</span>}
         </span>

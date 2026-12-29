@@ -3,7 +3,7 @@
 These ten rules apply to every screen in both `frontend/` and `mobileapp/`. Check a new or changed screen against them before calling it done.
 
 1. **Text is left-aligned by default.** Centre it only where it earns it (an empty state, a single big number, a button label). Never centre whole pages or lists of text.
-2. **One colour palette, no needless gradients.** Take every colour from the theme tokens. Remove gradients that carry no meaning; a flat colour is the default.
+2. **One colour palette, no needless gradients.** Take every colour from the theme tokens. Remove gradients that carry no meaning; a flat colour is the default. Exception: account cards use a light gradient on the bank's brand colour, or on the Settings colour when the bank is not known (`accountColour.js`).
 3. **Short headings.** A heading says what the section is in a few words ("What you owe", not "A summary of everything you currently owe to people"). Cut any heading that repeats the page title.
 4. **Consistent spacing and padding.** Use the same spacing scale everywhere. Cards, rows and forms of the same kind get the same padding and the same gaps.
 5. **Not everything goes in a rounded card.** Use a card for a group that needs one. Plain rows, lists and text sit on the page itself.
