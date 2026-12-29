@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BackHandler, ScrollView, View } from 'react-native'
+import AddEntry from '../screens/AddEntry'
 import Dashboard from '../screens/Dashboard'
 import Settings from '../screens/Settings'
 import Transactions from '../screens/Transactions'
@@ -16,6 +17,7 @@ const SCREENS = { dashboard: Dashboard, transactions: Transactions, settings: Se
 export default function Shell({ user, onUser, lock, onLockChange, onLogout, onErased, onDeleted }) {
   const [key, setKey] = useState('dashboard')
   const [moreOpen, setMoreOpen] = useState(false)
+  const [adding, setAdding] = useState(false)
   const page = NAV.find((i) => i.key === key)
 
   const go = (next) => { if (canOpen(next)) { setKey(next); setMoreOpen(false) } }
@@ -37,7 +39,8 @@ export default function Shell({ user, onUser, lock, onLockChange, onLogout, onEr
       <ScrollView key={key} contentContainerStyle={st.body} keyboardShouldPersistTaps="handled">
         {Screen ? <Screen onGo={go} user={user} onUser={onUser} lock={lock} onLockChange={onLockChange} onLogout={onLogout} onErased={onErased} onDeleted={onDeleted} /> : <Soon label={page.label} />}
       </ScrollView>
-      <BottomBar page={key} onGo={go} onMore={() => setMoreOpen(true)} />
+      <BottomBar page={key} onGo={go} onMore={() => setMoreOpen(true)} onAdd={() => setAdding(true)} />
+      <AddEntry visible={adding} onClose={() => setAdding(false)} onSaved={() => setAdding(false)} />
       <MorePanel open={moreOpen} user={user} page={key} onGo={go} onClose={() => setMoreOpen(false)} onLogout={onLogout} />
     </View>
   )

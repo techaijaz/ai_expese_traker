@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AppState } from 'react-native'
+import { AppState, DeviceEventEmitter } from 'react-native'
+import { ENTRY_SAVED } from '../../entryLogic'
 import { api } from '../../session'
 
 // The same calls as the web Dashboard. Each answer arrives and fails on its own:
@@ -38,7 +39,8 @@ export default function useDashboardData() {
   // fresh numbers when the person comes back to the app
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => state === 'active' && reload())
-    return () => sub.remove()
+    const saved = DeviceEventEmitter.addListener(ENTRY_SAVED, reload) // a new entry changes every number here
+    return () => { sub.remove(); saved.remove() }
   }, [reload])
 
   return { data, reload }

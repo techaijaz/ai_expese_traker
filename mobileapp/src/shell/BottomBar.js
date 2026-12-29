@@ -4,8 +4,8 @@ import { createStyles, experimentalGradient, theme } from '../theme'
 import { Icon } from '../kit'
 import { barItems } from './nav'
 
-// Dashboard, Transactions, a raised "+", Accounts, More. The "+" does nothing yet.
-export default function BottomBar({ page, onGo, onMore }) {
+// Dashboard, Transactions, a raised "+" (new entry), Accounts, More.
+export default function BottomBar({ page, onGo, onMore, onAdd }) {
   const { bottom } = useSafeAreaInsets()
   const [first, ...rest] = barItems()
   const tab = (item) => {
@@ -21,7 +21,7 @@ export default function BottomBar({ page, onGo, onMore }) {
     <View style={[st.bar, { paddingBottom: Math.max(8, bottom) }]}>
       {tab(first)}
       {tab(rest[0])}
-      <View accessibilityLabel="New transaction" style={st.plus}><Icon name="Plus" size={24} color="#fff" strokeWidth={3} /></View>
+      <Pressable accessibilityRole="button" accessibilityLabel="New transaction" onPress={onAdd} style={({ pressed }) => [st.plus, pressed && { opacity: 0.85 }]}><Icon name="Plus" size={24} color="#fff" strokeWidth={3} /></Pressable>
       {tab(rest[1])}
       <Pressable accessibilityRole="button" onPress={onMore} style={st.item}>
         <Icon name="MoreHorizontal" size={20} color={theme.text3} />

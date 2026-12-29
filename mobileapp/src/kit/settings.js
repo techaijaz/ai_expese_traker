@@ -43,13 +43,17 @@ export function Segmented({ value, options, onChange }) {
 }
 
 // A pill with the current choice; tapping opens a bottom list. options: { value, label }[]
-export function PickerSheet({ title, value, options, onChange, searchable, disabled }) {
+// `full` stretches it across the form like a field, with `hint` (e.g. "Available ₹100") under the choice; the Settings pill is the default.
+export function PickerSheet({ title, value, options, onChange, searchable, disabled, full, hint, placeholder }) {
   const [open, setOpen] = useState(false)
   const current = options.find((o) => o.value === value)
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel={title} disabled={disabled} onPress={() => setOpen(true)} style={[st.pill, disabled && st.dim]}>
-        <Text style={st.pillText} numberOfLines={1}>{current?.label ?? value ?? '–'}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={title} disabled={disabled} onPress={() => setOpen(true)} style={[st.pill, full && st.pillFull, disabled && st.dim]}>
+        <View style={full ? st.fullText : st.shrinkText}>
+          <Text style={[st.pillText, full && !current && { color: theme.text3 }]} numberOfLines={1}>{current?.label ?? placeholder ?? value ?? '–'}</Text>
+          {full && hint ? <Text style={st.pillHint} numberOfLines={1}>{hint}</Text> : null}
+        </View>
         <Icon name="ChevronDown" size={16} color={theme.text3} />
       </Pressable>
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)} statusBarTranslucent>
@@ -119,6 +123,10 @@ const st = createStyles((theme) => ({
   segTextOn: { color: '#fff' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 190, minHeight: 40, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.bg3, borderRadius: theme.radius.pill, paddingHorizontal: 14 },
   pillText: { flexShrink: 1, fontSize: 14, fontWeight: '600', color: theme.text },
+  pillFull: { alignSelf: "stretch", maxWidth: undefined, minHeight: 52, justifyContent: "space-between", borderRadius: 14, backgroundColor: theme.bg2 },
+  fullText: { flex: 1, minWidth: 0 },
+  shrinkText: { flexShrink: 1 },
+  pillHint: { fontSize: 12, color: theme.text3, marginTop: 1 },
   dim: { opacity: 0.5 },
   root: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)' },

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AppState } from 'react-native'
+import { AppState, DeviceEventEmitter } from 'react-native'
+import { ENTRY_SAVED } from '../../entryLogic'
 import { api } from '../../session'
 import { appendRows, fetchPages as fetchUpTo, listPath, totalsPath } from '../../transactionsLogic'
 
@@ -49,7 +50,8 @@ export default function useTransactions(month, filters) {
   // fresh numbers when the person comes back to the app
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => state === 'active' && reload())
-    return () => sub.remove()
+    const saved = DeviceEventEmitter.addListener(ENTRY_SAVED, reload)
+    return () => { sub.remove(); saved.remove() }
   }, [reload])
 
   // a new month, filter or search starts again from the first page; also the "Try again" button
