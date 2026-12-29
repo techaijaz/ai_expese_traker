@@ -12,10 +12,10 @@ test('an admin sees both Administration entries', () => {
 test('the bottom bar has the three daily pages', () => {
   assert.deepEqual(barItems().map((i) => i.key), ['dashboard', 'transactions', 'accounts'])
 })
-test('only the finished pages open: Dashboard, Transactions and Settings', () => {
+test('only the finished pages open: Dashboard, Transactions, Accounts and Settings', () => {
   assert.equal(canOpen('dashboard'), true)
   assert.equal(canOpen('transactions'), true)
-  assert.equal(canOpen('accounts'), false)
+  assert.equal(canOpen('accounts'), true)
   assert.equal(canOpen('settings'), true)
   assert.equal(canOpen('budget'), false)
   assert.equal(canOpen('nope'), false)

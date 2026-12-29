@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BackHandler, ScrollView, View } from 'react-native'
 import AddEntry from '../screens/AddEntry'
+import Accounts from '../screens/Accounts'
 import Dashboard from '../screens/Dashboard'
 import Settings from '../screens/Settings'
 import Transactions from '../screens/Transactions'
@@ -12,7 +13,7 @@ import { canOpen, NAV } from './nav'
 import TopBar from './TopBar'
 
 // Add a page: one entry in nav.js and one screen here.
-const SCREENS = { dashboard: Dashboard, transactions: Transactions, settings: Settings }
+const SCREENS = { dashboard: Dashboard, transactions: Transactions, accounts: Accounts, settings: Settings }
 
 export default function Shell({ user, onUser, lock, onLockChange, onLogout, onErased, onDeleted }) {
   const [key, setKey] = useState('dashboard')
