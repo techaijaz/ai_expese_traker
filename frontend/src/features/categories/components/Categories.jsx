@@ -1,4 +1,5 @@
 import useDataChanged from '@/hooks/useDataChanged';
+import { ArrowLeftRight, Pencil, Plus, ShoppingCart, Trash2, TrendingUp } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'sonner';
@@ -20,7 +21,7 @@ import { Button } from '@/components/ui/button';
 const TYPE_CONFIG = {
   INCOME: {
     label: 'Income Sources',
-    icon: 'trending_up',
+    Icon: TrendingUp,
     color: 'text-green-500',
     bg: 'bg-green-500/10',
     border: 'border-green-500/20',
@@ -28,7 +29,7 @@ const TYPE_CONFIG = {
   },
   EXPENSE: {
     label: 'Expense Channels',
-    icon: 'shopping_cart',
+    Icon: ShoppingCart,
     color: 'text-red-500',
     bg: 'bg-red-500/10',
     border: 'border-red-500/20',
@@ -36,7 +37,7 @@ const TYPE_CONFIG = {
   },
   TRANSFER: {
     label: 'Transfer Routes',
-    icon: 'sync_alt',
+    Icon: ArrowLeftRight,
     color: 'text-accent',
     bg: 'bg-accent/10',
     border: 'border-accent/20',
@@ -99,7 +100,7 @@ export default function Categories() {
             <div
               className={`w-12 h-12 rounded-lg ${config.bg} ${config.color} flex items-center justify-center text-2xl shadow-inner border border-white/5`}
             >
-              <span className="material-symbols-outlined">{config.icon}</span>
+              <config.Icon size={24} aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <h4 className="text-text font-bold text-base truncate tracking-tight">
@@ -119,9 +120,7 @@ export default function Categories() {
               onClick={() => setEditingCategory(cat)}
               className="h-8 w-8 hover:bg-bg4 text-text3 hover:text-accent transition-colors"
             >
-              <span className="material-symbols-outlined text-xl">
-                edit
-              </span>
+              <Pencil size={20} aria-hidden="true" />
             </Button>
             <Button
               variant="ghost"
@@ -129,9 +128,7 @@ export default function Categories() {
               onClick={() => setDeletingCategory(cat)}
               className="h-8 w-8 hover:bg-red-500/10 text-text3 hover:text-red-500 transition-colors"
             >
-              <span className="material-symbols-outlined text-xl">
-                delete
-              </span>
+              <Trash2 size={20} aria-hidden="true" />
             </Button>
           </div>
         </div>
@@ -155,7 +152,7 @@ export default function Categories() {
           onClick={() => setIsAddOpen(true)}
           className="flex items-center justify-center gap-2 px-6 py-2.5 bg-accent active:brightness-90 active:scale-[0.98] text-white rounded-[var(--r2)] text-[15px] font-bold hover:opacity-90 active:scale-95 transition-all border-none"
         >
-          <span className="material-symbols-outlined text-xl">add</span>
+          <Plus size={20} aria-hidden="true" />
           New Category
         </Button>
       </div>
@@ -184,9 +181,7 @@ export default function Categories() {
               <div key={type} className="space-y-6">
                 <div className="flex items-center justify-between px-1 mb-4 border-b border-border pb-2">
                   <h3 className="text-sm font-bold text-text2 flex items-center gap-2">
-                    <span className={`material-symbols-outlined ${config.color} text-lg`}>
-                      {config.icon}
-                    </span>
+                    <config.Icon size={18} className={config.color} aria-hidden="true" />
                     {config.label}
                   </h3>
                   <span className="text-xs bg-bg3 px-2 py-0.5 rounded-full font-mono text-text3">

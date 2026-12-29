@@ -19,13 +19,13 @@ const hdfc = { publicId: 'hdfc', name: 'HDFC', isActive: 1, isDefault: 1 };
 const sbi = { publicId: 'sbi', name: 'SBI', isActive: 1 };
 const rule = (over) => ({
   publicId: 'r', type: 'EXPENSE', frequency: 'MONTHLY', status: 1, entryType: 'auto', startDate: '2026-12-20', nextDueDate: '2026-12-20',
-  account: { publicId: 'hdfc', name: 'HDFC' }, toAccount: null, category: { publicId: 'home', name: 'Home', icon: '🏠' }, notes: '', ...over,
+  account: { publicId: 'hdfc', name: 'HDFC' }, toAccount: null, category: { publicId: 'home', name: 'Home', icon: 'House' }, notes: '', ...over,
 });
 const rules = [
   rule({ publicId: 'rent', title: 'Rent', amount: '9000.00', nextDueDate: '2026-12-20' }),
   rule({ publicId: 'milk', title: 'Milk', amount: '100.00', frequency: 'WEEKLY', entryType: 'manual', nextDueDate: '2026-12-11' }),
   rule({ publicId: 'sip', title: 'SIP', amount: '5000.00', type: 'TRANSFER', nextDueDate: '2026-12-05', toAccount: { publicId: 'sbi', name: 'SBI' }, category: null }),
-  rule({ publicId: 'pay', title: 'Salary', amount: '50000.00', type: 'INCOME', nextDueDate: '2027-01-01', category: { publicId: 'job', name: 'Job', icon: '💼' } }),
+  rule({ publicId: 'pay', title: 'Salary', amount: '50000.00', type: 'INCOME', nextDueDate: '2027-01-01', category: { publicId: 'job', name: 'Job', icon: 'Briefcase' } }),
   rule({ publicId: 'gym', title: 'Gym', amount: '1500.00', status: 0 }),
 ];
 
@@ -38,7 +38,7 @@ const renderPage = (list = rules) => {
     reducer: {
       auth: authReducer,
       accounts: (s = { accounts: [hdfc, sbi] }) => s,
-      category: (s = { categories: { EXPENSE: [{ publicId: 'home', name: 'Home', icon: '🏠' }], INCOME: [], TRANSFER: [] } }) => s,
+      category: (s = { categories: { EXPENSE: [{ publicId: 'home', name: 'Home', icon: 'House' }], INCOME: [], TRANSFER: [] } }) => s,
     },
     preloadedState: { auth: { user: { user: { preferences: { currency: 'INR' } } } } },
   });
@@ -88,7 +88,7 @@ describe('Repeating payments', () => {
     expect(section('Waiting on you').getByText('Milk')).toBeInTheDocument();
     expect(section('Waiting on you').getByText('6 days late')).toBeInTheDocument();
     expect(section('Waiting on you').getByRole('button', { name: 'Add now: SIP' })).toBeInTheDocument();
-    expect(section('Coming up').getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringMatching(/^🏠Rent/), expect.stringMatching(/Salary/)]);
+    expect(section('Coming up').getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringMatching(/^Rent/), expect.stringMatching(/Salary/)]);
     expect(section('Paused').getByText('Gym')).toBeInTheDocument();
   });
 

@@ -23,13 +23,11 @@ export function SectionCard({ children, accent = false, danger = false, classNam
   );
 }
 
-export function SectionTitle({ icon, children, className }) {
+export function SectionTitle({ icon: Icon, children, className }) {
   return (
     <div className={cn("flex items-center gap-3 mb-6", className)}>
       <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary/10 text-primary">
-        <span className="material-symbols-outlined text-lg leading-none" style={{ fontVariationSettings: "'FILL' 0" }}>
-          {icon}
-        </span>
+        {Icon && <Icon size={18} aria-hidden="true" />}
       </div>
       <h3 className="text-base font-bold text-foreground tracking-tight">{children}</h3>
     </div>

@@ -6,6 +6,7 @@ import api from '@/utils/httpMethods';
 import { removeCategory } from '@/features/categories/state/categorySlice';
 import AddCategoryPopup from '@/features/categories/components/AddCategoryPopup';
 import { Button } from '@/components/ui/button';
+import CategoryIcon from '@/features/categories/components/CategoryIcon';
 import { SettingsCard, PagedList } from './SettingsParts';
 import {
   Dialog,
@@ -69,7 +70,7 @@ export default function Taxonomy({ className }) {
         onTab={setTab}
         searchLabel="Search categories"
         emptyText="No categories yet."
-        mark={(cat) => cat.icon || cat.name.charAt(0).toUpperCase()}
+        mark={(cat) => (cat.icon ? <CategoryIcon name={cat.icon} /> : cat.name.charAt(0).toUpperCase())}
         onEdit={(cat) => {
           setEditingCategory(cat);
           setIsCategoryModalOpen(true);

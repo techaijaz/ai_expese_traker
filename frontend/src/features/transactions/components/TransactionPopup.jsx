@@ -3,7 +3,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { useDispatch, useSelector } from 'react-redux';
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CheckCircle2, UserPlus } from 'lucide-react';
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, CheckCircle2, ChevronDown, Clock, Pencil, Plus, UserPlus, Wallet } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import transactionSchemaObj from '@/schema/transactionSchema';
 const { popupTransactionSchema } = transactionSchemaObj;
@@ -560,9 +560,7 @@ const TransactionPopup = ({
                       errors.date && 'border-red/50',
                     )}
                   >
-                    <span className="material-symbols-outlined mr-3 !text-lg text-accent group-hover:scale-110 transition-transform">
-                      calendar_today
-                    </span>
+                    <CalendarDays size={18} className="mr-3 text-accent transition-transform group-hover:scale-110" aria-hidden="true" />
                     {field.value instanceof Date && !isNaN(field.value)
                       ? formatDate(field.value)
                       : 'Select Date'}
@@ -848,14 +846,7 @@ const TransactionPopup = ({
           onClick={() => setShowAdvanced(!showAdvanced)}
           className="flex items-center gap-2 text-xs font-bold text-text3 hover:text-accent transition-colors group"
         >
-          <span
-            className={cn(
-              'material-symbols-outlined !text-base transition-transform duration-300',
-              showAdvanced && 'rotate-180',
-            )}
-          >
-            expand_more
-          </span>
+          <ChevronDown size={16} aria-hidden="true" className={cn('transition-transform duration-300', showAdvanced && 'rotate-180')} />
           {showAdvanced ? 'Hide Extra Details' : 'Add Notes, Tags or Status'}
         </button>
       </div>
@@ -909,14 +900,7 @@ const TransactionPopup = ({
                     : {}
                 }
               >
-                <span
-                  className="material-symbols-outlined !text-lg transition-all"
-                  style={{
-                    color: Number(pendingStatus) === 1 ? 'var(--amber)' : 'var(--text3)',
-                  }}
-                >
-                  {Number(pendingStatus) === 1 ? 'schedule' : 'check_circle'}
-                </span>
+                {Number(pendingStatus) === 1 ? <Clock size={18} aria-hidden="true" style={{ color: 'var(--amber)' }} /> : <CheckCircle2 size={18} aria-hidden="true" style={{ color: 'var(--text3)' }} />}
                 {Number(pendingStatus) === 1 ? 'Pending' : 'Completed'}
                 <span
                   className="ml-auto w-9 h-5 rounded-full flex items-center px-0.5 transition-all duration-300"
@@ -1002,9 +986,7 @@ const TransactionPopup = ({
             <DialogHeader className="mb-6">
               <div className="flex items-center gap-3 mb-2">
                 <div className="p-2 rounded-xl bg-accent-glow">
-                  <span className="material-symbols-outlined text-accent text-xl font-bold">
-                    {editTransaction ? 'edit_note' : 'account_balance_wallet'}
-                  </span>
+                  {editTransaction ? <Pencil size={20} className="text-accent" aria-hidden="true" /> : <Wallet size={20} className="text-accent" aria-hidden="true" />}
                 </div>
                 <DialogTitle className="text-2xl font-bold tracking-tighter text-text">
                   {editTransaction ? 'Edit Transaction' : 'Smart Transaction'}
@@ -1045,9 +1027,7 @@ const TransactionPopup = ({
             <DrawerHeader className="px-0 mb-4 text-left">
               <div className="flex items-center gap-3">
                 <div className="p-1.5 rounded-lg bg-accent-glow">
-                  <span className="material-symbols-outlined text-accent text-lg font-bold">
-                    {editTransaction ? 'edit_note' : 'add_card'}
-                  </span>
+                  {editTransaction ? <Pencil size={18} className="text-accent" aria-hidden="true" /> : <Plus size={18} className="text-accent" aria-hidden="true" />}
                 </div>
                 <DrawerTitle className="text-xl font-extrabold tracking-tight text-text">
                   {editTransaction ? 'Edit Record' : 'New Transaction'}

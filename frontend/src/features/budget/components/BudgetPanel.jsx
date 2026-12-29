@@ -114,7 +114,7 @@ function BudgetForm({ budget, budgets, onBack, onSaved }) {
                 const has = taken.has(c.id) && c.id !== budget?.categoryId;
                 return (
                   <SelectItem key={c.id} value={c.id} disabled={has}>
-                    {`${c.icon || ''} ${c.name}${has ? ' (has a budget)' : ''}`.trim()}
+                    {`${c.name}${has ? ' (has a budget)' : ''}`}
                   </SelectItem>
                 );
               })}
@@ -156,7 +156,7 @@ export default function BudgetPanel({ budget, budgets, month, onClose }) {
     }
   };
 
-  const name = budget && `${budget.categoryIcon} ${budget.categoryName}`;
+  const name = budget?.categoryName;
   const titles = { form: budget ? 'Edit budget' : 'Add budget', remove: `Delete ${budget?.categoryName} budget?`, detail: name };
 
   return (

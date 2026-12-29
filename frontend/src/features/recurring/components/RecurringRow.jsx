@@ -1,4 +1,5 @@
 import { ArrowLeftRight, Repeat } from 'lucide-react';
+import CategoryIcon from '@/features/categories/components/CategoryIcon';
 import dayjs from 'dayjs';
 import useFormat from '@/hooks/useFormat';
 import { cn } from '@/utils/utils';
@@ -46,7 +47,7 @@ export function SignedAmount({ rule, className }) {
 /** One repeating payment; `action` is a button shown beside it, for those waiting on the person. */
 export default function RecurringRow({ rule, onOpen, action }) {
   const late = isActive(rule) && daysUntil(rule.nextDueDate) < 0;
-  const icon = rule.category?.icon || (rule.type === 'TRANSFER' ? <ArrowLeftRight size={20} /> : <Repeat size={20} />);
+  const icon = (rule.category?.icon && <CategoryIcon name={rule.category.icon} />) || (rule.type === 'TRANSFER' ? <ArrowLeftRight size={20} /> : <Repeat size={20} />);
   const how = rule.entryType === 'manual' ? 'By hand' : 'Automatic';
 
   return (

@@ -81,7 +81,7 @@ export default function AddSpendDialog({ open, onClose, onAdded, eventId }) {
               value={categoryId}
               onChange={setCategoryId}
               placeholder="No category"
-              items={categories.map((c) => [String(c.publicId || c.id), `${c.icon ? `${c.icon} ` : ''}${c.name}`])}
+              items={categories.map((c) => [String(c.publicId || c.id), c.name])}
             />
           )}
         </Field>

@@ -21,7 +21,7 @@ export default {
                 id: b.publicId,
                 categoryId: b.cat_publicId,
                 categoryName: b.cat_name,
-                categoryIcon: b.cat_icon || '📁',
+                categoryIcon: b.cat_icon || 'Folder',
                 budgetAmount,
                 spentAmount,
                 remaining: Math.max(0, budgetAmount - spentAmount),

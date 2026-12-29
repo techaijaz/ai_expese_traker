@@ -1,5 +1,6 @@
 import Joi from 'joi'
 import { ALL_DEBT_TYPES } from '../util/debtTypes.js'
+import { CATEGORY_ICONS } from '../util/categoryIcons.js'
 
 export const validationIdParam = Joi.object({
     id: Joi.string().uuid().required()
@@ -152,14 +153,14 @@ export const validationCategoryBody = Joi.object({
     name: Joi.string().required().min(2).max(72).trim(),
     type: Joi.string().valid('INCOME', 'EXPENSE', 'TRANSFER').required(),
     parentId: Joi.string().uuid().allow(null, '').optional(),
-    icon: Joi.string().allow(null, '').optional()
+    icon: Joi.string().valid(...CATEGORY_ICONS).allow(null, '').optional()
 }).unknown(false)
 
 export const validationUpdateCategoryBody = Joi.object({
     name: Joi.string().min(2).max(72).trim().optional(),
     type: Joi.string().valid('INCOME', 'EXPENSE', 'TRANSFER').optional(),
     parentId: Joi.string().uuid().allow(null, '').optional(),
-    icon: Joi.string().allow(null, '').optional()
+    icon: Joi.string().valid(...CATEGORY_ICONS).allow(null, '').optional()
 }).unknown(false)
 
 export const validationPartyBody = Joi.object({

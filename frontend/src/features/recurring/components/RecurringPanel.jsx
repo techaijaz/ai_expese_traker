@@ -162,7 +162,7 @@ function RecurringForm({ rule, onBack, onSaved }) {
   const ownMissing = rule?.category && rule.type === f.type && !typeCategories.some((c) => resolveEntityId(c) === resolveEntityId(rule.category));
   const categoryItems = (ownMissing ? [...typeCategories, rule.category] : typeCategories).map((c) => [
     resolveEntityId(c),
-    `${c.icon || ''} ${c.name}`.trim(),
+    c.name,
   ]);
 
   const category = (
@@ -343,7 +343,7 @@ export default function RecurringPanel({ rule, onClose }) {
           <div>
             <SignedAmount rule={rule} className="text-3xl" />
             <p className="mt-1 text-sm text-text3">
-              {[EVERY[rule.frequency], TYPES[rule.type], accountsText(rule), rule.category && `${rule.category.icon || ''} ${rule.category.name}`.trim()]
+              {[EVERY[rule.frequency], TYPES[rule.type], accountsText(rule), rule.category?.name]
                 .filter(Boolean)
                 .join(' · ')}
             </p>

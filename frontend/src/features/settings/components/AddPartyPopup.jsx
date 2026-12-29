@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import settingsSchema from '@/schema/settingsSchema';
 const { partySchema } = settingsSchema;
-import { Loader2 } from 'lucide-react';
+import { Handshake, Loader2, Pencil, Store, User, UserPlus, Users } from 'lucide-react';
 import api from '@/utils/httpMethods';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import {
@@ -33,7 +33,7 @@ import { cn } from '@/utils/utils';
 const RELATION_CONFIG = {
   FRIEND: {
     label: 'Friend',
-    icon: 'person',
+    Icon: User,
     color: 'var(--accent)',
     bg: 'var(--accent-glow)',
     border: 'rgba(91, 141, 239, 0.15)',
@@ -41,7 +41,7 @@ const RELATION_CONFIG = {
   },
   FAMILY: {
     label: 'Family',
-    icon: 'family_restroom',
+    Icon: Users,
     color: 'var(--green)',
     bg: 'var(--green-bg)',
     border: 'var(--green-border)',
@@ -49,7 +49,7 @@ const RELATION_CONFIG = {
   },
   VENDOR: {
     label: 'Vendor',
-    icon: 'storefront',
+    Icon: Store,
     color: 'var(--red)',
     bg: 'var(--red-bg)',
     border: 'var(--red-border)',
@@ -57,7 +57,7 @@ const RELATION_CONFIG = {
   },
   CLIENT: {
     label: 'Client',
-    icon: 'handshake',
+    Icon: Handshake,
     color: 'var(--amber)',
     bg: 'var(--amber-bg)',
     border: 'var(--amber-border)',
@@ -180,12 +180,7 @@ export default function AddPartyPopup({ open, party, onClose, onSave }) {
                   isActive ? "scale-100" : "scale-95 opacity-60 hover:opacity-100"
                 )}
               >
-                <span 
-                  className="material-symbols-outlined text-lg"
-                  style={{ color: isActive ? conf.color : 'var(--text3)' }}
-                >
-                  {conf.icon}
-                </span>
+                <conf.Icon size={18} style={{ color: isActive ? conf.color : 'var(--text3)' }} aria-hidden="true" />
                 <span 
                   className="text-xs font-bold hidden sm:inline"
                   style={{ color: isActive ? conf.color : 'var(--text3)' }}
@@ -208,9 +203,7 @@ export default function AddPartyPopup({ open, party, onClose, onSave }) {
           errors.name ? "border-red/40" : "border-border"
         )}>
           <div className="w-10 h-10 flex items-center justify-center bg-bg2 rounded-xl border border-border shadow-sm transition-transform group-focus-within:scale-105 duration-300">
-            <span className="material-symbols-outlined text-xl text-accent">
-              person
-            </span>
+            <User size={20} className="text-accent" aria-hidden="true" />
           </div>
           <Input
             id="name"
@@ -283,12 +276,7 @@ export default function AddPartyPopup({ open, party, onClose, onSave }) {
                   className="w-12 h-12 rounded-2xl flex items-center justify-center shadow-inner border border-accent/10 transition-all duration-500"
                   style={{ background: RELATION_CONFIG[relation]?.bg }}
                 >
-                  <span 
-                    className="material-symbols-outlined text-2xl font-bold transition-all duration-500"
-                    style={{ color: RELATION_CONFIG[relation]?.color }}
-                  >
-                    {party ? 'edit_note' : 'person_add'}
-                  </span>
+                  {party ? <Pencil size={24} style={{ color: RELATION_CONFIG[relation]?.color }} aria-hidden="true" /> : <UserPlus size={24} style={{ color: RELATION_CONFIG[relation]?.color }} aria-hidden="true" />}
                 </div>
                 <div>
                   <DialogTitle className="text-2xl font-bold tracking-tight text-text">
@@ -322,12 +310,7 @@ export default function AddPartyPopup({ open, party, onClose, onSave }) {
               className="w-12 h-12 rounded-2xl flex items-center justify-center border border-accent/10"
               style={{ background: RELATION_CONFIG[relation]?.bg }}
             >
-              <span 
-                className="material-symbols-outlined text-2xl font-bold"
-                style={{ color: RELATION_CONFIG[relation]?.color }}
-              >
-                {party ? 'edit_square' : 'person_add'}
-              </span>
+              {party ? <Pencil size={24} style={{ color: RELATION_CONFIG[relation]?.color }} aria-hidden="true" /> : <UserPlus size={24} style={{ color: RELATION_CONFIG[relation]?.color }} aria-hidden="true" />}
             </div>
             <div>
               <DrawerTitle className="text-2xl font-bold tracking-tight text-text">

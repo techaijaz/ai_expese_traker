@@ -15,7 +15,7 @@ const IST = 330
 
 const row = (over = {}) => ({
     id: 1, publicId: ID, amount: '8000.00', period: 'Monthly', alertThreshold: 90, rollover: 1, notes: 'family',
-    cat_publicId: 'food', cat_name: 'Food', cat_icon: '🍔', spent: '20000.00', ...over
+    cat_publicId: 'food', cat_name: 'Food', cat_icon: 'Utensils', spent: '20000.00', ...over
 })
 
 afterAll(async () => {

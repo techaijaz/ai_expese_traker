@@ -30,10 +30,10 @@ describe('Category API', () => {
     test('should preserve usage-weighted category order within each type group', async () => {
         setupAuth(mockUserA)
         jest.spyOn(databaseService, 'getCategoriesByUserId').mockResolvedValue([
-            { publicId: 'cat-food', name: 'Food', type: 'EXPENSE', icon: '🍔' },
-            { publicId: 'cat-rent', name: 'Rent', type: 'EXPENSE', icon: '🏠' },
-            { publicId: 'cat-salary', name: 'Salary', type: 'INCOME', icon: '💰' },
-            { publicId: 'cat-transfer', name: 'Transfer', type: 'TRANSFER', icon: '↔️' }
+            { publicId: 'cat-food', name: 'Food', type: 'EXPENSE', icon: 'Utensils' },
+            { publicId: 'cat-rent', name: 'Rent', type: 'EXPENSE', icon: 'House' },
+            { publicId: 'cat-salary', name: 'Salary', type: 'INCOME', icon: 'Banknote' },
+            { publicId: 'cat-transfer', name: 'Transfer', type: 'TRANSFER', icon: 'Tag' }
         ])
 
         const response = await request(app).get('/api/v1/categories').set('Cookie', ['accessToken=mock-token'])

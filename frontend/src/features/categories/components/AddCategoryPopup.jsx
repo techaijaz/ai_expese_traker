@@ -25,57 +25,16 @@ import {
 } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ArrowLeftRight, Check, Pencil, Plus, ShoppingCart, Tag, TrendingUp } from 'lucide-react';
+import { CATEGORY_ICON_LIST, DEFAULT_CATEGORY_ICON, knownCategoryIcon } from '../categoryIcons';
+import CategoryIcon from './CategoryIcon';
 
 const { addCategorySchema } = catagorySchemaObj;
-
-const ICONS = [
-  { icon: '🍔', title: 'Food & Dining' },
-  { icon: '🛒', title: 'Groceries' },
-  { icon: '🏠', title: 'Housing & Rent' },
-  { icon: '🚗', title: 'Transportation' },
-  { icon: '✈️', title: 'Travel' },
-  { icon: '💊', title: 'Health & Medical' },
-  { icon: '🎮', title: 'Entertainment' },
-  { icon: '📚', title: 'Education' },
-  { icon: '💡', title: 'Utilities & Bills' },
-  { icon: '👕', title: 'Clothing' },
-  { icon: '💳', title: 'Credit Card & Debt' },
-  { icon: '💰', title: 'Salary & Income' },
-  { icon: '📈', title: 'Investments' },
-  { icon: '🏋️', title: 'Fitness & Gym' },
-  { icon: '🎵', title: 'Music & Subscriptions' },
-  { icon: '🎁', title: 'Gifts & Donations' },
-  { icon: '☕', title: 'Cafes & Snacks' },
-  { icon: '🔧', title: 'Maintenance & Repairs' },
-  { icon: '📱', title: 'Phone & Internet' },
-  { icon: '🐾', title: 'Pets' },
-  { icon: '👶', title: 'Childcare & Kids' },
-  { icon: '💄', title: 'Personal Care & Beauty' },
-  { icon: '🎬', title: 'Movies & Cinema' },
-  { icon: '💼', title: 'Business & Office' },
-  { icon: '🛡️', title: 'Insurance' },
-  { icon: '🏦', title: 'Banking & Fees' },
-  { icon: '🚕', title: 'Taxi & Rideshare' },
-  { icon: '⛽', title: 'Fuel & Gas' },
-  { icon: '🎉', title: 'Parties & Events' },
-  { icon: '🥩', title: 'Meat & Produce' },
-  { icon: '🍷', title: 'Alcohol & Bars' },
-  { icon: '💍', title: 'Jewelry & Accessories' },
-  { icon: '🧹', title: 'Cleaning & Household' },
-  { icon: '📦', title: 'Shipping & Post' },
-  { icon: '💻', title: 'Electronics & Gadgets' },
-  { icon: '📰', title: 'Newspapers & Magazines' },
-  { icon: '💸', title: 'Loans & Repayments' },
-  { icon: '🛍️', title: 'Shopping' },
-  { icon: '🏥', title: 'Hospital & Care' },
-  { icon: '✂️', title: 'Salon & Spa' },
-  { icon: '📌', title: 'Miscellaneous' }
-];
 
 const TYPE_CONFIG = {
   EXPENSE: {
     label: 'Expense',
-    icon: 'shopping_cart',
+    Icon: ShoppingCart,
     color: 'var(--red)',
     bg: 'var(--red-bg)',
     border: 'var(--red-border)',
@@ -83,7 +42,7 @@ const TYPE_CONFIG = {
   },
   INCOME: {
     label: 'Income',
-    icon: 'trending_up',
+    Icon: TrendingUp,
     color: 'var(--green)',
     bg: 'var(--green-bg)',
     border: 'var(--green-border)',
@@ -91,7 +50,7 @@ const TYPE_CONFIG = {
   },
   TRANSFER: {
     label: 'Transfer',
-    icon: 'sync_alt',
+    Icon: ArrowLeftRight,
     color: 'var(--accent)',
     bg: 'var(--accent-glow)',
     border: 'rgba(91, 141, 239, 0.15)',
@@ -108,7 +67,7 @@ const AddCategoryPopup = ({
 }) => {
   const dispatch = useDispatch();
   const { error, loading, makeRequest } = useApi();
-  const [selectedIcon, setSelectedIcon] = useState('🏷️');
+  const [selectedIcon, setSelectedIcon] = useState(DEFAULT_CATEGORY_ICON);
 
   const {
     register,
@@ -119,7 +78,7 @@ const AddCategoryPopup = ({
     formState: { errors },
   } = useForm({
     resolver: zodResolver(addCategorySchema),
-    defaultValues: { name: '', type: defaultType, icon: '🏷️' },
+    defaultValues: { name: '', type: defaultType, icon: DEFAULT_CATEGORY_ICON },
   });
 
   const selectedType = watch('type');
@@ -129,11 +88,11 @@ const AddCategoryPopup = ({
       if (editCategory) {
         setValue('name', editCategory.name || '');
         setValue('type', editCategory.type || defaultType);
-        setValue('icon', editCategory.icon || '🏷️');
-        setSelectedIcon(editCategory.icon || '🏷️');
+        setValue('icon', knownCategoryIcon(editCategory.icon));
+        setSelectedIcon(knownCategoryIcon(editCategory.icon));
       } else {
-        reset({ name: '', type: defaultType, icon: '🏷️' });
-        setSelectedIcon('🏷️');
+        reset({ name: '', type: defaultType, icon: DEFAULT_CATEGORY_ICON });
+        setSelectedIcon(DEFAULT_CATEGORY_ICON);
       }
     }
   }, [editCategory, open, reset, setValue, defaultType]);
@@ -220,12 +179,7 @@ const AddCategoryPopup = ({
                   isActive ? "scale-100" : "scale-95 opacity-60 hover:opacity-100"
                 )}
               >
-                <span 
-                  className="material-symbols-outlined text-lg"
-                  style={{ color: isActive ? conf.color : 'var(--text3)' }}
-                >
-                  {conf.icon}
-                </span>
+                <conf.Icon size={18} style={{ color: isActive ? conf.color : 'var(--text3)' }} aria-hidden="true" />
                 <span 
                   className="text-xs font-bold "
                   style={{ color: isActive ? conf.color : 'var(--text3)' }}
@@ -252,8 +206,8 @@ const AddCategoryPopup = ({
           "flex items-center gap-3 p-3.5 bg-bg3 border rounded-2xl transition-all focus-within:ring-2 focus-within:ring-accent/20 focus-within:border-accent/40",
           errors.name ? "border-red/40" : "border-border"
         )}>
-          <div className="w-10 h-10 flex items-center justify-center bg-bg2 rounded-xl border border-border shadow-sm text-xl">
-            {selectedIcon}
+          <div className="w-10 h-10 flex items-center justify-center bg-bg2 rounded-xl border border-border shadow-sm text-text2">
+            <CategoryIcon name={selectedIcon} />
           </div>
           <Input
             type="text"
@@ -273,27 +227,32 @@ const AddCategoryPopup = ({
       {/* ── Icon Picker ── */}
       <div className="space-y-2.5">
         <label className="block text-sm font-bold text-text ml-1">
-          Choose Identity Icon
+          Icon
+          <span className="ml-2 text-xs font-normal text-text3">
+            {CATEGORY_ICON_LIST.find(([n]) => n === selectedIcon)?.[1]}
+          </span>
         </label>
         <div className="bg-bg3/50 border border-border p-3 rounded-2xl backdrop-blur-[2px]">
           <div className="grid grid-cols-6 sm:grid-cols-8 gap-2 max-h-[160px] overflow-y-auto pr-1 hide-scrollbar">
-            {ICONS.map(({ icon, title }) => (
+            {CATEGORY_ICON_LIST.slice(0, 42).map(([name, title]) => (
               <button
-                key={icon}
+                key={name}
                 type="button"
                 title={title}
+                aria-label={title}
+                aria-pressed={selectedIcon === name}
                 onClick={() => {
-                  setSelectedIcon(icon);
-                  setValue('icon', icon);
+                  setSelectedIcon(name);
+                  setValue('icon', name);
                 }}
                 className={cn(
-                  "aspect-square flex items-center justify-center text-xl rounded-xl cursor-pointer border-[1.5px] transition-all duration-200",
-                  selectedIcon === icon
-                    ? "bg-accent-glow border-accent shadow-sm scale-105"
-                    : "bg-bg3 border-border hover:border-text3/30 hover:bg-bg4",
+                  "aspect-square min-h-11 flex items-center justify-center rounded-xl cursor-pointer border transition-all duration-200 active:scale-[0.94]",
+                  selectedIcon === name
+                    ? "bg-bg3 border-2 border-accent text-accent"
+                    : "bg-bg3 border-border text-text2 hover:bg-bg4",
                 )}
               >
-                {icon}
+                <CategoryIcon name={name} size={22} />
               </button>
             ))}
           </div>
@@ -325,9 +284,7 @@ const AddCategoryPopup = ({
               <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
             ) : (
               <>
-                <span className="material-symbols-outlined text-base font-semibold">
-                  {editCategory ? 'published_with_changes' : 'add_task'}
-                </span>
+                {editCategory ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
                 {editCategory ? 'Update Category' : 'Create Category'}
               </>
             )}
@@ -361,9 +318,7 @@ const AddCategoryPopup = ({
           <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
         ) : (
           <>
-             <span className="material-symbols-outlined text-lg">
-               {editCategory ? 'save' : 'add'}
-             </span>
+             {editCategory ? <Check size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
              {editCategory ? 'Update Category' : 'Create Category'}
           </>
         )}
@@ -382,12 +337,7 @@ const AddCategoryPopup = ({
                   className="p-3 rounded-2xl transition-all duration-500"
                   style={{ background: TYPE_CONFIG[selectedType]?.bg }}
                 >
-                  <span 
-                    className="material-symbols-outlined text-2xl font-bold transition-all duration-500"
-                    style={{ color: TYPE_CONFIG[selectedType]?.color }}
-                  >
-                    {editCategory ? 'edit_note' : 'category'}
-                  </span>
+                  {editCategory ? <Pencil size={24} style={{ color: TYPE_CONFIG[selectedType]?.color }} aria-hidden="true" /> : <Tag size={24} style={{ color: TYPE_CONFIG[selectedType]?.color }} aria-hidden="true" />}
                 </div>
                 <div>
                   <DialogTitle className="text-2xl font-bold tracking-tight text-text flex items-center gap-2">
@@ -415,12 +365,7 @@ const AddCategoryPopup = ({
                   className="p-2.5 rounded-2xl"
                   style={{ background: TYPE_CONFIG[selectedType]?.bg }}
                 >
-                  <span 
-                    className="material-symbols-outlined text-xl font-bold"
-                    style={{ color: TYPE_CONFIG[selectedType]?.color }}
-                  >
-                    {editCategory ? 'edit_square' : 'add_circle'}
-                  </span>
+                  {editCategory ? <Pencil size={20} style={{ color: TYPE_CONFIG[selectedType]?.color }} aria-hidden="true" /> : <Plus size={20} style={{ color: TYPE_CONFIG[selectedType]?.color }} aria-hidden="true" />}
                 </div>
                 <div>
                   <DrawerTitle className="text-xl font-bold tracking-tight text-text">

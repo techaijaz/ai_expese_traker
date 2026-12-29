@@ -1,3 +1,4 @@
+import CategoryIcon from '@/features/categories/components/CategoryIcon';
 import useFormat from '@/hooks/useFormat';
 import { cn } from '@/utils/utils';
 
@@ -24,7 +25,7 @@ export default function BudgetRow({ budget, daysLeft, onOpen }) {
 
   return (
     <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-2xl border-t border-border px-1.5 py-2.5 text-left hover:bg-bg3 sm:px-2">
-      <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[15px] bg-bg3 text-xl sm:h-12 sm:w-12">{budget.categoryIcon}</span>
+      <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[15px] bg-bg3 sm:h-12 sm:w-12"><CategoryIcon name={budget.categoryIcon} /></span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-base font-bold text-text">{budget.categoryName}</span>
         <span className="block text-[13px] text-text3 sm:text-sm">{`${formatAmount(budget.spentAmount)} of ${formatAmount(budget.budgetAmount)}${perDay}`}</span>

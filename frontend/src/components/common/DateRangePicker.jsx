@@ -1,4 +1,5 @@
  
+import { CalendarDays } from 'lucide-react';
 'use client';
 
 //import { DateRange } from 'react-day-picker';
@@ -31,12 +32,7 @@ export function DateRangePicker({ className, value, onChange }) {
               color: !value?.from ? 'var(--text3)' : 'var(--text)',
             }}
           >
-            <span
-              className="material-symbols-outlined mr-2 text-lg"
-              style={{ fontSize: '16px' }}
-            >
-              event
-            </span>
+            <CalendarDays size={16} className="mr-2" aria-hidden="true" />
             {value?.from ? (
               value.to ? (
                 <>

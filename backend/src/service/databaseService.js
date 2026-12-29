@@ -473,7 +473,7 @@ const databaseService = {
                     userId,
                     name: 'Opening Balance',
                     type: 'INCOME',
-                    icon: '🏁'
+                    icon: 'Flag'
                 },
                 connection
             )
@@ -1035,7 +1035,7 @@ const databaseService = {
         inUserTransaction(userId, async (connection) => {
             const category =
                 (await categoryModel.findByName(userId, 'Zakat', connection)) ||
-                (await categoryModel.create({ userId, name: 'Zakat', type: 'EXPENSE', icon: '🤲' }, connection))
+                (await categoryModel.create({ userId, name: 'Zakat', type: 'EXPENSE', icon: 'HandHeart' }, connection))
             const { transaction } = await databaseService.createTransaction(
                 {
                     userId,
