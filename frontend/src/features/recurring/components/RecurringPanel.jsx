@@ -21,7 +21,7 @@ import { DONE, EVERY, SignedAmount, accountsText, isActive, needsYou, whenText, 
 
 const PILL = 'border-border text-text';
 const DANGER = 'flex-1 border-red font-bold text-red hover:border-red hover:text-red';
-const MAIN = 'h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 active:scale-[0.98] font-bold text-white';
+const MAIN = 'h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 font-bold text-white';
 const NOTE = 'rounded-2xl bg-bg3 p-3 text-sm text-text2';
 const TYPES = { EXPENSE: 'Expense', INCOME: 'Income', TRANSFER: 'Transfer' };
 

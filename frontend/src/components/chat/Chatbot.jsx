@@ -255,7 +255,7 @@ export default function Chatbot({ isOpen, setIsOpen }) {
             <button
               type="submit"
               disabled={!input.trim() || loading}
-              className="ml-2 p-2 rounded-xl transition-all duration-200 text-white disabled:opacity-40 disabled:scale-100 active:scale-95"
+              className="ml-2 p-2 rounded-xl transition-all duration-200 text-white disabled:opacity-40 disabled:scale-100"
               style={{
                 background: input.trim() && !loading ? 'var(--accent, #3b82f6)' : 'var(--bg5, #cbd5e1)',
               }}

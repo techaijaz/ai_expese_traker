@@ -64,7 +64,7 @@ export default function AuthShell({ wide, center, title, subtitle, children }) {
 }
 
 // shadcn Button carries uppercase/tracking/scale defaults; the auth look (auth.css) replaces them.
-const BTN = 'au-btn h-auto rounded-full normal-case tracking-normal shadow-none hover:scale-100 active:scale-100';
+const BTN = 'au-btn h-auto rounded-full normal-case tracking-normal shadow-none';
 
 // Label + input + error (+ show/hide eye for passwords). Spread react-hook-form's register() on it.
 export const Field = forwardRef(function Field({ id, label, error, extra, children, type = 'text', ...rest }, ref) {

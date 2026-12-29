@@ -63,7 +63,7 @@ export default function NetWorthAssetPanel({ asset, onClose, onEdit }) {
             <Button type="button" variant="outline" onClick={onClose} className="h-11 flex-1 rounded-[999px] border-border bg-transparent text-text">
               Close
             </Button>
-            <Button type="button" onClick={() => onEdit(asset)} className="h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 active:scale-[0.98] font-bold text-white">
+            <Button type="button" onClick={() => onEdit(asset)} className="h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 font-bold text-white">
               Edit
             </Button>
           </div>

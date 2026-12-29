@@ -123,7 +123,7 @@ export default function Dashboard() {
             <h2 className="text-sm font-semibold text-text">Add your first transaction</h2>
             <p className="text-[13px] text-text2">Your spending, budgets and charts will show up here.</p>
           </div>
-          <button type="button" onClick={() => outlet?.openTransactionPopup()} className="rounded-[999px] bg-accent active:brightness-90 active:scale-[0.98] px-5 py-3 text-[13px] font-semibold text-white">
+          <button type="button" onClick={() => outlet?.openTransactionPopup()} className="rounded-[999px] bg-accent active:brightness-90 px-5 py-3 text-[13px] font-semibold text-white">
             New transaction
           </button>
         </div>

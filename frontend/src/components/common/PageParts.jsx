@@ -2,7 +2,7 @@ import { CARD } from '@/features/dashboard/components/Panel';
 import { cn } from '@/utils/utils';
 
 /** The gradient pill for a page's main action. */
-export const ADD = 'h-10 shrink-0 rounded-[999px] bg-accent active:brightness-90 active:scale-[0.98] px-4 font-bold text-white';
+export const ADD = 'h-10 shrink-0 rounded-[999px] bg-accent active:brightness-90 px-4 font-bold text-white';
 
 /** One figure in a page's totals card. */
 export function Total({ label, value, tone = 'text-text', className }) {

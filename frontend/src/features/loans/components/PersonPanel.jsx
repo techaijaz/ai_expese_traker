@@ -19,7 +19,7 @@ import { cn } from '@/utils/utils';
 import { closedNote, openFirst, personLabel } from '@/features/loans/closedParty';
 
 const PILL = 'border-border text-text';
-const MAIN = 'h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 active:scale-[0.98] font-bold text-white';
+const MAIN = 'h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 font-bold text-white';
 const NOTE = 'rounded-2xl bg-bg3 p-3 text-sm text-text2';
 
 /** Above zero they owe you; below zero you owe them. */

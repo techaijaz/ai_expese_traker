@@ -126,7 +126,7 @@
   display: flex; align-items: center; justify-content: center; gap: 10px;
 }
 .au-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 18px 40px -12px rgba(255,138,42,.8); }
-.au-btn:active:not(:disabled) { transform: translateY(0) scale(.99); }
+.au-btn:active:not(:disabled) { transform: translateY(0); }
 .au-btn:disabled { opacity: .7; cursor: not-allowed; }
 .au-btn::after {
   content: ''; position: absolute; top: 0; bottom: 0; width: 60px; left: -80px; transform: skewX(-20deg);

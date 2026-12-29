@@ -89,7 +89,7 @@ export default function AccountPanel({ account, accounts, initialAction, onClose
           <div className="grid grid-cols-2 gap-2">
             {isActive && (
               <>
-                <Button onClick={() => setAction(kind)} className="h-11 rounded-[999px] bg-accent active:brightness-90 active:scale-[0.98] font-bold text-white">
+                <Button onClick={() => setAction(kind)} className="h-11 rounded-[999px] bg-accent active:brightness-90 font-bold text-white">
                   {label}
                 </Button>
                 <button type="button" onClick={() => setAction('fix')} className={PILL}>

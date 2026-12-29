@@ -116,7 +116,7 @@ export default function FinancialAnalysis() {
       {overview && own > 0 && (
         <Section title="What you own and owe" action={ratio != null && <span className={cn('text-sm font-semibold', ratio <= HEALTHY_RATIO ? 'text-green' : 'text-red')}>{`You owe ${currencySymbol}${ratio.toFixed(2)} for every ${currencySymbol}1 you own`}</span>}>
           {ratio != null && <p className="px-1.5 text-sm text-text3 sm:px-2">{`Under ${currencySymbol}${HEALTHY_RATIO.toFixed(2)} is a healthy balance.`}</p>}
-          <Shares title="You own" total={own} rows={owns} fill="bg-accent active:brightness-90 active:scale-[0.98]" money={money} />
+          <Shares title="You own" total={own} rows={owns} fill="bg-accent active:brightness-90" money={money} />
           {owes.length > 0 && <Shares title="You owe" total={overview.totalLiabilities} rows={owes} fill="bg-red" money={money} />}
           {(overview.breakdown.npa > 0 || overview.breakdown.waived > 0) && (
             <p className="px-1.5 text-sm text-text3 sm:px-2">{`Not counted above: ${money(overview.breakdown.npa + overview.breakdown.waived)} from closed people.`}</p>

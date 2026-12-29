@@ -150,7 +150,7 @@ export default function Categories() {
         </div>
         <Button
           onClick={() => setIsAddOpen(true)}
-          className="flex items-center justify-center gap-2 px-6 py-2.5 bg-accent active:brightness-90 active:scale-[0.98] text-white rounded-[var(--r2)] text-[15px] font-bold hover:opacity-90 active:scale-95 transition-all border-none"
+          className="flex items-center justify-center gap-2 px-6 py-2.5 bg-accent active:brightness-90 text-white rounded-[var(--r2)] text-[15px] font-bold hover:opacity-90 transition-all border-none"
         >
           <Plus size={20} aria-hidden="true" />
           New Category

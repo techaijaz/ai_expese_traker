@@ -279,6 +279,22 @@ body {
   background: var(--accent);
 }
 
+/* Rule 10: everything tappable answers a press. It shrinks a little and dims for 100 ms; with reduced motion it only dims. */
+:where(button, [role='button'], [role='tab'], [role='switch'], [role='checkbox'], [role='radio'], [role='menuitem'], [role='option']) {
+  transition:
+    scale 0.1s ease-out,
+    filter 0.1s ease-out;
+}
+:where(button, [role='button'], [role='tab'], [role='switch'], [role='checkbox'], [role='radio'], [role='menuitem'], [role='option']):active:not(:disabled, [aria-disabled='true']) {
+  scale: 0.97;
+  filter: brightness(0.94);
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button, [role='button'], [role='tab'], [role='switch'], [role='checkbox'], [role='radio'], [role='menuitem'], [role='option']):active:not(:disabled) {
+    scale: 1;
+  }
+}
+
 @layer base {
   :root {
     --background: 0 0% 100%;

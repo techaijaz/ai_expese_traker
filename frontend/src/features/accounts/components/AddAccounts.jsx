@@ -284,7 +284,7 @@ function AccountForm({ account, initialType, onClose, onSaved }) {
         <Button type="button" variant="outline" onClick={onClose} className="rounded-xl bg-bg2 border-border text-text">
           Cancel
         </Button>
-        <Button type="submit" disabled={loading || balanceLoading} className="rounded-xl text-white bg-accent active:brightness-90 active:scale-[0.98]">
+        <Button type="submit" disabled={loading || balanceLoading} className="rounded-xl text-white bg-accent active:brightness-90">
           {loading ? 'Saving…' : isEdit ? 'Save changes' : 'Add account'}
         </Button>
       </div>
@@ -350,7 +350,7 @@ export default function AddAccounts({
     <>
       <div onClick={() => setIsOpen(true)} className="inline-block cursor-pointer">
         {customTrigger ?? (
-          <Button className="rounded-xl font-semibold text-sm text-white bg-accent active:brightness-90 active:scale-[0.98]">
+          <Button className="rounded-xl font-semibold text-sm text-white bg-accent active:brightness-90">
             {btnLabel}
           </Button>
         )}

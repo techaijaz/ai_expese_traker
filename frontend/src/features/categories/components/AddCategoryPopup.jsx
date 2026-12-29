@@ -246,7 +246,7 @@ const AddCategoryPopup = ({
                   setValue('icon', name);
                 }}
                 className={cn(
-                  "aspect-square min-h-11 flex items-center justify-center rounded-xl cursor-pointer border transition-all duration-200 active:scale-[0.94]",
+                  "aspect-square min-h-11 flex items-center justify-center rounded-xl cursor-pointer border transition-all duration-200",
                   selectedIcon === name
                     ? "bg-bg3 border-2 border-accent text-accent"
                     : "bg-bg3 border-border text-text2 hover:bg-bg4",
@@ -277,7 +277,7 @@ const AddCategoryPopup = ({
               "flex-[2] h-14 rounded-2xl text-white text-[15px] font-bold transition-all flex items-center justify-center gap-2",
               loading
                 ? "bg-bg4 cursor-not-allowed text-text3"
-                : "bg-accent active:brightness-90 active:scale-[0.98]"
+                : "bg-accent active:brightness-90"
             )}
           >
             {loading ? (
@@ -311,7 +311,7 @@ const AddCategoryPopup = ({
           "h-11 px-10 rounded-xl text-white font-bold text-[15px] transition-all min-w-[180px] flex items-center justify-center gap-2",
           loading
             ? "bg-bg4 cursor-not-allowed text-text3 shadow-none"
-            : "bg-accent active:brightness-90 active:scale-[0.98]"
+            : "bg-accent active:brightness-90"
         )}
       >
         {loading ? (

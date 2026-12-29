@@ -96,7 +96,7 @@ export default function TransactionToolbar({
                   onClick={() => pick(setType)(value)}
                   className={cn(
                     'rounded-[999px] border px-3.5 py-2 text-sm font-semibold',
-                    type === value ? 'border-transparent bg-accent active:brightness-90 active:scale-[0.98] text-white' : 'border-border text-text',
+                    type === value ? 'border-transparent bg-accent active:brightness-90 text-white' : 'border-border text-text',
                   )}
                 >
                   {label}
@@ -128,7 +128,7 @@ export default function TransactionToolbar({
             <Button variant="outline" onClick={resetFilters} className="h-11 flex-1 rounded-[999px] border-border bg-transparent font-bold text-text">
               Clear all
             </Button>
-            <Button onClick={() => setOpen(false)} className="h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 active:scale-[0.98] font-bold text-white">
+            <Button onClick={() => setOpen(false)} className="h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 font-bold text-white">
               Show results
             </Button>
           </div>

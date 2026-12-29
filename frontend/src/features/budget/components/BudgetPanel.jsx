@@ -200,7 +200,7 @@ export default function BudgetPanel({ budget, budgets, month, onClose }) {
           <Entries budget={budget} month={month} />
 
           <div className="flex gap-2.5">
-            <Button onClick={() => setView('form')} className="h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 active:scale-[0.98] font-bold text-white">
+            <Button onClick={() => setView('form')} className="h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 font-bold text-white">
               Edit
             </Button>
             <Button type="button" variant="outline" onClick={() => setView('remove')} className={DANGER}>Delete</Button>

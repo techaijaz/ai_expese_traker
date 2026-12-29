@@ -10,18 +10,18 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-accent text-white active:brightness-90 active:scale-[0.98]',
+          'bg-accent text-white active:brightness-90',
         destructive:
-          'bg-red text-white shadow-sm hover:opacity-90 active:scale-[0.99]',
+          'bg-red text-white shadow-sm hover:opacity-90',
         outline:
-          'border border-border bg-transparent shadow-sm hover:bg-bg4 hover:text-text hover:border-border3 active:scale-[0.99]',
+          'border border-border bg-transparent shadow-sm hover:bg-bg4 hover:text-text hover:border-border3',
         secondary:
-          'bg-bg3 text-text shadow-sm hover:bg-bg4 active:scale-[0.99]',
+          'bg-bg3 text-text shadow-sm hover:bg-bg4',
         ghost:
-          'hover:bg-bg3 hover:text-text active:scale-[0.99]',
+          'hover:bg-bg3 hover:text-text',
         link: 'text-accent underline-offset-4 hover:underline',
         primary:
-          'bg-accent text-white active:brightness-90 active:scale-[0.98]',
+          'bg-accent text-white active:brightness-90',
       },
       size: {
         default: 'h-11 px-6 py-2',

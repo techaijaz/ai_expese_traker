@@ -423,7 +423,7 @@ const AddAssetPopup = ({ isOpen, onClose, onSuccess, assetToEdit = null }) => {
             </Button>
           </DrawerClose>
         )}
-        <Button type="submit" disabled={loading} className="flex-[2] h-12 rounded-2xl font-bold text-[15px] active:scale-95">
+        <Button type="submit" disabled={loading} className="flex-[2] h-12 rounded-2xl font-bold text-[15px]">
           {loading && <Loader2 className="w-4 h-4 animate-spin" />}
           {loading ? 'Saving…' : assetToEdit ? 'Save changes' : 'Save asset'}
         </Button>

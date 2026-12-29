@@ -79,11 +79,11 @@ const Assets = () => {
           <p className="text-text3 text-sm font-medium">Gold, silver, property, land and vehicles. Each purchase is its own row.</p>
         </div>
         <div className="flex items-center gap-3 shrink-0">
-          <Button variant="outline" className="h-[42px] px-5 gap-2.5 active:scale-95 transition-transform" onClick={() => fetchAll()}>
+          <Button variant="outline" className="h-[42px] px-5 gap-2.5 transition-transform" onClick={() => fetchAll()}>
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">Refresh</span>
           </Button>
-          <Button className="h-[42px] px-6 rounded-xl flex items-center justify-center gap-2.5 active:scale-95 transition-transform" onClick={() => setShowAddPopup(true)}>
+          <Button className="h-[42px] px-6 rounded-xl flex items-center justify-center gap-2.5 transition-transform" onClick={() => setShowAddPopup(true)}>
             <Plus className="w-4 h-4 stroke-[3px]" />
             Add asset
           </Button>

@@ -939,7 +939,7 @@ const TransactionPopup = ({
           <Button
             type="submit"
             disabled={loading}
-            className="flex-[2] h-12 rounded-2xl bg-accent active:brightness-90 active:scale-[0.98] text-white font-bold text-[15px]"
+            className="flex-[2] h-12 rounded-2xl bg-accent active:brightness-90 text-white font-bold text-[15px]"
           >
             {loading
               ? 'Processing…'
@@ -965,7 +965,7 @@ const TransactionPopup = ({
         form="txn-form"
         type="submit"
         disabled={loading}
-        className="h-11 px-10 rounded-xl bg-accent active:brightness-90 active:scale-[0.98] text-white font-bold text-[15px] transition-all min-w-[180px]"
+        className="h-11 px-10 rounded-xl bg-accent active:brightness-90 text-white font-bold text-[15px] transition-all min-w-[180px]"
       >
         {loading ? (
           <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />

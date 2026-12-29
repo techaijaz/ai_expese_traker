@@ -20,7 +20,7 @@ export default function BottomBar({ onNewTransaction, onMore }) {
     <nav aria-label="Bottom menu" className="relative z-10 flex shrink-0 items-center border-t border-border bg-bg2 px-2 pt-1 pb-[max(8px,env(safe-area-inset-bottom))] md:hidden">
       {tab('/dashboard', LayoutDashboard, t('common.dashboard'))}
       {tab('/transactions', ArrowLeftRight, t('common.transactions'))}
-      <button type="button" onClick={onNewTransaction} aria-label={t('common.new_transaction')} className="-mt-6 mx-1 flex h-14 w-14 shrink-0 items-center justify-center rounded-[999px] border-4 border-bg2 bg-accent active:brightness-90 active:scale-[0.98] text-white">
+      <button type="button" onClick={onNewTransaction} aria-label={t('common.new_transaction')} className="-mt-6 mx-1 flex h-14 w-14 shrink-0 items-center justify-center rounded-[999px] border-4 border-bg2 bg-accent active:brightness-90 text-white">
         <Plus size={24} strokeWidth={3} />
       </button>
       {tab('/accounts', Building2, t('common.accounts'))}
