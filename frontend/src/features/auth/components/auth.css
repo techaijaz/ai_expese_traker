@@ -97,8 +97,9 @@
 
 .au-field { position: relative; margin-bottom: 18px; }
 .au-card.wide .au-field { margin-bottom: 14px; }
-.au-label { display: flex; justify-content: space-between; font-weight: 500; font-size: 14px; margin-bottom: 8px; color: var(--ink); }
+.au-label { display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; margin-bottom: 8px; color: var(--ink); }
 .au-label a, .au-link { color: var(--link); text-decoration: none; font-weight: 500; }
+.au-label a { font-size: 12px; }
 .au-label a:hover, .au-link:hover { text-decoration: underline; }
 .au-input {
   width: 100%; height: 52px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--line);
@@ -109,7 +110,7 @@
 .au-input::placeholder { color: #b59a86; }
 .au-input:focus-visible { border-color: var(--o2); box-shadow: 0 0 0 4px rgba(255,140,60,.25); }
 .au-input.bad { border-color: var(--err); }
-.au-err { color: var(--err); font-size: 12.5px; margin-top: 6px; }
+.au-err { color: var(--err); font-size: 12px; margin-top: 6px; }
 /* centred on the input itself, so it holds at every input height */
 .au-ctl { position: relative; }
 .au-eye {
@@ -223,7 +224,7 @@ a.au-btn { text-decoration: none; }
 .ob-bar { display: flex; align-items: center; gap: 6px; margin: -6px 0 20px; }
 .ob-bar i { flex: 1; height: 5px; border-radius: 9px; background: #ffe3cf; }
 .ob-bar i.on { background: var(--o3); }
-.ob-bar span { color: var(--mute); font-size: 12.5px; margin-left: 8px; white-space: nowrap; }
+.ob-bar span { color: var(--mute); font-size: 12px; margin-left: 8px; white-space: nowrap; }
 .au-card .au-input { display: flex; justify-content: space-between; background: #fff; border-color: #ffe3cf; color: var(--ink); }
 .ob-two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
 .ob-seg, .ob-types { display: grid; width: 100%; height: auto; gap: 4px; }
@@ -237,7 +238,7 @@ a.au-btn { text-decoration: none; }
 .ob-dots { display: flex; gap: 14px; padding: 2px; }
 .ob-dot { width: 32px; height: 32px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #ffe3cf; }
 .ob-dot[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--ink); }
-.ob-note { margin: -6px 0 14px; font: 500 12.5px 'DM Sans', sans-serif; color: #86664f; }
+.ob-note { margin: -6px 0 14px; font: 500 12px 'DM Sans', sans-serif; color: #86664f; }
 .ob-more { width: 100%; display: flex; justify-content: space-between; gap: 10px; padding: 12px 14px; margin-bottom: 14px; border: 1px dashed var(--o3); border-radius: 14px; text-align: left; white-space: normal; color: var(--ink); }
 .ob-more:hover { background: #fff6ef; color: var(--ink); }
 .ob-more b { display: block; font: 600 13.5px 'DM Sans', sans-serif; }
@@ -246,7 +247,7 @@ a.au-btn { text-decoration: none; }
 .ob-more[aria-expanded='true'] svg { transform: rotate(180deg); }
 .ob-preview { display: flex; justify-content: space-between; gap: 10px; padding: 12px 14px; margin-bottom: 14px; border-radius: 14px; background: #fff6ef; font-size: 13.5px; color: var(--mute); }
 .ob-preview b { font: 600 16px 'Outfit', sans-serif; color: var(--ink); }
-.ob-ready { color: #12805a; font-size: 13px; margin-bottom: 14px; }
+.ob-ready { color: #12805a; font-size: 12px; margin-bottom: 14px; }
 .ob-under { display: flex; justify-content: space-between; margin-top: 10px; }
 .au-card .ob-link { color: var(--link); padding: 0; text-transform: none; letter-spacing: normal; }
 /* the dropdown is portalled outside .au-page, so it needs literal colours */
