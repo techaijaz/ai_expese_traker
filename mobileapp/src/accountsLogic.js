@@ -203,10 +203,10 @@ export const recurringUsing = (tasks, account) => (Array.isArray(tasks) ? tasks.
  * What a failed action means. A repeated move would move the money twice, so with no answer it says to check first;
  * a balance, a flag or a delete sets a value, so trying again is safe.
  */
-export function actionFailure(err, repeatable) {
+export function actionFailure(err, repeatable, where = 'Transactions') {
   const status = Number(err?.status) || 0
   const text = String(err?.message || '')
   if (status === 422) return /ValidationError|^\"/.test(text) || !text ? 'Some details are not valid. Check them and try again.' : text
   if (status >= 400 && status < 500 && status !== 401) return text || 'This could not be done.'
-  return repeatable ? 'Could not reach the server. Try again.' : 'Could not confirm that this was saved. Check Transactions before trying again.'
+  return repeatable ? 'Could not reach the server. Try again.' : `Could not confirm that this was saved. Check ${where} before trying again.`
 }

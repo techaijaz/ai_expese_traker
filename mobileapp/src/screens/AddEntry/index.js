@@ -80,7 +80,7 @@ function Form({ entry, close }) {
           </View>
         ) : null}
 
-        {ready && accounts.length === 0 ? <Text style={st.sentence}>You have no accounts yet. Add one in Accounts on the web app, then come back.</Text> : null}
+        {ready && accounts.length === 0 ? <Text style={st.sentence}>You have no accounts yet. Add one in Accounts, then come back.</Text> : null}
 
         {ready ? (
           <View>

@@ -93,10 +93,10 @@ function Body({ account, onClose, onAct, busy, notice }) {
       <View style={[st.foot, { paddingBottom: 12 + bottom }]}>
         {Number(account.isActive ?? 1) === 1 ? (
           <>
-            <ActionButton pill accent disabled={busy} label={actions.label} onPress={() => onAct(actions.kind, account)} />
-            <ActionButton pill disabled={busy} label={actions.fixLabel} onPress={() => onAct('balance', account)} />
+            <ActionButton pill grow accent disabled={busy} label={actions.label} onPress={() => onAct(actions.kind, account)} />
+            <ActionButton pill grow disabled={busy} label={actions.fixLabel} onPress={() => onAct('balance', account)} />
           </>
-        ) : actions.canRemove ? <ActionButton pill accent disabled={busy} label="Set active" onPress={() => onAct('activate', account)} /> : null}
+        ) : actions.canRemove ? <ActionButton pill grow accent disabled={busy} label="Set active" onPress={() => onAct('activate', account)} /> : null}
       </View>
       <DetailSheet txn={selected} onClose={() => setSelected(null)} onDeleted={() => { data.remove(selected.publicId || selected.id); setSelected(null); DeviceEventEmitter.emit(ENTRY_SAVED) }} />
     </View>

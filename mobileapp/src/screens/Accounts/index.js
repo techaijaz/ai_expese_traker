@@ -3,13 +3,15 @@ import { AppState, DeviceEventEmitter, Pressable, Text, View } from 'react-nativ
 import { actionsFor, patchRequest, summariseAccounts, withPublicIds } from '../../accountsLogic'
 import { ENTRY_SAVED } from '../../entryLogic'
 import { formatAmount } from '../../format'
+import { Icon } from '../../kit'
 import { api } from '../../session'
 import { createStyles, theme } from '../../theme'
 import AccountCard from './AccountCard'
 import AccountDetail from './AccountDetail'
+import AccountForm from './AccountForm'
 import ActionSheet from './ActionSheet'
 import { runAction, toast } from './runAction'
-import { Actions, SoonButton } from './Soon'
+import { Actions } from './Soon'
 
 // accounts: undefined while loading, null when the request failed
 function useAccounts() {
@@ -39,8 +41,8 @@ function AccountBox({ account, busy, notice, onOpen, onAct }) {
   const active = Number(account.isActive ?? 1) === 1
   const go = (kind) => () => onAct(kind, account)
   const items = active
-    ? [{ label: a.label, accent: true, onPress: go(a.kind) }, { label: a.fixLabel, onPress: go('balance') }, ...(a.canRemove ? [{ label: 'Edit', soon: true }] : [])]
-    : [...(a.canRemove ? [{ label: 'Set active', accent: true, onPress: go('activate') }] : []), { label: 'Edit', soon: true }, ...(a.canRemove ? [{ label: 'Delete', danger: true, onPress: go('delete') }] : [])]
+    ? [{ label: a.label, accent: true, onPress: go(a.kind) }, { label: a.fixLabel, onPress: go('balance') }, ...(a.canRemove ? [{ label: 'Edit', onPress: go('edit') }] : [])]
+    : [...(a.canRemove ? [{ label: 'Set active', accent: true, onPress: go('activate') }] : []), { label: 'Edit', onPress: go('edit') }, ...(a.canRemove ? [{ label: 'Delete', danger: true, onPress: go('delete') }] : [])]
   return (
     <View style={st.box}>
       <AccountCard account={account} onPress={onOpen} />
@@ -54,6 +56,7 @@ export default function Accounts() {
   const { accounts, drop, retry } = useAccounts()
   const [open, setOpen] = useState(null)
   const [act, setAct] = useState(null) // { kind, account }: the sheet that is open
+  const [form, setForm] = useState(null) // { account }: the Add / Edit form; account is null for Add
   const [busyId, setBusyId] = useState(null)
   const [notice, setNotice] = useState(null) // { id, message }: shown on the card it belongs to
   const guard = useRef(false)
@@ -80,6 +83,7 @@ export default function Accounts() {
     if (kind === 'default') return flag(account, { isDefault: 1 }, `${account.name} is now your default account`)
     if (kind === 'inactive') return flag(account, { isActive: 0 }, `${account.name} is now inactive`)
     if (kind === 'activate') return flag(account, { isActive: 1 }, `${account.name} is now active`)
+    if (kind === 'edit') { setAct(null); return setForm({ account }) }
     if (kind === 'details') { setAct(null); return setOpen(account.publicId) }
     setAct({ kind, account })
   }
@@ -99,14 +103,14 @@ export default function Accounts() {
           <Pressable accessibilityRole="button" onPress={retry} style={({ pressed }) => [st.button, pressed && st.pressed]}><Text style={st.buttonText}>Try again</Text></Pressable>
         </View>
       )}
-      {Array.isArray(accounts) && accounts.length === 0 && <Text style={st.text}>You have no accounts yet. Add one on the web app.</Text>}
-      {Array.isArray(accounts) && accounts.length > 0 && (
+      {Array.isArray(accounts) && (
         <View style={st.summary}>
-          <View style={st.sumHead}><Text style={st.sumTitle}>Your money</Text><SoonButton pill label="Add" /></View>
+          <View style={st.sumHead}><Text style={st.sumTitle}>Your money</Text><Pressable accessibilityRole="button" accessibilityLabel="Add account" onPress={() => { setNotice(null); setForm({ account: null }) }} style={({ pressed }) => [st.add, pressed && st.pressed]}><Icon name="Plus" size={18} color="#fff" strokeWidth={3} /><Text style={st.addText}>Add</Text></Pressable></View>
           <View style={st.tiles}>
             <View style={st.tile}><Text style={st.tileLabel}>You have</Text><Text style={[st.tileValue, { color: theme.green }]} numberOfLines={1} adjustsFontSizeToFit>{formatAmount(sum.net + sum.dues, 0)}</Text></View>
             <View style={st.tile}><Text style={st.tileLabel}>Card dues</Text><Text style={[st.tileValue, sum.dues > 0 && { color: theme.red }]} numberOfLines={1} adjustsFontSizeToFit>{formatAmount(sum.dues, 0)}</Text></View>
           </View>
+          {accounts.length === 0 ? <Text style={st.text}>You have no accounts yet. Tap Add to create one.</Text> : null}
         </View>
       )}
       {sum.sections.map((s) => (
@@ -123,6 +127,7 @@ export default function Accounts() {
           {showInactive && sum.inactive.map((a) => <AccountBox key={a.publicId} account={a} busy={busyId === a.publicId} notice={notice?.id === a.publicId ? notice.message : ''} onOpen={() => setOpen(a.publicId)} onAct={onAct} />)}
         </View>
       )}
+      <AccountForm open={Boolean(form)} account={form?.account} onClose={() => setForm(null)} onDone={() => setForm(null)} />
       <AccountDetail account={current || null} onClose={() => setOpen(null)} onAct={onAct} busy={busyId === open} notice={notice?.id === open ? notice.message : ''} />
       {act && (
         <ActionSheet key={`${act.kind}-${act.account.publicId}`} act={act} accounts={accounts || []} onClose={() => setAct(null)} onPick={(kind) => onAct(kind, act.account)} onDone={afterSheet} />
@@ -136,6 +141,8 @@ const st = createStyles((theme) => ({
   notice: { borderTopWidth: 1, borderTopColor: theme.border, paddingHorizontal: 14, paddingVertical: 10 },
   noticeText: { fontSize: 13, color: theme.red, lineHeight: 19 },
   summary: { backgroundColor: theme.bg2, borderRadius: 20, borderWidth: 1, borderColor: theme.border, padding: 14, gap: 10 },
+  add: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: 999, backgroundColor: theme.accent },
+  addText: { fontSize: 14, fontWeight: '700', color: '#fff' },
   sumHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sumTitle: { fontSize: 20, fontWeight: '700', color: theme.text },
   tiles: { flexDirection: 'row', gap: 8 },

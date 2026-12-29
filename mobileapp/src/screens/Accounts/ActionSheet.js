@@ -7,7 +7,6 @@ import { PickerSheet } from '../../kit/settings'
 import { api } from '../../session'
 import { createStyles, theme } from '../../theme'
 import { runAction, toast } from './runAction'
-import { SoonButton } from './Soon'
 
 const symbol = () => formatAmount(0, 0).replace(/[\d.,\s-]/g, '')
 
@@ -47,13 +46,9 @@ export default function ActionSheet({ act, accounts, onClose, onPick, onDone }) 
       <Sheet visible onClose={onClose} label="menu">
         <Text style={st.title}>{nameOf(account)}</Text>
         {menuFor(account).map(([key, label]) => (
-          key === 'edit' ? (
-            <View key={key} style={[st.item, st.soonRow]}><SoonButton label={label} /></View>
-          ) : (
-            <Pressable key={key} accessibilityRole="button" onPress={() => onPick(key)} style={({ pressed }) => [st.item, pressed && st.pressed]}>
+          <Pressable key={key} accessibilityRole="button" onPress={() => onPick(key)} style={({ pressed }) => [st.item, pressed && st.pressed]}>
               <Text style={[st.itemText, key === 'delete' && { color: theme.red }]}>{label}</Text>
             </Pressable>
-          )
         ))}
       </Sheet>
     )
@@ -143,7 +138,6 @@ const st = createStyles((theme) => ({
   moneyInput: { flex: 1, fontSize: 26, fontWeight: '700', color: theme.text, paddingVertical: 8 },
   note: { fontSize: 13, color: theme.text2, lineHeight: 19, marginTop: 10 },
   item: { minHeight: 52, justifyContent: 'center', borderTopWidth: 1, borderTopColor: theme.border },
-  soonRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', opacity: 0.7 },
   itemText: { fontSize: 16, fontWeight: '600', color: theme.text },
   foot: { paddingTop: 12 },
   error: { fontSize: 13, color: theme.red, marginBottom: 10, lineHeight: 19 },
