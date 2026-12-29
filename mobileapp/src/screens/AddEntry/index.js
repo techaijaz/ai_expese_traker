@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { accountLabelOf, availableOf, closedNote, DAY_CHOICES, dayChoices, directionSentence, fromAccounts, hasExtras, hasTitle, LOAN_OPTIONS, personOptions, REPAY_OPTIONS, saveLabel, TABS, toAccounts } from '../../entryLogic'
+import { accountLabelOf, availableOf, closedNote, DAY_CHOICES, dayChoices, directionSentence, fromAccounts, hasExtras, hasTitle, LOAN_OPTIONS, paysOut, personOptions, REPAY_OPTIONS, saveLabel, TABS, toAccounts } from '../../entryLogic'
+import { alreadyMoved, availableForEdit, changedFields, formFromEntry, hasExtrasSaved, updateLabel, withOwn } from '../../editLogic'
 import { formatAmount } from '../../format'
 import { Icon } from '../../kit'
+import DatePicker from '../../kit/DatePicker'
 import { PickerSheet } from '../../kit/settings'
 import { createStyles, theme } from '../../theme'
 import useAddEntry from './useAddEntry'
@@ -22,35 +24,45 @@ function Chips({ options, value, onPick, label }) {
   )
 }
 
-const Label = ({ children, right }) => (
-  <View style={st.labelRow}><Text style={st.label}>{children}</Text>{right ? <Text style={st.optional}>{right}</Text> : null}</View>
+const Label = ({ children, right, changed }) => (
+  <View style={st.labelRow}>
+    <Text style={st.label}>{children}</Text>
+    <View style={st.labelRight}>{right ? <Text style={st.optional}>{right}</Text> : null}{changed ? <Text style={st.changedTag}>changed</Text> : null}</View>
+  </View>
 )
 
 function Form({ entry, close }) {
   const { top, bottom } = useSafeAreaInsets()
-  const { form, lists, busy, error, change, pickTab, pickKind, save, retry } = entry
-  const [more, setMore] = useState(false)
+  const { txn, form, lists, busy, error, change, pickTab, pickKind, save, retry } = entry
+  const editing = Boolean(txn)
+  const changes = editing ? changedFields(form, txn) : new Set()
+  const [more, setMore] = useState(() => hasExtrasSaved(entry.txn)) // notes, tags or Pending already on the entry show at once
   const { accounts, categories, people } = lists
   const type = form.tab === 'debt' ? form.kind : form.tab
   const ready = lists.status === 'ready'
 
-  const sources = fromAccounts(accounts, form).map((a) => ({ value: a.publicId, label: a.name }))
-  const targets = toAccounts(accounts, form).map((a) => ({ value: a.publicId, label: a.name }))
+  const accountName = (a) => (a.inactive ? `${a.name} (inactive)` : a.name)
+  const sources = fromAccounts(accounts, form).map((a) => ({ value: a.publicId, label: accountName(a) }))
+  const targets = toAccounts(accounts, form).map((a) => ({ value: a.publicId, label: accountName(a) }))
   const chosen = accounts.find((a) => a.publicId === form.accountId)
-  const available = availableOf(chosen)
+  // editing: what this entry already took from the account is spendable again (the server counts it the same way)
+  const available = editing ? availableForEdit(availableOf(chosen), txn, form.accountId) : availableOf(chosen)
   const availableText = available === null ? undefined : `Available ${formatAmount(available)}`
-  const cats = (categories[form.tab.toUpperCase()] || []).map((c) => ({ value: c.publicId, label: c.name }))
-  const peopleOptions = personOptions(people, formatAmount)
+  // the entry's own category and person stay in the lists even if deleted since, so the person can switch back to them
+  const was = editing ? formFromEntry(txn) : null
+  const cats = withOwn((categories[form.tab.toUpperCase()] || []).map((c) => ({ value: c.publicId, label: c.name })), was && form.tab === was.tab ? was.categoryId : '', txn?.categoryId?.name)
+  const peopleOptions = withOwn(personOptions(people, formatAmount), was ? was.partyId : '', txn?.partyId?.name)
   const person = people.find((p) => p.publicId === form.partyId)
   const names = { category: cats.find((c) => c.value === form.categoryId)?.label, party: person?.name }
-  const note = type === 'debt' || type === 'repayment' ? closedNote(person, form.direction, form.amount, formatAmount) : ''
+  const note = type === 'debt' || type === 'repayment' ? closedNote(person, form.direction, form.amount, formatAmount, alreadyMoved(txn, form.partyId)) : ''
   const accountLabel = accountLabelOf(form)
   const days = dayChoices(new Date(), DAY_CHOICES)
+  const buttonText = editing ? updateLabel(form, txn) : saveLabel(form)
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[st.root, { paddingTop: top }]}>
       <View style={st.head}>
-        <Text style={st.title}>New entry</Text>
+        <Text style={st.title}>{editing ? 'Edit entry' : 'New entry'}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Close" disabled={busy} onPress={close} hitSlop={10} style={({ pressed }) => [st.x, pressed && st.pressed]}><Icon name="X" size={22} color={theme.text} /></Pressable>
       </View>
       <View style={st.tabs} pointerEvents={busy ? 'none' : 'auto'}>
@@ -72,7 +84,7 @@ function Form({ entry, close }) {
 
         {ready && form.tab === 'debt' ? (
           <View>
-            <Label>Direction</Label>
+            <Label changed={changes.has('direction') || changes.has('type')}>Direction</Label>
             <Chips label="Kind" value={form.kind} onPick={pickKind} options={[{ value: 'debt', label: 'New loan' }, { value: 'repayment', label: 'Repayment' }]} />
             <View style={st.gap} />
             <Chips label="Direction" value={form.direction} onPick={(direction) => change({ direction })} options={form.kind === 'debt' ? LOAN_OPTIONS : REPAY_OPTIONS} />
@@ -84,48 +96,52 @@ function Form({ entry, close }) {
 
         {ready ? (
           <View>
-            <Label>Amount</Label>
-            <View style={st.amountBox}>
+            <Label changed={changes.has('amount')}>Amount</Label>
+            <View style={[st.amountBox, changes.has('amount') && st.changedBox]}>
               <Text style={st.currency}>{symbol()}</Text>
               <TextInput style={st.amount} accessibilityLabel="Amount" keyboardType="decimal-pad" placeholder="0" placeholderTextColor={theme.text3} value={form.amount} editable={!busy} onChangeText={(amount) => change({ amount })} />
             </View>
 
             {form.tab === 'debt' ? (
               <View>
-                <Label>Person</Label>
+                <Label changed={changes.has('person')}>Person</Label>
                 {peopleOptions.length === 0 ? (
                   <Text style={st.sentence}>You have no people yet. Add one in Loans on the web app, then come back.</Text>
                 ) : (
-                  <PickerSheet full title="Person" placeholder="Choose a person" value={form.partyId} options={peopleOptions} searchable={peopleOptions.length > 8} onChange={(partyId) => change({ partyId })} />
+                  <PickerSheet full changed={changes.has('person')} title="Person" placeholder="Choose a person" value={form.partyId} options={peopleOptions} searchable={peopleOptions.length > 8} onChange={(partyId) => change({ partyId })} />
                 )}
                 {note ? <Text style={st.warn}>{note}</Text> : null}
               </View>
             ) : null}
 
-            <Label>Date</Label>
-            <PickerSheet full title="Date" value={form.daysAgo} options={days} onChange={(daysAgo) => change({ daysAgo })} />
+            <Label changed={changes.has('date')}>Date</Label>
+            {editing ? (
+              <DatePicker value={form.date} disabled={busy} changed={changes.has('date')} onChange={(date) => change({ date })} />
+            ) : (
+              <PickerSheet full title="Date" value={form.daysAgo} options={days} onChange={(daysAgo) => change({ daysAgo })} />
+            )}
 
             {form.tab === 'expense' || form.tab === 'income' ? (
               <View>
-                <Label>Category</Label>
-                <PickerSheet full title="Category" placeholder="Choose a category" value={form.categoryId} options={cats} searchable={cats.length > 8} onChange={(categoryId) => change({ categoryId })} />
+                <Label changed={changes.has('category')}>Category</Label>
+                <PickerSheet full changed={changes.has('category')} title="Category" placeholder="Choose a category" value={form.categoryId} options={cats} searchable={cats.length > 8} onChange={(categoryId) => change({ categoryId })} />
               </View>
             ) : null}
 
-            <Label right={form.tab === 'income' ? undefined : availableText}>{accountLabel}</Label>
-            <PickerSheet full title={accountLabel} placeholder="Choose an account" value={form.accountId} options={sources} onChange={(accountId) => change({ accountId })} />
+            <Label changed={changes.has('account')} right={form.tab === 'income' || (editing && form.tab !== 'transfer' && !paysOut(form)) ? undefined : availableText}>{accountLabel}</Label>
+            <PickerSheet full changed={changes.has('account')} title={accountLabel} placeholder="Choose an account" value={form.accountId} options={sources} onChange={(accountId) => change({ accountId })} />
 
             {form.tab === 'transfer' ? (
               <View>
-                <Label>To</Label>
-                <PickerSheet full title="To" placeholder="Choose an account" value={form.toAccountId} options={targets} onChange={(toAccountId) => change({ toAccountId })} />
+                <Label changed={changes.has('to')}>To</Label>
+                <PickerSheet full changed={changes.has('to')} title="To" placeholder="Choose an account" value={form.toAccountId} options={targets} onChange={(toAccountId) => change({ toAccountId })} />
               </View>
             ) : null}
 
             {hasTitle(form) ? (
               <View>
-                <Label right="Optional">What was this for?</Label>
-                <TextInput style={st.input} accessibilityLabel="What was this for?" placeholder="e.g. Zomato dinner" placeholderTextColor={theme.text3} value={form.title} editable={!busy} maxLength={100} onChangeText={(title) => change({ title })} />
+                <Label changed={changes.has('title')} right="Optional">What was this for?</Label>
+                <TextInput style={[st.input, changes.has('title') && st.changedBox]} accessibilityLabel="What was this for?" placeholder="e.g. Zomato dinner" placeholderTextColor={theme.text3} value={form.title} editable={!busy} maxLength={100} onChangeText={(title) => change({ title })} />
               </View>
             ) : null}
 
@@ -137,38 +153,43 @@ function Form({ entry, close }) {
                 </Pressable>
                 {more ? (
                   <View>
-                    <Label>Notes</Label>
-                    <TextInput style={[st.input, st.notes]} accessibilityLabel="Notes" multiline placeholder="Any specific details…" placeholderTextColor={theme.text3} value={form.notes} editable={!busy} maxLength={500} onChangeText={(notes) => change({ notes })} />
-                    <Label>Tags</Label>
-                    <TextInput style={st.input} accessibilityLabel="Tags" autoCapitalize="none" placeholder="food, travel, rent…" placeholderTextColor={theme.text3} value={form.tags} editable={!busy} onChangeText={(tags) => change({ tags })} />
-                    <Label>Status</Label>
+                    <Label changed={changes.has('notes')}>Notes</Label>
+                    <TextInput style={[st.input, st.notes, changes.has('notes') && st.changedBox]} accessibilityLabel="Notes" multiline placeholder="Any specific details…" placeholderTextColor={theme.text3} value={form.notes} editable={!busy} maxLength={500} onChangeText={(notes) => change({ notes })} />
+                    <Label changed={changes.has('tags')}>Tags</Label>
+                    <TextInput style={[st.input, changes.has('tags') && st.changedBox]} accessibilityLabel="Tags" autoCapitalize="none" placeholder="food, travel, rent…" placeholderTextColor={theme.text3} value={form.tags} editable={!busy} onChangeText={(tags) => change({ tags })} />
+                    <Label changed={changes.has('pending')}>Status</Label>
                     <Chips label="Status" value={form.pending ? 'pending' : 'done'} onPick={(v) => change({ pending: v === 'pending' })} options={[{ value: 'done', label: 'Completed' }, { value: 'pending', label: 'Pending' }]} />
                   </View>
                 ) : null}
               </View>
             ) : null}
+            {editing ? <Text style={st.sentence}>{hasTitle(form) ? 'Only what you change is sent, so notes, tags and the exact time stay as they were.' : 'The title stays as it is; the person and direction are kept.'}</Text> : null}
           </View>
         ) : null}
       </ScrollView>
 
       <View style={[st.foot, { paddingBottom: 12 + bottom }]}>
         {error ? <Text accessibilityRole="alert" style={st.error}>{error}</Text> : null}
-        <Pressable accessibilityRole="button" accessibilityLabel={saveLabel(form)} disabled={busy || !ready} onPress={() => save(names)} style={({ pressed }) => [st.save, (!ready || busy) && st.saveOff, pressed && st.pressed]}>
-          {busy ? <View style={st.saving}><ActivityIndicator color="#fff" /><Text style={st.saveText}>Saving…</Text></View> : <Text style={st.saveText}>{saveLabel(form)}</Text>}
+        <Pressable accessibilityRole="button" accessibilityLabel={buttonText} disabled={busy || !ready || (editing && !changes.size)} onPress={() => save(names)} style={({ pressed }) => [st.save, (!ready || busy || (editing && !changes.size)) && st.saveOff, pressed && st.pressed]}>
+          {busy ? <View style={st.saving}><ActivityIndicator color="#fff" /><Text style={st.saveText}>Saving…</Text></View> : <Text style={st.saveText}>{buttonText}</Text>}
         </Pressable>
+        {editing ? (
+          <Pressable accessibilityRole="button" disabled={busy} onPress={close} style={({ pressed }) => [st.cancel, pressed && st.pressed]}><Text style={st.cancelText}>Cancel</Text></Pressable>
+        ) : null}
       </View>
     </KeyboardAvoidingView>
   )
 }
 
 // Opens from the + button. Mounted only while open, so every visit starts empty with fresh balances and people.
-export default function AddEntry({ visible, onClose, onSaved }) {
+// With `entry` (a saved transaction) it is the Edit form for that entry instead.
+export default function AddEntry({ visible, onClose, onSaved, entry }) {
   if (!visible) return null
-  return <Open onClose={onClose} onSaved={onSaved} />
+  return <Open key={entry?.publicId || entry?.id || 'new'} onClose={onClose} onSaved={onSaved} txn={entry || null} />
 }
 
-function Open({ onClose, onSaved }) {
-  const entry = useAddEntry(onSaved)
+function Open({ onClose, onSaved, txn }) {
+  const entry = useAddEntry(onSaved, txn)
   const close = () => { if (!entry.busy) onClose() } // a save in flight must finish and be reported first: X and Android back both come here
   return (
     <Modal visible animationType="slide" onRequestClose={close} statusBarTranslucent>
@@ -194,6 +215,11 @@ const st = createStyles((theme) => ({
   labelRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 16, marginBottom: 8 },
   label: { fontSize: 14, fontWeight: '700', color: theme.text },
   optional: { fontSize: 12, color: theme.text3 },
+  labelRight: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
+  changedTag: { fontSize: 12, fontWeight: '700', color: theme.accent },
+  changedBox: { borderColor: theme.accent },
+  cancel: { minHeight: 48, marginTop: 8, borderWidth: 1, borderColor: theme.border, borderRadius: theme.radius.pill, alignItems: 'center', justifyContent: 'center' },
+  cancelText: { fontSize: 15, fontWeight: '700', color: theme.text },
   amountBox: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 64, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.bg2 },
   currency: { fontSize: 26, fontWeight: '700', color: theme.text3 },
   amount: { flex: 1, fontSize: 30, fontWeight: '700', color: theme.text, paddingVertical: 8 },

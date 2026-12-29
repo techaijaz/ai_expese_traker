@@ -2,18 +2,20 @@ import { useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { formatAmount, formatDate } from '../../format'
 import Sheet from '../../kit/Sheet'
+import { lockOf } from '../../editLogic'
 import { api } from '../../session'
 import { createStyles, theme } from '../../theme'
 import { deleteNote, readEntry } from '../../transactionsLogic'
 
 // One entry and what can be done with it. Deleting asks first, and the server does all of the work: balances,
-// people, instalments and the refusals (a deleted account, a prepayment) are its rules. Edit comes with the + form.
-export default function DetailSheet({ txn, onClose, onDeleted }) {
+// people, instalments and the refusals (a deleted account, a prepayment) are its rules. Edit opens the + form on this entry.
+export default function DetailSheet({ txn, onClose, onDeleted, onEdit }) {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const pressed = useRef(false) // state updates too late for a fast second tap
   const e = txn ? readEntry(txn) : null
+  const lock = txn ? lockOf(txn) : ''
 
   const close = () => {
     if (pressed.current) return // a delete is on its way; its answer must land here
@@ -61,11 +63,15 @@ export default function DetailSheet({ txn, onClose, onDeleted }) {
             ))}
           </View>
           {e.frozen ? (
-            <Text style={st.note}>This account was deleted, so this entry stays as it is and cannot be changed.</Text>
+            <Text style={st.note}>{lock}</Text>
           ) : (
-            <View style={st.acts}>
-              <Pressable accessibilityRole="button" onPress={() => setConfirming(true)} style={({ pressed: p }) => [st.btn, st.danger, p && st.pressed]}><Text style={st.dangerText}>Delete</Text></Pressable>
-            </View>
+            <>
+              <View style={st.acts}>
+                {!lock && onEdit ? <Pressable accessibilityRole="button" onPress={() => onEdit(txn)} style={({ pressed: p }) => [st.btn, st.edit, p && st.pressed]}><Text style={st.editText}>Edit</Text></Pressable> : null}
+                <Pressable accessibilityRole="button" onPress={() => setConfirming(true)} style={({ pressed: p }) => [st.btn, st.danger, p && st.pressed]}><Text style={st.dangerText}>Delete</Text></Pressable>
+              </View>
+              {lock ? <Text style={st.note}>{lock}</Text> : null}
+            </>
           )}
         </>
       )}
@@ -101,6 +107,8 @@ const st = createStyles((theme) => ({
   btn: { flex: 1, minHeight: 48, borderRadius: theme.radius.pill, alignItems: 'center', justifyContent: 'center' },
   out: { borderWidth: 1, borderColor: theme.border },
   outText: { fontSize: 15, fontWeight: '700', color: theme.text },
+  edit: { backgroundColor: theme.accent },
+  editText: { fontSize: 15, fontWeight: '700', color: '#fff' },
   danger: { borderWidth: 1, borderColor: theme.red },
   dangerText: { fontSize: 15, fontWeight: '700', color: theme.red },
   pressed: { opacity: 0.8, transform: [{ scale: 0.97 }] }

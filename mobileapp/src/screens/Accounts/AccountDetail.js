@@ -8,6 +8,7 @@ import { Icon, Pill, Row } from '../../kit'
 import { api } from '../../session'
 import { createStyles, theme } from '../../theme'
 import { appendRows, groupByDay, readEntry } from '../../transactionsLogic'
+import AddEntry from '../AddEntry'
 import DetailSheet from '../Transactions/DetailSheet'
 import AccountCard from './AccountCard'
 import { ActionButton } from './Soon'
@@ -48,6 +49,7 @@ function Body({ account, onClose, onAct, busy, notice }) {
   const actions = actionsFor(account)
   const data = useEntries(id)
   const [selected, setSelected] = useState(null)
+  const [editing, setEditing] = useState(null)
   const days = useMemo(() => (Array.isArray(data.rows) ? groupByDay(data.rows, data.hasMore) : []), [data.rows, data.hasMore])
   return (
     <View style={[st.root, { paddingTop: top }]}>
@@ -98,7 +100,8 @@ function Body({ account, onClose, onAct, busy, notice }) {
           </>
         ) : actions.canRemove ? <ActionButton pill grow accent disabled={busy} label="Set active" onPress={() => onAct('activate', account)} /> : null}
       </View>
-      <DetailSheet txn={selected} onClose={() => setSelected(null)} onDeleted={() => { data.remove(selected.publicId || selected.id); setSelected(null); DeviceEventEmitter.emit(ENTRY_SAVED) }} />
+      <AddEntry visible={Boolean(editing)} entry={editing} onClose={() => setEditing(null)} onSaved={() => setEditing(null)} />
+      <DetailSheet txn={selected} onClose={() => setSelected(null)} onEdit={(txn) => { setSelected(null); setEditing(txn) }} onDeleted={() => { data.remove(selected.publicId || selected.id); setSelected(null); DeviceEventEmitter.emit(ENTRY_SAVED) }} />
     </View>
   )
 }

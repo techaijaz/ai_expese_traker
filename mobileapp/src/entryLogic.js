@@ -16,7 +16,7 @@ export const FIRST_DIRECTION = { debt: 'LENT', repayment: 'REPAY_IN' }
 export const MAX_AMOUNT = 1e12
 export const DAY_CHOICES = 7
 
-const ACTION_WORD = { expense: 'expense', income: 'income', transfer: 'transfer', debt: 'loan', repayment: 'repayment' }
+export const ACTION_WORD = { expense: 'expense', income: 'income', transfer: 'transfer', debt: 'loan', repayment: 'repayment' }
 
 /** The type the server gets: the Debt tab holds two kinds, a new loan (`debt`) and a repayment. */
 export const typeOf = (form) => (form.tab === 'debt' ? form.kind : form.tab)
@@ -44,8 +44,9 @@ export const paysOut = (form) => {
 /** GET /accounts sends each account's id as `id` (no `publicId`); every list and payload here uses `publicId`. */
 export const withPublicIds = (accounts) => (Array.isArray(accounts) ? accounts : []).map((a) => ({ ...a, publicId: a.publicId || a.id }))
 
-const usable = (a) => a && !a.isDeleted && Number(a.isActive ?? 1) === 1
-const spendable = (a) => a.type !== 'INVESTMENT'
+// `keep` marks the account an entry being edited already uses: it stays choosable even if it was turned off since
+const usable = (a) => a && !a.isDeleted && (a.keep || Number(a.isActive ?? 1) === 1)
+const spendable = (a) => a.type !== 'INVESTMENT' || a.keep
 
 /** Accounts the money can come from or go to. Investment accounts cannot pay out; the server refuses them. */
 export const fromAccounts = (accounts, form) => (accounts || []).filter((a) => usable(a) && (!paysOut(form) || spendable(a)))
@@ -207,11 +208,14 @@ export function directionSentence(debtType, name, netDebt) {
 
 const MOVE = { LENT: 1, BORROWED: -1, REPAY_IN: -1, REPAY_OUT: 1 }
 
-/** A warning when the entry adds money to a closed person (their balance is not in net worth), else ''. */
-export function closedNote(person, direction, amountText, formatAmount) {
+/**
+ * A warning when the entry adds money to a closed person (their balance is not in net worth), else ''.
+ * `already` is what an entry being edited has already done to this person, so an edit is judged by what it changes.
+ */
+export function closedNote(person, direction, amountText, formatAmount, already = 0) {
   const amount = parseAmount(amountText)
   if (!person?.isNpa || amount === null) return ''
-  const move = (MOVE[direction] || 0) * amount
+  const move = (MOVE[direction] || 0) * amount - already
   const owes = Number(person.netDebt) || 0
   const away = (owes >= 0 && move > 0) || (owes <= 0 && move < 0)
   if (!away) return ''

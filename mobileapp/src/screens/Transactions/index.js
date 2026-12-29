@@ -5,6 +5,7 @@ import { Icon, Pill, Row } from '../../kit'
 import { api } from '../../session'
 import { createStyles, theme } from '../../theme'
 import { appliedFilters, groupByDay, monthStart, monthTitle, readEntry, stepMonth, totalsOf } from '../../transactionsLogic'
+import AddEntry from '../AddEntry'
 import DetailSheet from './DetailSheet'
 import FilterSheet from './FilterSheet'
 import useTransactions from './useTransactions'
@@ -56,6 +57,7 @@ export default function Transactions() {
   const [searchText, setSearchText] = useState('')
   const [filterOpen, setFilterOpen] = useState(false)
   const [selected, setSelected] = useState(null)
+  const [editing, setEditing] = useState(null)
   const lists = useFilterLists()
   const data = useTransactions(month, filters)
   const totals = totalsOf(data.overview)
@@ -166,7 +168,9 @@ export default function Transactions() {
 
       <FilterSheet visible={filterOpen} onClose={() => setFilterOpen(false)} filters={filters} onChange={setFilters} onClear={clear} total={data.rows === undefined || data.rows === null ? null : data.total}
         lists={{ accounts: options(lists.accounts), categories: options(lists.categories), parties: options(lists.parties) }} />
-      <DetailSheet txn={selected} onClose={() => setSelected(null)} onDeleted={() => { data.remove(selected.publicId || selected.id); setSelected(null); data.reload() }} />
+      <DetailSheet txn={selected} onClose={() => setSelected(null)} onEdit={(txn) => { setSelected(null); setEditing(txn) }} onDeleted={() => { data.remove(selected.publicId || selected.id); setSelected(null); data.reload() }} />
+      {/* the list reloads itself when the save is announced (ENTRY_SAVED), so a saved edit shows up here */}
+      <AddEntry visible={Boolean(editing)} entry={editing} onClose={() => setEditing(null)} onSaved={() => setEditing(null)} />
     </View>
   )
 }
