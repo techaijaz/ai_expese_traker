@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { toast } from 'sonner';
 import ResetPassword from '../components/ResetPassword';
 import api from '@/utils/httpMethods';
 

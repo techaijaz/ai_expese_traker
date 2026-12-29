@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { Link } from 'react-router-dom';
 import dayjs from 'dayjs';
@@ -112,7 +112,7 @@ export default function SmsCard({ notification }) {
           <div className="mt-3 flex justify-end gap-2">
             {account && <button className={primary} disabled={busy} onClick={add}>{target ? 'Add as transfer' : 'Add to account'}</button>}
             {!account && last4 && sms.isCreditCard && (
-              <button className={primary} disabled={busy} onClick={createCardAndAdd}>Create "{newCardName}" and add</button>
+              <button className={primary} disabled={busy} onClick={createCardAndAdd}>Create &quot;{newCardName}&quot; and add</button>
             )}
             <button className={secondary} disabled={busy} onClick={ignore}>Ignore</button>
           </div>

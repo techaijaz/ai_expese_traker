@@ -66,7 +66,6 @@ export default function AccountPanel({ account, accounts, initialAction, onClose
   const { formatAmount } = useFormat();
   const [action, setAction] = useState(initialAction || null);
 
-  const isInvestment = account.type === 'INVESTMENT';
   const owed = owedOn(account);
   const { isActive, kind, label, fixLabel, canBeDefault, canRemove } = actionsFor(account);
   // Opened from a button on the card, the panel has no details behind it to go back to

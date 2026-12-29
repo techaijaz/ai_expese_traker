@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchNotifications, markAsRead, markAllAsRead, removeNotification, clearReadNotifications } from '@/features/notifications/state/notificationSlice';
 import { Bell, X, Check, Info, AlertTriangle, CheckCircle, XCircle } from 'lucide-react';

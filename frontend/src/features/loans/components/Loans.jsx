@@ -84,7 +84,7 @@ export default function Loans() {
   useDataChanged(load);
   useEffect(() => {
     load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   // Radix can leave the page unclickable if a dialog unmounts mid-animation.
   useEffect(() => {

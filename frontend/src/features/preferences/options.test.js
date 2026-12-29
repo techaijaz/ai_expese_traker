@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import process from 'node:process';
 import reducer, { setAuthUser, updateRegion, updateSettings } from '@/features/auth/state/authSlice';
 import { ACCENTS, CURRENCIES, DATE_FORMATS, FISCAL_YEARS, LANGUAGES, THEMES } from './options';
 

@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Bot, X, Send, RotateCcw, MessageSquare, AlertCircle } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { Bot, X, Send, RotateCcw, AlertCircle } from 'lucide-react';
 import api from '@/utils/axiosInstance';
 import { toast } from 'sonner';
 import { isNetworkError, NETWORK_ERROR_MESSAGE } from '@/utils/networkError';
@@ -120,7 +120,6 @@ export default function Chatbot({ isOpen, setIsOpen }) {
       
       // Handle list items (starting with - or * followed by space)
       if (line.trim().startsWith('- ') || line.trim().startsWith('* ')) {
-        const cleanLine = line.trim().substring(2);
         return (
           <li key={idx} className="ml-4 list-disc text-sm my-1 leading-relaxed">
             {parsedContent}

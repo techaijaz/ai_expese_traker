@@ -1,12 +1,10 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import i18n from 'i18next';
 
 const ThemeContext = createContext(null);
 
 export function ThemeProvider({ children }) {
-  const location = useLocation();
   const user = useSelector((state) => state.auth.user);
 
   const [theme, setTheme] = useState(() => {

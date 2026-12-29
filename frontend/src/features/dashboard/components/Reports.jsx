@@ -1,6 +1,5 @@
 import useDataChanged from '@/hooks/useDataChanged';
-import React, { useState, useEffect } from 'react';
-import { useDispatch } from 'react-redux';
+import { useState, useEffect } from 'react';
 import PremiumKpiCard from '@/components/ui/PremiumKpiCard';
 import {
   BarChart,
@@ -10,7 +9,6 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  Cell,
   AreaChart,
   Area,
 } from 'recharts';
@@ -20,14 +18,10 @@ import {
   TrendingUp,
   TrendingDown,
   Wallet,
-  ArrowUpRight,
-  ArrowDownRight,
-  Printer,
   FileText,
   FileSpreadsheet,
   ChevronDown,
   Loader2,
-  Filter,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '@/utils/httpMethods';
@@ -41,7 +35,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 const Reports = () => {
-  const dispatch = useDispatch();
   const { formatAmount, preferences, currency } = useFormat();
   const compactAmount = (v) => formatCompact(v, currency);
 

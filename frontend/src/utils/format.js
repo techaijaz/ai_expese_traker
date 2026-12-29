@@ -30,7 +30,7 @@ export const formatAmount = (amount, currency = 'INR', precision = 2, locale = c
       minimumFractionDigits: precision,
       maximumFractionDigits: precision,
     }).format(amount);
-  } catch (e) {
+  } catch {
     // Fallback if currency code is invalid or not supported
     const symbol = getCurrencySymbol(currency);
     return `${symbol}${Number(amount).toFixed(precision)}`;

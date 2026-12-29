@@ -18,7 +18,6 @@ const useApi = () => {
 
     try {
       let response;
-      const config = { params };
 
       switch (method?.toLowerCase()) {
         case 'get':

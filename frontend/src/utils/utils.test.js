@@ -9,7 +9,8 @@ describe('utils', () => {
     });
 
     it('handles conditional classes', () => {
-      expect(cn('p-4', true && 'm-2', false && 'hidden')).toBe('p-4 m-2');
+      const flag = (value) => value;
+      expect(cn('p-4', flag(true) && 'm-2', flag(false) && 'hidden')).toBe('p-4 m-2');
     });
   });
 
