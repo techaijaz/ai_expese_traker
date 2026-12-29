@@ -10,7 +10,7 @@ import { createStyles, theme } from '../../theme'
 import { appendRows, groupByDay, readEntry } from '../../transactionsLogic'
 import DetailSheet from '../Transactions/DetailSheet'
 import AccountCard from './AccountCard'
-import { SoonButton } from './Soon'
+import { ActionButton } from './Soon'
 
 // The entries of one account, 20 at a time, newest first. rows: undefined loading, null failed.
 function useEntries(id) {
@@ -30,6 +30,11 @@ function useEntries(id) {
   }, [id])
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(1, true) }, [load])
+  // a transfer or a correction made from here, or a delete, changes this list
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener(ENTRY_SAVED, () => load(1, true))
+    return () => sub.remove()
+  }, [load])
   const loadMore = () => { if (!s.more && s.page < s.pages) { setS((c) => ({ ...c, more: true, moreFailed: false })); load(s.page + 1, false) } }
   const retry = () => { setS({ rows: undefined, page: 1, pages: 1, more: false, moreFailed: false }); load(1, true) }
   // a deleted row goes at once; the fresh list follows and may fail without the row coming back
@@ -37,7 +42,7 @@ function useEntries(id) {
   return { ...s, loadMore, retry, remove, reload: () => load(1, true), hasMore: s.page < s.pages }
 }
 
-function Body({ account, onClose }) {
+function Body({ account, onClose, onAct, busy, notice }) {
   const { top, bottom } = useSafeAreaInsets()
   const id = account.publicId
   const actions = actionsFor(account)
@@ -84,20 +89,25 @@ function Body({ account, onClose }) {
           </Pressable>
         )}
       </ScrollView>
+      {notice ? <Text accessibilityRole="alert" style={st.noticeText}>{notice}</Text> : null}
       <View style={[st.foot, { paddingBottom: 12 + bottom }]}>
-        <SoonButton pill accent label={actions.label} />
-        <SoonButton pill label={actions.fixLabel} />
+        {Number(account.isActive ?? 1) === 1 ? (
+          <>
+            <ActionButton pill accent disabled={busy} label={actions.label} onPress={() => onAct(actions.kind, account)} />
+            <ActionButton pill disabled={busy} label={actions.fixLabel} onPress={() => onAct('balance', account)} />
+          </>
+        ) : actions.canRemove ? <ActionButton pill accent disabled={busy} label="Set active" onPress={() => onAct('activate', account)} /> : null}
       </View>
-      <DetailSheet txn={selected} onClose={() => setSelected(null)} onDeleted={() => { data.remove(selected.publicId || selected.id); setSelected(null); data.reload(); DeviceEventEmitter.emit(ENTRY_SAVED) }} />
+      <DetailSheet txn={selected} onClose={() => setSelected(null)} onDeleted={() => { data.remove(selected.publicId || selected.id); setSelected(null); DeviceEventEmitter.emit(ENTRY_SAVED) }} />
     </View>
   )
 }
 
-export default function AccountDetail({ account, onClose }) {
+export default function AccountDetail({ account, onClose, onAct, busy, notice }) {
   if (!account) return null
   return (
     <Modal visible animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <SafeAreaProvider><Body account={account} onClose={onClose} /></SafeAreaProvider>
+      <SafeAreaProvider><Body account={account} onClose={onClose} onAct={onAct} busy={busy} notice={notice} /></SafeAreaProvider>
     </Modal>
   )
 }
@@ -108,6 +118,7 @@ const st = createStyles((theme) => ({
   back: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.bg3, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, fontSize: 22, fontWeight: '700', color: theme.text },
   body: { paddingHorizontal: 16 },
+  noticeText: { fontSize: 13, color: theme.red, lineHeight: 19, paddingHorizontal: 16, paddingTop: 8, backgroundColor: theme.bg2 },
   foot: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.border, backgroundColor: theme.bg2 },
   section: { fontSize: 18, fontWeight: '700', color: theme.text, marginTop: 20, marginBottom: 4 },
   dayName: { fontSize: 13, fontWeight: '700', color: theme.text2, paddingTop: 12, paddingBottom: 2 },

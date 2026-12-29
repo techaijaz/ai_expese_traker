@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DeviceEventEmitter } from 'react-native'
-import { buildPayload, withPublicIds, ENTRY_SAVED, newForm, saveFailure, settle, typeOf, validate, withKind, withTab } from '../../entryLogic'
+import { buildPayload, withTimeout, withPublicIds, ENTRY_SAVED, newForm, saveFailure, settle, typeOf, validate, withKind, withTab } from '../../entryLogic'
 import { api } from '../../session'
-
-// api.js has no timeout; a hung save must not trap the person in the sheet. The answer then is "could not confirm".
-const SAVE_WAIT_MS = 30000
-const withTimeout = (promise) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error('Timed out'), { status: 0 })), SAVE_WAIT_MS))])
 
 const EMPTY = { status: 'loading', accounts: [], categories: {}, people: [] }
 

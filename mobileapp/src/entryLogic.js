@@ -3,6 +3,10 @@
 // reasons, and keeps the form consistent when the type or direction changes.
 import { formatDate } from './format.js'
 
+// api.js has no timeout; a hung save must not trap the person in the sheet. It then counts as "no answer".
+export const SAVE_WAIT_MS = 30000
+export const withTimeout = (promise) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error('Timed out'), { status: 0 })), SAVE_WAIT_MS))])
+
 export const ENTRY_SAVED = 'capistat:entry-saved' // DeviceEventEmitter name; Dashboard and Transactions listen
 
 export const TABS = [['expense', 'Expense'], ['income', 'Income'], ['transfer', 'Transfer'], ['debt', 'Debt']]
@@ -76,14 +80,14 @@ export function withKind(form, kind) {
   return kind === form.kind ? form : { ...form, kind, direction: FIRST_DIRECTION[kind] }
 }
 
-/** Plain strict parse: "1,500" is 1500, "12.345" and "1e3" are refused, more than a trillion is refused. null when it is not an amount. */
-export function parseAmount(text) {
+/** Plain strict parse (zero only with allowZero, for a balance): "1,500" is 1500, "12.345" and "1e3" are refused, more than a trillion is refused. null when it is not an amount. */
+export function parseAmount(text, { allowZero = false } = {}) {
   const raw = String(text ?? '').trim()
   // commas only as real grouping (1,500 or 1,00,000); a decimal comma (12,50) must not become 1250
   if (!/^(\d+|\d{1,3}(,\d{2,3})*,\d{3})(\.\d{0,2})?$/.test(raw)) return null
   const clean = raw.replace(/,/g, '')
   const value = Number(clean)
-  return value > 0 && value <= MAX_AMOUNT ? value : null
+  return (allowZero ? value >= 0 : value > 0) && value <= MAX_AMOUNT ? value : null
 }
 
 /** What the person can still spend from an account, or null when it is not known (a card with no credit limit). */

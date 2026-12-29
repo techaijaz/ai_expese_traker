@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, DeviceEventEmitter, Pressable, Text, View } from 'react-native'
-import { actionsFor, summariseAccounts, withPublicIds } from '../../accountsLogic'
-import { formatAmount } from '../../format'
+import { actionsFor, patchRequest, summariseAccounts, withPublicIds } from '../../accountsLogic'
 import { ENTRY_SAVED } from '../../entryLogic'
+import { formatAmount } from '../../format'
 import { api } from '../../session'
 import { createStyles, theme } from '../../theme'
 import AccountCard from './AccountCard'
 import AccountDetail from './AccountDetail'
+import ActionSheet from './ActionSheet'
+import { runAction, toast } from './runAction'
 import { Actions, SoonButton } from './Soon'
 
 // accounts: undefined while loading, null when the request failed
@@ -27,28 +29,66 @@ function useAccounts() {
     const saved = DeviceEventEmitter.addListener(ENTRY_SAVED, load)
     return () => { app.remove(); saved.remove() }
   }, [load])
-  return { accounts, retry: () => { setAccounts(undefined); load() } }
+  const drop = (id) => setAccounts((c) => (Array.isArray(c) ? c.filter((a) => a.publicId !== id) : c)) // in case the refresh after a delete fails
+  return { accounts, drop, retry: () => { setAccounts(undefined); load() } }
 }
 
 // The card with its buttons joined under it inside one border, like the web
-function AccountBox({ account, onOpen }) {
+function AccountBox({ account, busy, notice, onOpen, onAct }) {
   const a = actionsFor(account)
   const active = Number(account.isActive ?? 1) === 1
-  const labels = active ? [[a.label, true], [a.fixLabel], ...(a.canRemove ? [['Edit']] : [])] : [...(a.canRemove ? [['Set active', true]] : []), ['Edit'], ...(a.canRemove ? [['Delete']] : [])]
+  const go = (kind) => () => onAct(kind, account)
+  const items = active
+    ? [{ label: a.label, accent: true, onPress: go(a.kind) }, { label: a.fixLabel, onPress: go('balance') }, ...(a.canRemove ? [{ label: 'Edit', soon: true }] : [])]
+    : [...(a.canRemove ? [{ label: 'Set active', accent: true, onPress: go('activate') }] : []), { label: 'Edit', soon: true }, ...(a.canRemove ? [{ label: 'Delete', danger: true, onPress: go('delete') }] : [])]
   return (
     <View style={st.box}>
       <AccountCard account={account} onPress={onOpen} />
-      <Actions labels={labels} />
+      <Actions items={items} busy={busy} onMore={active ? go('menu') : undefined} />
+      {notice ? <View style={st.notice}><Text accessibilityRole="alert" style={st.noticeText}>{notice}</Text></View> : null}
     </View>
   )
 }
 
 export default function Accounts() {
-  const { accounts, retry } = useAccounts()
+  const { accounts, drop, retry } = useAccounts()
   const [open, setOpen] = useState(null)
+  const [act, setAct] = useState(null) // { kind, account }: the sheet that is open
+  const [busyId, setBusyId] = useState(null)
+  const [notice, setNotice] = useState(null) // { id, message }: shown on the card it belongs to
+  const guard = useRef(false)
   const sum = summariseAccounts(accounts)
   const [showInactive, setShowInactive] = useState(false)
   const current = open && accounts?.find((a) => a.publicId === open) // follows refreshed numbers
+
+  // default, inactive and active are one request each, with a spinner on the card's buttons and a message after
+  const flag = async (account, body, done) => {
+    if (guard.current) return
+    guard.current = true
+    setBusyId(account.publicId)
+    setNotice(null)
+    const result = await runAction(patchRequest(account, body), true)
+    guard.current = false
+    setBusyId(null)
+    if (result.ok) toast(done)
+    else setNotice({ id: account.publicId, message: result.message })
+  }
+
+  const onAct = (kind, account) => {
+    setNotice(null)
+    if (kind === 'default' || kind === 'inactive' || kind === 'activate') setAct(null) // the menu closes; the card shows the spinner
+    if (kind === 'default') return flag(account, { isDefault: 1 }, `${account.name} is now your default account`)
+    if (kind === 'inactive') return flag(account, { isActive: 0 }, `${account.name} is now inactive`)
+    if (kind === 'activate') return flag(account, { isActive: 1 }, `${account.name} is now active`)
+    if (kind === 'details') { setAct(null); return setOpen(account.publicId) }
+    setAct({ kind, account })
+  }
+
+  const afterSheet = () => {
+    if (act?.kind === 'delete') drop(act.account.publicId)
+    setAct(null)
+  }
+
   return (
     <View style={st.page}>
       {accounts === undefined && <View accessibilityLabel="Loading" style={st.loading} />}
@@ -72,7 +112,7 @@ export default function Accounts() {
       {sum.sections.map((s) => (
         <View key={s.type} style={st.section}>
           <View style={st.sectionHead}><Text style={st.sectionTitle}>{s.heading}</Text><Text style={st.sectionTitle}>{formatAmount(s.total)}</Text></View>
-          {s.list.map((a) => <AccountBox key={a.publicId} account={a} onOpen={() => setOpen(a.publicId)} />)}
+          {s.list.map((a) => <AccountBox key={a.publicId} account={a} busy={busyId === a.publicId} notice={notice?.id === a.publicId ? notice.message : ''} onOpen={() => setOpen(a.publicId)} onAct={onAct} />)}
         </View>
       ))}
       {sum.inactive.length > 0 && (
@@ -80,16 +120,21 @@ export default function Accounts() {
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: showInactive }} onPress={() => setShowInactive(!showInactive)} style={({ pressed }) => [st.sectionHead, pressed && st.pressed]}>
             <Text style={st.inactiveTitle}>{`Inactive (${sum.inactive.length}) · ${formatAmount(sum.inactiveTotal)}`}</Text>
           </Pressable>
-          {showInactive && sum.inactive.map((a) => <AccountBox key={a.publicId} account={a} onOpen={() => setOpen(a.publicId)} />)}
+          {showInactive && sum.inactive.map((a) => <AccountBox key={a.publicId} account={a} busy={busyId === a.publicId} notice={notice?.id === a.publicId ? notice.message : ''} onOpen={() => setOpen(a.publicId)} onAct={onAct} />)}
         </View>
       )}
-      <AccountDetail account={current || null} onClose={() => setOpen(null)} />
+      <AccountDetail account={current || null} onClose={() => setOpen(null)} onAct={onAct} busy={busyId === open} notice={notice?.id === open ? notice.message : ''} />
+      {act && (
+        <ActionSheet key={`${act.kind}-${act.account.publicId}`} act={act} accounts={accounts || []} onClose={() => setAct(null)} onPick={(kind) => onAct(kind, act.account)} onDone={afterSheet} />
+      )}
     </View>
   )
 }
 
 const st = createStyles((theme) => ({
   page: { gap: 14 },
+  notice: { borderTopWidth: 1, borderTopColor: theme.border, paddingHorizontal: 14, paddingVertical: 10 },
+  noticeText: { fontSize: 13, color: theme.red, lineHeight: 19 },
   summary: { backgroundColor: theme.bg2, borderRadius: 20, borderWidth: 1, borderColor: theme.border, padding: 14, gap: 10 },
   sumHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sumTitle: { fontSize: 20, fontWeight: '700', color: theme.text },
