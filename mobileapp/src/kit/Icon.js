@@ -1,8 +1,8 @@
-import Svg, { Circle, Ellipse, Line, Path, Polyline, Rect } from 'react-native-svg'
+import Svg, { Circle, Ellipse, Line, Path, Polygon, Polyline, Rect } from 'react-native-svg'
 import { theme } from '../theme'
 import { ICONS } from './icons'
 
-const SHAPES = { path: Path, rect: Rect, circle: Circle, ellipse: Ellipse, line: Line, polyline: Polyline }
+const SHAPES = { path: Path, rect: Rect, circle: Circle, ellipse: Ellipse, line: Line, polyline: Polyline, polygon: Polygon }
 
 export default function Icon({ name, size = 20, color = theme.text, strokeWidth = 2 }) {
   return (

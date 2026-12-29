@@ -61,9 +61,9 @@ export function periodRows(overview) {
   }
   const saved = now.income > 0 ? `${Math.round(((now.savings || 0) / now.income) * 100)}% of money in` : 'Money in minus money out'
   return [
-    { label: 'Money in', value: now.income || 0, mark: '↓', tone: 'in', note: change('income') },
-    { label: 'Money out', value: now.expense || 0, mark: '↑', tone: 'out', note: change('expense') },
-    { label: 'Saved', value: now.savings || 0, mark: '=', tone: 'saved', note: saved }
+    { label: 'Money in', value: now.income || 0, mark: 'ArrowDown', tone: 'in', note: change('income') },
+    { label: 'Money out', value: now.expense || 0, mark: 'ArrowUp', tone: 'out', note: change('expense') },
+    { label: 'Saved', value: now.savings || 0, mark: 'Equal', tone: 'saved', note: saved }
   ]
 }
 

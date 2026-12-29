@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
+import Icon from './kit/Icon'
 import { authenticate } from './lock'
-import { createStyles } from './theme'
+import { createStyles, theme } from './theme'
 import { Button, LinkText } from './ui'
 
 const WHY = {
@@ -24,11 +25,13 @@ export default function LockScreen({ onUnlock, onLogout }) {
     else if (result.error !== 'app_cancel' && result.error !== 'system_cancel') setMessage(WHY[result.error] || 'Could not unlock. Try again.')
   }, [onUnlock])
 
+  // Ask for the unlock as soon as the screen opens; the state it sets is the busy flag and message of that request
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { unlock() }, [unlock])
 
   return (
     <View style={st.wrap}>
-      <View style={st.badge}><Text style={st.lockIcon}>🔒</Text></View>
+      <View style={st.badge}><Icon name="Lock" size={34} color={theme.accent} /></View>
       <Text style={st.title}>Capistat is locked</Text>
       <Text style={st.sub}>Unlock to continue.</Text>
       <View style={st.btn}><Button accent title="Unlock" busy={busy} onPress={unlock} /></View>

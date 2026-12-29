@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
+import Icon from './kit/Icon'
 import { SITE_URL } from './config'
 import { getGoogleCredential } from './google'
 import { api } from './session'
@@ -97,7 +98,7 @@ export default function AuthScreen({ onSignedIn }) {
       {mode === 'signup' && (
         <View style={st.consent}>
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: form.consent }} accessibilityLabel="I accept the terms and privacy policy" onPress={() => set('consent')(!form.consent)} style={[st.box, form.consent && st.boxOn]}>
-            <Text style={st.tick}>{form.consent ? '✓' : ''}</Text>
+            {form.consent ? <Icon name="Check" size={14} color="#fff" strokeWidth={3} /> : null}
           </Pressable>
           <Text style={st.consentText}>
             I accept the <Text style={st.inline} onPress={() => Linking.openURL(`${SITE_URL}/terms`)}>terms</Text> and <Text style={st.inline} onPress={() => Linking.openURL(`${SITE_URL}/privacy-policy`)}>privacy policy</Text>

@@ -1,6 +1,7 @@
 import { Pressable, Switch, Text, View } from 'react-native'
 import { createStyles, theme, tones } from '../theme'
 import Icon from './Icon'
+import { ICONS } from './icons'
 
 export { Icon }
 
@@ -27,7 +28,7 @@ export function Row({ mark, tone = 'later', title, children, right, first }) {
   const t = tones[tone]
   return (
     <View style={[st.row, first && st.rowFirst]}>
-      <View style={[st.mark, { backgroundColor: t.bg }]}>{typeof mark === 'string' ? <Text style={[st.markText, { color: t.fg }]}>{mark}</Text> : mark}</View>
+      <View style={[st.mark, { backgroundColor: t.bg }]}>{typeof mark === 'string' && ICONS[mark] ? <Icon name={mark} size={22} color={t.fg} /> : typeof mark === 'string' ? <Text style={[st.markText, { color: t.fg }]}>{mark}</Text> : mark}</View>
       <View style={st.rowMain}>
         <Text style={st.rowTitle} numberOfLines={1}>{title}</Text>
         {children}

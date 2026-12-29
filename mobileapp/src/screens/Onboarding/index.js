@@ -2,12 +2,13 @@ import Country from 'country-state-city/lib/country'
 import { useEffect, useMemo, useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { setRegion } from '../../format'
+import Icon from '../../kit/Icon'
 import { Segmented, Notice, PickerSheet } from '../../kit/settings'
 import { accountFor, changeCountry, detectRegion } from '../../onboarding'
 import { ACCENTS, CURRENCIES, DATE_FORMATS, FISCAL_YEARS, LANGUAGES, THEMES } from '../../regions'
 import { api } from '../../session'
 import { Button, Field, LinkText } from '../../ui'
-import { createStyles } from '../../theme'
+import { createStyles, theme } from '../../theme'
 
 const ALL = Country.getAllCountries()
 const pairs = (list) => list.map(([value, label]) => ({ value, label }))
@@ -15,10 +16,10 @@ const COUNTRY_OPTIONS = ALL.map((c) => ({ value: c.isoCode, label: `${c.flag} ${
 const DATE_OPTIONS = DATE_FORMATS.map((f) => ({ value: f, label: f }))
 
 const TYPES = {
-  BANK: { icon: '🏦', tab: 'Bank', name: 'Bank name', example: 'HDFC Savings', balance: 'Balance today' },
-  CREDIT_CARD: { icon: '💳', tab: 'Card', name: 'Card name', example: 'ICICI Amazon Pay', balance: 'Amount due today' },
-  WALLET: { icon: '👛', tab: 'Wallet', name: 'Wallet name', example: 'Paytm', balance: 'Balance today' },
-  INVESTMENT: { icon: '📈', tab: 'Invest', name: 'Investment name', example: 'Zerodha', balance: 'Current value' }
+  BANK: { icon: 'Landmark', tab: 'Bank', name: 'Bank name', example: 'HDFC Savings', balance: 'Balance today' },
+  CREDIT_CARD: { icon: 'CreditCard', tab: 'Card', name: 'Card name', example: 'ICICI Amazon Pay', balance: 'Amount due today' },
+  WALLET: { icon: 'Wallet', tab: 'Wallet', name: 'Wallet name', example: 'Paytm', balance: 'Balance today' },
+  INVESTMENT: { icon: 'TrendingUp', tab: 'Invest', name: 'Investment name', example: 'Zerodha', balance: 'Current value' }
 }
 const NETWORKS = [['VISA', 'Visa'], ['RUPAY', 'RuPay'], ['MASTERCARD', 'Mastercard']]
 const ACCOUNT = { type: 'BANK', name: '', accountNumber: '', balance: '', creditLimit: '', creditCardType: 'VISA', statementDay: '', dueDay: '' }
@@ -112,8 +113,8 @@ export default function Onboarding({ user, onUser, onLogout }) {
         </View>
       ) : (
         <View style={st.body}>
-          <Text style={st.ready}>✓ A Cash account is already created for you.</Text>
-          <Segmented value={account.type} options={Object.entries(TYPES).map(([k, t]) => [k, `${t.icon} ${t.tab}`])} onChange={(v) => { setErrors({}); setAccount((a) => ({ ...a, type: v })) }} />
+          <View style={st.readyRow}><Icon name="Check" size={14} color={theme.green} /><Text style={st.ready}>A Cash account is already created for you.</Text></View>
+          <Segmented value={account.type} options={Object.entries(TYPES).map(([k, t]) => [k, t.tab, t.icon])} onChange={(v) => { setErrors({}); setAccount((a) => ({ ...a, type: v })) }} />
           <View style={{ height: 14 }} />
           <Field label={type.name} placeholder={type.example} maxLength={50} value={account.name} onChangeText={setField('name')} />
           <Err text={errors.name} />
@@ -158,6 +159,7 @@ const st = createStyles((theme) => ({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 10 },
   label: { fontSize: 15, fontWeight: '600', color: theme.text },
   note: { fontSize: 13, color: theme.text3, marginBottom: 6 },
+  readyRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
   ready: { fontSize: 13, color: theme.green, marginBottom: 12 },
   dots: { flexDirection: 'row', gap: 12, marginTop: 10, marginBottom: 22 },
   dot: { width: 32, height: 32, borderRadius: 16 },

@@ -28,12 +28,13 @@ export function SettingRow({ label, hint, first, children }) {
   )
 }
 
-// options: [key, label][]
+// options: [key, label, icon?][]
 export function Segmented({ value, options, onChange }) {
   return (
     <View style={st.segmented}>
-      {options.map(([key, label]) => (
+      {options.map(([key, label, icon]) => (
         <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === value }} onPress={() => onChange(key)} style={[st.seg, key === value && st.segOn]}>
+          {icon ? <Icon name={icon} size={14} color={key === value ? '#fff' : theme.text2} /> : null}
           <Text style={[st.segText, key === value && st.segTextOn]}>{label}</Text>
         </Pressable>
       ))}
@@ -78,7 +79,7 @@ function Sheet({ title, value, options, searchable, onClose, onPick }) {
           renderItem={({ item }) => (
             <Pressable accessibilityRole="button" onPress={() => onPick(item.value)} style={st.option}>
               <Text style={[st.optionText, item.value === value && st.optionOn]}>{item.label}</Text>
-              {item.value === value ? <Text style={st.tick}>✓</Text> : null}
+              {item.value === value ? <Icon name="Check" size={18} color={theme.accent} /> : null}
             </Pressable>
           )}
         />
@@ -112,7 +113,7 @@ const st = createStyles((theme) => ({
   label: { fontSize: 16, fontWeight: '600', color: theme.text },
   hint: { fontSize: 13, lineHeight: 18, color: theme.text3, marginTop: 2 },
   segmented: { flexDirection: 'row', backgroundColor: theme.bg3, borderRadius: theme.radius.pill, padding: 3 },
-  seg: { paddingHorizontal: 14, minHeight: 34, borderRadius: theme.radius.pill, alignItems: 'center', justifyContent: 'center' },
+  seg: { flexDirection: 'row', gap: 6, paddingHorizontal: 14, minHeight: 34, borderRadius: theme.radius.pill, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: theme.accent },
   segText: { fontSize: 14, fontWeight: '600', color: theme.text2 },
   segTextOn: { color: '#fff' },

@@ -8,7 +8,7 @@ const SAMPLE = ['VM-HDFCBK', 'Rs.1.00 debited from your account for UPI payment 
 
 export default function SmsCard() {
   const [enabled, setEnabled] = useState(() => SmsCapture?.isEnabled() ?? false)
-  const [unrestricted, setUnrestricted] = useState(true)
+  const [unrestricted, setUnrestricted] = useState(() => SmsCapture?.isBatteryUnrestricted() ?? true)
 
   const refresh = useCallback(() => {
     if (!SmsCapture) return
@@ -16,7 +16,6 @@ export default function SmsCard() {
   }, [])
 
   useEffect(() => {
-    refresh()
     // the person may change battery settings in Android and come back
     const sub = AppState.addEventListener('change', (state) => state === 'active' && refresh())
     return () => sub.remove()
@@ -40,7 +39,7 @@ export default function SmsCard() {
       <Button ghost title="Send a test message" onPress={() => { SmsCapture.test(...SAMPLE) }} />
       {!unrestricted && (
         <>
-          <Text style={st.hint}>Battery saving can delay messages. Choose "All apps", find Capistat and select "Don't optimize".</Text>
+          <Text style={st.hint}>{'Battery saving can delay messages. Choose "All apps", find Capistat and select "Don\'t optimize".'}</Text>
           <Button ghost title="Open battery settings" onPress={() => SmsCapture.openBatterySettings()} />
         </>
       )}
