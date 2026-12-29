@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 import { useDispatch } from 'react-redux';
 import { Link } from 'react-router-dom';
 import dayjs from 'dayjs';
@@ -111,9 +111,9 @@ export default function SmsCard({ notification }) {
           {error && <p role="alert" className="mt-2 rounded-lg bg-[var(--red-bg)] px-3 py-2 text-xs text-[var(--red)]">{error}</p>}
 
           <div className="mt-3 flex justify-end gap-2">
-            {account && <button className={primary} disabled={busy} onClick={add}>{target ? 'Add as transfer' : 'Add to account'}</button>}
+            {account && <button className={primary} disabled={busy} onClick={add}>{busy && <Loader2 className="mr-1.5 inline size-4 animate-spin" aria-hidden="true" />}{target ? 'Add as transfer' : 'Add to account'}</button>}
             {!account && last4 && sms.isCreditCard && (
-              <button className={primary} disabled={busy} onClick={createCardAndAdd}>Create &quot;{newCardName}&quot; and add</button>
+              <button className={primary} disabled={busy} onClick={createCardAndAdd}>{busy && <Loader2 className="mr-1.5 inline size-4 animate-spin" aria-hidden="true" />}Create &quot;{newCardName}&quot; and add</button>
             )}
             <button className={secondary} disabled={busy} onClick={ignore}>Ignore</button>
           </div>

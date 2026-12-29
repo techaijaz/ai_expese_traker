@@ -72,7 +72,7 @@ export function PayEmiForm({ loan, schedule, onBack, onDone }) {
         <div>{`${formatAmount(next.principalComponent)} pays off the loan, ${formatAmount(next.interestComponent)} is interest`}</div>
       </div>
       <AccountField label="From account" value={accountId} onChange={setAccountId} options={options} />
-      <Buttons label="Pay EMI" onBack={onBack} disabled={busy || !accountId} />
+      <Buttons label="Pay EMI" onBack={onBack} busy={busy} disabled={busy || !accountId} />
     </form>
   );
 }
@@ -112,7 +112,7 @@ function PrepayForm({ loan, onBack, onDone }) {
       {saves && value < left && <p className="text-sm text-green">{`Saves ${formatAmount(saves.interestSaved)} of interest and ${saves.emisSaved} EMIs.`}</p>}
       <AccountField label="From account" value={accountId} onChange={setAccountId} options={options} />
       <Field label="Date">{(id) => <DateChoice id={id} value={day} max={dayjs().format('YYYY-MM-DD')} onChange={setDay} />}</Field>
-      <Buttons label="Prepay" onBack={onBack} disabled={busy || !(value >= 1) || value > left || !accountId || !day} />
+      <Buttons label="Prepay" onBack={onBack} busy={busy} disabled={busy || !(value >= 1) || value > left || !accountId || !day} />
     </form>
   );
 }
@@ -281,7 +281,7 @@ export default function BankLoanPanel({ loanId, onClose }) {
           <p className={NOTE}>{`This removes ${loan.bankName} and its EMI list. EMIs and prepayments already paid stay in Transactions.`}</p>
           <div className="flex gap-2.5">
             <Button type="button" variant="outline" onClick={back} className={cn(PILL, 'flex-1')}>Back</Button>
-            <Button disabled={busy} onClick={remove} className="h-11 flex-1 rounded-[999px] bg-red font-bold text-white">Remove</Button>
+            <Button loading={busy} onClick={remove} className="h-11 flex-1 rounded-[999px] bg-red font-bold text-white">Remove</Button>
           </div>
         </div>
       )}

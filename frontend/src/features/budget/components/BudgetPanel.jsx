@@ -129,7 +129,7 @@ function BudgetForm({ budget, budgets, onBack, onSaved }) {
           <Textarea id={id} value={notes} maxLength={250} onChange={(e) => setNotes(e.target.value)} className="h-20 rounded-[14px]" />
         )}
       </Field>
-      <Buttons label={budget ? 'Save' : 'Add budget'} onBack={onBack} disabled={busy || !categoryId || !(Number(amount) > 0)} />
+      <Buttons label={budget ? 'Save' : 'Add budget'} onBack={onBack} busy={busy} disabled={busy || !categoryId || !(Number(amount) > 0)} />
     </form>
   );
 }
@@ -177,7 +177,7 @@ export default function BudgetPanel({ budget, budgets, month, onClose }) {
           </p>
           <div className="flex gap-2.5">
             <Button type="button" variant="outline" onClick={back} className={cn(PILL, 'flex-1')}>Back</Button>
-            <Button type="button" variant="outline" disabled={busy} onClick={remove} className={DANGER}>Delete budget</Button>
+            <Button type="button" variant="outline" loading={busy} onClick={remove} className={DANGER}>Delete budget</Button>
           </div>
         </>
       )}

@@ -78,7 +78,7 @@ export default function Transactions() {
             <Button
               variant="destructive"
               onClick={() => data.confirmDelete(ui.deleting.id, () => ui.setIsDeleteOpen(false))}
-              disabled={data.isDeleting}
+              loading={data.isDeleting}
               className="rounded-xl"
             >
               {data.isDeleting ? 'Deleting...' : 'Delete'}

@@ -123,7 +123,7 @@ export default function Taxonomy({ className }) {
               <Button
                 variant="destructive"
                 onClick={handleDeleteCategory}
-                disabled={deletingCat}
+                loading={deletingCat}
                 className="rounded-xl"
               >
                 {deletingCat ? 'Deleting...' : 'Delete'}

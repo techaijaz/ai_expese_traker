@@ -31,7 +31,7 @@ export default function CreateEventPopup({ open, onClose, onCreated }) {
         <Field label="Event name">
           {(id) => <Input id={id} autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Goa trip" className={CONTROL} disabled={busy} />}
         </Field>
-        <Buttons label={busy ? 'Creating…' : 'Create event'} disabled={busy} onBack={onClose} />
+        <Buttons label={busy ? 'Creating…' : 'Create event'} busy={busy} disabled={busy} onBack={onClose} />
       </form>
     </SidePanel>
   );

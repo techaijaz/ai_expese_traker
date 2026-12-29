@@ -58,11 +58,15 @@ export default function AppLockCard({ className }) {
 
   const choose = async (idleSeconds) => {
     if (!lock.enabled) return setLock({ ...lock, idleSeconds });
+    if (busy) return;
+    setBusy(true);
     try {
       await setIdle(idleSeconds);
       setLock({ ...lock, idleSeconds });
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Could not save that.');
+    } finally {
+      setBusy(false);
     }
   };
 

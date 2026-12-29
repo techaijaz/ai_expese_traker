@@ -64,7 +64,7 @@ export default function AiAnalysisPanel({ onClose }) {
 
         <div className="flex gap-2.5">
           <Button type="button" variant="outline" onClick={onClose} className="h-11 flex-1 rounded-[999px] border-border bg-transparent text-text">Close</Button>
-          <Button type="button" disabled={loading} onClick={run} className="h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 font-bold text-white">Analyze again</Button>
+          <Button type="button" loading={loading} onClick={run} className="h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 font-bold text-white">Analyze again</Button>
         </div>
       </div>
     </SidePanel>

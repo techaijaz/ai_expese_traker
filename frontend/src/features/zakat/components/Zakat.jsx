@@ -26,6 +26,7 @@ export default function Zakat() {
   const { zakat: z, setZakat, failed, reload } = useZakat();
   const [panel, setPanel] = useState(null); // 'rules' | 'paid'
   const [confirmId, setConfirmId] = useState(null); // payment waiting for "Remove" confirmation
+  const [busy, setBusy] = useState(false);
   const money = (v) => formatAmount(v, null, 0);
 
   if (!z) {
@@ -46,7 +47,7 @@ export default function Zakat() {
   const { rules, nisab, due, debts } = z;
   const base = z.base;
   const date = `${hijriText(z.zakatDate)}, about ${dayjs(z.zakatDate.next).format('D MMM YYYY')}`;
-  const save = (call, fail) => call().then((res) => setZakat(res?.data || res)).catch((err) => toast.error(err?.response?.data?.message || fail));
+  const save = (call, fail) => { if (busy) return null; setBusy(true); return call().then((res) => setZakat(res?.data || res)).catch((err) => toast.error(err?.response?.data?.message || fail)).finally(() => setBusy(false)); };
   const toggle = (item) => save(() => api.put('/zakat/rules', { counted: { [item.key]: !item.counted } }), 'Could not change this');
   const remove = (p) => { setConfirmId(null); return save(() => api.delete(`/zakat/payments/${p.id}`), 'Could not remove this'); };
 
@@ -155,7 +156,7 @@ export default function Zakat() {
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   <span className="text-sm text-text2">Put {money(p.amount)} back?</span>
                   <Button variant="outline" onClick={() => setConfirmId(null)} className={OUTLINE}>Keep it</Button>
-                  <Button onClick={() => remove(p)} className="h-9 rounded-[999px] bg-red px-3 text-sm font-bold text-white">Remove</Button>
+                  <Button loading={busy} onClick={() => remove(p)} className="h-9 rounded-[999px] bg-red px-3 text-sm font-bold text-white">Remove</Button>
                 </div>
               ) : (
                 <Button variant="outline" onClick={() => setConfirmId(p.id)} className={OUTLINE}>Remove and refund</Button>

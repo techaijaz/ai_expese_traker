@@ -58,7 +58,7 @@ export default function AssetRatesDialog({ type, rates, onClose, onSaved }) {
           <Button type="button" variant="outline" onClick={onClose} className="flex-1 h-11 rounded-xl border-border bg-bg3">
             Cancel
           </Button>
-          <Button type="button" onClick={save} disabled={saving} className="flex-[2] h-11 rounded-xl font-bold">
+          <Button type="button" onClick={save} loading={saving} className="flex-[2] h-11 rounded-xl font-bold">
             {saving && <Loader2 className="w-4 h-4 animate-spin" />}
             Save rate
           </Button>

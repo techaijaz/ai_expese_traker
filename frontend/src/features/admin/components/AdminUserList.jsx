@@ -65,8 +65,11 @@ const AdminUserList = () => {
   const [deleteDialog, setDeleteDialog] = useState({ isOpen: false, user: null });
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
 
+  const [acting, setActing] = useState(false);
+
   const handleDelete = async () => {
-    if (!deleteDialog.user || deleteConfirmText.toLowerCase() !== 'delete') return;
+    if (acting || !deleteDialog.user || deleteConfirmText.toLowerCase() !== 'delete') return;
+    setActing(true);
     try {
       await api.delete(`/admin/users/${deleteDialog.user.id}`);
       
@@ -76,13 +79,15 @@ const AdminUserList = () => {
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to delete user');
     } finally {
+      setActing(false);
       setDeleteDialog({ isOpen: false, user: null });
       setDeleteConfirmText('');
     }
   };
 
   const handleRoleToggle = async () => {
-    if (!roleDialog.user) return;
+    if (acting || !roleDialog.user) return;
+    setActing(true);
     try {
       const newRole = roleDialog.user.role === 'admin' ? 'user' : 'admin';
       await api.put(`/admin/users/${roleDialog.user.id}/role`, { role: newRole });
@@ -92,12 +97,14 @@ const AdminUserList = () => {
     } catch {
       toast.error('Failed to update user role');
     } finally {
+      setActing(false);
       setRoleDialog({ isOpen: false, user: null });
     }
   };
 
   const handleBlockToggle = async () => {
-    if (!blockDialog.user) return;
+    if (acting || !blockDialog.user) return;
+    setActing(true);
     try {
       const newBlockStatus = !blockDialog.user.isBlocked;
       await api.put(`/admin/users/${blockDialog.user.id}/block`, { isBlocked: newBlockStatus });
@@ -107,6 +114,7 @@ const AdminUserList = () => {
     } catch {
       toast.error('Failed to update user block status');
     } finally {
+      setActing(false);
       setBlockDialog({ isOpen: false, user: null });
     }
   };
@@ -530,7 +538,7 @@ const AdminUserList = () => {
             <Button variant="ghost" onClick={() => setRoleDialog({ isOpen: false, user: null })}>
               Cancel
             </Button>
-            <Button onClick={handleRoleToggle}>
+            <Button loading={acting} onClick={handleRoleToggle}>
               Confirm Change
             </Button>
           </DialogFooter>
@@ -554,6 +562,7 @@ const AdminUserList = () => {
             </Button>
             <Button 
               className={blockDialog.user?.isBlocked ? "bg-green hover:bg-green text-white" : "bg-amber hover:bg-amber text-white"}
+              loading={acting}
               onClick={handleBlockToggle}
             >
               {blockDialog.user?.isBlocked ? 'Unblock' : 'Block'}
@@ -595,6 +604,7 @@ const AdminUserList = () => {
             <Button 
               className="bg-red hover:bg-red text-white disabled:opacity-50 disabled:cursor-not-allowed"
               onClick={handleDelete}
+              loading={acting}
               disabled={deleteConfirmText.toLowerCase() !== 'delete'}
             >
               Delete

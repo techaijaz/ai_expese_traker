@@ -36,7 +36,7 @@ export default function ConfirmPayment({ payment, onClose }) {
           <Button variant="ghost" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button onClick={pay} disabled={saving}>
+          <Button onClick={pay} loading={saving}>
             {saving ? 'Saving...' : 'Yes, mark paid'}
           </Button>
         </div>

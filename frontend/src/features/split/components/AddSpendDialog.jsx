@@ -86,7 +86,7 @@ export default function AddSpendDialog({ open, onClose, onAdded, eventId }) {
           )}
         </Field>
         <Field label="Date">{(id) => <DateChoice id={id} value={date} onChange={(d) => d && setDate(d)} max={today()} />}</Field>
-        <Buttons label={busy ? 'Adding…' : 'Add spend'} disabled={busy} onBack={close} />
+        <Buttons label={busy ? 'Adding…' : 'Add spend'} busy={busy} disabled={busy} onBack={close} />
       </form>
     </SidePanel>
   );

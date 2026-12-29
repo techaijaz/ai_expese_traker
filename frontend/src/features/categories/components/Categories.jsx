@@ -250,7 +250,7 @@ export default function Categories() {
             <Button
               variant="destructive"
               onClick={() => handleDelete(deletingCategory)}
-              disabled={isDeleting}
+              loading={isDeleting}
               className="rounded-xl"
             >
               {isDeleting ? 'Deleting...' : 'Delete'}

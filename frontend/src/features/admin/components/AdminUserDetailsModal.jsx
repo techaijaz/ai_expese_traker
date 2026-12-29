@@ -80,7 +80,10 @@ const AdminUserDetailsModal = ({ isOpen, onClose, userId, onUserUpdate, onUserDe
     setConfirmDialog(config);
   };
 
+  const [acting, setActing] = useState(false);
   const confirmAction = async () => {
+    if (acting) return;
+    setActing(true);
     try {
       // API call placeholders
       if (confirmDialog.action === 'block') {
@@ -105,6 +108,7 @@ const AdminUserDetailsModal = ({ isOpen, onClose, userId, onUserUpdate, onUserDe
     } catch {
       toast.error('Action failed');
     } finally {
+      setActing(false);
       setConfirmDialog({ isOpen: false, action: null, title: '', description: '' });
       setDeleteConfirmText('');
     }
@@ -324,6 +328,7 @@ const AdminUserDetailsModal = ({ isOpen, onClose, userId, onUserUpdate, onUserDe
                 confirmDialog.action === 'delete' ? 'bg-red hover:bg-red text-white disabled:opacity-50 disabled:cursor-not-allowed' :
                 confirmDialog.action === 'block' ? 'bg-amber hover:bg-amber text-white' : ''
               )}
+              loading={acting}
               onClick={confirmAction}
               disabled={confirmDialog.action === 'delete' && deleteConfirmText.toLowerCase() !== 'delete'}
             >

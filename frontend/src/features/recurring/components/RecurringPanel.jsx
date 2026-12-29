@@ -253,7 +253,7 @@ function RecurringForm({ rule, onBack, onSaved }) {
       <Field label="Notes (optional)">
         {(id) => <Textarea id={id} value={f.notes} maxLength={250} onChange={set('notes')} className="h-14 min-h-0 rounded-[14px] py-2" />}
       </Field>
-      <Buttons label={rule ? 'Save' : 'Add'} onBack={onBack} disabled={busy || !ready} />
+      <Buttons label={rule ? 'Save' : 'Add'} onBack={onBack} busy={busy} disabled={busy || !ready} />
     </form>
   );
 }
@@ -284,7 +284,7 @@ function Status({ rule }) {
   return (
     <div className="rounded-2xl border border-[var(--amber-border)] bg-amber-bg p-3">
       <p className="text-sm text-text">{text}</p>
-      <Button disabled={busy} onClick={press} className={cn(MAIN, 'mt-3 w-full')}>
+      <Button loading={busy} onClick={press} className={cn(MAIN, 'mt-3 w-full')}>
         {rule.entryType === 'manual' ? DONE[rule.type] : 'Add now'}
       </Button>
     </div>
@@ -333,7 +333,7 @@ export default function RecurringPanel({ rule, onClose }) {
           <p className={NOTE}>{`${rule.title} stops repeating. What it already added stays in Transactions.`}</p>
           <div className="flex gap-2.5">
             <Button type="button" variant="outline" onClick={back} className={cn(PILL, 'flex-1')}>Back</Button>
-            <Button type="button" variant="outline" disabled={busy} onClick={remove} className={DANGER}>Delete</Button>
+            <Button type="button" variant="outline" loading={busy} onClick={remove} className={DANGER}>Delete</Button>
           </div>
         </>
       )}
@@ -355,7 +355,7 @@ export default function RecurringPanel({ rule, onClose }) {
 
           <div className="flex gap-2.5">
             <Button onClick={() => setView('form')} className={MAIN}>Edit</Button>
-            <Button type="button" variant="outline" disabled={busy} onClick={toggle} className={cn(PILL, 'flex-1')}>
+            <Button type="button" variant="outline" loading={busy} onClick={toggle} className={cn(PILL, 'flex-1')}>
               {isActive(rule) ? 'Pause' : 'Resume'}
             </Button>
             <Button type="button" variant="outline" onClick={() => setView('remove')} className={DANGER}>Delete</Button>

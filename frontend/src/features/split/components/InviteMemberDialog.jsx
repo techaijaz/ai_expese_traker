@@ -38,7 +38,7 @@ export default function InviteMemberDialog({ open, onClose, onInvited, eventId }
           {(id) => <Input id={id} type="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" className={CONTROL} disabled={busy} />}
         </Field>
         <p className="-mt-2 text-sm text-text3">Only people who already have an account can be invited.</p>
-        <Buttons label={busy ? 'Sending…' : 'Send invite'} disabled={busy} onBack={close} />
+        <Buttons label={busy ? 'Sending…' : 'Send invite'} busy={busy} disabled={busy} onBack={close} />
       </form>
     </SidePanel>
   );

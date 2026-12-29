@@ -65,13 +65,17 @@ function History({ party }) {
     navigate('/transactions');
   };
 
+  const [undoBusy, setUndoBusy] = useState(false);
   const undo = async (off) => {
+    if (undoBusy) return;
+    setUndoBusy(true);
     try {
       await api.delete(`/parties/${party.publicId}/write-offs/${off.publicId}`);
       toast.success('Settlement undone');
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Could not undo it');
     }
+    setUndoBusy(false);
     setUndoing(null);
   };
 
@@ -90,7 +94,7 @@ function History({ party }) {
           {undoing === o.publicId ? (
             <div className="mt-1.5 flex items-center gap-3 text-sm">
               <span className="text-text2">The balance comes back.</span>
-              <Button type="button" variant="link" onClick={() => undo(o)} className="h-auto p-0">Yes, undo</Button>
+              <Button type="button" variant="link" loading={undoBusy} onClick={() => undo(o)} className="h-auto p-0">Yes, undo</Button>
               <Button type="button" variant="link" onClick={() => setUndoing(null)} className="h-auto p-0 text-text3">Keep</Button>
             </div>
           ) : (
@@ -195,7 +199,7 @@ function RepayForm({ party, onBack, onDone }) {
       {value > due && <p className="text-sm text-red">{`That is more than the ${formatAmount(due)} owed.`}</p>}
       <AccountField label={theyPay ? 'Into account' : 'From account'} value={accountId} onChange={setAccountId} options={theyPay ? options : spendable} />
       <Field label="Date">{(id) => <DateChoice id={id} value={day} max={dayjs().format('YYYY-MM-DD')} onChange={setDay} />}</Field>
-      <Buttons label="Save" onBack={onBack} disabled={busy || !(value > 0) || value > due || !accountId || !day} />
+      <Buttons label="Save" onBack={onBack} busy={busy} disabled={busy || !(value > 0) || value > due || !accountId || !day} />
     </form>
   );
 }
@@ -232,7 +236,7 @@ function CloseForm({ party, onBack, onDone }) {
       <p className="rounded-2xl border border-[var(--amber-border)] bg-[var(--amber-bg)] p-3 text-sm text-text">
         {n > 0 ? `Your net worth goes down by ${formatAmount(n)}.` : `Your net worth goes up by ${formatAmount(-n)}.`} The person becomes “{party.name} ({n > 0 ? 'NPA' : 'Closed'})” and stays on record, so a later repayment can still be saved. To lend or borrow again, make a new person called {party.name}.
       </p>
-      <Buttons label="Close this person" onBack={onBack} disabled={busy || !day} />
+      <Buttons label="Close this person" onBack={onBack} busy={busy} disabled={busy || !day} />
     </form>
   );
 }
@@ -266,8 +270,8 @@ function StatementForm({ party, onBack }) {
         <Field label="From (optional)">{(id) => <DateChoice id={id} value={from} max={to || dayjs().format('YYYY-MM-DD')} onChange={setFrom} clearable />}</Field>
         <Field label="To (optional)">{(id) => <DateChoice id={id} value={to} min={from || undefined} max={dayjs().format('YYYY-MM-DD')} onChange={setTo} clearable />}</Field>
       </div>
-      <Button type="button" variant="outline" disabled={busy} onClick={() => download('csv')} className={cn(PILL, 'w-full')}>Download CSV</Button>
-      <Buttons label={busy ? 'Making it…' : 'Download statement (PDF)'} onBack={onBack} disabled={busy} />
+      <Button type="button" variant="outline" loading={busy} onClick={() => download('csv')} className={cn(PILL, 'w-full')}>Download CSV</Button>
+      <Buttons label={busy ? 'Making it…' : 'Download statement (PDF)'} onBack={onBack} busy={busy} disabled={busy} />
     </form>
   );
 }
@@ -358,7 +362,7 @@ export function LendForm({ party, onBack, onDone }) {
         <Field label="Date">{(id) => <DateChoice id={id} value={f.day} max={dayjs().format('YYYY-MM-DD')} onChange={setDay} />}</Field>
         <Field label="Due back (optional)">{(id) => <DateChoice id={id} value={f.dueDate} min={f.day} onChange={set('dueDate')} clearable />}</Field>
       </div>
-      <Buttons label="Save" onBack={onBack} disabled={busy || !f.partyId || !(Number(f.amount) > 0) || !f.accountId || !f.day} />
+      <Buttons label="Save" onBack={onBack} busy={busy} disabled={busy || !f.partyId || !(Number(f.amount) > 0) || !f.accountId || !f.day} />
       {adding && (
         <AddPartyPopup
           open

@@ -21,7 +21,7 @@ function RecordButton({ rule }) {
     setBusy(false);
   };
   return (
-    <Button disabled={busy} onClick={press} aria-label={`${rule.entryType === 'manual' ? DONE[rule.type] : 'Add now'}: ${rule.title}`} className={cn(ADD, 'mr-1 h-9 px-3 text-sm')}>
+    <Button loading={busy} onClick={press} aria-label={`${rule.entryType === 'manual' ? DONE[rule.type] : 'Add now'}: ${rule.title}`} className={cn(ADD, 'mr-1 h-9 px-3 text-sm')}>
       {rule.entryType === 'manual' ? DONE[rule.type] : 'Add now'}
     </Button>
   );

@@ -68,13 +68,18 @@ export default function EventDetail() {
     }
   };
 
+  const [answering, setAnswering] = useState(false);
   const answer = async (action, done) => {
+    if (answering) return;
+    setAnswering(true);
     try {
       await api.post(`/split-events/${id}/${action}`);
       toast.success(done);
       load();
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Could not answer the invite');
+    } finally {
+      setAnswering(false);
     }
   };
 
@@ -141,8 +146,8 @@ export default function EventDetail() {
           <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
             {invited && !done && (
               <>
-                <Button variant="outline" onClick={() => answer('reject', 'Invite declined')} className={OUTLINE}>Decline</Button>
-                <Button onClick={() => answer('accept', 'You joined the event')} className={ADD}>Accept</Button>
+                <Button variant="outline" disabled={answering} onClick={() => answer('reject', 'Invite declined')} className={OUTLINE}>Decline</Button>
+                <Button loading={answering} onClick={() => answer('accept', 'You joined the event')} className={ADD}>Accept</Button>
               </>
             )}
             {!done && isAdmin && <Button variant="outline" onClick={() => setPanel('invite')} className={OUTLINE}>Invite</Button>}
@@ -235,7 +240,7 @@ export default function EventDetail() {
             complete();
           }}
         >
-          <Buttons label={busy ? 'Completing…' : 'Complete event'} disabled={busy} onBack={() => setPanel(null)} />
+          <Buttons label={busy ? 'Completing…' : 'Complete event'} busy={busy} disabled={busy} onBack={() => setPanel(null)} />
         </form>
       </SidePanel>
     </div>

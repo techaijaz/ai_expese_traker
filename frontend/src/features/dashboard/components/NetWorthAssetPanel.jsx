@@ -52,7 +52,7 @@ export default function NetWorthAssetPanel({ asset, onClose, onEdit }) {
             <Button type="button" variant="outline" disabled={busy} onClick={() => setConfirming(false)} className="h-11 flex-1 rounded-[999px] border-border bg-transparent text-text">
               Keep it
             </Button>
-            <Button type="button" disabled={busy} onClick={remove} className="h-11 flex-1 rounded-[999px] bg-red font-bold text-white">
+            <Button type="button" loading={busy} onClick={remove} className="h-11 flex-1 rounded-[999px] bg-red font-bold text-white">
               {busy ? 'Removing…' : 'Remove'}
             </Button>
           </div>

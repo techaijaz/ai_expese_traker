@@ -116,14 +116,14 @@ export function DateChoice({ id, value, onChange, min, max, disabled, clearable 
   );
 }
 
-export function Buttons({ label, disabled, onBack }) {
+export function Buttons({ label, disabled, busy, onBack }) {
   return (
     // Stays at the bottom of the panel when the form is taller than the screen
     <div className="sticky -bottom-6 z-10 -mb-6 flex gap-2.5 bg-bg2 pb-6 pt-2">
       <Button type="button" variant="outline" onClick={onBack} className="h-11 flex-1 rounded-[999px] border-border bg-transparent text-text">
         Back
       </Button>
-      <Button type="submit" disabled={disabled} className="h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 font-bold text-white">
+      <Button type="submit" loading={busy} disabled={disabled} className="h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 font-bold text-white">
         {label}
       </Button>
     </div>
@@ -205,7 +205,7 @@ export function MoveForm({ kind, account, accounts, onDone }) {
       </Field>
       <Field label="Amount">{(id) => <MoneyInput id={id} value={amount} onChange={setAmount} />}</Field>
       {kind === 'pay' && <p className="rounded-2xl bg-bg3 p-3 text-sm text-text2">Saved as a transfer to the card. It is not counted as spending again.</p>}
-      <Buttons label={label} onBack={onDone} disabled={busy || !(Number(amount) > 0)} />
+      <Buttons label={label} onBack={onDone} busy={busy} disabled={busy || !(Number(amount) > 0)} />
     </form>
   );
 }
@@ -239,7 +239,7 @@ export function BalanceForm({ account, onDone }) {
         {(id) => <MoneyInput id={id} value={value} onChange={setValue} />}
       </Field>
       <p className="rounded-2xl bg-bg3 p-3 text-sm text-text2">{hint}</p>
-      <Buttons label="Save" onBack={onDone} disabled={busy || !changed} />
+      <Buttons label="Save" onBack={onDone} busy={busy} disabled={busy || !changed} />
     </form>
   );
 }

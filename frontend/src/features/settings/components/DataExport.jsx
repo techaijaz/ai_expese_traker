@@ -26,7 +26,7 @@ export default function DataExport({ className }) {
   };
 
   const download = (format, busy) => (
-    <Button variant="secondary" size="sm" aria-label={`Download ${format.toUpperCase()}`} disabled={busy} onClick={() => handleExport(format)}>
+    <Button variant="secondary" size="sm" aria-label={`Download ${format.toUpperCase()}`} loading={busy} onClick={() => handleExport(format)}>
       {busy && <Loader2 className="h-4 w-4 animate-spin" />}
       Download
     </Button>

@@ -97,7 +97,7 @@ export function RulesPanel({ rules, onClose, onSaved }) {
           )}
         </Field>
         {missing && <p className="text-sm text-red">Without a {basis} price the nisab cannot be worked out.</p>}
-        <Buttons label={busy ? 'Saving…' : 'Save'} disabled={busy} onBack={onClose} />
+        <Buttons label={busy ? 'Saving…' : 'Save'} busy={busy} disabled={busy} onBack={onClose} />
       </form>
     </SidePanel>
   );
@@ -174,7 +174,7 @@ export function PaidPanel({ remaining, zakatDate, rules, onClose, onSaved }) {
           <Field label="Given to">{(id) => <Input id={id} maxLength={120} value={recipient} onChange={(e) => setRecipient(e.target.value)} placeholder="Optional" className={CONTROL} />}</Field>
           <Field label="Note">{(id) => <Input id={id} maxLength={255} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" className={CONTROL} />}</Field>
           <p className="-mt-2 text-sm text-text3">Saved as an expense in the account above, under the category Zakat.</p>
-          <Buttons label={busy ? 'Saving…' : 'Save'} disabled={busy || !from || !(Number(amount) > 0) || !date} onBack={onClose} />
+          <Buttons label={busy ? 'Saving…' : 'Save'} busy={busy} disabled={busy || !from || !(Number(amount) > 0) || !date} onBack={onClose} />
         </form>
       )}
     </SidePanel>

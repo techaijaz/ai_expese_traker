@@ -49,7 +49,7 @@ export default function LockScreen({ onUnlocked }) {
           {error}
         </p>
       )}
-      <Button className="mt-2 min-w-[140px] rounded-[999px]" disabled={busy} onClick={ask}>
+      <Button className="mt-2 min-w-[140px] rounded-[999px]" loading={busy} onClick={ask}>
         {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-label="Waiting" /> : 'Unlock'}
       </Button>
       <button type="button" className="text-sm text-text3 underline" onClick={signOut}>

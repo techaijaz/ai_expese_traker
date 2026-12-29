@@ -35,13 +35,18 @@ export default function SplitDashboard() {
     load();
   }, []);
 
+  const [answering, setAnswering] = useState(false);
   const answer = async (event, action, done) => {
+    if (answering) return;
+    setAnswering(true);
     try {
       await api.post(`/split-events/${event.publicId}/${action}`);
       toast.success(done);
       load();
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Could not answer the invite');
+    } finally {
+      setAnswering(false);
     }
   };
 
@@ -89,10 +94,10 @@ export default function SplitDashboard() {
               sub={`${e.admin_name || 'Someone'} invited you · ${people(e)}`}
               action={
                 <>
-                  <Button variant="outline" onClick={() => answer(e, 'reject', 'Invite declined')} aria-label={`Decline: ${e.name}`} className="h-9 rounded-[999px] border-border bg-transparent px-3 text-sm text-text">
+                  <Button variant="outline" disabled={answering} onClick={() => answer(e, 'reject', 'Invite declined')} aria-label={`Decline: ${e.name}`} className="h-9 rounded-[999px] border-border bg-transparent px-3 text-sm text-text">
                     Decline
                   </Button>
-                  <Button onClick={() => answer(e, 'accept', 'You joined the event')} aria-label={`Accept: ${e.name}`} className={cn(ADD, 'mr-1 h-9 px-3 text-sm')}>
+                  <Button loading={answering} onClick={() => answer(e, 'accept', 'You joined the event')} aria-label={`Accept: ${e.name}`} className={cn(ADD, 'mr-1 h-9 px-3 text-sm')}>
                     Accept
                   </Button>
                 </>

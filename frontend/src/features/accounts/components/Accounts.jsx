@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'sonner';
 import api from '@/utils/httpMethods';
@@ -24,7 +24,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-function DeleteDialog({ account, formatAmount, onClose, onConfirm }) {
+function DeleteDialog({ account, formatAmount, busy, onClose, onConfirm }) {
   const [typed, setTyped] = useState('');
   const [recurring, setRecurring] = useState(0);
 
@@ -71,6 +71,7 @@ function DeleteDialog({ account, formatAmount, onClose, onConfirm }) {
           </Button>
           <Button
             variant="outline"
+            loading={busy}
             disabled={typed.toUpperCase() !== 'DELETE'}
             onClick={onConfirm}
             className="rounded-xl bg-bg2 border-[var(--red)] text-[var(--red)] hover:bg-[var(--red-bg)] hover:text-[var(--red)]"
@@ -121,17 +122,25 @@ export default function Accounts() {
     return () => clearTimeout(timer);
   }, [panel, editing, deleting]);
 
+  const patching = useRef(false);
   const patch = async (account, changes, done) => {
+    if (patching.current) return;
+    patching.current = true;
     try {
       const res = await api.patch(`/accounts/${account.id}`, changes);
       dispatch(updateAccount(res?.data));
       toast.success(done);
     } catch (e) {
       toast.error(e?.response?.data?.message || 'Could not update the account');
+    } finally {
+      patching.current = false;
     }
   };
 
+  const [removing, setRemoving] = useState(false);
   const remove = async () => {
+    if (removing) return;
+    setRemoving(true);
     try {
       await api.delete(`/accounts/${deleting.id}`);
       dispatch(removeAccount(deleting.id));
@@ -139,6 +148,8 @@ export default function Accounts() {
       setDeleting(null);
     } catch (e) {
       toast.error(e?.response?.data?.message || 'Could not delete the account');
+    } finally {
+      setRemoving(false);
     }
   };
 
@@ -237,6 +248,7 @@ export default function Accounts() {
           account={deleting}
           formatAmount={formatAmount}
           onClose={() => setDeleting(null)}
+          busy={removing}
           onConfirm={remove}
         />
       )}
