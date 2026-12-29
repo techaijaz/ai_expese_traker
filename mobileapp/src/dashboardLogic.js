@@ -1,5 +1,6 @@
 // Card logic of the Dashboard, ported from the web (frontend/src/features/dashboard and utils/dashboardMath.js) with Date instead of dayjs.
 import { formatAmount, formatDate, parseDate } from './format.js'
+import { cameIn } from './transactionsLogic.js'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const round = (n) => Math.round(n * 100) / 100
@@ -89,12 +90,10 @@ export function categoryRows(categories) {
   return (rest > 0 ? [...all.slice(0, 4), { name: 'Other', value: rest }] : all.slice(0, 4)).map((r) => ({ ...r, share: Math.round((r.value / total) * 100) }))
 }
 
-const MONEY_IN = ['BORROWED', 'REPAY_IN', 'REPAYMENT_IN']
-
 export function recentRow(txn) {
   const type = String(txn.type).toLowerCase()
   const isTransfer = type === 'transfer'
-  const isIn = type === 'income' || type === 'repayment' || (type === 'debt' && MONEY_IN.includes(txn.debtType))
+  const isIn = cameIn(txn)
   const date = formatDate(txn.date)
   return {
     title: txn.title,

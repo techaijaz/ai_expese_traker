@@ -128,3 +128,8 @@ test('recentRow: date follows the chosen format', () => {
   setRegion({ dateFormat: 'DD/MM/YYYY' })
   assert.ok(r.about.endsWith('2026-12-01'))
 })
+
+test('recentRow: paying a loan back out is money out, being paid back is money in', () => {
+  assert.equal(recentRow({ type: 'repayment', debtType: 'REPAY_OUT', title: 'Paid Rahul', amount: 5, date: '2026-12-01' }).sign, '-')
+  assert.equal(recentRow({ type: 'repayment', debtType: 'REPAY_IN', title: 'Rahul paid', amount: 5, date: '2026-12-01' }).sign, '+')
+})

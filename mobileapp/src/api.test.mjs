@@ -137,3 +137,9 @@ test('updateUser counts as a local write', async () => {
   await api.updateUser({ avatar: 'a.jpg' })
   assert.equal(api.writes(), before + 1)
 })
+
+test('every request says how far the phone clock is from UTC, as the web does', async () => {
+  const { api, calls } = setup(() => reply(200, 'ok'))
+  await api.request('GET', '/transactions')
+  assert.equal(calls[0][1].headers['X-Tz-Offset'], String(-new Date().getTimezoneOffset()))
+})

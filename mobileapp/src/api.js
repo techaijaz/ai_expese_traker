@@ -23,6 +23,8 @@ export function createApi({ baseUrl, fetch, store }) {
         headers: {
           // a form needs fetch to add its own boundary, so no Content-Type for it
           ...(!isForm && { 'Content-Type': 'application/json' }),
+          // dates are the phone's own clock; the server needs to know how far it is from UTC (the web sends the same)
+          'X-Tz-Offset': String(-new Date().getTimezoneOffset()),
           ...(session && { Authorization: `Bearer ${session.accessToken}` })
         },
         body: isForm ? body : body && JSON.stringify(body)

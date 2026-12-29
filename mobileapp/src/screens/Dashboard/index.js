@@ -14,14 +14,14 @@ import useDashboardData from './useDashboardData'
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 // One card: a heading and a body that loads, fails and retries on its own
-const Panel = ({ title, note, aside, link, data, what, onRetry, children }) => (
+const Panel = ({ title, note, aside, link, onLink, data, what, onRetry, children }) => (
   <Card>
-    <Section title={title} note={note} aside={data && !(data instanceof Error) ? aside : undefined} link={link} />
+    <Section title={title} note={note} aside={data && !(data instanceof Error) ? aside : undefined} link={link} onLink={onLink} />
     <PanelState data={data} what={what} onRetry={onRetry}>{children}</PanelState>
   </Card>
 )
 
-export default function Dashboard() {
+export default function Dashboard({ onGo }) {
   const { data, reload } = useDashboardData()
   const now = new Date()
   const daysLeft = Math.max(1, new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate())
@@ -50,7 +50,7 @@ export default function Dashboard() {
       <Panel title="Where it went" data={data.categories} what="categories" onRetry={reload}>
         {(categories) => <CategoryBars categories={categories} />}
       </Panel>
-      <Panel title="Recent" link="View all" data={data.recent} what="recent transactions" onRetry={reload}>
+      <Panel title="Recent" link="View all" onLink={() => onGo?.('transactions')} data={data.recent} what="recent transactions" onRetry={reload}>
         {(transactions) => <RecentTransactions transactions={transactions} />}
       </Panel>
     </View>

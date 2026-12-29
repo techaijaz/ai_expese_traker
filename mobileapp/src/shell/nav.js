@@ -1,7 +1,7 @@
 // The one list the bottom bar and the More panel are built from. Adding a page = one entry here and one screen in Shell.
 export const NAV = [
   { key: 'dashboard', label: 'Dashboard', icon: 'LayoutDashboard', section: null, bar: true, ready: true },
-  { key: 'transactions', label: 'Transactions', icon: 'ArrowLeftRight', section: null, bar: true, ready: false },
+  { key: 'transactions', label: 'Transactions', icon: 'ArrowLeftRight', section: null, bar: true, ready: true },
   { key: 'accounts', label: 'Accounts', icon: 'Building2', section: null, bar: true, ready: false },
   { key: 'budget', label: 'Budget', icon: 'Wallet', section: 'Money', bar: false, ready: false },
   { key: 'recurring', label: 'Recurring', icon: 'RefreshCcw', section: 'Money', bar: false, ready: false },

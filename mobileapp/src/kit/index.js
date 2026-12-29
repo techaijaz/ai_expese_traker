@@ -24,17 +24,23 @@ export function Section({ title, note, aside, link, onLink }) {
 }
 
 // A list row: a square mark, two or three lines, something on the right
-export function Row({ mark, tone = 'later', title, children, right, first }) {
+export function Row({ mark, tone = 'later', title, children, right, first, onPress }) {
   const t = tones[tone]
-  return (
-    <View style={[st.row, first && st.rowFirst]}>
+  const body = (
+    <>
       <View style={[st.mark, { backgroundColor: t.bg }]}>{typeof mark === 'string' && ICONS[mark] ? <Icon name={mark} size={22} color={t.fg} /> : typeof mark === 'string' ? <Text style={[st.markText, { color: t.fg }]}>{mark}</Text> : mark}</View>
       <View style={st.rowMain}>
         <Text style={st.rowTitle} numberOfLines={1}>{title}</Text>
         {children}
       </View>
       {right}
-    </View>
+    </>
+  )
+  if (!onPress) return <View style={[st.row, first && st.rowFirst]}>{body}</View>
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => [st.row, first && st.rowFirst, pressed && st.rowPressed]}>
+      {body}
+    </Pressable>
   )
 }
 
@@ -69,6 +75,7 @@ export const st = createStyles((theme) => ({
   link: { fontSize: 14, fontWeight: '700', color: theme.link },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: 1, borderTopColor: theme.border },
   rowFirst: { borderTopWidth: 0 },
+  rowPressed: { backgroundColor: theme.bg3 },
   mark: { width: 48, height: 48, borderRadius: theme.radius.tile, alignItems: 'center', justifyContent: 'center' },
   markText: { fontSize: 20, fontWeight: '700' },
   rowMain: { flex: 1, minWidth: 0 },

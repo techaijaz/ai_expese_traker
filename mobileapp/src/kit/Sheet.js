@@ -1,0 +1,34 @@
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { createStyles } from '../theme'
+
+// A sheet from the bottom. The Android back button closes it before anything behind it (Modal's onRequestClose).
+export default function Sheet({ visible, onClose, label, children }) {
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <SafeAreaProvider>
+        <Body onClose={onClose} label={label}>{children}</Body>
+      </SafeAreaProvider>
+    </Modal>
+  )
+}
+
+function Body({ onClose, label, children }) {
+  const { bottom } = useSafeAreaInsets()
+  return (
+    <View style={st.root}>
+      <Pressable accessibilityLabel={`Close ${label}`} style={st.backdrop} onPress={onClose} />
+      <View style={[st.sheet, { paddingBottom: 16 + bottom }]}>
+        <View style={st.grab} />
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView>
+      </View>
+    </View>
+  )
+}
+
+const st = createStyles((theme) => ({
+  root: { flex: 1, justifyContent: 'flex-end' },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)' },
+  sheet: { maxHeight: '85%', backgroundColor: theme.bg2, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 10, paddingHorizontal: 20 },
+  grab: { alignSelf: 'center', width: 44, height: 5, borderRadius: 9, backgroundColor: theme.bg4, marginBottom: 14 }
+}))
