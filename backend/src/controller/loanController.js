@@ -148,7 +148,7 @@ export default {
                 interestRate: value.interestRate !== undefined ? value.interestRate : loan.interestRate
             }
 
-            const result = await databaseService.updateTransaction(loan.transaction?.publicId, userId, txPayload)
+            const result = await databaseService.updateTransaction(loan.transaction?.publicId, userId, txPayload, null, { userEdit: true })
 
             logger.audit('LOAN_UPDATED', { userId: req.authenticatedUser.publicId, loanId: req.params.id, updatedFields: Object.keys(value) })
 

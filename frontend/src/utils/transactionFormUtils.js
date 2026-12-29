@@ -17,9 +17,33 @@ export const getAvailableToSpend = (account, balance) => {
       ? Number(balance)
       : Number(account?.balance || 0);
   if (account?.type === 'CREDIT_CARD') {
-    return Number(account.creditLimit || 0) + bal;
+    // A card with no limit set has no limit (the server lets it spend)
+    if (!Number(account.creditLimit)) return Infinity;
+    return Number(account.creditLimit) + bal;
   }
   return bal;
+};
+
+const MONEY_OUT = { debt: ['LENT'], repayment: ['REPAY_OUT', 'REPAYMENT_OUT'] };
+
+/**
+ * What an existing entry did to one account's balance (negative: took money out). Editing frees that
+ * up again, so the form adds it back: the same sum the server uses before it checks an edit.
+ */
+export const entryEffectOn = (entry, accountId) => {
+  if (!entry || !accountId) return 0;
+  const amount = Number(entry.amount || 0);
+  const type = String(entry.type || '').toLowerCase();
+  const debtType = String(entry.debtType || '').toUpperCase();
+  const from = String(resolveEntityId(entry.accountId));
+  const to = String(resolveEntityId(entry.targetAccountId));
+  let effect = 0;
+  if (from === String(accountId)) {
+    const out = type === 'expense' || type === 'transfer' || (MONEY_OUT[type] || []).includes(debtType);
+    effect += out ? -amount : amount;
+  }
+  if (type === 'transfer' && to === String(accountId)) effect += amount;
+  return effect;
 };
 
 /** Radix Select needs undefined (not "") when nothing is selected. */

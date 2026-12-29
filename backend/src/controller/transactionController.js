@@ -245,11 +245,13 @@ export default {
                 userId: userId
             }
             if (value.date) payload.date = dayjs(value.date).utc().toDate()
+            // an emptied due date is cleared; '' would be refused by the database
+            if (value.dueDate === '') payload.dueDate = null
 
             const transaction = await databaseService.getPopulatedTransaction(transactionId, userId)
             if (!transaction) return httpError(next, new Error('Transaction not found'), req, 404)
 
-            const result = await databaseService.updateTransaction(transactionId, userId, payload)
+            const result = await databaseService.updateTransaction(transactionId, userId, payload, null, { userEdit: true })
             const populatedTransaction = await databaseService.getPopulatedTransaction(transactionId, userId)
 
             logger.audit('TRANSACTION_UPDATED', { userId: req.authenticatedUser.publicId, transactionId, updatedFields: Object.keys(value) })

@@ -57,6 +57,7 @@ import { closedNote, moveOf, openFirst, personLabel } from '@/features/loans/clo
 import {
   buildEditFormValues,
   findCategoryByName,
+  entryEffectOn,
   getAvailableToSpend,
   isOpeningBalanceTransaction,
   mergeAccountOptions,
@@ -206,18 +207,8 @@ const TransactionPopup = ({
     : 0;
 
   const effectiveBalance = useMemo(() => {
-    let balance = accountBalance;
-    if (editTransaction && editTransaction.type?.toLowerCase() === 'expense') {
-      const originalAccountId = String(
-        editTransaction.accountId?.publicId || 
-        editTransaction.accountId?.id || 
-        editTransaction.accountId || ''
-      );
-      if (String(selectedAccountId) === originalAccountId) {
-        balance += Number(editTransaction.amount || 0);
-      }
-    }
-    return balance;
+    // What the entry being edited already did to this account is undone before the new one is checked
+    return accountBalance - entryEffectOn(editTransaction, selectedAccountId);
   }, [accountBalance, editTransaction, selectedAccountId]);
 
   const availableToSpend = useMemo(
@@ -679,7 +670,7 @@ const TransactionPopup = ({
             {selectedAccount && (
               <span className="text-accent normal-case font-bold tracking-tight">
                 {selectedAccount.type === 'CREDIT_CARD' ? 'Avail' : 'Bal'}:{' '}
-                {formatAmount(displayAvailable)}
+                {Number.isFinite(displayAvailable) ? formatAmount(displayAvailable) : 'No limit'}
               </span>
             )}
           </Label>

@@ -11,6 +11,8 @@ export default function TransactionDetail({ transaction: t, onClose, onEdit, onD
 
   const entry = readEntry(t);
   const isEmi = entry.type === 'repayment' && entry.title.startsWith('EMI Payment - ');
+  // The server refuses to edit these too; the button is only hidden so nobody presses it for nothing
+  const locked = isEmi || (entry.type === 'repayment' && entry.title.startsWith('Prepayment - '));
   const lines = [
     ['Date', formatDate(t.date)],
     [t.targetAccountId?.name ? 'From → To' : 'Account', entry.route],
@@ -44,15 +46,18 @@ export default function TransactionDetail({ transaction: t, onClose, onEdit, onD
         <p className="text-sm text-text3">This account was deleted, so this entry stays as it is and cannot be changed.</p>
       ) : (
         <div className="flex gap-3">
-          <Button onClick={() => onEdit(t)} className="h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 font-bold text-white">
-            Edit
-          </Button>
+          {!locked && (
+            <Button onClick={() => onEdit(t)} className="h-11 flex-1 rounded-[999px] bg-accent active:brightness-90 font-bold text-white">
+              Edit
+            </Button>
+          )}
           <Button variant="outline" onClick={() => onDelete(t)} className="h-11 flex-1 rounded-[999px] border-red bg-transparent font-bold text-red">
             Delete
           </Button>
         </div>
       )}
-      {isEmi && !t.accountDeleted && <p className="text-sm text-text3">Deleting this makes the instalment due again.</p>}
+      {isEmi && !t.accountDeleted && <p className="text-sm text-text3">A loan EMI cannot be edited. Delete it to make the instalment due again, then pay it again.</p>}
+      {locked && !isEmi && !t.accountDeleted && <p className="text-sm text-text3">A loan prepayment cannot be edited.</p>}
     </SidePanel>
   );
 }

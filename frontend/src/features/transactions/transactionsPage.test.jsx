@@ -187,9 +187,22 @@ describe('one entry', () => {
     expect(screen.getByText(/This account was deleted, so this entry stays as it is and cannot be changed/)).toBeInTheDocument();
   });
 
-  it('warns that deleting an EMI makes the instalment due again', () => {
+  it('offers no Edit for an EMI, only Delete, and says how to correct it', () => {
     show(entry({ title: 'EMI Payment - HDFC (Inst#3)', type: 'repayment', debtType: 'REPAY_OUT' }));
-    expect(screen.getByText(/due again/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+    expect(screen.getByText(/cannot be edited. Delete it to make the instalment due again/)).toBeInTheDocument();
+  });
+
+  it('offers no Edit for a loan prepayment', () => {
+    show(entry({ title: 'Prepayment - HDFC', type: 'repayment', debtType: 'REPAY_OUT' }));
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(screen.getByText(/prepayment cannot be edited/)).toBeInTheDocument();
+  });
+
+  it('still offers Edit for an ordinary repayment', () => {
+    show(entry({ title: 'Paid Ali', type: 'repayment', debtType: 'REPAY_OUT' }));
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
   });
 
   it('shows nothing until an entry is chosen', () => {

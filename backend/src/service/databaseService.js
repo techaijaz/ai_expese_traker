@@ -89,7 +89,7 @@ export const entryEffects = ({ type, debtType, amount, accountId, targetAccountI
     else if (type === 'income') out.accounts[accountId] = value
     else if (type === 'transfer') {
         out.accounts[accountId] = -value
-        out.accounts[targetAccountId] = value
+        out.accounts[targetAccountId] = (out.accounts[targetAccountId] || 0) + value
     } else if (type === 'debt') {
         const isLending = debtType === 'LENT'
         out.accounts[accountId] = isLending ? -value : value
@@ -173,6 +173,31 @@ const spendsFromAccount = (type, debtType) => type !== 'transfer' && takesMoney(
 /** An investment account holds money to grow, not to spend: move it to a bank account first. */
 const assertSpendable = (account) => {
     if (account.type === 'INVESTMENT') throw refusal(`${account.name} is an investment account. Move the money to a bank account first, then pay from there.`)
+}
+
+/** A transfer moves money between two accounts; from and to the same one would only confuse the books. */
+const assertTwoAccounts = (account, targetAccount) => {
+    if (account && targetAccount && account.id === targetAccount.id) throw refusal('Choose two different accounts')
+}
+
+/** A loan EMI is tied to its schedule and a prepayment redraws it, so neither is edited: an EMI is deleted and paid again. */
+const assertEditable = async (transaction, userId, connection) => {
+    if (await loanScheduleModel.findByTransactionIdInternal(transaction.id, userId, connection)) {
+        throw Object.assign(new Error('This is a loan EMI, so it cannot be edited. Delete it and pay the instalment again.'), { clientStatus: 409 })
+    }
+    if (await formalLoanModel.isPrepayment(transaction, userId, connection)) {
+        throw Object.assign(new Error('This is a loan prepayment, so it cannot be edited.'), { clientStatus: 409 })
+    }
+}
+
+/** An edit may not leave an account lower than it can go: zero, or a card's limit. `delta` is the (negative) change. */
+const assertStaysAbove = (account, delta) => {
+    const after = diff(Number(account.balance), -delta)
+    if (account.type === 'CREDIT_CARD') {
+        if (Number(account.creditLimit) > 0 && after < -Number(account.creditLimit)) throw refusal(`This would take ${account.name} past its credit limit.`)
+    } else if (after < 0) {
+        throw refusal(`This would take ${account.name} below zero.`)
+    }
 }
 
 /** Inactive accounts take no new entries. */
@@ -682,6 +707,7 @@ const databaseService = {
                 targetAccount = await resolveAccount(payload.targetAccountId)
                 if (!targetAccount) throw new Error('Target account not found')
             }
+            assertTwoAccounts(account, targetAccount)
             assertActive(account, targetAccount)
 
             let category = await resolveCategory(payload.categoryId)
@@ -833,7 +859,7 @@ const databaseService = {
     countTransactions: (userId, filters) => {
         return transactionModel.countAll(userId, filters)
     },
-    updateTransaction: async (id, userId, payload, existingConnection = null) => {
+    updateTransaction: async (id, userId, payload, existingConnection = null, { userEdit = false } = {}) => {
         const callback = async (connection) => {
             // 1. Fetch Old Transaction (Internal)
             const resolveTx = async (txId) => {
@@ -844,6 +870,8 @@ const databaseService = {
 
             const oldTransaction = await resolveTx(id)
             if (!oldTransaction) throw new Error('Transaction not found')
+            // Only an edit a person makes by hand (the transaction and loan screens) is stopped here. The opening-balance and asset screens move their own entries.
+            if (userEdit) await assertEditable(oldTransaction, userId, connection)
 
             // 2. Resolve public IDs to internal IDs for the payload
             // 2. Resolve IDs (Handle both internal integers and public UUIDs)
@@ -866,30 +894,30 @@ const databaseService = {
                     : await accountModel.findByPublicIdInternal(val, userId, connection)
             }
 
-            const resolveCategory = async (val, oldId) => {
-                if (val === undefined) return oldId ? await categoryModel.findByIdInternal(oldId, userId, connection) : null
+            // The entry's own category or person stays linked, sent again or left out, even if it was deleted since.
+            // Any other id must exist; null clears the link.
+            const resolveOwn = async (table, label, finders, val, oldId) => {
+                const [byId, byPublicId] = finders
+                const [[own]] = oldId ? await connection.query(`SELECT id, publicId FROM ${table} WHERE id = ? AND userId = ?`, [oldId, userId]) : [[]]
+                if (val === undefined || (own && (val === own.publicId || val === own.id))) return own ? { id: own.id } : null
                 if (!val) return null
-                return typeof val === 'number'
-                    ? await categoryModel.findByIdInternal(val, userId, connection)
-                    : await categoryModel.findByPublicIdInternal(val, userId, connection)
+                const found = typeof val === 'number' ? await byId(val, userId, connection) : await byPublicId(val, userId, connection)
+                if (!found) throw Object.assign(new Error(`${label} not found`), { clientStatus: 404 })
+                return found
             }
-
-            const resolveParty = async (val, oldId) => {
-                if (val === undefined) return oldId ? await partyModel.findByIdInternal(oldId, userId, connection) : null
-                if (!val) return null
-                return typeof val === 'number'
-                    ? await partyModel.findByIdInternal(val, userId, connection)
-                    : await partyModel.findByPublicIdInternal(val, userId, connection)
-            }
+            const resolveCategory = (val, oldId) => resolveOwn('categories', 'Category', [categoryModel.findByIdInternal, categoryModel.findByPublicIdInternal], val, oldId)
+            const resolveParty = (val, oldId) => resolveOwn('parties', 'Person', [partyModel.findByIdInternal, partyModel.findByPublicIdInternal], val, oldId)
 
             const account = await resolveAccount(payload.accountId, oldTransaction.accountId)
-            if (!account) throw new Error('Account not found')
+            if (!account) throw Object.assign(new Error('Account not found'), { clientStatus: 404 })
 
             const type = payload.type !== undefined ? payload.type : oldTransaction.type
             // Only a transfer has a second account, and only a loan or repayment has a person
             const targetAccount = type === 'transfer' ? await resolveAccount(payload.targetAccountId, oldTransaction.targetAccountId) : null
             const isPersonal = (t) => t === 'debt' || t === 'repayment'
             const leftPersonal = isPersonal(oldTransaction.type) && !isPersonal(type)
+            if (type === 'transfer' && !targetAccount) throw refusal('Target account required for transfer')
+            assertTwoAccounts(account, targetAccount)
             assertActive(...[account, targetAccount].filter((a) => a && !own[a.id]))
             const category = await resolveCategory(payload.categoryId, oldTransaction.categoryId)
             const party = leftPersonal ? null : await resolveParty(payload.partyId, oldTransaction.partyId)
@@ -907,10 +935,6 @@ const databaseService = {
             if (payload.amount !== undefined) internalPayload.amount = entryAmountOf(payload.amount, { allowZero: true })
             // Only when the edit touches it, so an old row with an odd value can still be renamed
             if (payload.type !== undefined || payload.debtType !== undefined) internalPayload.debtType = directionOf(type, internalPayload.debtType)
-
-            if (internalPayload.type === 'transfer' && !internalPayload.targetAccountId) {
-                throw new Error('Target account required for transfer')
-            }
 
             // 3. Move only the difference between the old entry and the new one.
             // Undoing and redoing it is not safe: an investment balance stops at 0,
@@ -936,6 +960,14 @@ const databaseService = {
             for (const id of Object.keys({ ...before.accounts, ...after.accounts })) {
                 const row = rows[id]
                 if (row && Number(row.isActive) === 0 && diff(after.accounts[id], before.accounts[id])) throw refusal(`${row.name} is inactive. Turn it back on to change this amount.`)
+            }
+
+            // An edit by hand may not take any account lower than it can go (income lowered or moved, a transfer cut)
+            if (userEdit) {
+                for (const id of Object.keys({ ...before.accounts, ...after.accounts })) {
+                    const delta = diff(after.accounts[id], before.accounts[id])
+                    if (delta < 0) assertStaysAbove(await accountModel.findByIdInternal(Number(id), userId, connection, true), delta)
+                }
             }
 
             const updatedAccounts = []

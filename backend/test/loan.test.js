@@ -36,6 +36,22 @@ describe('Loan API BOLA Checks', () => {
         findUserSpy.mockResolvedValue(user)
     }
 
+    describe('editing a received loan', () => {
+        test('goes through the same below-zero check as the transactions screen', async () => {
+            setupAuth(_mockUserA)
+            const party = { publicId: validUUID, name: 'Ali' }
+            findLoanSpy.mockResolvedValue({ id: 1, type: 'BORROWED', amount: 100, date: new Date(), party, account: { publicId: validUUID }, transaction: { publicId: validUUID } })
+            jest.spyOn(databaseService, 'findPartyById').mockResolvedValue(party)
+            updateLoanSpy.mockRejectedValue(Object.assign(new Error('This would take HDFC below zero.'), { clientStatus: 400 }))
+
+            const response = await request(app).patch(`/api/v1/loans/${loanId}`).set('Cookie', ['accessToken=mock-token']).send({ amount: 10 })
+
+            expect(updateLoanSpy).toHaveBeenCalledWith(validUUID, 'user-a', expect.any(Object), null, { userEdit: true })
+            expect(response.statusCode).toBe(400)
+            expect(response.body.message).toMatch(/below zero/)
+        })
+    })
+
     describe('BOLA Protection', () => {
         test('should prevent User B from updating User A\'s loan', async () => {
             setupAuth(mockUserB)

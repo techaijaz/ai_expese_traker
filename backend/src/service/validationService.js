@@ -207,7 +207,8 @@ export const validationTransactionBody = Joi.object({
     type: Joi.string().valid('expense', 'income', 'transfer', 'debt', 'repayment').required(),
     amount: entryAmount.required(),
     title: Joi.string().min(2).max(100).trim().required(),
-    description: Joi.string().max(500).trim().allow(null, '').optional(),
+    // Older apps still send this; there is no such column, so it is dropped
+    description: Joi.any().strip(),
     categoryId: Joi.string().uuid().optional().allow(null, ''),
     partyId: Joi.string().uuid().optional().allow(null, ''),
     targetAccountId: Joi.string()
@@ -222,8 +223,8 @@ export const validationTransactionBody = Joi.object({
     billUrl: Joi.string().uri().allow(null, '').optional(),
     recurringId: Joi.string().uuid().optional().allow(null, ''),
     debtType: Joi.string().valid(...ALL_DEBT_TYPES).optional().allow(null, ''),
-    dueDate: Joi.date().optional().allow(null, ''),
-    interestRate: Joi.number().optional().default(0),
+    dueDate: Joi.date().empty('').optional().allow(null),
+    interestRate: Joi.number().min(0).max(100).optional().default(0),
     pendingStatus: Joi.number().valid(0, 1).default(0)
 }).unknown(false)
 
@@ -231,7 +232,7 @@ export const validationUpdateTransactionBody = Joi.object({
     date: Joi.date().optional(),
     amount: entryAmount.optional(),
     title: Joi.string().min(2).max(100).trim().optional(),
-    description: Joi.string().max(500).trim().allow(null, '').optional(),
+    description: Joi.any().strip(),
     categoryId: Joi.string().uuid().allow(null, '').optional(),
     partyId: Joi.string().uuid().allow(null, '').optional(),
     accountId: Joi.string().uuid().optional(),
@@ -239,7 +240,7 @@ export const validationUpdateTransactionBody = Joi.object({
     targetAccountId: Joi.string().uuid().optional().allow(null, ''),
     debtType: Joi.string().valid(...ALL_DEBT_TYPES).optional().allow(null, ''),
     dueDate: Joi.date().optional().allow(null, ''),
-    interestRate: Joi.number().optional(),
+    interestRate: Joi.number().min(0).max(100).optional(),
     notes: Joi.string().max(500).trim().allow(null, '').optional(),
     tags: Joi.array().items(Joi.string().trim()).optional(),
     billUrl: Joi.string().uri().allow(null, '').optional(),
