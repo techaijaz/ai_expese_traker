@@ -6,6 +6,7 @@ import categoryModel from '../src/model/categoryModel.js'
 import partyModel from '../src/model/partyModel.js'
 import loanModel from '../src/model/loanModel.js'
 import loanScheduleModel from '../src/model/loanScheduleModel.js'
+import assetModelRef from '../src/model/assetModel.js'
 import formalLoanModel from '../src/model/formalLoanModel.js'
 import pool from '../src/config/database.js'
 import { validationTransactionBody, validationUpdateTransactionBody } from '../src/service/validationService.js'
@@ -205,6 +206,56 @@ describe('editing an entry: guards', () => {
             jest.restoreAllMocks()
             setup({ old: { type: 'expense', amount: 10, accountId: 1 }, accounts: { 1: { publicId: 'a', balance: 50, type: 'BANK' } } })
             await refused(edit({ type: 'transfer' }), /Target account required for transfer/, 400)
+        })
+    })
+
+    describe('deleting an entry cannot take an account below what it can hold either', () => {
+        const remove = () => databaseService.deleteTransaction(9, USER)
+        const arrange = (old, accounts) => {
+            const r = setup({ old, accounts })
+            jest.spyOn(transactionModel, 'deleteInternal').mockResolvedValue(true)
+            jest.spyOn(assetModelRef, 'deleteByTransactionId').mockResolvedValue(true)
+            return r
+        }
+        const income = { type: 'income', amount: 10000, accountId: 1 }
+
+        test('an income whose money was spent since is refused, and nothing moves', async () => {
+            const { book } = arrange(income, { 1: { publicId: 'a', balance: 8000, type: 'BANK' } })
+            await refused(remove(), /below zero\. The money from this entry has already been used/)
+            expect(book[1].balance).toBe(8000)
+            expect(transactionModel.deleteInternal).not.toHaveBeenCalled()
+        })
+        test('an income that is all still there can be deleted, down to exactly zero', async () => {
+            const { book } = arrange(income, { 1: { publicId: 'a', balance: 10000, type: 'BANK' } })
+            await remove()
+            expect(book[1].balance).toBe(0)
+            expect(transactionModel.deleteInternal).toHaveBeenCalled()
+        })
+        test('a loan received (BORROWED) and a transfer target are checked the same way', async () => {
+            arrange({ type: 'debt', debtType: 'BORROWED', amount: 500, accountId: 1, partyId: 7 }, { 1: { publicId: 'a', balance: 100, type: 'BANK' } })
+            await refused(remove(), /below zero/)
+            jest.restoreAllMocks()
+            arrange({ type: 'transfer', amount: 500, accountId: 1, targetAccountId: 2 }, { 1: { publicId: 'a', balance: 0, type: 'BANK' }, 2: { publicId: 'b', balance: 100, type: 'BANK' } })
+            await refused(remove(), /Acc2 below zero/)
+        })
+        test('an investment marked down says so, not that the money was spent', async () => {
+            const { book } = arrange({ type: 'income', amount: 1000, accountId: 1 }, { 1: { publicId: 'f', balance: 600, type: 'INVESTMENT' } })
+            await refused(remove(), /worth less than this entry now\. Update its value first/)
+            expect(book[1].balance).toBe(600)
+            expect(transactionModel.deleteInternal).not.toHaveBeenCalled()
+        })
+        test('a card may go to its limit but not past it', async () => {
+            arrange({ type: 'income', amount: 100, accountId: 1 }, { 1: { publicId: 'a', balance: -950, type: 'CREDIT_CARD', creditLimit: 1000 } })
+            await refused(remove(), /credit limit/)
+        })
+        test('deleting an expense, or a transfer to oneself, only gives money back', async () => {
+            const { book } = arrange({ type: 'expense', amount: 50, accountId: 1 }, { 1: { publicId: 'a', balance: 0, type: 'BANK' } })
+            await remove()
+            expect(book[1].balance).toBe(50)
+            jest.restoreAllMocks()
+            const same = arrange({ type: 'transfer', amount: 70, accountId: 1, targetAccountId: 1 }, { 1: { publicId: 'a', balance: 5, type: 'BANK' } })
+            await remove()
+            expect(same.book[1].balance).toBe(5)
         })
     })
 

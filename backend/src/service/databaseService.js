@@ -191,12 +191,12 @@ const assertEditable = async (transaction, userId, connection) => {
 }
 
 /** An edit may not leave an account lower than it can go: zero, or a card's limit. `delta` is the (negative) change. */
-const assertStaysAbove = (account, delta) => {
+const assertStaysAbove = (account, delta, hint = '') => {
     const after = diff(Number(account.balance), -delta)
     if (account.type === 'CREDIT_CARD') {
-        if (Number(account.creditLimit) > 0 && after < -Number(account.creditLimit)) throw refusal(`This would take ${account.name} past its credit limit.`)
+        if (Number(account.creditLimit) > 0 && after < -Number(account.creditLimit)) throw refusal(`This would take ${account.name} past its credit limit.${hint}`)
     } else if (after < 0) {
-        throw refusal(`This would take ${account.name} below zero.`)
+        throw refusal(`This would take ${account.name} below zero.${hint}`)
     }
 }
 
@@ -330,7 +330,7 @@ const investedAfter = async (accountId, userId, oldEntry, newEntry, connection) 
  * party debt right again, then soft-deletes it and what hangs off it (an EMI, a loan record, an asset).
  * Used by deleteTransaction and by deleteAsset, so an asset's purchase is undone the same way.
  */
-const removeTransaction = async (transaction, userId, connection) => {
+const removeTransaction = async (transaction, userId, connection, { guardBalance = false } = {}) => {
     const emi = await loanScheduleModel.findByTransactionIdInternal(transaction.id, userId, connection)
 
     // A prepayment redraws the whole schedule, so there is nothing to simply put back
@@ -344,6 +344,25 @@ const removeTransaction = async (transaction, userId, connection) => {
         const row = await accountModel.findByIdInternal(accountId, userId, connection, true)
         if (row && Number(row.isDeleted) === 1) throw frozen(row)
         if (row && Number(row.isActive) === 0 && Number(transaction.amount) !== 0) throw refusal(`${row.name} is inactive. Turn it back on to delete this.`)
+    }
+
+    // Taking money back out (an income, a loan received) must not leave an account lower than it can go:
+    // the money was spent since, so those entries have to be put right first.
+    if (guardBalance) {
+        for (const [accountId, effect] of Object.entries(entryEffects(transaction).accounts)) {
+            const delta = diff(0, effect)
+            if (delta < 0) {
+                const account = await accountModel.findByIdInternal(Number(accountId), userId, connection, true)
+                // an investment is marked up and down, so "already used" would be untrue for it
+                assertStaysAbove(
+                    account,
+                    delta,
+                    account.type === 'INVESTMENT'
+                        ? ' It is worth less than this entry now. Update its value first, then delete this.'
+                        : ' The money from this entry has already been used, so change or delete those entries first.'
+                )
+            }
+        }
     }
 
     const invested = []
@@ -1106,7 +1125,7 @@ const databaseService = {
             const transaction = await resolveTx(id)
             if (!transaction) throw new Error('Transaction not found')
 
-            return removeTransaction(transaction, userId, connection)
+            return removeTransaction(transaction, userId, connection, { guardBalance: true })
         })
     },
 
