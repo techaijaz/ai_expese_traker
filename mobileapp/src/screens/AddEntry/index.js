@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { accountLabelOf, availableOf, closedNote, DAY_CHOICES, dayChoices, directionSentence, fromAccounts, hasExtras, hasTitle, LOAN_OPTIONS, paysOut, personOptions, REPAY_OPTIONS, saveLabel, TABS, toAccounts } from '../../entryLogic'
+import { accountLabelOf, availableOf, closedNote, directionSentence, fromAccounts, hasExtras, hasTitle, LOAN_OPTIONS, paysOut, personOptions, REPAY_OPTIONS, saveLabel, TABS, toAccounts } from '../../entryLogic'
 import { alreadyMoved, availableForEdit, changedFields, formFromEntry, hasExtrasSaved, updateLabel, withOwn } from '../../editLogic'
 import { formatAmount } from '../../format'
 import { Icon } from '../../kit'
@@ -56,7 +56,6 @@ function Form({ entry, close }) {
   const names = { category: cats.find((c) => c.value === form.categoryId)?.label, party: person?.name }
   const note = type === 'debt' || type === 'repayment' ? closedNote(person, form.direction, form.amount, formatAmount, alreadyMoved(txn, form.partyId)) : ''
   const accountLabel = accountLabelOf(form)
-  const days = dayChoices(new Date(), DAY_CHOICES)
   const buttonText = editing ? updateLabel(form, txn) : saveLabel(form)
 
   return (
@@ -115,11 +114,7 @@ function Form({ entry, close }) {
             ) : null}
 
             <Label changed={changes.has('date')}>Date</Label>
-            {editing ? (
-              <DatePicker value={form.date} disabled={busy} changed={changes.has('date')} onChange={(date) => change({ date })} />
-            ) : (
-              <PickerSheet full title="Date" value={form.daysAgo} options={days} onChange={(daysAgo) => change({ daysAgo })} />
-            )}
+            <DatePicker value={form.date || new Date()} disabled={busy} changed={changes.has('date')} onChange={(date) => change({ date })} />
 
             {form.tab === 'expense' || form.tab === 'income' ? (
               <View>

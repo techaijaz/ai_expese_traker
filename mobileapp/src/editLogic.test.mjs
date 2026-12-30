@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { alreadyMoved, availableForEdit, hasExtrasSaved, changedFields, editBody, editRequest, entryEffectOn, formFromEntry, lockOf, monthGrid, ownAccounts, updateLabel, validateEdit, withDay, withOwn } from './editLogic.js'
-import { closedNote, fromAccounts, settle, withTab } from './entryLogic.js'
+import { alreadyMoved, availableForEdit, hasExtrasSaved, changedFields, editBody, editRequest, entryEffectOn, formFromEntry, lockOf, monthGrid, ownAccounts, updateLabel, validateEdit, withOwn } from './editLogic.js'
+import { closedNote, fromAccounts, settle, withDay, withTab } from './entryLogic.js'
 
 const UUID = (n) => `00000000-0000-4000-8000-00000000000${n}`
 let schema

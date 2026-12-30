@@ -1,7 +1,6 @@
 // The + form, ported from the web's TransactionPopup (create only). What a saved entry does to balances, people and
 // loans is the server's job; this file only builds the request, checks what the server would refuse for plain
 // reasons, and keeps the form consistent when the type or direction changes.
-import { formatDate } from './format.js'
 
 // api.js has no timeout; a hung save must not trap the person in the sheet. It then counts as "no answer".
 export const SAVE_WAIT_MS = 30000
@@ -14,7 +13,6 @@ export const LOAN_OPTIONS = [{ value: 'LENT', label: 'Lent' }, { value: 'BORROWE
 export const REPAY_OPTIONS = [{ value: 'REPAY_IN', label: 'Received' }, { value: 'REPAY_OUT', label: 'Paid back' }]
 export const FIRST_DIRECTION = { debt: 'LENT', repayment: 'REPAY_IN' }
 export const MAX_AMOUNT = 1e12
-export const DAY_CHOICES = 7
 
 export const ACTION_WORD = { expense: 'expense', income: 'income', transfer: 'transfer', debt: 'loan', repayment: 'repayment' }
 
@@ -32,7 +30,7 @@ export const accountLabelOf = (form) => (typeOf(form) === 'transfer' ? 'From' : 
 export const saveLabel = (form) => `Save ${ACTION_WORD[typeOf(form)]}`
 
 export function newForm() {
-  return { tab: 'expense', kind: 'debt', direction: 'LENT', amount: '', daysAgo: 0, categoryId: '', accountId: '', toAccountId: '', partyId: '', title: '', notes: '', tags: '', pending: false }
+  return { tab: 'expense', kind: 'debt', direction: 'LENT', amount: '', date: null, categoryId: '', accountId: '', toAccountId: '', partyId: '', title: '', notes: '', tags: '', pending: false }
 }
 
 /** Money leaves the account: an expense, a loan given, a loan paid back. */
@@ -102,14 +100,13 @@ export function availableOf(account) {
   return balance
 }
 
-/** Today, Yesterday, then the earlier days. `daysAgo` 0 means "now" when saved; an earlier day is that day's midnight. */
-export function dayChoices(now = new Date(), count = DAY_CHOICES) {
-  return Array.from({ length: count }, (_, n) => ({ value: n, label: n === 0 ? 'Today' : n === 1 ? 'Yesterday' : formatDate(entryDate(n, now)) }))
+/** The day picked, at the given time of day (a new entry: the time it is saved; an edited one: its own time), so the order of that day's entries does not jump. */
+export function withDay(time, picked) {
+  return new Date(picked.getFullYear(), picked.getMonth(), picked.getDate(), time.getHours(), time.getMinutes(), time.getSeconds(), time.getMilliseconds())
 }
 
-export function entryDate(daysAgo, now = new Date()) {
-  return daysAgo === 0 ? now : new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo)
-}
+/** When a new entry happened: now, unless a day was picked (any day, past or future, as the web calendar). */
+export const dateOf = (form, now = new Date()) => (form.date ? withDay(now, form.date) : now)
 
 const splitTags = (text) => String(text || '').split(',').map((t) => t.trim()).filter(Boolean)
 const TITLE_MIN = 2
@@ -150,7 +147,7 @@ export function validate(form, accounts) {
 export function buildPayload(form, { now = new Date(), names } = {}) {
   const type = typeOf(form)
   const body = {
-    date: entryDate(form.daysAgo, now).toISOString(),
+    date: dateOf(form, now).toISOString(),
     accountId: form.accountId,
     type,
     amount: parseAmount(form.amount),

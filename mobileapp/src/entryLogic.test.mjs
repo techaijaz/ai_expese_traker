@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { withPublicIds, accountLabelOf, availableOf, buildPayload, closedNote, dayChoices, directionSentence, entryDate, fromAccounts, newForm, parseAmount, paysOut, personOptions, saveFailure, settle, titleFor, toAccounts, typeOf, validate, withKind, withTab } from './entryLogic.js'
+import { withPublicIds, accountLabelOf, availableOf, buildPayload, closedNote, dateOf, directionSentence, fromAccounts, newForm, parseAmount, paysOut, personOptions, saveFailure, settle, titleFor, toAccounts, typeOf, validate, withDay, withKind, withTab } from './entryLogic.js'
 
 const ACCOUNTS = [
   { publicId: 'a1', name: 'KOTAK', type: 'BANK', balance: '48250', isActive: 1, isDefault: 1 },
@@ -71,14 +71,12 @@ test('available: a card without a limit shows nothing instead of 0', () => {
   assert.equal(availableOf(undefined), null)
 })
 
-test('dates: today is now, earlier days are local midnight, even across a month start', () => {
-  assert.equal(entryDate(0, NOW), NOW)
-  assert.equal(entryDate(1, NOW).getTime(), new Date(2026, 11, 29).getTime())
-  assert.equal(entryDate(31, NOW).getTime(), new Date(2026, 10, 29).getTime())
-  const choices = dayChoices(NOW)
-  assert.equal(choices.length, 7)
-  assert.deepEqual(choices.slice(0, 2).map((c) => c.label), ['Today', 'Yesterday'])
-  assert.equal(choices[2].label, '28/12/2026')
+test('dates: no day picked is now; a picked day (any day) keeps the time of saving', () => {
+  assert.equal(dateOf(newForm(), NOW), NOW)
+  assert.equal(dateOf({ date: new Date(2026, 11, 29) }, NOW).getTime(), new Date(2026, 11, 29, 14, 30).getTime())
+  assert.equal(dateOf({ date: new Date(2025, 0, 31) }, NOW).getTime(), new Date(2025, 0, 31, 14, 30).getTime())
+  assert.equal(dateOf({ date: new Date(2027, 1, 1) }, NOW).getDate(), 1) // a future day is allowed, as on the web
+  assert.equal(withDay(new Date(2026, 11, 28, 9, 5), new Date(2026, 0, 5)).getHours(), 9)
 })
 
 test('title: typed, else category or person, else a plain word; the server needs 2 to 100', () => {
@@ -139,12 +137,12 @@ test('payload: only the fields of the active type, nothing stale', () => {
   assert.equal('debtType' in p('transfer'), false)
 })
 
-test('payload: tags split, pending flag, notes trimmed, earlier day is local midnight', () => {
-  const body = buildPayload(filled({ tags: ' food, ,travel ', pending: true, notes: ' hi ', daysAgo: 1 }), { now: NOW, names: {} })
+test('payload: tags split, pending flag, notes trimmed, a picked day at the time of saving', () => {
+  const body = buildPayload(filled({ tags: ' food, ,travel ', pending: true, notes: ' hi ', date: new Date(2026, 11, 29) }), { now: NOW, names: {} })
   assert.deepEqual(body.tags, ['food', 'travel'])
   assert.equal(body.pendingStatus, 1)
   assert.equal(body.notes, 'hi')
-  assert.equal(body.date, new Date(2026, 11, 29).toISOString())
+  assert.equal(body.date, new Date(2026, 11, 29, 14, 30).toISOString())
 })
 
 test('every built payload passes the backend create schema', async () => {

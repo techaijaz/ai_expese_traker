@@ -1,7 +1,7 @@
 // Editing an entry on the phone, with the same rules as the web (TransactionPopup + transactionFormUtils).
 // The request carries only what the person changed, so notes, tags, status, the title and the time of day of an entry
 // are never wiped by a form that did not show them. What an edit does to balances and people is the server's job.
-import { ACTION_WORD, newForm, parseAmount, typeOf, hasExtras, hasTitle, titleFor, validate } from './entryLogic.js'
+import { ACTION_WORD, newForm, parseAmount, typeOf, hasExtras, hasTitle, titleFor, validate, withDay } from './entryLogic.js'
 import { parseDate } from './format.js'
 import { readEntry } from './transactionsLogic.js'
 
@@ -88,11 +88,6 @@ export function changedFields(form, txn) {
     if (form.pending !== was.pending) out.add('pending')
   }
   return out
-}
-
-/** The day picked, at the entry's own time of day, so the order of that day's entries does not jump. */
-export function withDay(original, picked) {
-  return new Date(picked.getFullYear(), picked.getMonth(), picked.getDate(), original.getHours(), original.getMinutes(), original.getSeconds(), original.getMilliseconds())
 }
 
 const MOVE = { LENT: 1, BORROWED: -1, REPAY_IN: -1, REPAY_OUT: 1 }
