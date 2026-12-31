@@ -1,14 +1,13 @@
 import { Text, View } from 'react-native'
 import Svg, { Circle, Text as SvgText } from 'react-native-svg'
-import { budgetRing } from '../../dashboardLogic'
+import { budgetRing, daysLeftIn } from '../../dashboardLogic'
 import { createStyles, theme } from '../../theme'
 
 const SHOWN = 6
 
 export default function BudgetOverview({ budgets }) {
   if (budgets.length === 0) return <Text style={st.empty}>No budgets yet.</Text>
-  const now = new Date()
-  const daysLeft = Math.max(1, new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate())
+  const daysLeft = daysLeftIn(new Date())
   return (
     <View style={st.grid}>
       {budgets.slice(0, SHOWN).map((b) => {

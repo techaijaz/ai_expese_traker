@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setRegion } from './format.js'
-import { budgetRing, categoryRows, daysUntil, dueTone, dueWhen, netWorthLines, periodRows, recentRow, safeToSpend } from './dashboardLogic.js'
+import { budgetRing, daysLeftIn, categoryRows, daysUntil, dueTone, dueWhen, netWorthLines, periodRows, recentRow, safeToSpend } from './dashboardLogic.js'
 
 // same fixtures and numbers as frontend/src/utils/dashboardMath.test.js
 const accounts = [
@@ -132,4 +132,21 @@ test('recentRow: date follows the chosen format', () => {
 test('recentRow: paying a loan back out is money out, being paid back is money in', () => {
   assert.equal(recentRow({ type: 'repayment', debtType: 'REPAY_OUT', title: 'Paid Rahul', amount: 5, date: '2026-12-01' }).sign, '-')
   assert.equal(recentRow({ type: 'repayment', debtType: 'REPAY_IN', title: 'Rahul paid', amount: 5, date: '2026-12-01' }).sign, '+')
+})
+
+test('budgetRing believes the server: 99.6 percent is not red, and over is only when over', () => {
+  const calm = budgetRing({ categoryName: 'Food', spentAmount: 996, budgetAmount: 1000, percent: 99, over: false }, 10)
+  assert.equal(calm.percent, 99)
+  assert.equal(calm.over, false)
+  assert.equal(calm.color, 'amber')
+  const hot = budgetRing({ categoryName: 'Food', spentAmount: 1002, budgetAmount: 1000, percent: 101, over: true }, 10)
+  assert.equal(hot.color, 'red')
+})
+test('budgetRing colours match the web: amber from 80 percent, calm below', () => {
+  assert.equal(budgetRing({ spentAmount: 80, budgetAmount: 100, percent: 80, over: false }, 10).color, 'amber')
+  assert.equal(budgetRing({ spentAmount: 79, budgetAmount: 100, percent: 79, over: false }, 10).color, 'accent')
+})
+test('daysLeftIn counts today, as the web does (21 days on 11 December)', () => {
+  assert.equal(daysLeftIn(new Date(2026, 11, 11)), 21)
+  assert.equal(daysLeftIn(new Date(2026, 11, 31)), 1)
 })

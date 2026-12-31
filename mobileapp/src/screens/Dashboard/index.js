@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native'
 import { formatAmount } from '../../format'
+import { daysLeftIn } from '../../dashboardLogic'
 import { Card, Icon, PanelState, Section } from '../../kit'
 import { createStyles, theme } from '../../theme'
 import BudgetOverview from './BudgetOverview'
@@ -24,7 +25,7 @@ const Panel = ({ title, note, aside, link, onLink, data, what, onRetry, children
 export default function Dashboard({ onGo }) {
   const { data, reload } = useDashboardData()
   const now = new Date()
-  const daysLeft = Math.max(1, new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate())
+  const daysLeft = daysLeftIn(now)
   const due = Array.isArray(data.upcoming) ? data.upcoming : []
   const accounts = Array.isArray(data.accounts) ? data.accounts : []
   // needs both answers: an Error from either shows the retry, a missing one keeps it loading

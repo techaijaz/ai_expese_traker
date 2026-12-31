@@ -68,16 +68,20 @@ export function periodRows(overview) {
   ]
 }
 
+// Days left in the month, today included, so the app and the web say the same
+export const daysLeftIn = (day) => new Date(day.getFullYear(), day.getMonth() + 1, 0).getDate() - day.getDate() + 1
+
 export function budgetRing(b, daysLeft) {
   const spent = Number(b.spentAmount) || 0
   const limit = Number(b.budgetAmount) || 0
-  const percent = limit > 0 ? Math.round((spent / limit) * 100) : 0
-  const over = spent > limit
+  // the server's own percent and over, so the page, the chat and this agree
+  const over = b.over ?? spent > limit
+  const percent = b.percent ?? (limit > 0 ? Math.round((spent / limit) * 100) : 0)
   return {
     name: b.categoryName || 'Unknown',
     percent,
     over,
-    color: percent >= 100 ? 'red' : percent >= 70 ? 'accent' : 'green',
+    color: over ? 'red' : percent >= 80 ? 'amber' : 'accent',
     note: over ? `${formatAmount(spent - limit)} over` : `${formatAmount(Math.floor((limit - spent) / daysLeft))} a day left`
   }
 }
