@@ -23,7 +23,7 @@ const sms = {
 const card = { publicId: 'a-card', name: 'SBI Card', type: 'CREDIT_CARD', accountNumber: '1234', balance: '-12000.00' }
 
 describe('SMS settlement', () => {
-    let create, setStatus, claim
+    let create, claim
 
     beforeEach(() => {
         jest.restoreAllMocks()
@@ -34,7 +34,7 @@ describe('SMS settlement', () => {
         jest.spyOn(accountModel, 'findByPublicIdInternal').mockResolvedValue({ id: 42 })
         jest.spyOn(categoryModel, 'findByPublicIdInternal').mockResolvedValue({ id: 5 })
         claim = jest.spyOn(smsModel, 'claim').mockResolvedValue(true)
-        setStatus = jest.spyOn(smsModel, 'updateStatus').mockResolvedValue(true)
+        jest.spyOn(databaseService, 'inUserTransaction').mockImplementation(async (userId, callback) => callback({}))
         create = jest.spyOn(databaseService, 'createTransaction').mockResolvedValue({})
     })
 
@@ -51,7 +51,8 @@ describe('SMS settlement', () => {
         expect(res.status).toBe(200)
         expect(accountModel.findByPublicIdInternal).toHaveBeenCalledWith('a-card', user.id)
         expect(create).toHaveBeenCalledWith(
-            expect.objectContaining({ accountId: 42, categoryId: 5, title: 'RAZFacebookIndia', date: sms.createdAt, type: 'expense' })
+            expect.objectContaining({ accountId: 42, categoryId: 5, title: 'RAZFacebookIndia', date: sms.createdAt, type: 'expense' }),
+            expect.anything()
         )
     })
 
@@ -71,7 +72,7 @@ describe('SMS settlement', () => {
             const res = await post('approve', { categoryId: 'c-1' })
 
             expect(res.status).toBe(200)
-            expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'transfer', accountId: 11, targetAccountId: 12, categoryId: null, amount: '200.00' }))
+            expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'transfer', accountId: 11, targetAccountId: 12, categoryId: null, amount: '200.00' }), expect.anything())
         })
 
         test('is still spending when there is no Gullak account', async () => {
@@ -79,7 +80,7 @@ describe('SMS settlement', () => {
             const res = await post('approve')
 
             expect(res.status).toBe(200)
-            expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'expense', accountId: 11 }))
+            expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'expense', accountId: 11 }), expect.anything())
             expect(create.mock.calls[0][0]).not.toHaveProperty('targetAccountId')
         })
 
@@ -87,14 +88,14 @@ describe('SMS settlement', () => {
             accountModel.findByUserId.mockResolvedValue([bank, gullak, { ...gullak, publicId: 'a-g2', name: 'Gullak Silver' }])
             await post('approve')
 
-            expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'expense' }))
+            expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'expense' }), expect.anything())
         })
 
         test('a Gullak credit (money coming back) stays income', async () => {
             smsModel.findById.mockResolvedValue({ ...gullakSms, parsedType: 'income', smsContent: 'Rs.200.00 credited to A/c XX9876 from GULLAK' })
             await post('approve')
 
-            expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'income' }))
+            expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'income' }), expect.anything())
         })
     })
 
@@ -127,14 +128,13 @@ describe('SMS settlement', () => {
         expect(create).not.toHaveBeenCalled()
     })
 
-    test('says why when the balance is short, and leaves the SMS pending', async () => {
+    test('says why when the balance is short (the transaction then leaves the SMS pending)', async () => {
         create.mockRejectedValue(new Error('Insufficient balance'))
 
         const res = await post('approve')
 
         expect(res.status).toBe(400)
         expect(res.body.message).toBe('Insufficient balance')
-        expect(setStatus).toHaveBeenCalledWith('s-1', user.id, 'PENDING')
     })
 
     test('does not ignore an SMS that was already added', async () => {
@@ -176,6 +176,7 @@ describe('SMS webhook', () => {
         jest.spyOn(databaseService, 'findUserById').mockResolvedValue(user)
         jest.spyOn(quiker, 'verifyToken').mockReturnValue({ userId: user.id })
         jest.spyOn(databaseService, 'getSettingsByUserId').mockResolvedValue({})
+        jest.spyOn(databaseService, 'inUserTransaction').mockImplementation(async (userId, callback) => callback({}))
     })
 
     const send = () => request(app).post('/api/v1/sms/webhook').set('Cookie', ['accessToken=t']).send({ sender: sms.sender, smsContent: sms.smsContent })
@@ -189,7 +190,7 @@ describe('SMS webhook', () => {
 
         expect(res.status).toBe(201)
         expect(created).toHaveBeenCalledTimes(1)
-        expect(notify).toHaveBeenCalledWith(expect.objectContaining({ userId: user.id, type: 'ACTION' }))
+        expect(notify).toHaveBeenCalledWith(expect.objectContaining({ userId: user.id, type: 'ACTION' }), expect.anything())
     })
 
     test('the same SMS sent again while the first still waits adds nothing', async () => {

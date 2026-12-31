@@ -8,11 +8,11 @@ const WAITING = `n.type = 'ACTION' AND EXISTS (
               )`
 
 const notificationModel = {
-    create: async (notificationData) => {
+    create: async (notificationData, connection = pool) => {
         const publicId = uuidv4()
         const { userId, title, message, type = 'INFO' } = notificationData
 
-        const [result] = await pool.query(
+        const [result] = await connection.query(
             `INSERT INTO system_notifications (publicId, user_id, title, message, type) VALUES (?, ?, ?, ?, ?)`,
             [publicId, userId, title, message, type]
         )

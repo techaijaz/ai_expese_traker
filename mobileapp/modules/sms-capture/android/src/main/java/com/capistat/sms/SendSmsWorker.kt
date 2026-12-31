@@ -19,6 +19,7 @@ class SendSmsWorker(context: Context, params: WorkerParameters) : Worker(context
 
     return try {
       val sms = JSONObject().put("sender", inputData.getString("sender")).put("smsContent", inputData.getString("body"))
+      inputData.getLong("at", 0L).takeIf { it > 0 }?.let { sms.put("receivedAt", it) }
       var (code, _) = post("$apiUrl/sms/webhook", sms, prefs.getString("accessToken", null))
       if (code == 401) {
         val (refreshCode, text) = post("$apiUrl/users/refresh-token", JSONObject().put("refreshToken", refreshToken), null)

@@ -19,11 +19,12 @@ class SmsReceiver : BroadcastReceiver() {
     // a long SMS arrives in parts
     Telephony.Sms.Intents.getMessagesFromIntent(intent)
       .groupBy { it.displayOriginatingAddress ?: "" }
-      .forEach { (sender, parts) -> capture(context, sender, parts.joinToString("") { it.messageBody ?: "" }) }
+      .forEach { (sender, parts) -> capture(context, sender, parts.joinToString("") { it.messageBody ?: "" }, parts.first().timestampMillis) }
   }
 
   companion object {
-    fun capture(context: Context, sender: String, body: String): Boolean {
+    // `at` is when the SMS reached the phone, so a late delivery is still booked on its own day
+    fun capture(context: Context, sender: String, body: String, at: Long = System.currentTimeMillis()): Boolean {
       val prefs = Store.prefs(context)
       if (!prefs.getBoolean("enabled", true) || prefs.getString("refreshToken", null) == null) return false
       if (!SmsFilter.isTransaction(sender, body)) return false
@@ -33,7 +34,7 @@ class SmsReceiver : BroadcastReceiver() {
       // WorkManager waits for a network and survives the app being closed
       WorkManager.getInstance(context).enqueue(
         OneTimeWorkRequestBuilder<SendSmsWorker>()
-          .setInputData(workDataOf("id" to id, "sender" to sender, "body" to body))
+          .setInputData(workDataOf("id" to id, "sender" to sender, "body" to body, "at" to at))
           .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
           .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
           .build()

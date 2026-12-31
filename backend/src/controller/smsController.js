@@ -12,6 +12,20 @@ import logger from '../util/logger.js'
 // Never the SMS text: it holds account numbers.
 const logSms = (userId, sender, outcome) => logger.info('SMS WEBHOOK', { userId, sender: sender || 'Unknown', outcome })
 
+// When the phone says the SMS arrived. A time that cannot be right (not a date, in the future, over a week old) is
+// dropped, not refused: the phone treats a refusal as final, and the SMS is still worth taking.
+const MAX_AGE_MS = 7 * 24 * 3600 * 1000
+const SKEW_MS = 5 * 60 * 1000
+const receivedTime = (value) => {
+    if (value === undefined || value === null || value === '') return null
+    const date = new Date(typeof value === 'number' ? value : String(value))
+    const age = Date.now() - date.getTime()
+    if (Number.isNaN(age) || age < -SKEW_MS || age > MAX_AGE_MS) return null
+    return new Date(Math.floor(date.getTime() / 1000) * 1000) // the column keeps whole seconds, and a repeat must match it
+}
+
+const settled = () => Object.assign(new Error('This SMS is already settled'), { clientStatus: 400 })
+
 export default {
     handleWebhook: async (req, res, next) => {
         try {
@@ -32,38 +46,45 @@ export default {
                 return httpResponse(req, res, 200, 'SMS ignored (not parsed as transaction)')
             }
 
-            if (await smsModel.hasRecentDuplicate(userId, smsContent)) {
+            const { amount: parsedAmount, type: parsedType, merchant } = parsed
+            const receivedAt = receivedTime(req.body.receivedAt)
+
+            // The SMS and its notification are saved together or not at all. A SMS without a notification would be
+            // invisible, and the phone's retry would then be taken for a repeat.
+            const added = await databaseService.inUserTransaction(userId, async (connection) => {
+                if (await smsModel.hasRecentDuplicate(userId, smsContent, receivedAt, connection)) return false
+
+                const smsRecord = await smsModel.create({
+                    userId,
+                    sender: sender || 'Unknown',
+                    smsContent,
+                    parsedAmount,
+                    parsedType,
+                    merchant: merchant || sender || 'Unknown',
+                    matchedAccountId: null,
+                    receivedAt
+                }, connection)
+
+                await notificationModel.create({
+                    userId,
+                    title: 'New SMS Transaction Detected',
+                    message: JSON.stringify({
+                        pendingSmsId: smsRecord.publicId,
+                        amount: parsedAmount,
+                        type: parsedType,
+                        merchant: merchant || sender || 'Unknown',
+                        smsContent,
+                        parseMode,
+                    }),
+                    type: 'ACTION'
+                }, connection)
+                return true
+            })
+
+            if (!added) {
                 logSms(userId, sender, 'ignored: duplicate')
                 return httpResponse(req, res, 200, 'SMS ignored (already received)')
             }
-
-            const { amount: parsedAmount, type: parsedType, merchant } = parsed
-
-            const smsRecord = await smsModel.create({
-                userId,
-                sender: sender || 'Unknown',
-                smsContent,
-                parsedAmount,
-                parsedType,
-                merchant: merchant || sender || 'Unknown',
-                matchedAccountId: null
-            })
-
-            const messageObj = {
-                pendingSmsId: smsRecord.publicId,
-                amount: parsedAmount,
-                type: parsedType,
-                merchant: merchant || sender || 'Unknown',
-                smsContent,
-                parseMode,
-            }
-
-            await notificationModel.create({
-                userId,
-                title: 'New SMS Transaction Detected',
-                message: JSON.stringify(messageObj),
-                type: 'ACTION'
-            })
             logSms(userId, sender, 'added')
             httpResponse(req, res, 201, 'SMS webhook processed successfully')
         } catch (error) {
@@ -95,25 +116,25 @@ export default {
             // A transfer to Gullak is not spending, so it carries no category
             const category = categoryId && !targetAccount ? await categoryModel.findByPublicIdInternal(categoryId, userId) : null
 
-            if (!(await smsModel.claim(publicId, userId, 'APPROVED'))) {
-                return httpError(next, new Error('This SMS is already settled'), req, 400)
-            }
-
+            // Settling and booking are one transaction: if the entry is refused or anything fails, the SMS is
+            // pending again by itself, and two taps cannot both book it.
             try {
-                await databaseService.createTransaction({
-                    userId,
-                    accountId: internalAccount.id,
-                    categoryId: category?.id ?? null,
-                    amount: sms.parsedAmount,
-                    type: targetAccount ? 'transfer' : sms.parsedType,
-                    ...(targetAccount && { targetAccountId: targetAccount.id }),
-                    title: merchant,
-                    notes: 'Imported from SMS',
-                    date: sms.createdAt
+                await databaseService.inUserTransaction(userId, async (connection) => {
+                    if (!(await smsModel.claim(publicId, userId, 'APPROVED', connection))) throw settled()
+                    await databaseService.createTransaction({
+                        userId,
+                        accountId: internalAccount.id,
+                        categoryId: category?.id ?? null,
+                        amount: sms.parsedAmount,
+                        type: targetAccount ? 'transfer' : sms.parsedType,
+                        ...(targetAccount && { targetAccountId: targetAccount.id }),
+                        title: merchant,
+                        notes: 'Imported from SMS',
+                        date: sms.receivedAt ?? sms.createdAt
+                    }, connection)
                 })
             } catch (error) {
-                await smsModel.updateStatus(publicId, userId, 'PENDING')
-                const status = error.message.startsWith('Insufficient') ? 400 : 500
+                const status = error.clientStatus || (error.message.startsWith('Insufficient') ? 400 : 500)
                 return httpError(next, error, req, status)
             }
 
