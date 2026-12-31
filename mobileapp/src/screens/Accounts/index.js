@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, DeviceEventEmitter, Pressable, Text, View } from 'react-native'
 import { actionsFor, patchRequest, summariseAccounts, withPublicIds } from '../../accountsLogic'
 import { ENTRY_SAVED } from '../../entryLogic'
+import { lockPaused } from '../../lock'
 import { formatAmount } from '../../format'
 import { Icon } from '../../kit'
 import { api } from '../../session'
@@ -27,7 +28,7 @@ function useAccounts() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load() }, [load])
   useEffect(() => {
-    const app = AppState.addEventListener('change', (state) => state === 'active' && load())
+    const app = AppState.addEventListener('change', (state) => state === 'active' && !lockPaused() && load())
     const saved = DeviceEventEmitter.addListener(ENTRY_SAVED, load)
     return () => { app.remove(); saved.remove() }
   }, [load])

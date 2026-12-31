@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, DeviceEventEmitter } from 'react-native'
 import { ENTRY_SAVED } from '../../entryLogic'
+import { lockPaused } from '../../lock'
 import { api } from '../../session'
 import { appendRows, fetchPages as fetchUpTo, listPath, totalsPath } from '../../transactionsLogic'
 
@@ -49,7 +50,7 @@ export default function useTransactions(month, filters) {
 
   // fresh numbers when the person comes back to the app
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) => state === 'active' && reload())
+    const sub = AppState.addEventListener('change', (state) => state === 'active' && !lockPaused() && reload())
     const saved = DeviceEventEmitter.addListener(ENTRY_SAVED, reload)
     return () => { sub.remove(); saved.remove() }
   }, [reload])
