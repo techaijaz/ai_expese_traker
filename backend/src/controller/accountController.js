@@ -233,12 +233,19 @@ const accountController = {
                 const opening = change ? await findOpening() : null
                 if (opening) {
                     const amount = Math.max(0, Number(opening.amount) + change)
-                    await databaseService.updateTransaction(opening.publicId, userId, {
-                        amount,
-                        type: 'income',
-                        title: 'Opening Balance',
-                        balanceSnapshot: amount
-                    })
+                    // by hand like any edit: it may not take the account below what it can hold
+                    await databaseService.updateTransaction(
+                        opening.publicId,
+                        userId,
+                        {
+                            amount,
+                            type: 'income',
+                            title: 'Opening Balance',
+                            balanceSnapshot: amount
+                        },
+                        null,
+                        { userEdit: true }
+                    )
                     updateFields.balance = Number(current.balance) + change
                 }
             }
@@ -254,12 +261,18 @@ const accountController = {
                     const oldAmount = current.type === 'CREDIT_CARD' ? -initialTransaction.amount : initialTransaction.amount
                     const diff = targetBalance - oldAmount
 
-                    await databaseService.updateTransaction(initialTransaction.publicId, userId, {
-                        amount: Math.abs(targetBalance),
-                        type: current.type === 'CREDIT_CARD' ? 'expense' : 'income',
-                        title: 'Opening Balance', // Standardize title on update
-                        balanceSnapshot: targetBalance
-                    })
+                    await databaseService.updateTransaction(
+                        initialTransaction.publicId,
+                        userId,
+                        {
+                            amount: Math.abs(targetBalance),
+                            type: current.type === 'CREDIT_CARD' ? 'expense' : 'income',
+                            title: 'Opening Balance', // Standardize title on update
+                            balanceSnapshot: targetBalance
+                        },
+                        null,
+                        { userEdit: true }
+                    )
 
                     updateFields.balance = Number(current.balance) + diff
                 } else {

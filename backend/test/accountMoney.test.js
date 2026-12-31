@@ -59,7 +59,33 @@ describe('Investment and opening balance on the account form', () => {
     test('correcting the invested figure moves the opening entry by the same amount', async () => {
         await call('patch', `/accounts/${ID}`, { investedAmount: 1600, currentAmount: 1800 })
 
-        expect(moveOpening).toHaveBeenCalledWith('open', user.id, expect.objectContaining({ amount: 1100 }))
+        expect(moveOpening).toHaveBeenCalledWith('open', user.id, expect.objectContaining({ amount: 1100 }), null, { userEdit: true })
+    })
+})
+
+describe('Opening balance on the account form is an edit by hand', () => {
+    const bank = { publicId: ID, type: 'BANK', name: 'HDFC', balance: 8000, isActive: 1 }
+    let moveOpening
+
+    beforeEach(() => {
+        jest.restoreAllMocks()
+        jest.spyOn(quiker, 'verifyToken').mockReturnValue({ userId: user.id })
+        jest.spyOn(databaseService, 'findUserById').mockResolvedValue(user)
+        jest.spyOn(databaseService, 'findAccountById').mockResolvedValue(bank)
+        jest.spyOn(databaseService, 'findTransactionByTitle').mockResolvedValue({ publicId: 'open', amount: 10000 })
+        jest.spyOn(databaseService, 'updateAccount').mockResolvedValue(bank)
+        moveOpening = jest.spyOn(databaseService, 'updateTransaction')
+    })
+
+    test('lowering it goes through the same below-zero check, and the refusal reaches the person', async () => {
+        // 10,000 in, 2,000 spent: setting the opening balance to 0 would leave the account at -2,000
+        moveOpening.mockRejectedValue(Object.assign(new Error('This would take HDFC below zero.'), { clientStatus: 400 }))
+
+        const res = await call('patch', `/accounts/${ID}`, { balance: 5000 })
+
+        expect(moveOpening).toHaveBeenCalledWith('open', user.id, expect.objectContaining({ amount: 5000 }), null, { userEdit: true })
+        expect(res.statusCode).toBe(400)
+        expect(res.body.message).toMatch(/below zero/)
     })
 })
 
