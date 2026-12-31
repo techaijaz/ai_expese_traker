@@ -4,6 +4,8 @@ import AddEntry from '../screens/AddEntry'
 import Accounts from '../screens/Accounts'
 import Dashboard from '../screens/Dashboard'
 import Settings from '../screens/Settings'
+import NotificationsSheet from '../screens/Notifications'
+import useNotifications from '../screens/Notifications/useNotifications'
 import Transactions from '../screens/Transactions'
 import Soon from '../screens/Soon'
 import { createStyles } from '../theme'
@@ -19,6 +21,8 @@ export default function Shell({ user, onUser, lock, onLockChange, onLogout, onEr
   const [key, setKey] = useState('dashboard')
   const [moreOpen, setMoreOpen] = useState(false)
   const [adding, setAdding] = useState(false)
+  const [bellOpen, setBellOpen] = useState(false)
+  const bell = useNotifications()
   const page = NAV.find((i) => i.key === key)
 
   const go = (next) => { if (canOpen(next)) { setKey(next); setMoreOpen(false) } }
@@ -36,12 +40,13 @@ export default function Shell({ user, onUser, lock, onLockChange, onLogout, onEr
   const Screen = SCREENS[key]
   return (
     <View style={st.shell}>
-      <TopBar page={page} user={user} />
+      <TopBar page={page} user={user} unread={bell.unread} onBell={() => setBellOpen(true)} />
       <ScrollView key={key} contentContainerStyle={st.body} keyboardShouldPersistTaps="handled">
         {Screen ? <Screen onGo={go} user={user} onUser={onUser} lock={lock} onLockChange={onLockChange} onLogout={onLogout} onErased={onErased} onDeleted={onDeleted} /> : <Soon label={page.label} />}
       </ScrollView>
       <BottomBar page={key} onGo={go} onMore={() => setMoreOpen(true)} onAdd={() => setAdding(true)} />
       <AddEntry visible={adding} onClose={() => setAdding(false)} onSaved={() => setAdding(false)} />
+      <NotificationsSheet visible={bellOpen} onClose={() => setBellOpen(false)} data={bell} onGo={(next) => { setBellOpen(false); go(next) }} />
       <MorePanel open={moreOpen} user={user} page={key} onGo={go} onClose={() => setMoreOpen(false)} onLogout={onLogout} />
     </View>
   )

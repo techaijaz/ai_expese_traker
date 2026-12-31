@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
-import { ActivityIndicator, AppState, KeyboardAvoidingView, ScrollView, StatusBar, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, AppState, BackHandler, KeyboardAvoidingView, Modal, ScrollView, StatusBar, View } from 'react-native'
 import AuthScreen from './src/AuthScreen'
 import { setRegion } from './src/format'
 import { googleSignOut } from './src/google'
@@ -22,7 +22,7 @@ export default function App() {
   const look = useLook(user) // the signed-in person's Theme and Accent; every screen below reads it
   const leftAt = useRef(null)
   const lockRef = useRef(lock)
-  lockRef.current = lock
+  useEffect(() => { lockRef.current = lock })
 
   useEffect(() => {
     loadLock().then((settings) => { setLock(settings); setLocked(settings.on) })
@@ -59,10 +59,15 @@ export default function App() {
         // a new account sets up its look and first account before anything else (the web's onboarding)
         <SafeAreaProvider><Onboarding user={user} onUser={setUser} onLogout={logout} /></SafeAreaProvider>
       ) : user ? (
-        // the lock covers the shell instead of replacing it, so the open page and its data survive a lock
+        // the lock covers the shell instead of replacing it, so the open page and its data survive a lock.
+        // It is a Modal of its own: a sheet that was open (the bell, Add) is a Modal too and would stay above a plain View.
         <>
           <SafeAreaProvider><Shell key={shellKey} user={user} onUser={setUser} lock={lock} onLockChange={setLock} onLogout={logout} onErased={() => setShellKey((k) => k + 1)} onDeleted={logout} /></SafeAreaProvider>
-          {showLock && <View style={st.lock}><LockScreen onUnlock={() => setLocked(false)} onLogout={logout} /></View>}
+          {showLock && (
+            <Modal visible animationType="none" statusBarTranslucent onRequestClose={() => BackHandler.exitApp()}>
+              <View style={st.lock}><LockScreen onUnlock={() => setLocked(false)} onLogout={logout} /></View>
+            </Modal>
+          )}
         </>
       ) : (
         <ScrollView contentContainerStyle={[st.content, st.centred]} keyboardShouldPersistTaps="handled">
@@ -76,7 +81,7 @@ export default function App() {
 const st = createStyles((theme) => ({
   screen: { flex: 1, backgroundColor: theme.bg, paddingTop: StatusBar.currentHeight || 24 },
   center: { flex: 1, justifyContent: 'center' },
-  lock: { ...StyleSheet.absoluteFillObject, backgroundColor: theme.bg },
+  lock: { flex: 1, backgroundColor: theme.bg },
   centred: { flexGrow: 1, justifyContent: 'center' },
   content: { padding: 22, paddingTop: 24, paddingBottom: 48 }
 }))

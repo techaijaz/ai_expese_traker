@@ -34,7 +34,7 @@ export default function SmsCard() {
         <Text style={st.body}>Add bank messages automatically</Text>
         <Switch value={enabled} onValueChange={toggle} accessibilityLabel="Add bank messages automatically" />
       </View>
-      <Text style={st.hint}>Only messages that look like a bank or UPI transaction are sent. OTPs and chats stay on your phone. Approve entries from the bell in the web app.</Text>
+      <Text style={st.hint}>Only messages that look like a bank or UPI transaction are sent. OTPs and chats stay on your phone. Approve entries from the bell at the top of the app.</Text>
 
       <Button ghost title="Send a test message" onPress={() => { SmsCapture.test(...SAMPLE) }} />
       {!unrestricted && (
