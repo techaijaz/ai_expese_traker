@@ -1,5 +1,6 @@
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk, isAnyOf } from '@reduxjs/toolkit';
 import api from '@/utils/httpMethods';
+import { logout } from '@/features/auth/state/authSlice';
 
 export const fetchNotifications = createAsyncThunk(
   'notifications/fetchAll',
@@ -91,15 +92,25 @@ const initialState = {
   notifications: [],
   unreadCount: 0,
   loading: false,
-  error: null,
+  error: null, // the list could not be loaded
+  actionError: null, // the last tick, X, Mark all or Clear read that failed
+  busy: false, // one of those is running
 };
+
+const ACTIONS = [markAsRead, markAllAsRead, removeNotification, clearReadNotifications];
 
 const notificationSlice = createSlice({
   name: 'notifications',
   initialState,
-  reducers: {},
+  reducers: {
+    dismissActionError: (state) => {
+      state.actionError = null;
+    },
+  },
   extraReducers: (builder) => {
     builder
+      // the next person to sign in on this browser must not see this person's list
+      .addCase(logout, () => initialState)
       .addCase(fetchNotifications.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -112,6 +123,12 @@ const notificationSlice = createSlice({
       .addCase(fetchNotifications.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
+      })
+      .addCase(markAllAsRead.fulfilled, (state) => {
+        state.notifications.forEach((n) => {
+          n.isRead = true;
+        });
+        state.unreadCount = 0;
       })
       .addCase(markAsRead.fulfilled, (state, action) => {
         const id = action.payload;
@@ -126,13 +143,20 @@ const notificationSlice = createSlice({
         if (removed && !removed.isRead) state.unreadCount = Math.max(0, state.unreadCount - 1);
         state.notifications = state.notifications.filter((n) => n.publicId !== action.payload);
       })
-      .addCase(markAllAsRead.fulfilled, (state) => {
-        state.notifications.forEach((n) => {
-          n.isRead = true;
-        });
-        state.unreadCount = 0;
+      // every tick, X, Mark all and Clear read: busy while it runs, the reason when it fails
+      .addMatcher(isAnyOf(...ACTIONS.map((t) => t.pending)), (state) => {
+        state.busy = true;
+        state.actionError = null;
+      })
+      .addMatcher(isAnyOf(...ACTIONS.map((t) => t.fulfilled)), (state) => {
+        state.busy = false;
+      })
+      .addMatcher(isAnyOf(...ACTIONS.map((t) => t.rejected)), (state, action) => {
+        state.busy = false;
+        state.actionError = action.payload || 'Something went wrong. Please try again.';
       });
   },
 });
 
+export const { dismissActionError } = notificationSlice.actions;
 export default notificationSlice.reducer;

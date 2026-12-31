@@ -22,7 +22,7 @@ const openWith = async (change = {}, isRead = false) => {
     url === '/categories' ? { data: { grouped: { EXPENSE: [{ id: 'c1', name: 'Ads' }] } } } : { data: { notifications, unreadCount: 1 } });
   const store = configureStore({ reducer: { notifications: notificationReducer } });
   render(<MemoryRouter><Provider store={store}><NotificationDropdown /></Provider></MemoryRouter>);
-  fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Notifications/ }));
   await screen.findByText('RAZFacebookIndia');
 };
 
@@ -100,7 +100,7 @@ const openList = async (notifications) => {
     url === '/categories' ? { data: { grouped: { EXPENSE: [] } } } : { data: { notifications, unreadCount: notifications.filter((n) => !n.isRead).length } });
   const store = configureStore({ reducer: { notifications: notificationReducer } });
   render(<MemoryRouter><Provider store={store}><NotificationDropdown /></Provider></MemoryRouter>);
-  fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Notifications/ }));
   await screen.findByText(notifications[0]?.title ?? 'You’re all caught up');
   return store;
 };
@@ -138,7 +138,7 @@ describe('Clearing notifications', () => {
       url === '/categories' ? { data: { grouped: { EXPENSE: [] } } } : { data: { notifications: [waiting], unreadCount: 0 } });
     const store = configureStore({ reducer: { notifications: notificationReducer } });
     render(<MemoryRouter><Provider store={store}><NotificationDropdown /></Provider></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Notifications/ }));
     await screen.findByText('RAZFacebookIndia');
 
     expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument();

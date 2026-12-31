@@ -54,3 +54,20 @@ describe('Clearing notifications', () => {
         expect(next.mock.calls[0][0].message).toMatch(/still waiting/)
     })
 })
+
+describe('Opening the list', () => {
+    beforeEach(() => jest.restoreAllMocks())
+
+    test('still answers when the tidy-up of old rows fails', async () => {
+        jest.spyOn(notificationModel, 'clearRead').mockRejectedValue(new Error('lock wait timeout'))
+        jest.spyOn(notificationModel, 'findAll').mockResolvedValue([])
+        jest.spyOn(notificationModel, 'countUnread').mockResolvedValue(0)
+        const response = res()
+        const next = jest.fn()
+
+        await notificationController.getNotifications(req, response, next)
+
+        expect(next).not.toHaveBeenCalled()
+        expect(response.status).toHaveBeenCalledWith(200)
+    })
+})

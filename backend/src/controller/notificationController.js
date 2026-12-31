@@ -32,7 +32,8 @@ export default {
     getNotifications: async (req, res, next) => {
         try {
             const userId = req.authenticatedUser.id
-            await notificationModel.clearRead(userId, KEEP_READ_DAYS)
+            // tidying old rows is a favour: if it fails the person still gets the list
+            await notificationModel.clearRead(userId, KEEP_READ_DAYS).catch(() => {})
             const notifications = await withSms(await notificationModel.findAll(userId), userId)
             const unreadCount = await notificationModel.countUnread(userId)
             

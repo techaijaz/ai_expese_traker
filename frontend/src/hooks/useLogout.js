@@ -9,6 +9,16 @@ export default function useLogout() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
+  // clears this device; the same whether or not the server heard about it
+  const leave = async (message) => {
+    persistor.pause();
+    await persistor.purge();
+    localStorage.clear();
+    dispatch(logout());
+    toast.success(message);
+    navigate('/');
+  };
+
   return async () => {
     try {
       const response = await api.put('/users/logout', {});
@@ -16,14 +26,11 @@ export default function useLogout() {
         toast.error(response?.message || 'Failed to log out');
         return;
       }
-      persistor.pause();
-      await persistor.purge();
-      localStorage.clear();
-      dispatch(logout());
-      toast.success(response.message || 'Logged out successfully');
-      navigate('/');
+      await leave(response.message || 'Logged out successfully');
     } catch (error) {
-      toast.error(error?.response?.data?.message || 'An error occurred');
+      // no answer at all (offline): the person still gets out of the app on this device
+      if (!error?.response) return leave('Logged out on this device. You were offline, so the server was not told.');
+      toast.error(error.response?.data?.message || 'An error occurred');
     }
   };
 }
