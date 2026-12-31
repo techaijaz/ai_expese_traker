@@ -19,7 +19,7 @@
   },
   "scripts": {
     "start": "expo start --dev-client",
-    "test": "node --test src/notifyLogic.test.mjs src/api.test.mjs src/smsFilter.test.mjs src/lockPolicy.test.mjs src/format.test.mjs src/regions.test.mjs src/onboarding.test.mjs src/palette.test.mjs src/lookState.test.mjs src/passwordRules.test.mjs src/metrics.test.mjs src/dashboardLogic.test.mjs src/shell/nav.test.mjs src/transactionsLogic.test.mjs src/entryLogic.test.mjs src/accountsLogic.test.mjs src/accountForm.test.mjs src/editLogic.test.mjs",
+    "test": "node --test src/shell/menuLogic.test.mjs src/notifyLogic.test.mjs src/api.test.mjs src/smsFilter.test.mjs src/lockPolicy.test.mjs src/format.test.mjs src/regions.test.mjs src/onboarding.test.mjs src/palette.test.mjs src/lookState.test.mjs src/passwordRules.test.mjs src/metrics.test.mjs src/dashboardLogic.test.mjs src/shell/nav.test.mjs src/transactionsLogic.test.mjs src/entryLogic.test.mjs src/accountsLogic.test.mjs src/accountForm.test.mjs src/editLogic.test.mjs",
     "lint": "expo lint"
   },
   "private": true,

@@ -19,8 +19,8 @@ export function heading(page, user, now = new Date()) {
   }
 }
 
-// The AI assistant and avatar are drawn as on the web and do nothing yet; the bell opens the notifications
-export default function TopBar({ page, user, unread = 0, onBell }) {
+// The AI assistant is drawn as on the web and does nothing yet; the bell opens the notifications, the avatar its menu
+export default function TopBar({ page, user, unread = 0, onBell, onAvatar }) {
   const { title, sub } = heading(page, user)
   const [brokenUrl, setBrokenUrl] = useState(null) // the address that failed, so a new photo is tried again
   const photo = avatarUrl(user?.avatar, API_URL)
@@ -36,7 +36,7 @@ export default function TopBar({ page, user, unread = 0, onBell }) {
         <Icon name="Bell" size={20} color={theme.text2} />
         {unread > 0 ? <View style={st.badge}><Text style={st.badgeText}>{badgeText(unread)}</Text></View> : null}
       </Pressable>
-      <View style={st.avatar}>{photo && brokenUrl !== photo ? <Image source={{ uri: photo }} style={st.photo} onError={() => setBrokenUrl(photo)} /> : <Text style={st.initials}>{initials}</Text>}</View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Account menu" onPress={onAvatar} style={st.avatar}>{photo && brokenUrl !== photo ? <Image source={{ uri: photo }} style={st.photo} onError={() => setBrokenUrl(photo)} /> : <Text style={st.initials}>{initials}</Text>}</Pressable>
     </View>
   )
 }
