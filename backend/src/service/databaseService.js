@@ -1130,14 +1130,14 @@ const databaseService = {
     },
 
     // Budget Methods
-    createBudget: (budgetData) => {
-        return budgetModel.create(budgetData)
+    createBudget: (budgetData, connection) => {
+        return budgetModel.create(budgetData, connection)
     },
-    findBudget: (filter) => {
-        return budgetModel.findOne(filter)
+    findBudget: (filter, connection) => {
+        return budgetModel.findOne(filter, connection)
     },
-    updateBudget: (id, userId, updateData) => {
-        return budgetModel.update(id, userId, updateData)
+    updateBudget: (id, userId, updateData, connection) => {
+        return budgetModel.update(id, userId, updateData, connection)
     },
     countBudgets: (filter) => {
         return budgetModel.count(filter)

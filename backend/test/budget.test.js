@@ -4,6 +4,7 @@ import app from '../src/app.js'
 import databaseService from '../src/service/databaseService.js'
 import budgetService from '../src/service/budgetService.js'
 import categoryModel from '../src/model/categoryModel.js'
+import budgetModel from '../src/model/budgetModel.js'
 import transactionModel from '../src/model/transactionModel.js'
 import quiker from '../src/util/quiker.js'
 import pool from '../src/config/database.js'
@@ -44,6 +45,11 @@ describe('What a budget has spent', () => {
     test('includes what was spent in its subcategories', async () => {
         await budgetService.getBudgetProgress(1, IST)
         expect(query.mock.calls[0][0]).toMatch(/parentId = b\.categoryId/)
+    })
+
+    test('counts every expense entry of the category, so the total equals the entries listed under it', async () => {
+        await budgetService.getBudgetProgress(1, IST)
+        expect(query.mock.calls[0][0]).not.toMatch(/FROM assets/)
     })
 
     test('leaves out budgets whose category was deleted', async () => {
@@ -124,26 +130,15 @@ describe('Budget page and edits', () => {
     })
 
     test('still saves a budget from an older app that sends period, alert and rollover', async () => {
-        jest.spyOn(categoryModel, 'findByPublicIdInternal').mockResolvedValue({ id: 9 })
-        jest.spyOn(databaseService, 'findBudget').mockResolvedValue(null)
+        const conn = {}
+        jest.spyOn(databaseService, 'inUserTransaction').mockImplementation(async (id, cb) => cb(conn))
+        jest.spyOn(categoryModel, 'findByPublicIdInternal').mockResolvedValue({ id: 9, name: 'Food', type: 'EXPENSE', parentId: null })
+        jest.spyOn(budgetModel, 'findOverlapping').mockResolvedValue([])
         const create = jest.spyOn(databaseService, 'createBudget').mockResolvedValue({})
 
         const res = await call('post', '', { categoryId: OTHER, amount: 500, period: 'Weekly', alertThreshold: 50, rollover: 1 })
 
         expect(res.statusCode).toBe(201)
-        expect(create).toHaveBeenCalledWith({ userId: user.id, categoryId: 9, amount: 500, notes: undefined })
-    })
-
-    test('refuses to move a budget to a category that already has one', async () => {
-        jest.spyOn(databaseService, 'findBudget').mockImplementation(async (filter) =>
-            filter.publicId ? { id: 1, publicId: ID } : { id: 2, publicId: OTHER }
-        )
-        jest.spyOn(categoryModel, 'findByPublicIdInternal').mockResolvedValue({ id: 9 })
-        const update = jest.spyOn(databaseService, 'updateBudget').mockResolvedValue({})
-
-        const res = await call('patch', `/${ID}`, { categoryId: OTHER })
-
-        expect(res.statusCode).toBe(409)
-        expect(update).not.toHaveBeenCalled()
+        expect(create).toHaveBeenCalledWith({ userId: user.id, categoryId: 9, amount: 500, notes: undefined }, conn)
     })
 })

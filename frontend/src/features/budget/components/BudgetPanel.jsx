@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/utils/utils';
 import { Meter } from './BudgetRow';
-import { leftText } from '../budgetHelpers';
+import { blockReason, leftText } from '../budgetHelpers';
 
 const PILL = 'border-border text-text';
 const DANGER = 'flex-1 border-red font-bold text-red hover:border-red hover:text-red';
@@ -75,10 +75,10 @@ function BudgetForm({ budget, budgets, onBack, onSaved }) {
   const { decimalPlaces } = useFormat();
   const { categories } = useSelector((state) => state.category);
   const [categoryId, setCategoryId] = useState(budget?.categoryId || '');
-  const [amount, setAmount] = useState(budget ? toMoneyText(budget.budgetAmount, decimalPlaces) : '');
+  const [start] = useState(() => (budget ? toMoneyText(budget.budgetAmount, decimalPlaces) : ''));
+  const [amount, setAmount] = useState(start);
   const [notes, setNotes] = useState(budget?.notes || '');
   const [busy, setBusy] = useState(false);
-  const taken = new Set(budgets.map((b) => b.categoryId));
   const expense = categories?.EXPENSE || [];
   // The dropdown shows nothing for a value it has no item for, so keep the budget's own category in it
   const options =
@@ -89,7 +89,11 @@ function BudgetForm({ budget, budgets, onBack, onSaved }) {
   const submit = async (e) => {
     e.preventDefault();
     const name = expense.find((c) => c.id === categoryId)?.name || budget?.categoryName;
-    const body = { amount: Number(amount), notes: notes.trim() };
+    // an edit sends only what changed: resending the old amount could write a rounded number back
+    const body = budget
+      ? { ...(amount !== start && { amount: Number(amount) }), ...(notes.trim() !== (budget.notes || '') && { notes: notes.trim() }) }
+      : { amount: Number(amount), notes: notes.trim() };
+    if (budget && Object.keys(body).length === 0) return onSaved();
     setBusy(true);
     try {
       await (budget ? api.patch(`/budget/${budget.id}`, body) : api.post('/budget', { categoryId, ...body }));
@@ -112,10 +116,10 @@ function BudgetForm({ budget, budgets, onBack, onSaved }) {
             </SelectTrigger>
             <SelectContent>
               {options.map((c) => {
-                const has = taken.has(c.id) && c.id !== budget?.categoryId;
+                const why = budget ? null : blockReason(c, budgets, expense);
                 return (
-                  <SelectItem key={c.id} value={c.id} disabled={has}>
-                    {`${c.name}${has ? ' (has a budget)' : ''}`}
+                  <SelectItem key={c.id} value={c.id} disabled={!!why}>
+                    {`${c.name}${why ? ` (${why})` : ''}`}
                   </SelectItem>
                 );
               })}
@@ -123,7 +127,7 @@ function BudgetForm({ budget, budgets, onBack, onSaved }) {
           </Select>
         )}
       </Field>
-      <p className="rounded-2xl bg-bg3 p-3 text-sm text-text2">Spending in its subcategories counts too.</p>
+      <p className="rounded-2xl bg-bg3 p-3 text-sm text-text2">Spending in its subcategories counts too, so a category and its subcategory cannot both have a budget.</p>
       <Field label="Monthly limit">{(id) => <MoneyInput id={id} value={amount} onChange={setAmount} />}</Field>
       <Field label="Notes (optional)">
         {(id) => (
@@ -190,9 +194,9 @@ export default function BudgetPanel({ budget, budgets, month, onClose }) {
               {formatAmount(budget.spentAmount)}{' '}
               <span className="font-body text-base font-semibold text-text3">{`spent of ${formatAmount(budget.budgetAmount)}`}</span>
             </div>
-            <Meter percent={budget.percent} className="mt-3 h-2" />
+            <Meter percent={budget.percent} over={budget.over} className="mt-3 h-2" />
             <div className="mt-1.5 flex justify-between gap-3 text-sm text-text3">
-              <span className={cn(budget.spentAmount > budget.budgetAmount && 'text-red')}>{leftText(budget, formatAmount)}</span>
+              <span className={cn(budget.over && 'text-red')}>{leftText(budget, formatAmount)}</span>
               <span className="font-bold text-text">{`${budget.percent}%`}</span>
             </div>
             {budget.notes && <p className="mt-3 text-sm text-text3">{budget.notes}</p>}

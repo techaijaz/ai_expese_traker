@@ -80,6 +80,8 @@ export default function Categories() {
     try {
       await api.delete(`/categories/${category.id}`);
       dispatch(removeCategory({ id: category.id, type: category.type }));
+      // its subcategories went with it
+      fetchCategories({ silent: true });
       toast.success(`Category "${category.name}" removed successfully.`);
       setDeletingCategory(null);
     } catch (e) {
@@ -236,7 +238,7 @@ export default function Categories() {
                 &quot;{deletingCategory?.name}&quot;
               </span>{' '}
               will result in its transactions being orphaned or reassigned to
-              &quot;General&quot;. This cannot be undone.
+              &quot;General&quot;. Its subcategories and the budgets on them are removed too. This cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-3 justify-end mt-4">

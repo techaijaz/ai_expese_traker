@@ -2,7 +2,7 @@ import pool from '../config/database.js'
 import { v4 as uuidv4 } from 'uuid'
 
 const budgetModel = {
-    create: async (budgetData) => {
+    create: async (budgetData, connection = pool) => {
         const publicId = uuidv4()
         const now = new Date()
         const data = {
@@ -20,15 +20,14 @@ const budgetModel = {
         const values = Object.values(data)
         const placeholders = columns.map(() => '?').join(', ')
 
-        const [result] = await pool.query(`INSERT INTO budgets (${columns.join(', ')}) VALUES (${placeholders})`, values)
+        await connection.query(`INSERT INTO budgets (${columns.join(', ')}) VALUES (${placeholders})`, values)
 
-        data.id = result.insertId
-
+        // the numeric id stays inside the server
         const { userId: _, categoryId: catId, ...cleanBudget } = data
 
         // Return nested category if present
         if (catId) {
-            const [catRows] = await pool.query('SELECT publicId, name, icon FROM categories WHERE id = ?', [catId])
+            const [catRows] = await connection.query('SELECT publicId, name, icon FROM categories WHERE id = ?', [catId])
             if (catRows[0]) {
                 cleanBudget.category = {
                     publicId: catRows[0].publicId,
@@ -82,9 +81,9 @@ const budgetModel = {
         return rows[0] || null
     },
 
-    findOne: async (filter) => {
+    findOne: async (filter, connection = pool) => {
         let query = `
-            SELECT b.id, b.publicId, b.amount, b.period, b.alertThreshold, b.rollover, b.notes, b.isActive, b.createdAt, b.updatedAt,
+            SELECT b.id, b.categoryId, b.publicId, b.amount, b.period, b.alertThreshold, b.rollover, b.notes, b.isActive, b.createdAt, b.updatedAt,
                    c.publicId as cat_publicId, c.name as cat_name, c.icon as cat_icon
             FROM budgets b
             JOIN categories c ON b.categoryId = c.id
@@ -109,7 +108,7 @@ const budgetModel = {
         }
 
         query += ' LIMIT 1'
-        const [rows] = await pool.query(query, values)
+        const [rows] = await connection.query(query, values)
         const row = rows[0]
         if (!row) return null
         const { cat_publicId, cat_name, cat_icon, ...cleanRow } = row
@@ -125,7 +124,7 @@ const budgetModel = {
         }
     },
 
-    update: async (publicId, userId, updateData) => {
+    update: async (publicId, userId, updateData, connection = pool) => {
         const now = new Date()
         const data = { ...updateData, updatedAt: now }
 
@@ -135,13 +134,13 @@ const budgetModel = {
         const values = [...Object.values(data).map((val) => (typeof val === 'boolean' ? (val ? 1 : 0) : val)), publicId, userId]
 
         const query = `UPDATE budgets SET ${setClause} WHERE publicId = ? AND userId = ?`
-        await pool.query(query, values)
+        await connection.query(query, values)
         const { userId: _, categoryId: catId, ...cleanUpdateData } = data
         const updatedBudget = { ...cleanUpdateData, publicId }
 
         // Return nested category if present
         if (catId) {
-            const [catRows] = await pool.query('SELECT publicId, name, icon FROM categories WHERE id = ?', [catId])
+            const [catRows] = await connection.query('SELECT publicId, name, icon FROM categories WHERE id = ?', [catId])
             if (catRows[0]) {
                 updatedBudget.category = {
                     publicId: catRows[0].publicId,
@@ -157,6 +156,44 @@ const budgetModel = {
     delete: async (publicId, userId) => {
         const now = new Date()
         await pool.query('UPDATE budgets SET isActive = 0, updatedAt = ? WHERE publicId = ? AND userId = ?', [now, publicId, userId])
+        return true
+    },
+
+    /**
+     * Live budgets that would count the same money as one on this category: the category itself,
+     * its parent, or any of its subcategories. A budget of a deleted category is not counted.
+     */
+    findOverlapping: async (userId, category, exceptPublicId = null, connection = pool) => {
+        const [rows] = await connection.query(
+            `SELECT b.categoryId, c.name FROM budgets b
+             JOIN categories c ON c.id = b.categoryId AND c.isDeleted = 0
+             WHERE b.userId = ? AND b.isActive = 1
+               AND (b.categoryId = ? OR b.categoryId = ? OR c.parentId = ?)
+               AND (? IS NULL OR b.publicId <> ?)`,
+            [userId, category.id, category.parentId ?? null, category.id, exceptPublicId, exceptPublicId]
+        )
+        return rows
+    },
+
+    /** The live budgets on exactly these categories. */
+    findForCategory: async (userId, categoryIds, connection = pool) => {
+        const [rows] = await connection.query(
+            `SELECT b.categoryId FROM budgets b
+             JOIN categories c ON c.id = b.categoryId AND c.isDeleted = 0
+             WHERE b.userId = ? AND b.isActive = 1 AND b.categoryId IN (?)`,
+            [userId, categoryIds]
+        )
+        return rows
+    },
+
+    /** A deleted category takes its budget, and its subcategories' budgets, with it. */
+    deactivateForCategory: async (categoryId, userId, connection = pool) => {
+        await connection.query(
+            `UPDATE budgets SET isActive = 0, updatedAt = ?
+             WHERE userId = ? AND isActive = 1
+               AND (categoryId = ? OR categoryId IN (SELECT id FROM categories WHERE parentId = ? AND userId = ?))`,
+            [new Date(), userId, categoryId, categoryId, userId]
+        )
         return true
     },
 

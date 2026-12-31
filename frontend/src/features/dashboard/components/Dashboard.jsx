@@ -17,6 +17,7 @@ import ConfirmPayment from './ConfirmPayment';
 import PeriodTotals from './PeriodTotals';
 import UpcomingPayments from './UpcomingPayments';
 import BudgetOverview from './BudgetOverview';
+import { daysLeftIn } from '@/features/budget/budgetHelpers';
 import CategoryBars from './CategoryBars';
 import RecentTransactionsMini from './RecentTransactionsMini';
 
@@ -52,7 +53,7 @@ export default function Dashboard() {
   const { accounts = [] } = useSelector((state) => state.accounts);
   const { dateRange } = useSelector((state) => state.dashboard);
   const { formatAmount } = useFormat();
-  const daysLeft = Math.max(1, dayjs().daysInMonth() - dayjs().date());
+  const daysLeft = daysLeftIn(dayjs());
   const [data, setData] = useState({});
   const [tick, setTick] = useState(0);
   const reload = () => setTick((t) => t + 1);

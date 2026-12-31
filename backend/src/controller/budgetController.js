@@ -39,30 +39,25 @@ export default {
             const userId = req.authenticatedUser.id
 
             // Resolve public category ID to internal ID
-            const category = await categoryModel.findByPublicIdInternal(value.categoryId, userId)
-            if (!category) {
-                return httpError(next, new Error('Category not found'), req, 404)
-            }
-            const internalCategoryId = category.id
-
-            // Check if budget already exists for this category
-            const existing = await databaseService.findBudget({ userId, categoryId: internalCategoryId, isActive: 1 })
-            if (existing) {
-                return httpError(next, new Error('A budget already exists for this category. Please update the existing one.'), req, 409)
-            }
-
-            const result = await databaseService.createBudget({
-                userId,
-                categoryId: internalCategoryId,
-                amount: value.amount,
-                notes: value.notes
+            // One user lock: two requests take turns, so neither misses the other's budget
+            const { result, internalCategoryId } = await databaseService.inUserTransaction(userId, async (connection) => {
+                const category = await categoryModel.findByPublicIdInternal(value.categoryId, userId, connection)
+                if (!category) throw Object.assign(new Error('Category not found'), { clientStatus: 404 })
+                await budgetService.assertRoom(userId, category, null, connection)
+                const created = await databaseService.createBudget(
+                    { userId, categoryId: category.id, amount: value.amount, notes: value.notes },
+                    connection
+                )
+                return { result: created, internalCategoryId: category.id }
             })
 
             logger.audit('BUDGET_CREATED', { userId: req.authenticatedUser.publicId, categoryId: internalCategoryId, amount: value.amount })
 
-            httpResponse(req, res, 201, 'Financial budget established!', result)
+            // the numeric id stays inside the server
+            const { id: _id, ...safe } = result
+            httpResponse(req, res, 201, 'Financial budget established!', safe)
         } catch (error) {
-            httpError(next, error, req, 500)
+            httpError(next, error, req, error.clientStatus || 500)
         }
     },
 
@@ -104,26 +99,28 @@ export default {
             const { id: publicId } = req.params
             const userId = req.authenticatedUser.id
 
-            const budget = await databaseService.findBudget({ publicId, userId, isActive: 1 })
-            if (!budget) return httpError(next, new Error('Budget not found'), req, 404)
+            const updatedBudget = await databaseService.inUserTransaction(userId, async (connection) => {
+                const budget = await databaseService.findBudget({ publicId, userId, isActive: 1 }, connection)
+                if (!budget) throw Object.assign(new Error('Budget not found'), { clientStatus: 404 })
 
-            if (value.categoryId) {
-                const category = await categoryModel.findByPublicIdInternal(value.categoryId, userId)
-                if (!category) return httpError(next, new Error('Category not found'), req, 404)
-                const taken = await databaseService.findBudget({ userId, categoryId: category.id, isActive: 1 })
-                if (taken && taken.publicId !== publicId) {
-                    return httpError(next, new Error('This category already has a budget. Edit that one instead.'), req, 409)
+                if (value.categoryId) {
+                    const category = await categoryModel.findByPublicIdInternal(value.categoryId, userId, connection)
+                    if (!category) throw Object.assign(new Error('Category not found'), { clientStatus: 404 })
+                    // Only a real move is checked: resending the same category must not block an amount edit
+                    if (category.id === budget.categoryId) delete value.categoryId
+                    else {
+                        await budgetService.assertRoom(userId, category, publicId, connection)
+                        value.categoryId = category.id
+                    }
                 }
-                value.categoryId = category.id
-            }
-
-            const updatedBudget = await databaseService.updateBudget(publicId, userId, value)
+                return databaseService.updateBudget(publicId, userId, value, connection)
+            })
 
             logger.audit('BUDGET_UPDATED', { userId: req.authenticatedUser.publicId, publicId })
 
             httpResponse(req, res, 200, 'Budget metrics updated!', updatedBudget)
         } catch (error) {
-            httpError(next, error, req, 500)
+            httpError(next, error, req, error.clientStatus || 500)
         }
     },
 

@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { useEffect, useRef, useState } from 'react';
 import dayjs from 'dayjs';
 import api from '@/utils/httpMethods';
 import useDataChanged from '@/hooks/useDataChanged';
@@ -9,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/utils';
 import { ADD, Total } from '@/components/common/PageParts';
 import BudgetRow from './BudgetRow';
+import { daysLeftIn } from '../budgetHelpers';
 import BudgetPanel from './BudgetPanel';
 
 const ROUND = 'h-9 w-9 shrink-0 border-border text-lg text-text disabled:opacity-35 sm:h-10 sm:w-10';
@@ -21,14 +21,29 @@ export default function Budget() {
   // null: closed, 'new': the Add form, otherwise the id of the budget open
   const [openId, setOpenId] = useState(null);
 
-  const load = () =>
-    api
+  const [failed, setFailed] = useState(false);
+  // Only the newest request may answer, so a slow old month cannot land under the new heading
+  const latest = useRef(0);
+
+  const load = () => {
+    const mine = ++latest.current;
+    return api
       .get('/budget/performance', { month: month.format('YYYY-MM') })
-      .then((res) => setBudgets(res?.data || []))
-      .catch(() => toast.error('Could not load your budgets'));
+      .then((res) => {
+        if (mine !== latest.current) return;
+        setBudgets(res?.data || []);
+        setFailed(false);
+      })
+      .catch(() => {
+        if (mine === latest.current) setFailed(true);
+      });
+  };
 
   useDataChanged(load);
   useEffect(() => {
+    // the last month's rows must not sit under the new heading while the new ones load
+    setBudgets(undefined);
+    setFailed(false);
     load();
   }, [month.valueOf()]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -43,7 +58,8 @@ export default function Budget() {
   }, [openId]);
 
   const isNow = month.isSame(thisMonth);
-  const daysLeft = isNow ? dayjs().daysInMonth() - dayjs().date() + 1 : null;
+  const daysLeft = isNow ? daysLeftIn(dayjs()) : null;
+  const known = budgets !== undefined;
   const list = [...(budgets || [])].sort((a, b) => b.percent - a.percent);
   const budgeted = list.reduce((t, b) => t + b.budgetAmount, 0);
   const spent = list.reduce((t, b) => t + b.spentAmount, 0);
@@ -62,9 +78,11 @@ export default function Budget() {
           <Button onClick={() => setOpenId('new')} className={cn(ADD, 'ml-auto', isNow && 'sm:ml-3')}>+ Add budget</Button>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <Total label="Budgeted" value={formatAmount(budgeted)} />
-          <Total label="Spent" value={formatAmount(spent)} />
-          {spent > budgeted ? (
+          <Total label="Budgeted" value={known ? formatAmount(budgeted) : '—'} />
+          <Total label="Spent" value={known ? formatAmount(spent) : '—'} />
+          {!known ? (
+            <Total className="col-span-2 sm:col-span-1" label="Left" value="—" />
+          ) : spent > budgeted ? (
             <Total className="col-span-2 sm:col-span-1" label="Over" value={formatAmount(spent - budgeted)} tone="text-red" />
           ) : (
             <Total className="col-span-2 sm:col-span-1" label="Left" value={formatAmount(budgeted - spent)} tone="text-green" />
@@ -73,7 +91,19 @@ export default function Budget() {
       </section>
 
       <section aria-label="Categories" className={cn(CARD, 'p-2 sm:p-3')}>
-        {budgets === undefined && <div className="m-2 h-24 animate-pulse rounded-2xl bg-bg3" aria-label="Loading" />}
+        {failed && known && (
+          <p role="alert" className="flex items-center justify-between gap-3 px-3 py-2 text-sm text-red">
+            Could not refresh your budgets.
+            <Button variant="outline" size="sm" onClick={() => { setFailed(false); load(); }} className="border-border text-text">Try again</Button>
+          </p>
+        )}
+        {failed && !known && (
+          <div className="px-4 py-10 text-center text-text3">
+            <p className="text-sm">Could not load your budgets.</p>
+            <Button variant="outline" onClick={() => { setFailed(false); load(); }} className="mt-3 border-border text-text">Try again</Button>
+          </div>
+        )}
+        {!failed && !known && <div className="m-2 h-24 animate-pulse rounded-2xl bg-bg3" aria-label="Loading" />}
         {budgets?.length === 0 && (
           <div className="px-4 py-10 text-center text-text3">
             <h2 className="font-headline text-lg font-semibold text-text">No budgets yet</h2>

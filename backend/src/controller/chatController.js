@@ -18,6 +18,7 @@ import aiConfigService from '../service/aiConfigService.js'
 import httpError from '../util/httpError.js'
 import httpResponse from '../util/httpResponse.js'
 import logger from '../util/logger.js'
+import { clientOffset } from '../util/clientTime.js'
 import { partyBuckets } from '../util/partyClosed.js'
 import { generateWithRetry, isGeminiBusy } from '../util/geminiRetry.js'
 import dayjs from 'dayjs'
@@ -83,14 +84,14 @@ const safeExtractReplyText = (response) => {
 
 const isRecurringActive = (status) => status === 1 || status === true || status === '1' || status === 'ACTIVE'
 
-const buildBudgetResult = (progress, { overBudgetOnly = false } = {}) => {
+export const buildBudgetResult = (progress, { overBudgetOnly = false } = {}) => {
     let budgets = progress
     if (overBudgetOnly) {
-        budgets = progress.filter((b) => b.percent >= 100)
+        budgets = progress.filter((b) => b.over)
     }
     const totalBudget = progress.reduce((s, b) => s + Number(b.budgetAmount || 0), 0)
     const totalSpent = progress.reduce((s, b) => s + Number(b.spentAmount || 0), 0)
-    const overBudget = progress.filter((b) => b.percent >= 100)
+    const overBudget = progress.filter((b) => b.over)
     return {
         summary: {
             totalBudget,
@@ -393,7 +394,7 @@ const TOOLS = [
     }
 ]
 
-const executeToolCall = async (call, userId, userPublicId) => {
+export const executeToolCall = async (call, userId, userPublicId, offset = null) => {
     const { name, args = {} } = call
 
     if (name === 'get_accounts') {
@@ -488,7 +489,7 @@ const executeToolCall = async (call, userId, userPublicId) => {
         }
     }
     if (name === 'get_budgets') {
-        const progress = await budgetService.getBudgetProgress(userId)
+        const progress = await budgetService.getBudgetProgress(userId, offset)
         return buildBudgetResult(progress, { overBudgetOnly: args.overBudgetOnly === true })
     }
     if (name === 'get_recurring') {
@@ -585,7 +586,7 @@ export default {
                 for (const call of functionCalls) {
                     const { name } = call
                     try {
-                        const result = await executeToolCall(call, userId, userPublicId)
+                        const result = await executeToolCall(call, userId, userPublicId, clientOffset(req))
                         toolResults.push({
                             functionResponse: {
                                 name,

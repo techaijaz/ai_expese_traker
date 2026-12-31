@@ -72,7 +72,7 @@ describe('Budget screen', () => {
     expect(screen.getByText('Over').nextSibling).toHaveTextContent('$11500');
     expect(screen.getByText('21 days left in December')).toBeInTheDocument();
     // What is left, spread over the days still to come
-    expect(screen.getByText(/\$2500 of \$3000 · \$24 a day left/)).toBeInTheDocument();
+    expect(screen.getByText(/\$2500 of \$3000 · \$23 a day left/)).toBeInTheDocument();
   });
 
   it('goes back a month, but not past this one', async () => {
@@ -142,6 +142,7 @@ describe('Budget screen', () => {
     renderPage();
     await openBudget('Fuel');
     press('Edit');
+    fireEvent.change(screen.getByLabelText('Monthly limit'), { target: { value: '3100' } });
     api.patch.mockRejectedValue({ response: { data: { message: 'This category already has a budget. Edit that one instead.' } } });
     press('Save');
 

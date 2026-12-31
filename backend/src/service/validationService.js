@@ -325,7 +325,7 @@ export const validationFormalLoanBody = Joi.object({
 
 export const validationBudgetBody = Joi.object({
     categoryId: Joi.string().uuid().required(),
-    amount: Joi.number().required().min(1).max(100000000),
+    amount: Joi.number().precision(2).required().min(1).max(100000000),
     // Older apps still send these; they are no longer kept
     period: Joi.any().strip(),
     alertThreshold: Joi.any().strip(),
@@ -335,7 +335,7 @@ export const validationBudgetBody = Joi.object({
 
 export const validationUpdateBudgetBody = Joi.object({
     categoryId: Joi.string().uuid().optional(),
-    amount: Joi.number().min(1).max(100000000).optional(),
+    amount: Joi.number().precision(2).min(1).max(100000000).optional(),
     // Older apps still send these; they are no longer kept
     period: Joi.any().strip(),
     alertThreshold: Joi.any().strip(),
