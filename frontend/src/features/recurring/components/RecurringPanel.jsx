@@ -141,7 +141,10 @@ function RecurringForm({ rule, onBack, onSaved }) {
     }
   };
 
-  const ready = f.title.trim() && Number(f.amount) > 0 && f.accountId && f.date && (isTransfer ? f.toAccountId : f.categoryId);
+  // the server's own limits: a name of 3 letters and an amount of at least 1
+  const titleShort = f.title.trim().length > 0 && f.title.trim().length < 3;
+  const amountSmall = f.amount !== '' && Number(f.amount) < 1;
+  const ready = f.title.trim().length >= 3 && Number(f.amount) >= 1 && f.accountId && f.date && (isTransfer ? f.toAccountId : f.categoryId);
 
   // Adding has the wide popup in the middle, so fields sit side by side there
   const pair = cn('grid gap-3', !rule && 'md:grid-cols-2');
@@ -242,6 +245,8 @@ function RecurringForm({ rule, onBack, onSaved }) {
       <Field label="Notes (optional)">
         {(id) => <Textarea id={id} value={f.notes} maxLength={250} onChange={set('notes')} className="h-14 min-h-0 rounded-[14px] py-2" />}
       </Field>
+      {titleShort && <p role="alert" className="text-sm text-red">The name needs at least 3 letters.</p>}
+      {amountSmall && <p role="alert" className="text-sm text-red">The amount must be at least 1.</p>}
       <Buttons label={rule ? 'Save' : 'Add'} onBack={onBack} busy={busy} disabled={busy || !ready} />
     </form>
   );
@@ -302,7 +307,7 @@ export default function RecurringPanel({ rule, onClose }) {
     }
   };
 
-  const toggle = () => send(() => api.patch(`/recurring/${rule.publicId}/toggle`), `${rule.title} ${isActive(rule) ? 'paused' : 'resumed'}`);
+  const toggle = () => send(() => api.patch(`/recurring/${rule.publicId}/toggle`, { status: isActive(rule) ? 0 : 1 }), `${rule.title} ${isActive(rule) ? 'paused' : 'resumed'}`);
   const remove = () => send(() => api.delete(`/recurring/${rule.publicId}`), `${rule.title} deleted`, onClose);
 
   const titles = { form: rule ? 'Edit repeating payment' : 'Add repeating payment', remove: `Delete ${rule?.title}?`, detail: rule?.title };

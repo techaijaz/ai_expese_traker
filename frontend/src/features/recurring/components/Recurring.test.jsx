@@ -185,7 +185,7 @@ describe('Repeating payments', () => {
     renderPage();
     await open('Rent');
     press('Pause');
-    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/recurring/rent/toggle'));
+    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/recurring/rent/toggle', { status: 0 }));
 
     press('Delete');
     expect(screen.getByText(/What it already added stays in Transactions/)).toBeInTheDocument();

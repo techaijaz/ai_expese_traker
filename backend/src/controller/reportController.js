@@ -261,7 +261,7 @@ const reportController = {
     getUpcoming: async (req, res, next) => {
         try {
             const userId = req.authenticatedUser.id
-            const upcoming = await databaseService.getUpcomingTransactions(userId)
+            const upcoming = await databaseService.getUpcomingTransactions(userId, clientNow(clientOffset(req)).format('YYYY-MM-DD'))
 
             httpResponse(req, res, 200, responseMessage.SUCCESS, upcoming)
         } catch (error) {

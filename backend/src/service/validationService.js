@@ -347,7 +347,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 export const validationRecurringBody = Joi.object({
     title: Joi.string().required().min(3).max(100).trim(),
-    amount: Joi.number().required().min(1),
+    amount: Joi.number().precision(2).required().min(1).max(100000000),
     type: Joi.string().valid('INCOME', 'EXPENSE', 'TRANSFER').required(),
     frequency: Joi.string().valid('DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY').required(),
     startDate: Joi.string().pattern(DAY).required(),
@@ -361,14 +361,15 @@ export const validationRecurringBody = Joi.object({
 
 export const validationUpdateRecurringBody = Joi.object({
     title: Joi.string().min(3).max(100).trim().optional(),
-    amount: Joi.number().min(1).optional(),
+    amount: Joi.number().precision(2).min(1).max(100000000).optional(),
     type: Joi.string().valid('INCOME', 'EXPENSE', 'TRANSFER').optional(),
     frequency: Joi.string().valid('DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY').optional(),
     nextDueDate: Joi.string().pattern(DAY).optional(),
     categoryId: Joi.string().uuid().optional().allow(null, ''),
     accountId: Joi.string().uuid().optional(),
     toAccountId: Joi.string().uuid().optional().allow(null, ''),
-    status: Joi.number().valid(0, 1).optional(),
+    // pausing and resuming go through the toggle, which checks the accounts and skips what was missed
+    status: Joi.any().strip(),
     entryType: Joi.string().valid('auto', 'manual').optional(),
     notes: Joi.string().max(250).allow(null, '').optional()
 }).unknown(false)
@@ -409,6 +410,11 @@ export const validationAssetRateBody = Joi.object({
 export const validationFormalLoanEMIPayBody = Joi.object({
     scheduleId: Joi.string().uuid().required(),
     accountId: Joi.string().uuid().required()
+}).unknown(false)
+
+export const validationRecurringToggleBody = Joi.object({
+    // the status wanted, so a request sent twice cannot undo itself
+    status: Joi.number().valid(0, 1).optional()
 }).unknown(false)
 
 export const validationRecurringPayBody = Joi.object({

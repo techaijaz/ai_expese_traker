@@ -8,6 +8,7 @@ import accountReducer from '../state/accountSlice';
 import authReducer from '@/features/auth/state/authSlice';
 import transactionReducer from '@/features/transactions/state/transactionSlice';
 import api from '@/utils/httpMethods';
+import { toast } from 'sonner';
 
 vi.mock('@/utils/httpMethods');
 vi.mock('sonner');
@@ -200,6 +201,22 @@ describe('Accounts screen', () => {
 
     press('Set inactive');
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/accounts/b2', { isActive: 0 }));
+  });
+
+  it('says how many repeating payments it paused when an account is set inactive', async () => {
+    renderPage();
+    await openAccount('Old Salary');
+    press('Set inactive');
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Old Salary is now inactive. 1 repeating payment using it is paused.'));
+  });
+
+  it('reminds that its repeating payments stay paused when an account is set active again', async () => {
+    renderPage();
+    const base = api.get.getMockImplementation();
+    api.get.mockImplementation(async (url, ...rest) => (url === '/recurring' ? { data: [{ status: 0, account: { publicId: 'w1' } }, { status: 0, toAccount: { publicId: 'w1' } }] } : base(url, ...rest)));
+    await openAccount('Old Wallet');
+    fireEvent.click(panel('Old Wallet').getByRole('button', { name: 'Set active' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Old Wallet is now active. 2 repeating payments using it are paused. Resume them from Recurring.'));
   });
 
   it('offers only editing, activating and deleting on an inactive account', async () => {

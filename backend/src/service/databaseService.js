@@ -16,7 +16,8 @@ import zakatModel from '../model/zakatModel.js'
 import formalLoanModel, { publicLoan } from '../model/formalLoanModel.js'
 import loanScheduleModel, { publicInstallment } from '../model/loanScheduleModel.js'
 import loanUtils from '../util/loanUtils.js'
-import nextOccurrence from '../util/nextOccurrence.js'
+import nextOccurrence, { countBetween, oldestKept } from '../util/nextOccurrence.js'
+import logger from '../util/logger.js'
 import { DEBT_TYPES } from '../util/debtTypes.js'
 import dayjs from 'dayjs'
 import writeOffModel from '../model/writeOffModel.js'
@@ -214,23 +215,26 @@ const checkRuleAccounts = ({ type, accountId, toAccountId }) => {
 }
 
 /** A rule's public ids as row ids, refusing any the user does not own or cannot use. */
-const ruleIds = async (data, userId, { spending = false } = {}) => {
+const ruleIds = async (data, userId, { spending = false } = {}, connection = pool) => {
     const out = { ...data }
     for (const key of ['accountId', 'toAccountId']) {
         if (!data[key]) continue
-        const account = await accountModel.findByPublicIdInternal(data[key], userId)
+        const account = await accountModel.findByPublicIdInternal(data[key], userId, connection)
         if (!account) throw refusal('Account not found')
         assertActive(account)
         if (spending && key === 'accountId') assertSpendable(account)
         out[key] = account.id
     }
     if (data.categoryId) {
-        const category = await categoryModel.findByPublicIdInternal(data.categoryId, userId)
+        const category = await categoryModel.findByPublicIdInternal(data.categoryId, userId, connection)
         if (!category) throw refusal('Category not found')
         out.categoryId = category.id
     }
     return out
 }
+
+/** The most missed dates one run books for a rule; older ones are dropped. */
+const MAX_CATCH_UP = 31
 
 /** Books one due date of a locked rule row as an entry on `date`, then moves the rule on. */
 const postRecurring = async (task, date, title, connection) => {
@@ -467,8 +471,8 @@ const databaseService = {
     getAccountsByUserId: (userId) => {
         return accountModel.findByUserId(userId)
     },
-    findAccountById: (id, userId) => {
-        return accountModel.findById(id, userId)
+    findAccountById: (id, userId, connection) => {
+        return accountModel.findById(id, userId, connection)
     },
     updateAccount: (publicId, userId, updateData) => {
         return accountModel.update(publicId, userId, updateData)
@@ -1147,20 +1151,20 @@ const databaseService = {
     },
 
     // Recurring Methods
-    createRecurring: async (data) => {
+    createRecurring: async (data, connection = pool) => {
         checkRuleAccounts(data)
         const rule = data.type === 'TRANSFER' ? data : { ...data, toAccountId: null }
-        return recurringModel.create(await ruleIds(rule, data.userId, { spending: data.type === 'EXPENSE' }))
+        return recurringModel.create(await ruleIds(rule, data.userId, { spending: data.type === 'EXPENSE' }, connection), connection)
     },
-    findRecurringById: (id, userId) => {
-        return recurringModel.findById(id, userId)
+    findRecurringById: (id, userId, connection = pool) => {
+        return recurringModel.findById(id, userId, connection)
     },
     getRecurringsByUserId: (userId) => {
         return recurringModel.findAll(userId)
     },
     /** Null when the user has no such rule. */
-    updateRecurring: async (id, userId, data) => {
-        const rule = await recurringModel.findById(id, userId)
+    updateRecurring: async (id, userId, data, connection = pool) => {
+        const rule = await recurringModel.findById(id, userId, connection)
         if (!rule) return null
         if (['type', 'accountId', 'toAccountId'].some((key) => data[key] !== undefined)) {
             const merged = { type: rule.type, accountId: rule.account?.publicId, toAccountId: rule.toAccount?.publicId, ...data }
@@ -1169,11 +1173,11 @@ const databaseService = {
             if (merged.type !== 'TRANSFER') data = { ...data, toAccountId: null }
             // A rule posts new payouts every time, so unlike an old entry it gets no exemption
             if (merged.type === 'EXPENSE' && merged.accountId) {
-                const account = await accountModel.findByPublicIdInternal(merged.accountId, userId)
+                const account = await accountModel.findByPublicIdInternal(merged.accountId, userId, connection)
                 if (account) assertSpendable(account)
             }
         }
-        return recurringModel.update(id, userId, await ruleIds(data, userId))
+        return recurringModel.update(id, userId, await ruleIds(data, userId, {}, connection), connection)
     },
     /**
      * Books the date a rule is due on, once, now. `dueDate` is the one the user saw, so a second
@@ -1198,14 +1202,21 @@ const databaseService = {
             const [[task]] = await connection.query('SELECT * FROM recurring_transactions WHERE id = ? AND userId = ? FOR UPDATE', [id, userId])
             if (!task || Number(task.status) !== 1 || task.entryType !== 'auto') return false
             if (dayjs(task.nextDueDate).format('YYYY-MM-DD') > today) return false
-            await postRecurring(task, task.nextDueDate, `[Auto] ${task.title}`, connection)
+            // A rule stopped for months books only its newest dates; older ones are dropped, not booked in a flood
+            const first = oldestKept(task.startDate || task.nextDueDate, task.frequency, today, MAX_CATCH_UP)
+            let date = task.nextDueDate
+            if (dayjs(first).isAfter(date, 'day')) {
+                const skipped = countBetween(date, first, task.frequency)
+                logger.info(`[Cron] Recurring ${task.id}: skipped ${skipped} dates beyond the newest ${MAX_CATCH_UP}`)
+                date = first
+            }
+            // the rule moves on from the date it books, not from the old one it jumped over
+            task.nextDueDate = date
+            await postRecurring(task, date, `[Auto] ${task.title}`, connection)
             return true
         }),
     deleteRecurring: (id, userId) => {
         return recurringModel.delete(id, userId)
-    },
-    countRecurrings: (userId) => {
-        return recurringModel.countByUserId(userId)
     },
     findDueRecurring: (date) => {
         return recurringModel.findDue(date)
@@ -1753,8 +1764,8 @@ const databaseService = {
     getReportTrend: (userId, startDate, endDate, groupBy, shiftMinutes) => {
         return transactionModel.getReportTrend(userId, startDate, endDate, groupBy, shiftMinutes)
     },
-    getUpcomingTransactions: (userId) => {
-        return upcomingModel.findDue(userId)
+    getUpcomingTransactions: (userId, today) => {
+        return upcomingModel.findDue(userId, today)
     },
     hardResetUser: async (userId) => {
         return await runInTransaction(async (connection) => {

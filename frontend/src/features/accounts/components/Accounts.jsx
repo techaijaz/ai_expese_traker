@@ -173,9 +173,18 @@ export default function Accounts() {
   }
 
   const makeDefault = (account) => patch(account, { isDefault: 1 }, `${account.name} is now your default account`);
-  const toggleActive = (account) => {
+  // The server pauses an account's repeating payments when it is set inactive, and does not resume them: say so
+  const repeatingUsing = (account, status) =>
+    api
+      .get('/recurring')
+      .then((res) => (res?.data || []).filter((t) => Number(t.status) === status && [t.account, t.toAccount].some((a) => a?.publicId === account.id)).length)
+      .catch(() => 0);
+  const toggleActive = async (account) => {
     const isActive = Number(account.isActive) === 1 ? 0 : 1;
-    patch(account, { isActive }, `${account.name} is now ${isActive ? 'active' : 'inactive'}`);
+    const n = await repeatingUsing(account, isActive ? 0 : 1);
+    const plural = n === 1 ? 'payment' : 'payments';
+    const note = !n ? '' : isActive ? `. ${n} repeating ${plural} using it ${n === 1 ? 'is' : 'are'} paused. Resume ${n === 1 ? 'it' : 'them'} from Recurring.` : `. ${n} repeating ${plural} using it ${n === 1 ? 'is' : 'are'} paused.`;
+    patch(account, { isActive }, `${account.name} is now ${isActive ? 'active' : 'inactive'}${note}`);
   };
   const cards = (list) => (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-3.5">

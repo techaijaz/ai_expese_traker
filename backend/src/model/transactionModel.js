@@ -438,9 +438,10 @@ const transactionModel = {
             FROM transactions t
             LEFT JOIN categories c ON t.categoryId = c.id
             LEFT JOIN accounts a ON t.accountId = a.id
-            WHERE t.recurringId = ? AND t.userId = ? AND t.isDeleted = 0 AND t.amount > 0
+            JOIN recurring_transactions r ON r.id = t.recurringId AND r.publicId = ? AND r.userId = ?
+            WHERE t.userId = ? AND t.isDeleted = 0 AND t.amount > 0
             ORDER BY t.date DESC`,
-            [recurringId, userId]
+            [recurringId, userId, userId]
         )
         return rows.map((row) => ({
             id: row.publicId,

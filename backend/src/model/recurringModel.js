@@ -173,12 +173,6 @@ export default {
         return result.affectedRows > 0
     },
 
-    countByUserId: async (userId, connection = pool) => {
-        const query = 'SELECT COUNT(*) as count FROM recurring_transactions WHERE userId = ?'
-        const [rows] = await connection.execute(query, [userId])
-        return rows[0].count
-    },
-
     pauseByAccount: async (accountPublicId, userId, connection = pool) => {
         const [result] = await connection.query(
             `UPDATE recurring_transactions r
@@ -210,7 +204,7 @@ export default {
                 c.publicId as cat_publicId, c.name as cat_name, c.icon as cat_icon
             FROM recurring_transactions r
             LEFT JOIN categories c ON r.categoryId = c.id
-            WHERE r.userId = ? AND r.status = 1 AND r.nextDueDate >= CURDATE()
+            WHERE r.userId = ? AND r.status = 1
             ORDER BY r.nextDueDate ASC
             LIMIT ?
         `

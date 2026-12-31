@@ -121,6 +121,7 @@ describe('Recurring API', () => {
         jest.spyOn(quiker, 'verifyToken').mockReturnValue({ userId: user.id })
         jest.spyOn(databaseService, 'findUserById').mockResolvedValue(user)
         jest.spyOn(recurringModel, 'findById').mockResolvedValue(saved)
+        jest.spyOn(pool, 'getConnection').mockResolvedValue({ query: jest.fn(async () => [[]]), beginTransaction: jest.fn(), commit: jest.fn(), rollback: jest.fn(), release: jest.fn() })
         jest.spyOn(accountModel, 'findByPublicIdInternal').mockResolvedValue({ id: 3, name: 'HDFC', isActive: 1 })
         update = jest.spyOn(recurringModel, 'update').mockResolvedValue(true)
     })
@@ -185,7 +186,7 @@ describe('Recurring API', () => {
         const res = await call('post', '', { ...body, type: 'TRANSFER', toAccountId: OTHER })
 
         expect(res.statusCode).toBe(201)
-        expect(create).toHaveBeenCalledWith(expect.objectContaining({ accountId: 3, toAccountId: 4, nextDueDate: day(0) }))
+        expect(create).toHaveBeenCalledWith(expect.objectContaining({ accountId: 3, toAccountId: 4, nextDueDate: day(0) }), expect.anything())
     })
 
     test('says when there was nothing to delete', async () => {

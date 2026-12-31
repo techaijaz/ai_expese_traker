@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { useEffect, useRef, useState } from 'react';
 import api from '@/utils/httpMethods';
 import useDataChanged from '@/hooks/useDataChanged';
 import useFormat from '@/hooks/useFormat';
@@ -34,11 +33,23 @@ export default function Recurring() {
   // null: closed, 'new': the Add form, otherwise the publicId of the one open
   const [openId, setOpenId] = useState(null);
 
-  const load = () =>
-    api
+  const [failed, setFailed] = useState(false);
+  // Only the newest request may answer
+  const latest = useRef(0);
+
+  const load = () => {
+    const mine = ++latest.current;
+    return api
       .get('/recurring')
-      .then((res) => setRules(res?.data || []))
-      .catch(() => toast.error('Could not load your repeating payments'));
+      .then((res) => {
+        if (mine !== latest.current) return;
+        setRules(res?.data || []);
+        setFailed(false);
+      })
+      .catch(() => {
+        if (mine === latest.current) setFailed(true);
+      });
+  };
 
   useDataChanged(load);
   useEffect(() => {
@@ -73,17 +84,30 @@ export default function Recurring() {
           <Button onClick={() => setOpenId('new')} className={cn(ADD, 'ml-auto')}>+ Add</Button>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <Total label="Goes out" value={formatAmount(perMonth('EXPENSE'))} />
-          <Total label="Comes in" value={formatAmount(perMonth('INCOME'))} tone="text-green" />
+          <Total label="Goes out" value={rules ? formatAmount(perMonth('EXPENSE')) : '—'} />
+          <Total label="Comes in" value={rules ? formatAmount(perMonth('INCOME')) : '—'} tone="text-green" />
           <Total
             className="col-span-2 sm:col-span-1"
             label={next ? `Next · ${whenText(next.nextDueDate)}` : 'Next'}
-            value={next ? next.title : 'Nothing coming up'}
+            value={rules ? (next ? next.title : 'Nothing coming up') : '—'}
           />
         </div>
       </section>
 
-      {rules === undefined && <div className={cn(CARD, 'h-32 animate-pulse')} aria-label="Loading" />}
+      {rules === undefined && !failed && <div className={cn(CARD, 'h-32 animate-pulse')} aria-label="Loading" />}
+
+      {failed && rules === undefined && (
+        <section className={cn(CARD, 'px-4 py-10 text-center text-text3')}>
+          <p className="text-sm">Could not load your repeating payments.</p>
+          <Button variant="outline" onClick={() => { setFailed(false); load(); }} className="mt-3 border-border text-text">Try again</Button>
+        </section>
+      )}
+      {failed && rules !== undefined && (
+        <p role="alert" className="flex items-center justify-between gap-3 px-3 text-sm text-red">
+          Could not refresh your repeating payments.
+          <Button variant="outline" size="sm" onClick={() => { setFailed(false); load(); }} className="border-border text-text">Try again</Button>
+        </p>
+      )}
 
       {rules?.length === 0 && (
         <section className={cn(CARD, 'px-4 py-10 text-center text-text3')}>

@@ -14,3 +14,23 @@ export default (start, frequency, after = start) => {
     while (!from.add(n * size, unit).isAfter(limit, 'day')) n++
     return from.add(n * size, unit).toDate()
 }
+
+/**
+ * The oldest of the newest `max` dates a rule has reached by `today`, counted from the day it started
+ * (the start date is the first one). A rule that stopped for months books from here, not from the start.
+ */
+export const oldestKept = (start, frequency, today, max) => {
+    const [size, unit] = STEPS[frequency] || STEPS.MONTHLY
+    const from = dayjs(start).startOf('day')
+    const limit = dayjs(today)
+    let n = Math.max(0, Math.floor(limit.diff(from, unit) / size))
+    while (from.add((n + 1) * size, unit).isAfter(limit, 'day') === false) n++
+    while (n > 0 && from.add(n * size, unit).isAfter(limit, 'day')) n--
+    return from.add(Math.max(0, n - (max - 1)) * size, unit).toDate()
+}
+
+/** Roughly how many dates of a rule lie between two days (for a log line, not for booking). */
+export const countBetween = (from, to, frequency) => {
+    const [size, unit] = STEPS[frequency] || STEPS.MONTHLY
+    return Math.max(0, Math.round(dayjs(to).diff(dayjs(from), unit, true) / size))
+}
