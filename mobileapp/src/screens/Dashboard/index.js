@@ -45,7 +45,7 @@ export default function Dashboard({ onGo }) {
       <Panel title="This month" data={data.overview} what="income and expense" onRetry={reload}>
         {(overview) => <PeriodTotals overview={overview} />}
       </Panel>
-      <Panel title="Budgets" note={`${daysLeft} days left in ${MONTHS[now.getMonth()]}`} link="Manage" data={data.budgets} what="budgets" onRetry={reload}>
+      <Panel title="Budgets" note={`${daysLeft} days left in ${MONTHS[now.getMonth()]}`} link="Manage" onLink={() => onGo?.('budget')} data={data.budgets} what="budgets" onRetry={reload}>
         {(budgets) => <BudgetOverview budgets={budgets} />}
       </Panel>
       <Panel title="Where it went" data={data.categories} what="categories" onRetry={reload}>

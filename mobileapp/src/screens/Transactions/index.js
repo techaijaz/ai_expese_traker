@@ -51,9 +51,10 @@ function Tile({ label, value, tone }) {
   )
 }
 
-export default function Transactions() {
-  const [month, setMonth] = useState(() => monthStart())
-  const [filters, setFilters] = useState(NO_FILTERS)
+// `focus` is set when another page sends the person here (a budget's "See all"): that category's expenses of that month
+export default function Transactions({ focus }) {
+  const [month, setMonth] = useState(() => (focus?.month ? monthStart(new Date(focus.month)) : monthStart()))
+  const [filters, setFilters] = useState(() => (focus?.category ? { ...NO_FILTERS, category: focus.category, type: 'expense' } : NO_FILTERS))
   const [searchText, setSearchText] = useState('')
   const [filterOpen, setFilterOpen] = useState(false)
   const [selected, setSelected] = useState(null)

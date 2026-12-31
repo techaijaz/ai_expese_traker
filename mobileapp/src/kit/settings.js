@@ -81,7 +81,7 @@ function Sheet({ title, value, options, searchable, onClose, onPick }) {
           keyboardShouldPersistTaps="handled"
           ListEmptyComponent={<Text style={st.empty}>Nothing found</Text>}
           renderItem={({ item }) => (
-            <Pressable accessibilityRole="button" onPress={() => onPick(item.value)} style={st.option}>
+            <Pressable accessibilityRole="button" disabled={item.disabled} onPress={() => onPick(item.value)} style={[st.option, item.disabled && { opacity: 0.45 }]}>
               <Text style={[st.optionText, item.value === value && st.optionOn]}>{item.label}</Text>
               {item.value === value ? <Icon name="Check" size={18} color={theme.accent} /> : null}
             </Pressable>
