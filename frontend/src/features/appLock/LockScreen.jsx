@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Lock, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Fingerprint, LogOut, TrendingUp } from 'lucide-react';
 import useLogout from '@/hooks/useLogout';
 import { unlock } from './appLock';
 
@@ -22,7 +21,7 @@ export default function LockScreen({ onUnlocked }) {
     } catch (err) {
       // the person closing the phone's sheet is not an error worth shouting about
       const cancelled = err?.name === 'NotAllowedError' || err?.name === 'AbortError';
-      setError(cancelled ? 'Unlock was cancelled. Tap Unlock to try again.' : err?.response?.data?.message || 'Could not unlock. Please try again.');
+      setError(cancelled ? 'Unlock was cancelled. Tap the fingerprint to try again.' : err?.response?.data?.message || 'Could not unlock. Please try again.');
     } finally {
       asking.current = false;
       setBusy(false);
@@ -38,21 +37,37 @@ export default function LockScreen({ onUnlocked }) {
   }, [ask]);
 
   return (
-    <main className="flex min-h-[100dvh] flex-col items-center justify-center gap-3 bg-background px-6 text-center">
-      <div className="flex h-16 w-16 items-center justify-center rounded-[20px] bg-accent text-white shadow-[0_10px_24px_-8px_rgba(0,0,0,0.35)]">
-        <Lock className="h-7 w-7" aria-hidden="true" />
+    <main className="relative flex min-h-[100dvh] flex-col items-center justify-center bg-background px-6 text-center">
+      <div className="absolute top-8 flex items-center gap-2 text-[15px] font-extrabold text-text">
+        <span className="flex h-[26px] w-[26px] items-center justify-center rounded-lg bg-accent text-white">
+          <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
+        </span>
+        Capistat
       </div>
-      <h1 className="font-headline text-xl font-semibold text-text">Capistat is locked</h1>
-      <p className="max-w-xs text-sm text-text3">Unlock to see your money.</p>
+      <button
+        type="button"
+        onClick={ask}
+        disabled={busy}
+        aria-label="Unlock"
+        className="relative flex h-[104px] w-[104px] items-center justify-center rounded-full border border-border bg-bg2 text-accent shadow-[0_18px_40px_-22px_rgba(0,0,0,0.45)]"
+      >
+        <span
+          aria-hidden="true"
+          className={`absolute -inset-[9px] rounded-full border-accent-glow ${busy ? 'animate-spin border-[3px] border-t-accent' : 'border-2'}`}
+        />
+        <Fingerprint className="h-11 w-11" aria-hidden="true" />
+      </button>
+      <h1 className="mt-6 font-headline text-xl font-semibold text-text">Capistat is locked</h1>
+      <p className="mt-1.5 max-w-xs text-sm text-text3">
+        {busy ? 'Confirm on this device to open Capistat.' : 'Tap the fingerprint to unlock. Your device may ask for a face, PIN or pattern.'}
+      </p>
       {error && (
-        <p role="alert" className="max-w-xs text-sm text-red">
+        <p role="alert" className="mt-4 max-w-xs rounded-xl bg-red-bg px-3.5 py-2.5 text-[13px] text-red">
           {error}
         </p>
       )}
-      <Button className="mt-2 min-w-[140px] rounded-[999px]" loading={busy} onClick={ask}>
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-label="Waiting" /> : 'Unlock'}
-      </Button>
-      <button type="button" className="text-sm text-text3 underline" onClick={signOut}>
+      <button type="button" className="absolute bottom-6 flex items-center gap-1.5 p-2 text-[13px] text-text3" onClick={signOut}>
+        <LogOut className="h-[15px] w-[15px]" aria-hidden="true" />
         Sign out instead
       </button>
     </main>
