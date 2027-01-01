@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import dayjs from 'dayjs';
-import { ChevronLeft, Receipt } from 'lucide-react';
+import { ChevronLeft, Pencil, Receipt, Trash2 } from 'lucide-react';
 import CategoryIcon from '@/features/categories/components/CategoryIcon';
 import { toast } from 'sonner';
 import api from '@/utils/httpMethods';
@@ -31,8 +31,11 @@ export default function EventDetail() {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  // null: nothing open, otherwise 'spend', 'invite' or 'complete'
+  // null: nothing open, otherwise 'spend', 'invite', 'complete', 'edit' or 'remove'
   const [panel, setPanel] = useState(null);
+  // the spend being edited or deleted
+  const [target, setTarget] = useState(null);
+  const [removing, setRemoving] = useState(false);
 
   const load = useCallback(() => {
     return api
@@ -61,6 +64,21 @@ export default function EventDetail() {
       toast.error(err?.response?.data?.message || 'Could not complete the event');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    if (removing) return;
+    setRemoving(true);
+    try {
+      await api.delete(`/split-events/${id}/transactions/${target.split_tx_id}`);
+      toast.success('Spend deleted');
+      setPanel(null);
+      load();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not delete the spend');
+    } finally {
+      setRemoving(false);
     }
   };
 
@@ -212,7 +230,19 @@ export default function EventDetail() {
                   <span>{formatAmount(day.total)}</span>
                 </div>
                 {day.items.map((tx) => (
-                  <ListRow key={tx.split_tx_id} icon={iconOf(tx)} title={tx.description} sub={`Paid by ${tx.paid_by === myId ? 'you' : tx.paid_by_name || 'Unknown'}`} amount={formatAmount(tx.amount)} />
+                  <ListRow
+                    key={tx.split_tx_id}
+                    icon={iconOf(tx)}
+                    title={tx.description}
+                    sub={`Paid by ${tx.paid_by === myId ? 'you' : tx.paid_by_name || 'Unknown'}`}
+                    amount={formatAmount(tx.amount)}
+                    action={!done && tx.paid_by === myId ? (
+                      <>
+                        <Button variant="outline" size="icon" aria-label={`Edit ${tx.description}`} onClick={() => { setTarget(tx); setPanel('edit'); }}><Pencil size={16} /></Button>
+                        <Button variant="outline" size="icon" aria-label={`Delete ${tx.description}`} className="text-red" onClick={() => { setTarget(tx); setPanel('remove'); }}><Trash2 size={16} /></Button>
+                      </>
+                    ) : undefined}
+                  />
                 ))}
               </div>
             ))}
@@ -239,7 +269,27 @@ export default function EventDetail() {
       )}
 
       <AddSpendDialog open={panel === 'spend'} onClose={() => setPanel(null)} onAdded={load} eventId={id} />
+      {panel === 'edit' && target && (
+        <AddSpendDialog key={target.split_tx_id} open onClose={() => setPanel(null)} onAdded={load} eventId={id} spend={target} />
+      )}
       <InviteMemberDialog open={panel === 'invite'} onClose={() => setPanel(null)} onInvited={load} eventId={id} />
+
+      <SidePanel open={panel === 'remove'} center onClose={() => setPanel(null)} title={`Delete ${target?.description || 'this spend'}?`}>
+        <p className="text-sm text-text2">
+          {target ? `${formatAmount(target.amount)} goes back to ${target.accountName || 'the account it was paid from'} and the split is worked out again for everyone.` : ''}
+        </p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            remove();
+          }}
+        >
+          <div className="mt-4 flex gap-2.5">
+            <Button type="button" variant="outline" onClick={() => setPanel(null)} className="h-11 flex-1 rounded-[999px] border-border bg-transparent text-text">Back</Button>
+            <Button type="submit" loading={removing} disabled={removing} className="h-11 flex-1 rounded-[999px] bg-red font-bold text-white">{removing ? 'Deleting…' : 'Delete spend'}</Button>
+          </div>
+        </form>
+      </SidePanel>
 
       <SidePanel open={panel === 'complete'} center onClose={() => setPanel(null)} title="Complete this event?">
         <p className="text-sm text-text2">

@@ -20,6 +20,12 @@ export const eventFor = async (eventId, userId) => {
     return { event, members, mine, isAdmin, status: state }
 }
 
+/** Spends as a member may see them: the account and category ids are the payer's own, so they go only to the payer (the edit form needs them). */
+export const spendsFor = (viewerId, spends) =>
+    spends.map(({ accountPublicId, accountName, categoryPublicId, ...spend }) =>
+        spend.paid_by === viewerId ? { ...spend, accountPublicId, accountName, categoryPublicId } : spend
+    )
+
 /** Members as people may see them: no row ids or phone numbers, and the invited emails only for the admin. */
 export const publicMembers = (members, viewerIsAdmin) =>
     members.map((m) => ({

@@ -185,7 +185,11 @@ const assertTwoAccounts = (account, targetAccount) => {
 /** A Bill Split spend is part of its event: the settlement is worked out from it, so it is not changed from Transactions. */
 const assertNotSplitSpend = async (transaction, connection) => {
     const event = await splitTransactionModel.findEventOfTransaction(transaction.publicId, connection)
-    if (event) throw Object.assign(new Error(`This spend belongs to the Bill Split event ${event.name}, so it cannot be changed here.`), { clientStatus: 409 })
+    if (!event) return
+    const words = event.status === 'completed'
+        ? `This spend belongs to the completed Bill Split event ${event.name}, so it can no longer be changed.`
+        : `This spend belongs to the Bill Split event ${event.name}. Open the event to edit or delete it.`
+    throw Object.assign(new Error(words), { clientStatus: 409 })
 }
 
 
@@ -1152,8 +1156,12 @@ const databaseService = {
             return true
         }),
 
-    deleteTransaction: async (id, userId) => {
-        return await inUserTransaction(userId, async (connection) => {
+    /**
+     * `existingConnection` joins a transaction the caller already holds (it has locked the user), because a second one would
+     * wait on that lock for ever. `splitSpend` is the Bill Split event's own delete: the Transactions page guard steps aside.
+     */
+    deleteTransaction: async (id, userId, existingConnection = null, { splitSpend = false } = {}) => {
+        const run = async (connection) => {
             const resolveTx = async (txId) => {
                 if (typeof txId === 'number') return await transactionModel.findByIdInternal(txId, userId, connection)
                 const tx = await transactionModel.findByPublicIdInternal(txId, userId, connection)
@@ -1163,9 +1171,10 @@ const databaseService = {
             const transaction = await resolveTx(id)
             if (!transaction) throw new Error('Transaction not found')
 
-            await assertNotSplitSpend(transaction, connection)
+            if (!splitSpend) await assertNotSplitSpend(transaction, connection)
             return removeTransaction(transaction, userId, connection, { guardBalance: true })
-        })
+        }
+        return existingConnection ? run(existingConnection) : inUserTransaction(userId, run)
     },
 
     // Budget Methods

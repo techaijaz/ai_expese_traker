@@ -9,7 +9,7 @@ import budgetService from '../service/budgetService.js'
 import recurringModel from '../model/recurringModel.js'
 import formalLoanModel from '../model/formalLoanModel.js'
 import splitEventModel from '../model/splitEventModel.js'
-import { eventFor, publicMembers } from '../service/splitAccess.js'
+import { eventFor, publicMembers, spendsFor } from '../service/splitAccess.js'
 import splitTransactionModel from '../model/splitTransactionModel.js'
 import splitSettlementService from '../service/splitSettlementService.js'
 import assetModel from '../model/assetModel.js'
@@ -512,7 +512,7 @@ export const executeToolCall = async (call, userId, userPublicId, offset = null)
         if (access.error) throw new Error(access.error)
         // an invite not yet answered shows no money here either
         if (access.status !== 'accepted') throw new Error('Accept the invite to see this event')
-        const transactions = await splitTransactionModel.findByEventId(eventId)
+        const transactions = spendsFor(userPublicId, await splitTransactionModel.findByEventId(eventId))
         const settlementData = await splitSettlementService.calculateSettlement(eventId)
         return { event: access.event, members: publicMembers(access.members, access.isAdmin), transactions, settlement: settlementData.settlements, settlementSummary: settlementData }
     }

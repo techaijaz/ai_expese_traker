@@ -4,8 +4,8 @@ import splitTransactionModel from '../model/splitTransactionModel.js'
 import userModel from '../model/userModel.js'
 import databaseService from '../service/databaseService.js'
 import splitSettlementService from '../service/splitSettlementService.js'
-import { eventFor, publicMembers } from '../service/splitAccess.js'
-import { validateJoiSchema, validationSplitEventBody, validationSplitInviteBody, validationSplitSpendBody } from '../service/validationService.js'
+import { eventFor, publicMembers, spendsFor } from '../service/splitAccess.js'
+import { validateJoiSchema, validationSplitEventBody, validationSplitInviteBody, validationSplitSpendBody, validationSplitSpendEditBody, validationSplitSpendParams } from '../service/validationService.js'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc.js'
 
@@ -98,7 +98,7 @@ export const getEventDetails = async (req, res, next) => {
 
         res.status(200).json({
             status: 'success',
-            data: { event, members: publicMembers(members, isAdmin), transactions, settlement: settlementData.settlements, settlementSummary: settlementData }
+            data: { event, members: publicMembers(members, isAdmin), transactions: spendsFor(userId, transactions), settlement: settlementData.settlements, settlementSummary: settlementData }
         })
     } catch (error) {
         next(error)
@@ -265,6 +265,53 @@ export const addSpend = async (req, res, next) => {
         next(error)
     }
 }
+
+// Changing or removing a spend. Same order as adding one (the payer's user row, then the event row), so it cannot deadlock
+// with Complete, which locks the members' user rows and then writes the event. Only the person who paid, and only while the event is open.
+const changeSpend = (act) => async (req, res, next) => {
+    try {
+        const { error: paramError } = validateJoiSchema(validationSplitSpendParams, req.params)
+        if (paramError) return fail(res, 422, 'That spend is not valid')
+        const { id, spendId } = req.params
+        const userId = req.authenticatedUser.publicId
+        const internalUserId = req.authenticatedUser.id
+        const body = act.body ? validateJoiSchema(validationSplitSpendEditBody, req.body) : {}
+        if (body.error) return fail(res, 422, 'Change at least one thing, and check the amount (up to two decimals), the description and the account.')
+
+        await databaseService.inUserTransaction(internalUserId, async (connection) => {
+            const status = await splitEventModel.lockStatus(id, connection)
+            if (!status) throw Object.assign(new Error('Event not found'), { clientStatus: 404 })
+            if (status !== 'active') throw Object.assign(new Error('This event is completed, so its spends can no longer be changed'), { clientStatus: 400 })
+            const spend = await splitTransactionModel.findSpend(id, spendId, connection)
+            if (!spend) throw Object.assign(new Error('That spend is not in this event, or it was already removed'), { clientStatus: 404 })
+            if (spend.paid_by !== userId) throw Object.assign(new Error('Only the person who paid can change this spend'), { clientStatus: 403 })
+            await act.run(spend, body.value, internalUserId, connection)
+        })
+        res.status(200).json({ status: 'success', message: act.done })
+    } catch (error) {
+        if (error.clientStatus) return fail(res, error.clientStatus, error.message)
+        next(error)
+    }
+}
+
+export const editSpend = changeSpend({
+    body: true,
+    done: 'Spend updated',
+    run: async (spend, value, internalUserId, connection) => {
+        const { description, date, categoryId, ...rest } = value
+        // only what was sent; the entry's type, notes and person are never part of it
+        const payload = { ...rest }
+        if (description !== undefined) payload.title = description
+        if (categoryId !== undefined) payload.categoryId = categoryId || null
+        if (date !== undefined) payload.date = dayjs(date).utc().toDate()
+        await databaseService.updateTransaction(spend.transaction_id, internalUserId, payload, connection)
+    }
+})
+
+export const deleteSpend = changeSpend({
+    done: 'Spend removed',
+    run: (spend, _value, internalUserId, connection) => databaseService.deleteTransaction(spend.transaction_id, internalUserId, connection, { splitSpend: true })
+})
 
 export const updateEventStatus = async (req, res, next) => {
     try {

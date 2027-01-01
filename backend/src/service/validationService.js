@@ -531,6 +531,20 @@ export const validationZakatPaymentBody = Joi.object({
 }).unknown(false)
 
 // Bill Split
+// Changing a spend: any of these, at least one. Who paid, the type and the notes never change.
+export const validationSplitSpendEditBody = Joi.object({
+    amount: Joi.number().precision(2).min(0.01).max(MAX_MONEY),
+    description: Joi.string().trim().min(1).max(255),
+    accountId: Joi.string().uuid(),
+    categoryId: Joi.string().uuid().allow(null, ''),
+    date: Joi.date()
+}).min(1).unknown(false)
+
+export const validationSplitSpendParams = Joi.object({
+    id: Joi.string().uuid().required(),
+    spendId: Joi.string().uuid().required()
+})
+
 export const validationSplitEventBody = Joi.object({
     name: Joi.string().trim().min(1).max(255).required()
 }).unknown(false)

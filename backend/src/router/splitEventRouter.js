@@ -8,6 +8,8 @@ import {
     acceptInvite,
     rejectInvite,
     addSpend,
+    editSpend,
+    deleteSpend,
     updateEventStatus
 } from '../controller/splitEventController.js'
 import authentication from '../middleware/authentication.js'
@@ -29,6 +31,7 @@ router.route('/:id/reject').post(rejectInvite)
 router.route('/:id/status').put(updateEventStatus)
 router.route('/:id/invite').post(inviteMember)
 router.route('/:id/transactions').post(addSpend)
+router.route('/:id/transactions/:spendId').patch(editSpend).delete(deleteSpend)
 router.route('/:id/settlement').get(getSettlement)
 
 export default router
