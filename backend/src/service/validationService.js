@@ -529,3 +529,21 @@ export const validationZakatPaymentBody = Joi.object({
     recipient: Joi.string().trim().max(120).allow('', null),
     note: Joi.string().trim().max(255).allow('', null)
 }).unknown(false)
+
+// Bill Split
+export const validationSplitEventBody = Joi.object({
+    name: Joi.string().trim().min(1).max(255).required()
+}).unknown(false)
+
+export const validationSplitInviteBody = Joi.object({
+    email: Joi.string().trim().email().max(255).required()
+}).unknown(false)
+
+export const validationSplitSpendBody = Joi.object({
+    amount: Joi.number().precision(2).min(0.01).max(MAX_MONEY).required(),
+    description: Joi.string().trim().min(1).max(255).required(),
+    accountId: Joi.string().uuid().required(),
+    categoryId: Joi.string().uuid().optional().allow(null, ''),
+    // a day ("2026-12-01", from a PWA that is still cached) or a moment; left out means now
+    date: Joi.date().optional()
+}).unknown(false)

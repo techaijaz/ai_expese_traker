@@ -29,7 +29,7 @@ export default function CreateEventPopup({ open, onClose, onCreated }) {
     <SidePanel open={open} center onClose={onClose} title="New event">
       <form autoComplete="off" onSubmit={submit} className="flex flex-col gap-4">
         <Field label="Event name">
-          {(id) => <Input id={id} autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Goa trip" className={CONTROL} disabled={busy} />}
+          {(id) => <Input id={id} autoFocus maxLength={255} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Goa trip" className={CONTROL} disabled={busy} />}
         </Field>
         <Buttons label={busy ? 'Creating…' : 'Create event'} busy={busy} disabled={busy} onBack={onClose} />
       </form>

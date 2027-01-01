@@ -4,45 +4,34 @@ import splitTransactionModel from '../model/splitTransactionModel.js'
 import userModel from '../model/userModel.js'
 import databaseService from '../service/databaseService.js'
 import splitSettlementService from '../service/splitSettlementService.js'
+import { eventFor, publicMembers } from '../service/splitAccess.js'
+import { validateJoiSchema, validationSplitEventBody, validationSplitInviteBody, validationSplitSpendBody } from '../service/validationService.js'
+import dayjs from 'dayjs'
+import utc from 'dayjs/plugin/utc.js'
+
+dayjs.extend(utc)
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const COMPLETED_EVENT_MESSAGE = 'Cannot add transactions to a completed event'
 
-const assertEventAccess = async (eventId, userId) => {
-    const event = await splitEventModel.findById(eventId)
-    if (!event) return { error: 'Event not found', status: 404 }
-
-    const members = await splitMemberModel.findByEventId(eventId)
-    const isMember = event.admin === userId || members.some((m) => m.user_id === userId)
-    if (!isMember) return { error: 'Not authorized to view this event', status: 403 }
-
-    return { event, members }
-}
+// A failed check answers in the same shape as before
+const fail = (res, status, message) => res.status(status).json({ status: 'fail', message })
 
 // ─── Controllers ─────────────────────────────────────────────────────────────
 
 export const createEvent = async (req, res, next) => {
     try {
-        const { name } = req.body
         const userId = req.authenticatedUser.publicId
+        const { error, value } = validateJoiSchema(validationSplitEventBody, req.body)
+        if (error) return fail(res, 422, 'Give the event a name of up to 255 characters')
 
-        if (!name || !name.trim()) {
-            return res.status(400).json({ status: 'fail', message: 'Event name is required' })
-        }
-
-        const event = await splitEventModel.create({
-            name: name.trim(),
-            created_by: userId,
-            admin: userId,
-            status: 'active'
-        })
-
-        // Admin is automatically an accepted member
-        await splitMemberModel.addMember({
-            event_id: event.publicId,
-            user_id: userId,
-            status: 'accepted'
+        // The event and its admin row go in together: an event with nobody in it is never left behind
+        const event = await databaseService.runInTransaction(async (connection) => {
+            const created = await splitEventModel.create({ name: value.name, created_by: userId, admin: userId, status: 'active' }, connection)
+            // Admin is automatically an accepted member
+            await splitMemberModel.addMember({ event_id: created.publicId, user_id: userId, status: 'accepted' }, connection)
+            return created
         })
 
         res.status(201).json({ status: 'success', data: event })
@@ -95,15 +84,21 @@ export const getEventDetails = async (req, res, next) => {
         const { id } = req.params
         const userId = req.authenticatedUser.publicId
 
-        const { event, members, error, status } = await assertEventAccess(id, userId)
-        if (error) return res.status(status).json({ status: 'fail', message: error })
+        const access = await eventFor(id, userId)
+        if (access.error) return fail(res, access.status, access.error)
+        const { event, members, mine, isAdmin } = access
+
+        // Invited, not answered: the event and their own invite, so they can accept or decline. No money.
+        if (access.status === 'pending') {
+            return res.status(200).json({ status: 'success', data: { event, members: publicMembers([mine], false), transactions: [], settlement: [], settlementSummary: null } })
+        }
 
         const transactions = await splitTransactionModel.findByEventId(id)
         const settlementData = await splitSettlementService.calculateSettlement(id)
 
         res.status(200).json({
             status: 'success',
-            data: { event, members, transactions, settlement: settlementData.settlements, settlementSummary: settlementData }
+            data: { event, members: publicMembers(members, isAdmin), transactions, settlement: settlementData.settlements, settlementSummary: settlementData }
         })
     } catch (error) {
         next(error)
@@ -115,8 +110,9 @@ export const getSettlement = async (req, res, next) => {
         const { id } = req.params
         const userId = req.authenticatedUser.publicId
 
-        const { error, status } = await assertEventAccess(id, userId)
-        if (error) return res.status(status).json({ status: 'fail', message: error })
+        const access = await eventFor(id, userId)
+        if (access.error) return fail(res, access.status, access.error)
+        if (access.status !== 'accepted') return fail(res, 403, 'Accept the invite to see the settlement')
 
         const settlementData = await splitSettlementService.calculateSettlement(id)
         res.status(200).json({ status: 'success', data: settlementData })
@@ -128,12 +124,10 @@ export const getSettlement = async (req, res, next) => {
 export const inviteMember = async (req, res, next) => {
     try {
         const { id } = req.params
-        const { email } = req.body
         const adminId = req.authenticatedUser.publicId
-
-        if (!email) {
-            return res.status(400).json({ status: 'fail', message: 'Email is required' })
-        }
+        const { error: bodyError, value: invite } = validateJoiSchema(validationSplitInviteBody, req.body)
+        if (bodyError) return fail(res, 422, 'Enter a valid email address')
+        const email = invite.email
 
         const event = await splitEventModel.findById(id)
         if (!event) return res.status(404).json({ status: 'fail', message: 'Event not found' })
@@ -217,15 +211,9 @@ export const addSpend = async (req, res, next) => {
         const userId = req.authenticatedUser.publicId
         // databaseService.createTransaction expects internal integer userId (same as transactionController)
         const internalUserId = req.authenticatedUser.id
-        const { amount, description, categoryId, accountId, date } = req.body
-
-        // Validate required fields
-        if (!amount || !description || !accountId) {
-            return res.status(400).json({ status: 'fail', message: 'Amount, description, and account are required' })
-        }
-        if (isNaN(Number(amount)) || Number(amount) <= 0) {
-            return res.status(400).json({ status: 'fail', message: 'Amount must be a positive number' })
-        }
+        const { error: bodyError, value } = validateJoiSchema(validationSplitSpendBody, req.body)
+        if (bodyError) return fail(res, 422, 'Some details are not valid. Check the amount (up to two decimals), the description and the account.')
+        const { amount, description, categoryId, accountId, date } = value
 
         const event = await splitEventModel.findById(id)
         if (!event) return res.status(404).json({ status: 'fail', message: 'Event not found' })
@@ -253,7 +241,8 @@ export const addSpend = async (req, res, next) => {
                     title: description,
                     amount: Number(amount),
                     type: 'expense',
-                    date: date || new Date().toISOString().split('T')[0],
+                    // a day or a moment from the client, as on the Transactions page; nothing sent means now (not the UTC day)
+                    date: date ? dayjs(date).utc().toDate() : new Date(),
                     categoryId: categoryId || null,
                     accountId,
                     notes: `Bill Split: ${event.name}`
@@ -265,7 +254,8 @@ export const addSpend = async (req, res, next) => {
             return transaction
         })
 
-        res.status(201).json({ status: 'success', message: 'Spend added successfully', data: mainTxn })
+        const { publicId: txnId, title, amount: paid, type, date: paidOn, notes } = mainTxn
+        res.status(201).json({ status: 'success', message: 'Spend added successfully', data: { publicId: txnId, title, amount: paid, type, date: paidOn, notes } })
     } catch (error) {
         // Surface known errors (insufficient balance, account not found etc.)
         // `clientStatus` marks a refusal the user should read: an investment or inactive account, a bad amount

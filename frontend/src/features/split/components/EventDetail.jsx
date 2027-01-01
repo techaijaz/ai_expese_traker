@@ -26,7 +26,6 @@ export default function EventDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const currentUser = useSelector((store) => store.auth?.user);
-  const categories = useSelector((s) => s.category?.categories?.EXPENSE || []);
   const { formatAmount } = useFormat();
 
   const [data, setData] = useState(null);
@@ -42,10 +41,7 @@ export default function EventDetail() {
         setData(res.data);
         setFailed(false);
       })
-      .catch(() => {
-        setFailed(true);
-        toast.error('Could not load this event');
-      });
+      .catch(() => setFailed(true));
   }, [id]);
 
   useDataChanged(load);
@@ -75,7 +71,9 @@ export default function EventDetail() {
     try {
       await api.post(`/split-events/${id}/${action}`);
       toast.success(done);
-      load();
+      // someone who declined may no longer read the event, so the page is left instead of reloaded
+      if (action === 'reject') navigate('/split');
+      else load();
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Could not answer the invite');
     } finally {
@@ -105,7 +103,6 @@ export default function EventDetail() {
   const settlement = settlementSummary?.settlements || data.settlement || [];
   const balances = settlementSummary?.memberBalances || [];
   const totalSpent = settlementSummary?.totalSpent || 0;
-  const share = settlementSummary?.perMemberShare || 0;
   const done = event.status === 'completed';
   const pending = members.filter((m) => m.status === 'pending');
 
@@ -116,6 +113,8 @@ export default function EventDetail() {
   const invited = myStatus === 'pending';
   const joined = myStatus === 'accepted' || isAdmin;
   const myBalance = balances.find((b) => b.userId === myId)?.balance ?? 0;
+  // what this person's own share is: the split in paise can give one person a paisa more than the others
+  const myShare = balances.find((b) => b.userId === myId)?.share ?? 0;
   const balanceOf = (userId) => balances.find((b) => b.userId === userId);
   const nameOf = (m) => m.user_name || m.invite_email || 'Unknown';
 
@@ -127,10 +126,7 @@ export default function EventDetail() {
     day.total += Number(tx.amount);
     day.items.push(tx);
   });
-  const iconOf = (tx) => {
-    const name = categories.find((c) => String(c.publicId || c.id) === String(tx.categoryId))?.icon;
-    return name ? <CategoryIcon name={name} /> : <Receipt size={20} />;
-  };
+  const iconOf = (tx) => (tx.categoryIcon ? <CategoryIcon name={tx.categoryIcon} /> : <Receipt size={20} />);
 
   const balanceLabel = myBalance > 0 ? (done ? 'You were owed' : 'You are owed') : myBalance < 0 ? (done ? 'You owed' : 'You owe') : 'Your balance';
 
@@ -155,9 +151,12 @@ export default function EventDetail() {
             {!done && joined && <Button onClick={() => setPanel('spend')} className={ADD}>+ Add spend</Button>}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {invited ? (
+          <p className="text-sm text-text2">Accept to see the spends and your share.</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <Total label="Total spent" value={formatAmount(totalSpent)} />
-          <Total label={`Each of ${balances.length} pays`} value={formatAmount(share)} />
+          <Total label="Your share" value={formatAmount(myShare)} />
           <Total
             className="col-span-2 sm:col-span-1"
             label={balanceLabel}
@@ -165,66 +164,79 @@ export default function EventDetail() {
             tone={myBalance > 0 ? 'text-green' : myBalance < 0 ? 'text-red' : 'text-text'}
           />
         </div>
+        )}
       </section>
 
-      {pending.length > 0 && !done && (
+      {failed && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-bg3 px-4 py-2.5">
+          <p className="text-sm text-red">Could not refresh this event.</p>
+          <Button variant="outline" onClick={load} className={OUTLINE}>Try again</Button>
+        </div>
+      )}
+
+      {!invited && pending.length > 0 && !done && (
         <p className="rounded-2xl bg-bg3 px-4 py-2.5 text-sm text-text2">
           {pending.map(nameOf).join(', ')} {pending.length === 1 ? 'has' : 'have'} not accepted yet, so {pending.length === 1 ? 'is' : 'are'} not in the split.
         </p>
       )}
 
-      <Section title="Who pays whom">
-        {settlement.length === 0 ? (
-          <p className="border-t border-border px-2 py-4 text-sm text-text3">Everyone is settled up.</p>
-        ) : (
-          settlement.map((s) => (
-            <ListRow
-              key={`${s.from}-${s.to}`}
-              icon={initial(s.fromName)}
-              title={s.from === myId ? `You pay ${s.toName}` : s.to === myId ? `${s.fromName} pays you` : `${s.fromName} pays ${s.toName}`}
-              amount={formatAmount(s.amount)}
-              tone={s.to === myId ? 'text-green' : s.from === myId ? 'text-red' : 'text-text'}
-            />
-          ))
-        )}
-      </Section>
+      {!invited && (
+        <>
+          <Section title="Who pays whom">
+            {settlement.length === 0 ? (
+              <p className="border-t border-border px-2 py-4 text-sm text-text3">Everyone is settled up.</p>
+            ) : (
+              settlement.map((s) => (
+                <ListRow
+                  key={`${s.from}-${s.to}`}
+                  icon={initial(s.fromName)}
+                  title={s.from === myId ? `You pay ${s.toName}` : s.to === myId ? `${s.fromName} pays you` : `${s.fromName} pays ${s.toName}`}
+                  amount={formatAmount(s.amount)}
+                  tone={s.to === myId ? 'text-green' : s.from === myId ? 'text-red' : 'text-text'}
+                />
+              ))
+            )}
+          </Section>
 
-      <Section title="Expenses">
-        {days.length === 0 && (
-          <div className="border-t border-border px-2 py-6 text-center text-sm text-text3">
-            <p>No spends yet.</p>
-            {!done && joined && <Button onClick={() => setPanel('spend')} className={cn(ADD, 'mt-3')}>+ Add first spend</Button>}
-          </div>
-        )}
-        {days.map((day) => (
-          <div key={day.key}>
-            <div className="flex items-center justify-between px-2 pb-1 pt-3 text-sm font-semibold text-text3">
-              <span>{dayjs(day.key).format('ddd D MMM')}</span>
-              <span>{formatAmount(day.total)}</span>
-            </div>
-            {day.items.map((tx) => (
-              <ListRow key={tx.split_tx_id} icon={iconOf(tx)} title={tx.description} sub={`Paid by ${tx.paid_by === myId ? 'you' : tx.paid_by_name || 'Unknown'}`} amount={formatAmount(tx.amount)} />
+          <Section title="Expenses">
+            {days.length === 0 && (
+              <div className="border-t border-border px-2 py-6 text-center text-sm text-text3">
+                <p>No spends yet.</p>
+                {!done && joined && <Button onClick={() => setPanel('spend')} className={cn(ADD, 'mt-3')}>+ Add first spend</Button>}
+              </div>
+            )}
+            {days.map((day) => (
+              <div key={day.key}>
+                <div className="flex items-center justify-between px-2 pb-1 pt-3 text-sm font-semibold text-text3">
+                  <span>{dayjs(day.key).format('ddd D MMM')}</span>
+                  <span>{formatAmount(day.total)}</span>
+                </div>
+                {day.items.map((tx) => (
+                  <ListRow key={tx.split_tx_id} icon={iconOf(tx)} title={tx.description} sub={`Paid by ${tx.paid_by === myId ? 'you' : tx.paid_by_name || 'Unknown'}`} amount={formatAmount(tx.amount)} />
+                ))}
+              </div>
             ))}
-          </div>
-        ))}
-      </Section>
+          </Section>
 
-      <Section title="Members">
-        {members.map((m) => {
-          const b = balanceOf(m.user_id);
-          return (
-            <ListRow
-              key={m.id}
-              icon={initial(nameOf(m))}
-              title={m.user_id === myId ? `${nameOf(m)} (you)` : nameOf(m)}
-              sub={m.user_id === event.admin ? 'Admin' : m.invite_email || undefined}
-              amount={b ? (b.balance === 0 ? 'Even' : formatAmount(Math.abs(b.balance))) : undefined}
-              tone={b ? toneOf(b.balance) : undefined}
-              caption={b ? (b.balance > 0 ? (done ? 'was owed' : 'is owed') : b.balance < 0 ? (done ? 'owed' : 'owes') : undefined) : m.status === 'pending' ? 'Invited' : 'Declined'}
-            />
-          );
-        })}
-      </Section>
+          <Section title="Members">
+            {members.map((m) => {
+              const b = balanceOf(m.user_id);
+              return (
+                <ListRow
+                  key={m.user_id}
+                  icon={initial(nameOf(m))}
+                  title={m.user_id === myId ? `${nameOf(m)} (you)` : nameOf(m)}
+                  sub={m.user_id === event.admin ? 'Admin' : m.invite_email || undefined}
+                  amount={b ? (b.balance === 0 ? 'Even' : formatAmount(Math.abs(b.balance))) : undefined}
+                  tone={b ? toneOf(b.balance) : undefined}
+                  caption={b ? (b.balance > 0 ? (done ? 'was owed' : 'is owed') : b.balance < 0 ? (done ? 'owed' : 'owes') : undefined) : m.status === 'pending' ? 'Invited' : 'Declined'}
+                />
+              );
+            })}
+          </Section>
+
+        </>
+      )}
 
       <AddSpendDialog open={panel === 'spend'} onClose={() => setPanel(null)} onAdded={load} eventId={id} />
       <InviteMemberDialog open={panel === 'invite'} onClose={() => setPanel(null)} onInvited={load} eventId={id} />

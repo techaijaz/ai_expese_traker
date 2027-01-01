@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import api from '@/utils/httpMethods';
@@ -20,15 +20,24 @@ export default function SplitDashboard() {
   const [events, setEvents] = useState();
   const [summary, setSummary] = useState(NO_SUMMARY);
   const [creating, setCreating] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const latest = useRef(0);
 
-  const load = () =>
-    api
+  // Loads overlap (a write reloads too), so only the newest answer counts. A failure keeps what is shown.
+  const load = () => {
+    const mine = ++latest.current;
+    return api
       .get('/split-events')
       .then((res) => {
+        if (mine !== latest.current) return;
         setEvents(res?.data || []);
         setSummary(res?.summary || NO_SUMMARY);
+        setFailed(false);
       })
-      .catch(() => toast.error('Could not load your events'));
+      .catch(() => {
+        if (mine === latest.current) setFailed(true);
+      });
+  };
 
   useDataChanged(load);
   useEffect(() => {
@@ -36,8 +45,10 @@ export default function SplitDashboard() {
   }, []);
 
   const [answering, setAnswering] = useState(false);
+  const pressed = useRef(false);
   const answer = async (event, action, done) => {
-    if (answering) return;
+    if (pressed.current) return;
+    pressed.current = true;
     setAnswering(true);
     try {
       await api.post(`/split-events/${event.publicId}/${action}`);
@@ -46,6 +57,7 @@ export default function SplitDashboard() {
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Could not answer the invite');
     } finally {
+      pressed.current = false;
       setAnswering(false);
     }
   };
@@ -68,13 +80,20 @@ export default function SplitDashboard() {
           <Button onClick={() => setCreating(true)} className={cn(ADD, 'ml-auto')}>+ New event</Button>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <Total label="Others owe you" value={formatAmount(summary.owed_to_me)} tone="text-green" />
-          <Total label="You owe" value={formatAmount(summary.i_owe)} tone={summary.i_owe > 0 ? 'text-red' : 'text-text'} />
-          <Total className="col-span-2 sm:col-span-1" label="Open events" value={summary.open_events} />
+          <Total label="Others owe you" value={events ? formatAmount(summary.owed_to_me) : '—'} tone="text-green" />
+          <Total label="You owe" value={events ? formatAmount(summary.i_owe) : '—'} tone={events && summary.i_owe > 0 ? 'text-red' : 'text-text'} />
+          <Total className="col-span-2 sm:col-span-1" label="Open events" value={events ? summary.open_events : '—'} />
         </div>
       </section>
 
-      {events === undefined && <div className={cn(CARD, 'h-32 animate-pulse')} aria-label="Loading" />}
+      {events === undefined && !failed && <div className={cn(CARD, 'h-32 animate-pulse')} aria-label="Loading" />}
+
+      {failed && (
+        <section className={cn(CARD, events ? 'flex items-center justify-between gap-3 px-4 py-3' : 'px-4 py-10 text-center text-text3')}>
+          <h2 className={events ? 'text-sm text-red' : 'font-headline text-lg font-semibold text-text'}>{events ? 'Could not refresh your events.' : 'Could not load your events.'}</h2>
+          <Button variant="outline" onClick={load} className={cn('h-10 rounded-[999px] border-border bg-transparent px-4 font-bold text-text', !events && 'mt-4')}>Try again</Button>
+        </section>
+      )}
 
       {events?.length === 0 && (
         <section className={cn(CARD, 'px-4 py-10 text-center text-text3')}>

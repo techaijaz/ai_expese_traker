@@ -9,7 +9,7 @@ import budgetService from '../service/budgetService.js'
 import recurringModel from '../model/recurringModel.js'
 import formalLoanModel from '../model/formalLoanModel.js'
 import splitEventModel from '../model/splitEventModel.js'
-import splitMemberModel from '../model/splitMemberModel.js'
+import { eventFor, publicMembers } from '../service/splitAccess.js'
 import splitTransactionModel from '../model/splitTransactionModel.js'
 import splitSettlementService from '../service/splitSettlementService.js'
 import assetModel from '../model/assetModel.js'
@@ -508,14 +508,13 @@ export const executeToolCall = async (call, userId, userPublicId, offset = null)
     }
     if (name === 'get_split_event_details') {
         const eventId = args.eventId
-        const event = await splitEventModel.findById(eventId)
-        if (!event) throw new Error('Event not found')
-        const members = await splitMemberModel.findByEventId(eventId)
-        const isMember = event.admin === userPublicId || members.some((m) => m.user_id === userPublicId)
-        if (!isMember) throw new Error('Not authorized to view this event')
+        const access = await eventFor(eventId, userPublicId)
+        if (access.error) throw new Error(access.error)
+        // an invite not yet answered shows no money here either
+        if (access.status !== 'accepted') throw new Error('Accept the invite to see this event')
         const transactions = await splitTransactionModel.findByEventId(eventId)
         const settlementData = await splitSettlementService.calculateSettlement(eventId)
-        return { event, members, transactions, settlement: settlementData.settlements, settlementSummary: settlementData }
+        return { event: access.event, members: publicMembers(access.members, access.isAdmin), transactions, settlement: settlementData.settlements, settlementSummary: settlementData }
     }
 
     throw new Error(`Unknown tool: ${name}`)

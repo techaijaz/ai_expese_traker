@@ -8,6 +8,7 @@ import loanModel from '../src/model/loanModel.js'
 import assetModel from '../src/model/assetModel.js'
 import loanScheduleModel from '../src/model/loanScheduleModel.js'
 import formalLoanModel from '../src/model/formalLoanModel.js'
+import splitTransactionModel from '../src/model/splitTransactionModel.js'
 import quiker from '../src/util/quiker.js'
 import pool from '../src/config/database.js'
 
@@ -100,6 +101,7 @@ describe('Invested amount after undoing a withdrawal bigger than it', () => {
         jest.restoreAllMocks()
         rows = [opening, withdrawal]
         jest.spyOn(pool, 'getConnection').mockResolvedValue(connection)
+        jest.spyOn(splitTransactionModel, 'findEventOfTransaction').mockResolvedValue(null) // an ordinary entry, not a Bill Split spend
         jest.spyOn(accountModel, 'updateBalanceInternal').mockResolvedValue({ type: 'INVESTMENT', balance: 1500 })
         jest.spyOn(accountModel, 'findByIdInternal').mockResolvedValue({ id: 1, publicId: ID, type: 'INVESTMENT', balance: 0, isActive: 1 })
         setInvested = jest.spyOn(accountModel, 'updateInternal').mockResolvedValue(true)

@@ -4,6 +4,7 @@ import { spendableAccounts } from '@/utils/transactionFormUtils';
 import dayjs from 'dayjs';
 import { toast } from 'sonner';
 import api from '@/utils/httpMethods';
+import { momentOf } from '@/features/loans/personHelpers';
 import useFormat from '@/hooks/useFormat';
 import { Input } from '@/components/ui/input';
 import SidePanel from '@/features/transactions/components/SidePanel';
@@ -44,7 +45,7 @@ export default function AddSpendDialog({ open, onClose, onAdded, eventId }) {
         description: description.trim(),
         categoryId: categoryId || undefined,
         accountId,
-        date, // already a local YYYY-MM-DD, so no timezone shift
+        date: momentOf(date), // the day picked, at the time of day now, so it lands on the right day in any timezone
       });
       toast.success('Spend added');
       onAdded?.(res.data);
@@ -61,7 +62,7 @@ export default function AddSpendDialog({ open, onClose, onAdded, eventId }) {
       <form autoComplete="off" onSubmit={submit} className="flex flex-col gap-4">
         <Field label="Amount">{(id) => <MoneyInput id={id} value={amount} onChange={setAmount} />}</Field>
         <Field label="What was it for">
-          {(id) => <Input id={id} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="e.g. Hotel, dinner" className={CONTROL} disabled={busy} />}
+          {(id) => <Input id={id} maxLength={255} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="e.g. Hotel, dinner" className={CONTROL} disabled={busy} />}
         </Field>
         <Field label="Paid from">
           {(id) => (

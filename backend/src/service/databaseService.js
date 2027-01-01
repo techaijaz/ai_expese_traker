@@ -15,6 +15,7 @@ import netWorthSnapshotModel from '../model/netWorthSnapshotModel.js'
 import zakatModel from '../model/zakatModel.js'
 import formalLoanModel, { publicLoan } from '../model/formalLoanModel.js'
 import loanScheduleModel, { publicInstallment } from '../model/loanScheduleModel.js'
+import splitTransactionModel from '../model/splitTransactionModel.js'
 import loanUtils from '../util/loanUtils.js'
 import nextOccurrence, { countBetween, oldestKept } from '../util/nextOccurrence.js'
 import logger from '../util/logger.js'
@@ -181,8 +182,16 @@ const assertTwoAccounts = (account, targetAccount) => {
     if (account && targetAccount && account.id === targetAccount.id) throw refusal('Choose two different accounts')
 }
 
+/** A Bill Split spend is part of its event: the settlement is worked out from it, so it is not changed from Transactions. */
+const assertNotSplitSpend = async (transaction, connection) => {
+    const event = await splitTransactionModel.findEventOfTransaction(transaction.publicId, connection)
+    if (event) throw Object.assign(new Error(`This spend belongs to the Bill Split event ${event.name}, so it cannot be changed here.`), { clientStatus: 409 })
+}
+
+
 /** A loan EMI is tied to its schedule and a prepayment redraws it, so neither is edited: an EMI is deleted and paid again. */
 const assertEditable = async (transaction, userId, connection) => {
+    await assertNotSplitSpend(transaction, connection)
     if (await loanScheduleModel.findByTransactionIdInternal(transaction.id, userId, connection)) {
         throw Object.assign(new Error('This is a loan EMI, so it cannot be edited. Delete it and pay the instalment again.'), { clientStatus: 409 })
     }
@@ -1154,6 +1163,7 @@ const databaseService = {
             const transaction = await resolveTx(id)
             if (!transaction) throw new Error('Transaction not found')
 
+            await assertNotSplitSpend(transaction, connection)
             return removeTransaction(transaction, userId, connection, { guardBalance: true })
         })
     },

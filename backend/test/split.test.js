@@ -203,7 +203,7 @@ describe('event status and invites', () => {
 describe('adding a spend', () => {
     const request = () => ({
         params: { id: 'e1' },
-        body: { amount: 40, description: 'Dinner', accountId: 'acc', date: '2026-01-01' },
+        body: { amount: 40, description: 'Dinner', accountId: '6f1c2b1e-9a3d-4c1e-8f20-1d2e3f4a5b6c', date: '2026-01-01' },
         authenticatedUser: { publicId: 'a', id: 7 }
     })
 
