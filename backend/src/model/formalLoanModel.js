@@ -111,12 +111,16 @@ const formalLoanModel = {
         return true
     },
 
-    /** A prepayment of a loan that still exists. It keeps no link to the loan, only the title it was recorded with. */
+    /**
+ * A prepayment of a loan that still exists. It keeps no link to the loan, only the title it was recorded with,
+ * so only one made after the loan was added is its own (a deleted loan of the same name left older ones behind).
+ */
     isPrepayment: async (transaction, userId, connection = pool) => {
         if (transaction.type !== 'repayment') return false
-        const [rows] = await connection.query(`SELECT 1 FROM formal_loans WHERE userId = ? AND isDeleted = 0 AND CONCAT('Prepayment - ', bankName) = ? LIMIT 1`, [
+        const [rows] = await connection.query(`SELECT 1 FROM formal_loans WHERE userId = ? AND isDeleted = 0 AND CONCAT('Prepayment - ', bankName) = ? AND createdAt <= ? LIMIT 1`, [
             userId,
-            transaction.title
+            transaction.title,
+            transaction.createdAt || new Date()
         ])
         return rows.length > 0
     },

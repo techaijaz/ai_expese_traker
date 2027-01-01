@@ -74,6 +74,16 @@ export const validationChangePasswordBody = Joi.object({
 }).unknown(false)
 
 const MAX_MONEY = 1e12 // fits the DECIMAL(15,2) money columns
+
+// A day as YYYY-MM-DD that exists on the calendar (2026-02-31 does not)
+const realDay = () =>
+    Joi.string()
+        .pattern(/^\d{4}-\d{2}-\d{2}$/)
+        .custom((value, helpers) => {
+            const [y, m, d] = value.split('-').map(Number)
+            const day = new Date(Date.UTC(y, m - 1, d))
+            return day.getUTCMonth() === m - 1 && day.getUTCDate() === d ? value : helpers.error('any.invalid')
+        })
 const money = Joi.number().min(-MAX_MONEY).max(MAX_MONEY)
 const limit = Joi.number().min(0).max(MAX_MONEY)
 /** Bank SMS are matched to bank and card accounts by these digits. */
@@ -250,7 +260,7 @@ export const validationUpdateTransactionBody = Joi.object({
 export const validationLoanBody = Joi.object({
     partyId: Joi.string().uuid().required(),
     accountId: Joi.string().uuid().required(),
-    amount: Joi.number().required().min(1),
+    amount: Joi.number().precision(2).required().min(1).max(MAX_MONEY),
     type: Joi.string().valid('BORROWED', 'LENT').required(),
     date: Joi.date().required(),
     interestRate: Joi.number().min(0).max(100).optional().default(0),
@@ -258,7 +268,7 @@ export const validationLoanBody = Joi.object({
 }).unknown(false)
 
 export const validationUpdateLoanBody = Joi.object({
-    amount: Joi.number().min(1).optional(),
+    amount: Joi.number().precision(2).min(1).max(MAX_MONEY).optional(),
     date: Joi.date().optional(),
     interestRate: Joi.number().min(0).max(100).optional(),
     dueDate: Joi.date().optional().allow(null, ''),
@@ -313,11 +323,11 @@ export const validationOnboardingSkipBody = Joi.object({}).unknown(false)
 export const validationFormalLoanBody = Joi.object({
     bankName: Joi.string().required().min(2).max(100).trim(),
     loanType: Joi.string().valid('HOME', 'CAR', 'PERSONAL', 'EDUCATION', 'BUSINESS', 'OTHER').required(),
-    principal: Joi.number().required().min(1),
-    interestRate: Joi.number().required().min(0).max(100),
+    principal: Joi.number().precision(2).required().min(1).max(MAX_MONEY),
+    interestRate: Joi.number().precision(2).required().min(0).max(100),
     tenureMonths: Joi.number().integer().required().min(1).max(600),
     // The first EMI's date
-    startDate: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).required(),
+    startDate: realDay().required(),
     associatedAccountId: Joi.string().uuid().optional().allow(null, ''),
     // EMIs due before today were paid before the loan was added here
     pastPaid: Joi.boolean().default(false)
@@ -343,14 +353,13 @@ export const validationUpdateBudgetBody = Joi.object({
     notes: Joi.string().max(250).allow(null, '').optional()
 }).unknown(false)
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 export const validationRecurringBody = Joi.object({
     title: Joi.string().required().min(3).max(100).trim(),
     amount: Joi.number().precision(2).required().min(1).max(100000000),
     type: Joi.string().valid('INCOME', 'EXPENSE', 'TRANSFER').required(),
     frequency: Joi.string().valid('DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY').required(),
-    startDate: Joi.string().pattern(DAY).required(),
+    startDate: realDay().required(),
     categoryId: Joi.string().uuid().optional().allow(null, ''),
     accountId: Joi.string().uuid().required(),
     toAccountId: Joi.string().uuid().optional().allow(null, ''),
@@ -364,7 +373,7 @@ export const validationUpdateRecurringBody = Joi.object({
     amount: Joi.number().precision(2).min(1).max(100000000).optional(),
     type: Joi.string().valid('INCOME', 'EXPENSE', 'TRANSFER').optional(),
     frequency: Joi.string().valid('DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY').optional(),
-    nextDueDate: Joi.string().pattern(DAY).optional(),
+    nextDueDate: realDay().optional(),
     categoryId: Joi.string().uuid().optional().allow(null, ''),
     accountId: Joi.string().uuid().optional(),
     toAccountId: Joi.string().uuid().optional().allow(null, ''),
@@ -418,19 +427,19 @@ export const validationRecurringToggleBody = Joi.object({
 }).unknown(false)
 
 export const validationRecurringPayBody = Joi.object({
-    dueDate: Joi.string().pattern(DAY).required()
+    dueDate: realDay().required()
 }).unknown(false)
 
 export const validationFormalLoanPrepayBody = Joi.object({
     loanId: Joi.string().uuid().required(),
-    amount: Joi.number().required().min(1),
+    amount: Joi.number().precision(2).required().min(1).max(MAX_MONEY),
     accountId: Joi.string().uuid().required(),
     date: Joi.date().required()
 }).unknown(false)
 
 export const validationFormalLoanSimulateBody = Joi.object({
     loanId: Joi.string().uuid().required(),
-    extraAmount: Joi.number().required().min(1)
+    extraAmount: Joi.number().precision(2).required().min(1).max(MAX_MONEY)
 }).unknown(false)
 
 export const validationConfirmationParam = Joi.object({

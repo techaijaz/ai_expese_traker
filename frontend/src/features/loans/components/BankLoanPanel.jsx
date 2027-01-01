@@ -7,6 +7,7 @@ import SidePanel from '@/features/transactions/components/SidePanel';
 import { updateAccount } from '@/features/accounts/state/accountSlice';
 import { CONTROL, Field, Buttons, MoneyInput, Choice, DateChoice } from '@/features/accounts/components/AccountActionForm';
 import useFormat from '@/hooks/useFormat';
+import useDataChanged from '@/hooks/useDataChanged';
 import { toMoneyText } from '@/utils/format';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -119,7 +120,8 @@ function LoanForm({ loan, schedule = [], onBack, onDone }) {
   const own = loan?.associatedAccountId;
   const options = withOwnAccount(active, own);
   const today = dayjs().format('YYYY-MM-DD');
-  const locked = recordedHere(schedule);
+  // the server also counts a prepayment, which the list of EMIs does not show
+  const locked = Boolean(loan?.termsLocked) || recordedHere(schedule);
   const [f, setF] = useState({
     bankName: loan?.bankName || '',
     loanType: loan?.loanType || 'PERSONAL',
@@ -229,14 +231,20 @@ export default function BankLoanPanel({ loanId, onClose }) {
   const { formatAmount } = useFormat();
   const [view, setView] = useState(loanId ? 'detail' : 'form');
   const [data, setData] = useState();
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = () =>
     api
       .get(`/formal-loans/${loanId}`)
-      .then((res) => setData(res?.data))
-      .catch(() => toast.error('Could not load this loan'));
+      .then((res) => {
+        setData(res?.data);
+        setFailed(false);
+      })
+      .catch(() => setFailed(true));
 
+  // A payment made elsewhere (the Dashboard) moves what is left
+  useDataChanged(() => loanId && load());
   useEffect(() => {
     if (loanId) load();
   }, [loanId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -266,7 +274,19 @@ export default function BankLoanPanel({ loanId, onClose }) {
 
   return (
     <SidePanel open onClose={onClose} title={titles[view] || 'Bank loan'} center={!loanId} wide>
-      {loanId && !data && <div className="h-24 animate-pulse rounded-2xl bg-bg3" aria-label="Loading" />}
+      {loanId && !data && !failed && <div className="h-24 animate-pulse rounded-2xl bg-bg3" aria-label="Loading" />}
+      {loanId && !data && failed && (
+        <div className="text-sm text-text3">
+          <p>Could not load this loan.</p>
+          <Button variant="outline" onClick={() => { setFailed(false); load(); }} className="mt-2 border-border text-text">Try again</Button>
+        </div>
+      )}
+      {loanId && data && failed && (
+        <p role="alert" className="flex items-center justify-between gap-3 text-sm text-red">
+          Could not refresh this loan.
+          <Button variant="outline" size="sm" onClick={() => { setFailed(false); load(); }} className="border-border text-text">Try again</Button>
+        </p>
+      )}
       {view === 'form' && (!loanId || data) && <LoanForm loan={loan} schedule={schedule} onBack={back} onDone={done} />}
       {view === 'pay' && data && <PayEmiForm loan={loan} schedule={schedule} onBack={back} onDone={done} />}
       {view === 'prepay' && data && <PrepayForm loan={loan} onBack={back} onDone={done} />}
@@ -289,7 +309,7 @@ export default function BankLoanPanel({ loanId, onClose }) {
           </div>
           {loan.status === 'ACTIVE' && (
             <div className="flex gap-2.5">
-              <Button onClick={() => setView('pay')} className={MAIN}>{`Pay EMI · ${formatAmount(loan.emiAmount)}`}</Button>
+              <Button onClick={() => setView('pay')} className={MAIN}>{`Pay EMI · ${formatAmount((schedule.find((s) => s.status === 'PENDING') || loan).emiAmount)}`}</Button>
               <Button type="button" variant="outline" onClick={() => setView('prepay')} className={cn(PILL, 'flex-1')}>Prepay</Button>
             </div>
           )}

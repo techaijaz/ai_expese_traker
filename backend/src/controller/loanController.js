@@ -5,6 +5,9 @@ import { validateJoiSchema, validationLoanBody, validationUpdateLoanBody, valida
 import logger from '../util/logger.js'
 
 /** "Money lent to Asha": the entry names the person, as Transactions shows it. */
+// a row of the database as the app may see it: no row ids
+const withoutRowIds = ({ id: _id, userId: _user, accountId: _account, partyId: _party, targetAccountId: _target, categoryId: _category, ...rest } = {}) => rest
+
 const loanTitle = (type, party) => `${type === 'LENT' ? 'Money lent to' : 'Money borrowed from'} ${party.name}`
 
 export default {
@@ -60,7 +63,7 @@ export default {
             logger.audit('LOAN_CREATED', { userId: req.authenticatedUser.publicId, transactionId: result.transaction.publicId, amount: value.amount })
 
             httpResponse(req, res, 201, 'Loan created successfully', {
-                transaction: result.transaction,
+                transaction: withoutRowIds(result.transaction),
                 updatedAccounts: result.updatedAccounts
             })
         } catch (error) {
@@ -128,12 +131,14 @@ export default {
             if (error) return httpError(next, new Error(error), req, 422)
 
             const userId = req.authenticatedUser.id
-            const loan = await databaseService.findLoanById(req.params.id, userId)
-            if (!loan) return httpError(next, new Error('Loan not found'), req, 404)
+            // what the edit starts from is read under the user's lock, so two edits at once cannot overwrite each other's unchanged fields
+            const result = await databaseService.inUserTransaction(userId, async (connection) => {
+            const loan = await databaseService.findLoanById(req.params.id, userId, connection)
+            if (!loan) return { status: 404, message: 'Loan not found' }
 
             const partyId = value.partyId || loan.party?.publicId
-            const party = await databaseService.findPartyById(partyId, userId)
-            if (!party) return httpError(next, new Error('Person not found'), req, 404)
+            const party = await databaseService.findPartyById(partyId, userId, connection)
+            if (!party) return { status: 404, message: 'Person not found' }
 
             const txPayload = {
                 accountId: value.accountId || loan.account?.publicId,
@@ -148,12 +153,14 @@ export default {
                 interestRate: value.interestRate !== undefined ? value.interestRate : loan.interestRate
             }
 
-            const result = await databaseService.updateTransaction(loan.transaction?.publicId, userId, txPayload, null, { userEdit: true })
+            return databaseService.updateTransaction(loan.transaction?.publicId, userId, txPayload, connection, { userEdit: true })
+            })
+            if (result.status === 404) return httpError(next, new Error(result.message), req, 404)
 
             logger.audit('LOAN_UPDATED', { userId: req.authenticatedUser.publicId, loanId: req.params.id, updatedFields: Object.keys(value) })
 
             httpResponse(req, res, 200, 'Loan updated successfully', {
-                transaction: result.transaction
+                transaction: withoutRowIds(result.transaction)
             })
         } catch (error) {
             httpError(next, error, req, 500)

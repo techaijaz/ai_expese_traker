@@ -275,6 +275,25 @@ const loanAccountId = async (publicId, userId, connection, current = null) => {
     return account.id
 }
 
+/** A bank loan's prepayments are found by its name, so two loans may not share one (case aside). `exceptId` is the loan being renamed. */
+const assertNameFree = async (bankName, userId, connection, exceptId = null) => {
+    const [[row]] = await connection.query(
+        `SELECT COUNT(*) AS same FROM formal_loans WHERE userId = ? AND isDeleted = 0 AND LOWER(bankName) = LOWER(?)${exceptId ? ' AND id <> ?' : ''}`,
+        exceptId ? [userId, bankName, exceptId] : [userId, bankName]
+    )
+    if (Number(row?.same)) throw Object.assign(new Error(`You already have a loan named ${bankName}. Add something to the name, like ${bankName} Home.`), { clientStatus: 409 })
+}
+
+/** Money already paid on a loan here, as EMIs or a prepayment: its amount, rate, months and first date are then fixed. */
+const paymentsRecorded = async (loan, userId, connection) => {
+    const [[{ booked }]] = await connection.query('SELECT COUNT(*) AS booked FROM loan_schedules WHERE loanId = ? AND transactionId IS NOT NULL', [loan.id])
+    const [[{ prepaid }]] = await connection.query(
+        'SELECT COUNT(*) AS prepaid FROM transactions WHERE userId = ? AND isDeleted = 0 AND type = \'repayment\' AND title = ? AND createdAt >= ?',
+        [userId, `Prepayment - ${loan.bankName}`, loan.createdAt]
+    )
+    return Boolean(Number(booked) || Number(prepaid))
+}
+
 /**
  * A bank loan's installments and totals. With `pastPaid`, EMIs due before `today` were paid
  * before the app knew of the loan: they count as paid and take nothing from any account.
@@ -336,6 +355,12 @@ const investedAfter = async (accountId, userId, oldEntry, newEntry, connection) 
  */
 const removeTransaction = async (transaction, userId, connection, { guardBalance = false } = {}) => {
     const emi = await loanScheduleModel.findByTransactionIdInternal(transaction.id, userId, connection)
+
+    // Putting an EMI back while a later one stays paid would leave a gap in the schedule
+    if (emi) {
+        const [[after]] = await connection.query('SELECT COUNT(*) AS later FROM loan_schedules WHERE loanId = ? AND status = \'PAID\' AND installmentNo > ?', [emi.loanId, emi.installmentNo])
+        if (Number(after?.later)) throw Object.assign(new Error('A later EMI of this loan is paid, so delete that one first.'), { clientStatus: 409 })
+    }
 
     // A prepayment redraws the whole schedule, so there is nothing to simply put back
     if (!emi && (await formalLoanModel.isPrepayment(transaction, userId, connection))) {
@@ -1232,8 +1257,8 @@ const databaseService = {
     getPartiesByUserId: (userId) => {
         return partyModel.findByUserId(userId)
     },
-    findPartyById: (id, userId) => {
-        return partyModel.findById(id, userId)
+    findPartyById: (id, userId, connection) => {
+        return partyModel.findById(id, userId, connection)
     },
     // The saved person as the app shows them (balance included), or null when there is no such person
     updateParty: async (id, userId, updateData) => {
@@ -1442,8 +1467,8 @@ const databaseService = {
     getLoansByUserId: (userId) => {
         return loanModel.findAll(userId)
     },
-    findLoanById: (id, userId) => {
-        return loanModel.findById(id, userId)
+    findLoanById: (id, userId, connection) => {
+        return loanModel.findById(id, userId, connection)
     },
     countLoans: (userId) => {
         return loanModel.countAll(userId)
@@ -1475,6 +1500,7 @@ const databaseService = {
     createFormalLoan: async (userId, loanData, today) => {
         return await inUserTransaction(userId, async (connection) => {
             const { pastPaid, ...data } = loanData
+            await assertNameFree(data.bankName, userId, connection)
             data.associatedAccountId = await loanAccountId(data.associatedAccountId, userId, connection)
             const { schedule, terms } = planLoan(data, pastPaid, today)
 
@@ -1493,6 +1519,7 @@ const databaseService = {
             const loan = await formalLoanModel.findByPublicIdInternal(id, userId, connection)
             if (!loan) throw new Error('Loan not found')
             const { pastPaid, ...data } = updateData
+            if (data.bankName !== loan.bankName) await assertNameFree(data.bankName, userId, connection, loan.id)
             data.associatedAccountId = await loanAccountId(data.associatedAccountId, userId, connection, loan.associatedAccountId)
 
             const same = (a, b) => Number(a) === Number(b)
@@ -1508,14 +1535,12 @@ const databaseService = {
                 today
             ])
 
-            if (termsChanged || (pastPaid && Number(backdated))) {
+            // EMIs marked paid when the loan was added stay as they are: saying it again later must not also mark an EMI that has since fallen due
+            const [[{ alreadyPast }]] = pastPaid && Number(backdated) ? await connection.query('SELECT COUNT(*) AS alreadyPast FROM loan_schedules WHERE loanId = ? AND status = \'PAID\' AND transactionId IS NULL', [loan.id]) : [[{ alreadyPast: 0 }]]
+
+            if (termsChanged || (pastPaid && Number(backdated) && !Number(alreadyPast))) {
                 // Money already paid here, as EMIs or a prepayment, belongs to the plan it was paid against
-                const [[{ booked }]] = await connection.query('SELECT COUNT(*) AS booked FROM loan_schedules WHERE loanId = ? AND transactionId IS NOT NULL', [loan.id])
-                const [[{ prepaid }]] = await connection.query(
-                    'SELECT COUNT(*) AS prepaid FROM transactions WHERE userId = ? AND isDeleted = 0 AND type = \'repayment\' AND title = ?',
-                    [userId, `Prepayment - ${loan.bankName}`]
-                )
-                if (Number(booked) || Number(prepaid)) {
+                if (await paymentsRecorded(loan, userId, connection)) {
                     throw refusal('Payments of this loan are already recorded here, so its amount, rate, months and first EMI date stay as they are. Use Prepay, or delete the loan and add it again.')
                 }
                 const { schedule, terms } = planLoan(data, pastPaid, today)
@@ -1526,10 +1551,11 @@ const databaseService = {
 
             if (data.bankName !== loan.bankName) {
                 // ponytail: a prepayment is known by its title, so the title follows the loan's name
-                await connection.query('UPDATE transactions SET title = ? WHERE userId = ? AND type = \'repayment\' AND title = ?', [
+                await connection.query('UPDATE transactions SET title = ? WHERE userId = ? AND type = \'repayment\' AND title = ? AND createdAt >= ?', [
                     `Prepayment - ${data.bankName}`,
                     userId,
-                    `Prepayment - ${loan.bankName}`
+                    `Prepayment - ${loan.bankName}`,
+                    loan.createdAt
                 ])
             }
 
@@ -1552,7 +1578,7 @@ const databaseService = {
         const loan = await formalLoanModel.findById(id, userId)
         if (!loan) return null
         const schedule = await loanScheduleModel.findByLoanIdInternal(loan.id, userId)
-        return { loan: publicLoan(loan), schedule: schedule.map(publicInstallment) }
+        return { loan: { ...publicLoan(loan), termsLocked: await paymentsRecorded(loan, userId, pool) }, schedule: schedule.map(publicInstallment) }
     },
 
     payFormalLoanEMI: async (userId, schedulePublicId, accountId) => {
@@ -1561,6 +1587,9 @@ const databaseService = {
             const installment = rows[0]
             if (!installment) throw new Error('Installment not found')
             if (installment.status === 'PAID') throw refusal('This EMI is already paid')
+            // the schedule is paid from the top, so it never has a gap
+            const [[ahead]] = await connection.query('SELECT COUNT(*) AS earlier FROM loan_schedules WHERE loanId = ? AND status = \'PENDING\' AND installmentNo < ?', [installment.loanId, installment.installmentNo])
+            if (Number(ahead?.earlier)) throw refusal('Pay the earlier EMIs first: this is not the next one due.')
 
             const [loanRows] = await connection.query('SELECT publicId FROM formal_loans WHERE id = ?', [installment.loanId])
             if (!loanRows[0]) throw new Error('Loan not found')

@@ -11,6 +11,7 @@ describe('Loan API BOLA Checks', () => {
     let deleteLoanSpy
     let findUserSpy
     let verifyTokenSpy
+    const connection = { marker: 'connection' }
 
     const _mockUserA = { id: 'user-a', firstName: 'User', lastName: 'A', email: 'a@test.com', role: 'user' }
     const mockUserB = { id: 'user-b', firstName: 'User', lastName: 'B', email: 'b@test.com', role: 'user' }
@@ -24,6 +25,7 @@ describe('Loan API BOLA Checks', () => {
         deleteLoanSpy = jest.spyOn(databaseService, 'deleteTransaction')
         findUserSpy = jest.spyOn(databaseService, 'findUserById')
         verifyTokenSpy = jest.spyOn(quiker, 'verifyToken')
+        jest.spyOn(databaseService, 'inUserTransaction').mockImplementation((_userId, callback) => callback(connection))
     })
 
     afterAll(async () => {
@@ -46,7 +48,7 @@ describe('Loan API BOLA Checks', () => {
 
             const response = await request(app).patch(`/api/v1/loans/${loanId}`).set('Cookie', ['accessToken=mock-token']).send({ amount: 10 })
 
-            expect(updateLoanSpy).toHaveBeenCalledWith(validUUID, 'user-a', expect.any(Object), null, { userEdit: true })
+            expect(updateLoanSpy).toHaveBeenCalledWith(validUUID, 'user-a', expect.any(Object), connection, { userEdit: true })
             expect(response.statusCode).toBe(400)
             expect(response.body.message).toMatch(/below zero/)
         })

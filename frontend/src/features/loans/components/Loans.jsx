@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Landmark } from 'lucide-react';
-import { toast } from 'sonner';
 import dayjs from 'dayjs';
 import api from '@/utils/httpMethods';
 import useDataChanged from '@/hooks/useDataChanged';
@@ -66,28 +65,67 @@ function BankRow({ loan, onOpen }) {
   );
 }
 
+/** One list from the server: undefined until it answers, kept when a refresh fails, and only the newest answer counts. */
+function useList(path) {
+  const [items, setItems] = useState();
+  const [failed, setFailed] = useState(false);
+  const latest = useRef(0);
+  const load = () => {
+    const mine = ++latest.current;
+    return api
+      .get(path)
+      .then((res) => {
+        if (mine !== latest.current) return;
+        setItems(res?.data || []);
+        setFailed(false);
+      })
+      .catch(() => {
+        if (mine === latest.current) setFailed(true);
+      });
+  };
+  return { items, failed, load };
+}
+
+/** What a section shows while its list is loading or failed: a skeleton, or a message with Try again. */
+function ListState({ list, what }) {
+  if (list.failed && list.items === undefined) {
+    return (
+      <div className="px-2 pb-4 text-sm text-text3">
+        <p>{`Could not load ${what}.`}</p>
+        <Button variant="outline" onClick={list.load} className="mt-2 border-border text-text">Try again</Button>
+      </div>
+    );
+  }
+  if (list.items === undefined) return <div className="m-2 h-16 animate-pulse rounded-2xl bg-bg3" aria-label="Loading" />;
+  if (list.failed) {
+    return (
+      <p role="alert" className="flex items-center justify-between gap-3 px-2 pb-2 text-sm text-red">
+        {`Could not refresh ${what}.`}
+        <Button variant="outline" size="sm" onClick={list.load} className="border-border text-text">Try again</Button>
+      </p>
+    );
+  }
+  return null;
+}
+
 export default function Loans() {
   const { formatAmount } = useFormat();
-  const [parties, setParties] = useState();
-  const [loans, setLoans] = useState();
+  const peopleList = useList('/parties');
+  const loanList = useList('/formal-loans');
+  const parties = peopleList.items;
+  const loans = loanList.items;
   // null: closed; { kind: 'person' | 'bank', id }, where an id of 'new' is the Add form
   const [open, setOpen] = useState(null);
 
   const load = () => {
-    api
-      .get('/parties')
-      .then((res) => setParties(res?.data || []))
-      .catch(() => toast.error('Could not load the people'));
-    api
-      .get('/formal-loans')
-      .then((res) => setLoans(res?.data || []))
-      .catch(() => toast.error('Could not load your bank loans'));
+    peopleList.load();
+    loanList.load();
   };
 
   useDataChanged(load);
   useEffect(() => {
     load();
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Radix can leave the page unclickable if a dialog unmounts mid-animation.
   useEffect(() => {
@@ -119,10 +157,10 @@ export default function Loans() {
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-          <Total label="Others owe you" value={formatAmount(sum(people.filter((p) => !p.isNpa), (p) => Math.max(0, owed(p))))} tone="text-green" />
-          <Total label="You owe people" value={formatAmount(sum(people.filter((p) => !p.isNpa), (p) => Math.max(0, -owed(p))))} tone="text-red" />
-          <Total label="Bank loans left" value={formatAmount(sum(active, (l) => Number(l.outstandingBalance) || 0))} />
-          <Total label="EMIs a month" value={formatAmount(sum(active, (l) => Number(l.emiAmount) || 0))} />
+          <Total label="Others owe you" value={!parties ? '—' : formatAmount(sum(people.filter((p) => !p.isNpa), (p) => Math.max(0, owed(p))))} tone="text-green" />
+          <Total label="You owe people" value={!parties ? '—' : formatAmount(sum(people.filter((p) => !p.isNpa), (p) => Math.max(0, -owed(p))))} tone="text-red" />
+          <Total label="Bank loans left" value={!loans ? '—' : formatAmount(sum(active, (l) => Number(l.outstandingBalance) || 0))} />
+          <Total label="EMIs a month" value={!loans ? '—' : formatAmount(sum(active, (l) => Number(l.emiAmount) || 0))} />
         </div>
         {(npaTotal > 0 || closedOwe > 0) && (
           <p className="mt-2.5 text-sm text-text3">
@@ -132,7 +170,7 @@ export default function Loans() {
       </section>
 
       <Section title="People">
-        {parties === undefined && <div className="m-2 h-16 animate-pulse rounded-2xl bg-bg3" aria-label="Loading" />}
+        <ListState list={peopleList} what="the people" />
         {parties && !people.length && <p className="px-2 pb-4 text-sm text-text3">Nobody owes anything either way.</p>}
         {people.map((p) => (
           <PersonRow key={p.publicId} party={p} onOpen={() => setOpen({ kind: 'person', id: p.publicId })} />
@@ -140,7 +178,7 @@ export default function Loans() {
       </Section>
 
       <Section title="Bank loans">
-        {loans === undefined && <div className="m-2 h-16 animate-pulse rounded-2xl bg-bg3" aria-label="Loading" />}
+        <ListState list={loanList} what="your bank loans" />
         {loans && !bank.length && <p className="px-2 pb-4 text-sm text-text3">No bank loans. Add one to track its EMIs.</p>}
         {bank.map((l) => (
           <BankRow key={l.publicId} loan={l} onOpen={() => setOpen({ kind: 'bank', id: l.publicId })} />
