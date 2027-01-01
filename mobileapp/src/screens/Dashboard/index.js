@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { formatAmount } from '../../format'
 import { daysLeftIn } from '../../dashboardLogic'
@@ -9,6 +10,7 @@ import NetWorthCard from './NetWorthCard'
 import PeriodTotals from './PeriodTotals'
 import RecentTransactions from './RecentTransactions'
 import SafeToSpend from './SafeToSpend'
+import PayConfirm from './PayConfirm'
 import UpcomingPayments from './UpcomingPayments'
 import useDashboardData from './useDashboardData'
 
@@ -24,6 +26,7 @@ const Panel = ({ title, note, aside, link, onLink, data, what, onRetry, children
 
 export default function Dashboard({ onGo }) {
   const { data, reload } = useDashboardData()
+  const [paying, setPaying] = useState(null)
   const now = new Date()
   const daysLeft = daysLeftIn(now)
   const due = Array.isArray(data.upcoming) ? data.upcoming : []
@@ -37,7 +40,7 @@ export default function Dashboard({ onGo }) {
       <View style={st.period}><Text style={st.periodText}>This month</Text><Icon name="ChevronDown" size={16} color={theme.text} /></View>
       <NetWorthCard overview={data.networth} upcoming={data.upcoming} onRetry={reload} />
       <Panel title="Pay next" aside={due.length > 0 && `${formatAmount(due.reduce((t, p) => t + p.amount, 0))} in ${due.length} ${due.length === 1 ? 'payment' : 'payments'}`} data={data.upcoming} what="upcoming payments" onRetry={reload}>
-        {(payments) => <UpcomingPayments payments={payments} />}
+        {(payments) => <UpcomingPayments payments={payments} onPay={setPaying} />}
       </Panel>
       <Panel title="You can safely spend" data={spendData} what="what you can spend" onRetry={reload}>
         {(payments) => <SafeToSpend accounts={accounts} upcoming={payments} />}
@@ -54,6 +57,7 @@ export default function Dashboard({ onGo }) {
       <Panel title="Recent" link="View all" onLink={() => onGo?.('transactions')} data={data.recent} what="recent transactions" onRetry={reload}>
         {(transactions) => <RecentTransactions transactions={transactions} />}
       </Panel>
+      <PayConfirm payment={paying} onClose={() => setPaying(null)} />
     </View>
   )
 }

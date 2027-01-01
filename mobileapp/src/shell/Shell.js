@@ -3,6 +3,7 @@ import { BackHandler, ScrollView, View } from 'react-native'
 import AddEntry from '../screens/AddEntry'
 import Accounts from '../screens/Accounts'
 import Budget from '../screens/Budget'
+import Recurring from '../screens/Recurring'
 import Dashboard from '../screens/Dashboard'
 import Settings from '../screens/Settings'
 import NotificationsSheet from '../screens/Notifications'
@@ -18,7 +19,7 @@ import { canOpen, NAV } from './nav'
 import TopBar from './TopBar'
 
 // Add a page: one entry in nav.js and one screen here.
-const SCREENS = { dashboard: Dashboard, transactions: Transactions, accounts: Accounts, budget: Budget, settings: Settings }
+const SCREENS = { dashboard: Dashboard, transactions: Transactions, accounts: Accounts, budget: Budget, recurring: Recurring, settings: Settings }
 
 export default function Shell({ user, onUser, lock, onLockChange, onLogout, onErased, onDeleted }) {
   const [key, setKey] = useState('dashboard')

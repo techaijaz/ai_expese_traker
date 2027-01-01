@@ -4,7 +4,7 @@ export const NAV = [
   { key: 'transactions', label: 'Transactions', icon: 'ArrowLeftRight', section: null, bar: true, ready: true },
   { key: 'accounts', label: 'Accounts', icon: 'Building2', section: null, bar: true, ready: true },
   { key: 'budget', label: 'Budget', icon: 'Wallet', section: 'Money', bar: false, ready: true },
-  { key: 'recurring', label: 'Recurring', icon: 'RefreshCcw', section: 'Money', bar: false, ready: false },
+  { key: 'recurring', label: 'Recurring', icon: 'RefreshCcw', section: 'Money', bar: false, ready: true },
   { key: 'loans', label: 'Loans', icon: 'Handshake', section: 'Money', bar: false, ready: false },
   { key: 'split', label: 'Bill Split', icon: 'Users', section: 'Money', bar: false, ready: false },
   { key: 'networth', label: 'Net Worth', icon: 'TrendingUp', section: 'Money', bar: false, ready: false },
