@@ -19,4 +19,4 @@ export async function runAction(request, repeatable, where) {
   return { ok: true }
 }
 
-export const toast = (text) => { if (Platform.OS === 'android') ToastAndroid.show(text, ToastAndroid.SHORT) }
+export const toast = (text) => { if (Platform.OS === 'android') ToastAndroid.show(text, text.length > 60 ? ToastAndroid.LONG : ToastAndroid.SHORT) }

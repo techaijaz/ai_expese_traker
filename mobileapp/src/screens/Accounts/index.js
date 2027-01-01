@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, DeviceEventEmitter, Pressable, Text, View } from 'react-native'
-import { actionsFor, patchRequest, summariseAccounts, withPublicIds } from '../../accountsLogic'
+import { actionsFor, patchRequest, pausedNote, summariseAccounts, withPublicIds } from '../../accountsLogic'
 import { ENTRY_SAVED } from '../../entryLogic'
 import { lockPaused } from '../../lock'
 import { formatAmount } from '../../format'
@@ -66,15 +66,18 @@ export default function Accounts() {
   const current = open && accounts?.find((a) => a.publicId === open) // follows refreshed numbers
 
   // default, inactive and active are one request each, with a spinner on the card's buttons and a message after
-  const flag = async (account, body, done) => {
+  const NOTE_WAIT_MS = 4000 // the count is only a note: a slow answer must never hold the account's buttons
+  const flag = async (account, body, done, activating) => {
     if (guard.current) return
     guard.current = true
     setBusyId(account.publicId)
     setNotice(null)
+    // the server pauses an account's repeating payments when it goes off and never resumes them: say how many
+    const note = activating === undefined ? '' : pausedNote(await Promise.race([api.request('GET', '/recurring').catch(() => null), new Promise((done) => setTimeout(done, NOTE_WAIT_MS, null))]), account, activating)
     const result = await runAction(patchRequest(account, body), true)
     guard.current = false
     setBusyId(null)
-    if (result.ok) toast(done)
+    if (result.ok) toast(done + note)
     else setNotice({ id: account.publicId, message: result.message })
   }
 
@@ -82,8 +85,8 @@ export default function Accounts() {
     setNotice(null)
     if (kind === 'default' || kind === 'inactive' || kind === 'activate') setAct(null) // the menu closes; the card shows the spinner
     if (kind === 'default') return flag(account, { isDefault: 1 }, `${account.name} is now your default account`)
-    if (kind === 'inactive') return flag(account, { isActive: 0 }, `${account.name} is now inactive`)
-    if (kind === 'activate') return flag(account, { isActive: 1 }, `${account.name} is now active`)
+    if (kind === 'inactive') return flag(account, { isActive: 0 }, `${account.name} is now inactive`, false)
+    if (kind === 'activate') return flag(account, { isActive: 1 }, `${account.name} is now active`, true)
     if (kind === 'edit') { setAct(null); return setForm({ account }) }
     if (kind === 'details') { setAct(null); return setOpen(account.publicId) }
     setAct({ kind, account })

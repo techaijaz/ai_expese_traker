@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { accountEntryView, actionFailure, actionsFor, balanceView, cardColours, cardFacts, deleteLines, entriesPath, menuFor, missingDigits, moveChoices, moveRequest, MOVES, moveStart, nameOf, nextDueDate, owedOn, patchRequest, recurringUsing, summariseAccounts, withPublicIds } from './accountsLogic.js'
+import { accountEntryView, actionFailure, actionsFor, balanceView, cardColours, cardFacts, deleteLines, entriesPath, menuFor, missingDigits, moveChoices, moveRequest, MOVES, moveStart, nameOf, nextDueDate, owedOn, patchRequest, pausedNote, recurringUsing, summariseAccounts, withPublicIds } from './accountsLogic.js'
 import { palette } from './palette.js'
 
 const fmt = (n) => `₹${n}`
@@ -188,4 +188,21 @@ test('every request passes the real backend schemas', async () => {
   assert.equal(v.validationUpdateAccountBody.validate(patchRequest(by('b1'), { isDefault: 1 }).body).error, undefined)
   assert.equal(v.validationUpdateAccountBody.validate(patchRequest(by('b1'), { isActive: 0 }).body).error, undefined)
   assert.equal(v.validationUpdateAccountBody.validate(balanceView(by('i1'), '55000', fmtR).request.body).error, undefined)
+})
+
+test('turning an account off or on says how many repeating payments are paused', () => {
+  const tasks = [
+    { status: 1, account: { publicId: 'b1' } }, { status: 0, account: { publicId: 'b1' } }, { status: 0, toAccount: { publicId: 'b1' } },
+    { status: 0, account: { publicId: 'x' } }
+  ]
+  const acc = { publicId: 'b1', name: 'HDFC' }
+  // off: the active ones are paused now
+  assert.equal(pausedNote(tasks, acc, false), '. 1 repeating payment using it is paused.')
+  // on: the server does not resume them, so the paused ones are named
+  assert.equal(pausedNote(tasks, acc, true), '. 2 repeating payments using it are paused. Resume them from Recurring.')
+  assert.equal(pausedNote([tasks[1]], acc, true), '. 1 repeating payment using it is paused. Resume it from Recurring.')
+  // nothing to say: no note; an unknown list (the request failed) adds nothing either
+  assert.equal(pausedNote([tasks[3]], acc, true), '')
+  assert.equal(pausedNote(null, acc, false), '')
+  assert.equal(recurringUsing(tasks, acc, 0), 2)
 })

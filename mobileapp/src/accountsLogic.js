@@ -197,7 +197,15 @@ export function deleteLines(account, formatAmount, recurring) {
 }
 
 /** How many active recurring payments use the account (the server pauses them either way). */
-export const recurringUsing = (tasks, account) => (Array.isArray(tasks) ? tasks.filter((t) => Number(t.status) === 1 && [t.account, t.toAccount].some((a) => (a?.publicId || a?.id) === account.publicId)).length : null)
+export const recurringUsing = (tasks, account, status = 1) => (Array.isArray(tasks) ? tasks.filter((t) => Number(t.status) === status && [t.account, t.toAccount].some((a) => (a?.publicId || a?.id) === account.publicId)).length : null)
+
+/** The end of the message after an account is turned off (its active repeating payments are paused) or on (the paused ones stay paused). '' when there are none or the list is unknown. */
+export function pausedNote(tasks, account, activating) {
+  const n = recurringUsing(tasks, account, activating ? 0 : 1)
+  if (!n) return ''
+  const base = `. ${n} repeating ${n === 1 ? 'payment' : 'payments'} using it ${n === 1 ? 'is' : 'are'} paused.`
+  return activating ? `${base} Resume ${n === 1 ? 'it' : 'them'} from Recurring.` : base
+}
 
 /**
  * What a failed action means. A repeated move would move the money twice, so with no answer it says to check first;
