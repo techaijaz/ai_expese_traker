@@ -1783,6 +1783,24 @@ select.filter-input option {
   }
 }
 
+/* the lock screen: a ring spreads out from the fingerprint button and fades (two of them, half a turn apart) */
+.lock-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  animation: lock-ripple 2.4s ease-out infinite;
+}
+@keyframes lock-ripple {
+  0% { transform: scale(1); opacity: 0.45; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lock-ripple { display: none; }
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);

@@ -51,10 +51,13 @@ export default function LockScreen({ onUnlocked }) {
         aria-label="Unlock"
         className="relative flex h-[104px] w-[104px] items-center justify-center rounded-full border border-border bg-bg2 text-accent shadow-[0_18px_40px_-22px_rgba(0,0,0,0.45)]"
       >
-        <span
-          aria-hidden="true"
-          className={`absolute -inset-[9px] rounded-full border-accent-glow ${busy ? 'animate-spin border-[3px] border-t-accent' : 'border-2'}`}
-        />
+        {/* while the phone asks for the fingerprint, soft circles spread out and fade: nothing turns */}
+        {busy && (
+          <>
+            <span aria-hidden="true" data-ripple className="lock-ripple" />
+            <span aria-hidden="true" data-ripple className="lock-ripple [animation-delay:1.2s]" />
+          </>
+        )}
         <Fingerprint className="h-11 w-11" aria-hidden="true" />
       </button>
       <h1 className="mt-6 font-headline text-xl font-semibold text-text">Capistat is locked</h1>

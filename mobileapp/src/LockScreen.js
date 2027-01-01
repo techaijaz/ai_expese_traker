@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Animated, Easing, Pressable, Text, View } from 'react-native'
+import { AccessibilityInfo, Animated, Easing, Pressable, Text, View } from 'react-native'
 import Icon from './kit/Icon'
 import { authenticate } from './lock'
 import { createStyles, theme } from './theme'
@@ -40,15 +40,22 @@ export default function LockScreen({ onUnlock, onLogout }) {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { unlock() }, [unlock])
 
-  // the ring around the fingerprint turns while the prompt is open: the only loader on this screen
-  const [turn] = useState(() => new Animated.Value(0))
+  // while the prompt is open, two soft rings spread out from the fingerprint and fade (nothing turns): the only loader on this screen.
+  // The second ring is half a turn behind the first. With "remove animations" on in Android, the rings are not drawn.
+  const [pulse] = useState(() => new Animated.Value(0))
+  const [still, setStill] = useState(false)
+  useEffect(() => { AccessibilityInfo.isReduceMotionEnabled().then(setStill).catch(() => {}) }, [])
   useEffect(() => {
-    if (!busy) { turn.setValue(0); return undefined }
-    const loop = Animated.loop(Animated.timing(turn, { toValue: 1, duration: 900, easing: Easing.linear, useNativeDriver: true }))
+    if (!busy || still) { pulse.setValue(0); return undefined }
+    const loop = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 2400, easing: Easing.linear, useNativeDriver: true }))
     loop.start()
     return () => loop.stop()
-  }, [busy, turn])
-  const spin = turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] })
+  }, [busy, still, pulse])
+  const first = { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.7] }) }] }
+  const second = {
+    opacity: pulse.interpolate({ inputRange: [0, 0.5, 0.5001, 1], outputRange: [0.225, 0, 0.45, 0.225] }),
+    transform: [{ scale: pulse.interpolate({ inputRange: [0, 0.5, 0.5001, 1], outputRange: [1.35, 1.7, 1, 1.35] }) }]
+  }
 
   return (
     <View style={st.wrap}>
@@ -57,7 +64,7 @@ export default function LockScreen({ onUnlock, onLogout }) {
         <Text style={st.brandName}>Capistat</Text>
       </View>
       <Pressable style={st.ring} onPress={unlock} disabled={busy} accessibilityRole="button" accessibilityLabel="Unlock with fingerprint">
-        <Animated.View style={[st.halo, busy && st.haloBusy, busy && { transform: [{ rotate: spin }] }]} />
+        {busy && !still && <><Animated.View pointerEvents="none" style={[st.ripple, first]} /><Animated.View pointerEvents="none" style={[st.ripple, second]} /></>}
         <Icon name="Fingerprint" size={48} color={theme.accent} />
       </Pressable>
       <Text style={st.title}>{busy ? 'Touch the sensor' : 'Capistat is locked'}</Text>
@@ -77,8 +84,7 @@ const st = createStyles((theme) => ({
   mark: { width: 26, height: 26, borderRadius: 8, backgroundColor: theme.accent, alignItems: 'center', justifyContent: 'center' },
   brandName: { fontSize: 15, fontWeight: '800', color: theme.text },
   ring: { width: 112, height: 112, borderRadius: 56, backgroundColor: theme.bg2, borderWidth: 1, borderColor: theme.border, alignItems: 'center', justifyContent: 'center' },
-  halo: { position: 'absolute', top: -9, left: -9, right: -9, bottom: -9, borderRadius: 65, borderWidth: 2, borderColor: theme.accentGlow },
-  haloBusy: { borderWidth: 3, borderColor: theme.accentGlow, borderTopColor: theme.accent },
+  ripple: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 56, borderWidth: 2, borderColor: theme.accent },
   title: { fontSize: 20, fontWeight: '800', color: theme.text, marginTop: 30 },
   sub: { color: theme.text2, marginTop: 6, textAlign: 'center', lineHeight: 20 },
   error: { color: theme.red, backgroundColor: theme.redBg, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, marginTop: 16, textAlign: 'center', fontSize: 13 },
