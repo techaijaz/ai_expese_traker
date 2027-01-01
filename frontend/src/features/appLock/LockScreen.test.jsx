@@ -25,3 +25,13 @@ describe('Lock screen while it waits for the fingerprint', () => {
     expect(screen.getByRole('button', { name: 'Unlock' })).toBeEnabled();
   });
 });
+
+describe('Lock screen fingerprint button', () => {
+  it('is a circle: rounded-full is only 0.75rem in this project, so it would show as a square', () => {
+    unlock.mockReturnValue(new Promise(() => {}));
+    render(<LockScreen onUnlocked={() => {}} />);
+    const cls = screen.getByRole('button', { name: 'Unlock' }).className;
+    expect(cls).toContain('rounded-[999px]');
+    expect(cls).not.toContain('rounded-full');
+  });
+});

@@ -49,7 +49,7 @@ export default function LockScreen({ onUnlocked }) {
         onClick={ask}
         disabled={busy}
         aria-label="Unlock"
-        className="relative flex h-[104px] w-[104px] items-center justify-center rounded-full border border-border bg-bg2 text-accent shadow-[0_18px_40px_-22px_rgba(0,0,0,0.45)]"
+        className="relative flex h-[104px] w-[104px] items-center justify-center rounded-[999px] border border-border bg-bg2 text-accent shadow-[0_18px_40px_-22px_rgba(0,0,0,0.45)]"
       >
         {/* while the phone asks for the fingerprint, soft circles spread out and fade: nothing turns */}
         {busy && (
