@@ -178,13 +178,14 @@ function Form({ entry, close }) {
 
 // Opens from the + button. Mounted only while open, so every visit starts empty with fresh balances and people.
 // With `entry` (a saved transaction) it is the Edit form for that entry instead.
-export default function AddEntry({ visible, onClose, onSaved, entry }) {
+// `initialTab` opens a new entry on that tab (Loans opens it on Debt).
+export default function AddEntry({ visible, onClose, onSaved, entry, initialTab }) {
   if (!visible) return null
-  return <Open key={entry?.publicId || entry?.id || 'new'} onClose={onClose} onSaved={onSaved} txn={entry || null} />
+  return <Open key={entry?.publicId || entry?.id || 'new'} onClose={onClose} onSaved={onSaved} txn={entry || null} initialTab={initialTab} />
 }
 
-function Open({ onClose, onSaved, txn }) {
-  const entry = useAddEntry(onSaved, txn)
+function Open({ onClose, onSaved, txn, initialTab }) {
+  const entry = useAddEntry(onSaved, txn, initialTab)
   const close = () => { if (!entry.busy) onClose() } // a save in flight must finish and be reported first: X and Android back both come here
   return (
     <Modal visible animationType="slide" onRequestClose={close} statusBarTranslucent>

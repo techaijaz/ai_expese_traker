@@ -1,16 +1,18 @@
 import { Pressable, Text, View } from 'react-native'
 import { dueTone, dueWhen, daysUntil } from '../../dashboardLogic'
 import { formatAmount } from '../../format'
+import { firstEmiPerLoan } from '../../loansLogic'
 import { Row } from '../../kit'
 import { createStyles, theme, tones } from '../../theme'
 
 const SHOWN = 4
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
 
-// Only a repeating payment can be marked paid here. A card bill is paid with a transfer to the card (Accounts) and an EMI waits for the Loans page, which the app does not have yet.
+// A repeating payment is marked paid here, and the oldest EMI of each loan is paid here (the server takes EMIs in order, so a later one has no button). A card bill is paid with a transfer to the card (Accounts).
 export default function UpcomingPayments({ payments, onPay }) {
   if (payments.length === 0) return <Text style={st.empty}>Nothing due in the next 30 days.</Text>
   const now = new Date()
+  const firstEmi = firstEmiPerLoan(payments)
   return (
     <View style={st.list}>
       {payments.slice(0, SHOWN).map((p, i) => {
@@ -26,7 +28,9 @@ export default function UpcomingPayments({ payments, onPay }) {
             tone={tone}
             mark={<><Text style={[st.day, { color: tones[tone].fg }]}>{due.slice(8, 10)}</Text><Text style={[st.mon, { color: tones[tone].fg }]}>{MONTHS[Number(due.slice(5, 7)) - 1]}</Text></>}
             right={p.kind === 'recurring' ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={`Mark ${p.title} paid`} onPress={() => onPay({ id: p.id, title: p.title, amount: p.amount, dueDate: p.dueDate, accountName: p.accountName })} style={({ pressed }) => [st.paid, pressed && st.down]}><Text style={st.paidText}>Mark paid</Text></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Mark ${p.title} paid`} onPress={() => onPay({ kind: 'recurring', id: p.id, title: p.title, amount: p.amount, dueDate: p.dueDate, accountName: p.accountName })} style={({ pressed }) => [st.paid, pressed && st.down]}><Text style={st.paidText}>Mark paid</Text></Pressable>
+            ) : p.kind === 'emi' && firstEmi.has(`${p.id}|${p.dueDate}`) ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={`Pay EMI: ${p.title}`} onPress={() => onPay({ kind: 'emi', id: p.id })} style={({ pressed }) => [st.paid, pressed && st.down]}><Text style={st.paidText}>Pay EMI</Text></Pressable>
             ) : undefined}
           >
             <Text style={st.amount}>{formatAmount(p.amount)}</Text>

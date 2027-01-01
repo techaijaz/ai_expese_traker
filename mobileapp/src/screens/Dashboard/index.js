@@ -10,6 +10,7 @@ import NetWorthCard from './NetWorthCard'
 import PeriodTotals from './PeriodTotals'
 import RecentTransactions from './RecentTransactions'
 import SafeToSpend from './SafeToSpend'
+import PayEmi from '../Loans/PayEmi'
 import PayConfirm from './PayConfirm'
 import UpcomingPayments from './UpcomingPayments'
 import useDashboardData from './useDashboardData'
@@ -26,7 +27,9 @@ const Panel = ({ title, note, aside, link, onLink, data, what, onRetry, children
 
 export default function Dashboard({ onGo }) {
   const { data, reload } = useDashboardData()
-  const [paying, setPaying] = useState(null)
+  const [paying, setPaying] = useState(null) // a repeating payment to confirm
+  const [emiLoan, setEmiLoan] = useState('') // the loan whose next EMI is being paid
+  const pay = (row) => (row.kind === 'emi' ? setEmiLoan(row.id) : setPaying(row))
   const now = new Date()
   const daysLeft = daysLeftIn(now)
   const due = Array.isArray(data.upcoming) ? data.upcoming : []
@@ -40,7 +43,7 @@ export default function Dashboard({ onGo }) {
       <View style={st.period}><Text style={st.periodText}>This month</Text><Icon name="ChevronDown" size={16} color={theme.text} /></View>
       <NetWorthCard overview={data.networth} upcoming={data.upcoming} onRetry={reload} />
       <Panel title="Pay next" aside={due.length > 0 && `${formatAmount(due.reduce((t, p) => t + p.amount, 0))} in ${due.length} ${due.length === 1 ? 'payment' : 'payments'}`} data={data.upcoming} what="upcoming payments" onRetry={reload}>
-        {(payments) => <UpcomingPayments payments={payments} onPay={setPaying} />}
+        {(payments) => <UpcomingPayments payments={payments} onPay={pay} />}
       </Panel>
       <Panel title="You can safely spend" data={spendData} what="what you can spend" onRetry={reload}>
         {(payments) => <SafeToSpend accounts={accounts} upcoming={payments} />}
@@ -58,6 +61,7 @@ export default function Dashboard({ onGo }) {
         {(transactions) => <RecentTransactions transactions={transactions} />}
       </Panel>
       <PayConfirm payment={paying} onClose={() => setPaying(null)} />
+      {emiLoan ? <PayEmi loanId={emiLoan} onClose={() => setEmiLoan('')} /> : null}
     </View>
   )
 }

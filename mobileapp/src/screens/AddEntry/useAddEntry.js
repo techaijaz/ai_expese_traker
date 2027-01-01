@@ -9,8 +9,8 @@ const EMPTY = { status: 'loading', accounts: [], categories: {}, people: [] }
 
 // The form, the three lists it chooses from, and Save. A failed list is "failed" (with a retry), never "empty".
 // With `txn` it edits that saved entry: the form starts from it and Save sends only what changed (PATCH).
-export default function useAddEntry(onSaved, txn = null) {
-  const [form, setForm] = useState(() => (txn ? formFromEntry(txn) : newForm()))
+export default function useAddEntry(onSaved, txn = null, initialTab = null) {
+  const [form, setForm] = useState(() => (txn ? formFromEntry(txn) : initialTab ? withTab(newForm(), initialTab) : newForm()))
   const [lists, setLists] = useState(EMPTY)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
